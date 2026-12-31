@@ -19,14 +19,19 @@ import ChatFileStorage from "./ChatFileStorage";
 import ChatRoomListPanel from "./chatWindow/ChatRoomListPanel";
 import ChatRoomMenu from "./chatWindow/ChatRoomMenu";
 import BoardChatInline from "./chatWindow/BoardChatInline";
+import { findDirectRoom, roomDraftKey } from "./chatWindow/directRoom";
+import { useChatRoomActions } from "./chatWindow/useChatRoomActions";
 import { useChatSplitLayout } from "./chatWindow/useChatSplitLayout";
 import { SidebarIcon } from "./chatUi/PanelIcons";
 import { useSocketReconnect } from "./chatUi/useSocketReconnect";
 import { useBubbleLongPress } from "./chatUi/useBubbleLongPress";
 import { useDirectChatEdit } from "./chatUi/useDirectChatEdit";
 import BoardChatEditBanner from "pages/boards/altBoard/BoardChatEditBanner";
+import { useBoardChatDraft } from "pages/boards/altBoard/useBoardChatDraft";
 import { markChatRoomOpen } from "utils/activeChatRoom";
+import { rememberBoardChatDraft } from "utils/boardChatMemory";
 import { requestChatRoomsReload } from "utils/chatRoomsReload";
+import { directPartnerOf } from "utils/directChats";
 import { useResumeRefresh } from "utils/resumeRefresh";
 import {
   ChatPanelShell,
@@ -70,6 +75,8 @@ type Props = {
   onBoardRoomSelect: (room: TChatRoom | null) => void;
   /** 처음부터 화면 전체로 연다(보드 채팅 탭의 전체 화면 버튼) */
   initialFullscreen?: boolean;
+  /** 보드 옆에 띄운 창: 바깥을 눌러도 닫히지 않아 보드를 계속 쓴다 */
+  beside?: boolean;
   rooms: TChatRoom[];
   boardRooms?: TChatRoom[];
   archivedRooms?: TChatRoom[];
@@ -81,7 +88,7 @@ type Props = {
   onRoomLeft: () => void;
 };
 
-const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, initialFullscreen, rooms, boardRooms = [], archivedRooms = [], socket, onClose, onRoomSelect, onRoomUpdated, onNewChatCreated, onRoomLeft }: Props) => {
+const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, initialFullscreen, beside, rooms, boardRooms = [], archivedRooms = [], socket, onClose, onRoomSelect, onRoomUpdated, onNewChatCreated, onRoomLeft }: Props) => {
   const { currentUser } = useAuth();
   const { designStyle } = useTheme();
   // 새 디자인 스타일: 말풍선 정리(시간은 묶음 끝 옆에만, 1:1은 이름·아이디 생략)
@@ -128,6 +135,21 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
     setInputFocusNonce((n) => n + 1)
   );
 
+  const partner = directPartnerOf(room, currentUser?._id);
+  /** 답을 기다리는 사이 다른 방으로 옮겼는지 본다(늦게 온 답이 옮긴 방에 섞이지 않게) */
+  const roomRef = useRef(room);
+  roomRef.current = room;
+
+  // 방마다 쓰던 글을 따로 둔다: 다른 사람에게 쓰던 글이나 고른 파일이 옮긴 방에 남지 않게
+  const draftKey = roomDraftKey(room, currentUser?._id);
+  const draft = useBoardChatDraft(draftKey, newMessage, !!edit.editing);
+  useEffect(() => {
+    setNewMessage(draft.restore());
+    setPreviewFile(null);
+    setIsTyping(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 방을 옮길 때만
+  }, [draftKey]);
+
   const canChat = true;
 
   // Update room when initialRoom changes
@@ -136,6 +158,14 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
     setShowChatList(!initialRoom && !boardRoom);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 1:1 방이 바뀔 때만
   }, [initialRoom]);
+
+  // 빈 대화를 열어 둔 사이 상대가 먼저 말을 걸면 그 방으로 잇는다
+  useEffect(() => {
+    if (!room || room._id || !partner) return;
+    const made = findDirectRoom(rooms, partner.user, currentUser?._id);
+    if (made) onRoomSelect(made);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 목록이 바뀔 때만
+  }, [rooms]);
 
   // 열린 방: 상단바가 읽음 전에 뱃지를 다시 올리지 않게
   const openRoomId = room && !showChatList ? room._id : null;
@@ -157,6 +187,7 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
       const { messages } = await ChatAPI.RChatMessages({
         params: { roomId: room._id },
       });
+      if (roomRef.current?._id !== room._id) return;
       setMessages(messages);
       setIsLoading(false);
       scrollToBottom();
@@ -171,10 +202,14 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
   };
 
   useEffect(() => {
-    if (room?._id) {
-      setIsLoading(true);
-      loadMessages();
+    if (!room) return;
+    if (!room._id) {
+      setMessages([]);
+      setIsLoading(false);
+      return;
     }
+    setIsLoading(true);
+    loadMessages();
   }, [room?._id]);
 
   // Scroll to bottom after messages render (isLoading → false)
@@ -186,7 +221,7 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
 
   // Socket events
   useEffect(() => {
-    if (!socket || !room) return;
+    if (!socket || !room?._id) return;
 
     socket.emit("join_room", { roomId: room._id });
 
@@ -298,6 +333,29 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
     }, 50);
   };
 
+  const movedFrom = (key: string) => roomDraftKey(roomRef.current, currentUser?._id) !== key;
+
+  /** 메시지를 보낼 방. 아직 말을 나눈 적 없는 사람이면 이때 방을 만든다(이미 있으면 서버가 그 방을 준다). */
+  const roomToSend = async (from: TChatRoom) => {
+    if (from._id || !partner) return from;
+    const { user, userId, userName, profile } = partner;
+    const { room: made } = await ChatAPI.CChatRoom({
+      data: { type: "direct", participants: [{ user, userId, userName, profile }] },
+    });
+    return made;
+  };
+
+  /** 보낸 메시지를 화면에 넣는다. 방금 만든 방이면 그 방을 열어 서버 값으로 다시 부른다. */
+  const showSent = (to: TChatRoom, message: TChatMessage) => {
+    if (movedFrom(draftKey)) return;
+    if (roomRef.current?._id !== to._id) {
+      onRoomSelect(to);
+      return;
+    }
+    setMessages((prev) => (prev.some((m) => m._id === message._id) ? prev : [...prev, message]));
+    scrollToBottom();
+  };
+
   const busy = isSending || edit.isSaving;
   const handleSend = async () => {
     if (edit.editing) {
@@ -311,18 +369,19 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
     setNewMessage("");
     setIsSending(true);
     try {
-      const { message } = await ChatAPI.CChatMessage({ params: { roomId: room._id }, data: { content: text } });
-      setMessages((prev) => [...prev, message]);
-      scrollToBottom();
+      const to = await roomToSend(room);
+      const { message } = await ChatAPI.CChatMessage({ params: { roomId: to._id }, data: { content: text } });
+      showSent(to, message);
     } catch (err) {
-      setNewMessage((now) => (now.trim() ? now : text));
+      if (movedFrom(draftKey)) rememberBoardChatDraft(draftKey, text);
+      else setNewMessage((now) => (now.trim() ? now : text));
       ALERT_ERROR(err);
     }
     setIsSending(false);
   };
 
   const handleTyping = () => {
-    if (socket && room) {
+    if (socket && room?._id) {
       socket.emit("typing", {
         roomId: room._id,
         userId: currentUser?.userId,
@@ -417,13 +476,14 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
       const formData = new FormData();
       formData.append("file", previewFile.file);
 
+      const to = await roomToSend(room);
       const { attachment } = await ChatAPI.CChatFileUpload({
-        params: { roomId: room._id },
+        params: { roomId: to._id },
         data: formData,
       });
 
       const { message } = await ChatAPI.CChatMessage({
-        params: { roomId: room._id },
+        params: { roomId: to._id },
         data: {
           content: previewFile.file.name,
           messageType: previewFile.type,
@@ -431,9 +491,8 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
         },
       });
 
-      setMessages((prev) => [...prev, message]);
-      setPreviewFile(null);
-      scrollToBottom();
+      if (!movedFrom(draftKey)) setPreviewFile(null);
+      showSent(to, message);
     } catch (err) {
       ALERT_ERROR(err);
     } finally {
@@ -467,44 +526,17 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
     } catch {}
   };
 
-  const handleLeaveRoom = async () => {
-    if (!room || !window.confirm(i18n.t("common:msgr.leaveConfirm"))) return;
-
-    try {
-      await ChatAPI.DChatRoom({ params: { roomId: room._id } });
-      onRoomLeft();
-    } catch (err) {
-      ALERT_ERROR(err);
-    }
-  };
-
-  const handlePinRoom = async () => {
-    if (!room) return;
-    try {
-      const { isPinned } = await ChatAPI.UChatRoomPin({
-        params: { roomId: room._id },
-      });
-      setRoom({ ...room, isPinned });
-      onRoomUpdated?.({ ...room, isPinned });
-    } catch (err) {
-      ALERT_ERROR(err);
-    }
-  };
-
-  const handleArchiveRoom = async () => {
-    if (!room) return;
-    try {
-      await ChatAPI.UChatRoomArchive({
-        params: { roomId: room._id },
-      });
-      // After archiving, go back to list
+  const roomActions = useChatRoomActions({
+    onUpdated: (updated) => {
+      if (room?._id === updated._id) setRoom(updated);
+      onRoomUpdated?.(updated);
+    },
+    onGone: () => {
       setRoom(null);
       setShowChatList(true);
       onRoomLeft();
-    } catch (err) {
-      ALERT_ERROR(err);
-    }
-  };
+    },
+  });
 
   const handleRoomClick = (selectedRoom: TChatRoom) => {
     // DM/그룹: 패널 안에서 바로 채팅방 대화로 진입
@@ -540,43 +572,11 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
     });
   };
 
-  const handleListPinRoom = async (targetRoom: TChatRoom) => {
-    try {
-      const { isPinned } = await ChatAPI.UChatRoomPin({
-        params: { roomId: targetRoom._id },
-      });
-      onRoomUpdated?.({ ...targetRoom, isPinned });
-    } catch (err) {
-      ALERT_ERROR(err);
-    }
-  };
-
   const handleListShowStorage = (targetRoom: TChatRoom) => {
     onRoomSelect(targetRoom);
     setRoom(targetRoom);
     setShowChatList(false);
     setShowStorage(true);
-  };
-
-  const handleListArchiveRoom = async (targetRoom: TChatRoom) => {
-    try {
-      await ChatAPI.UChatRoomArchive({
-        params: { roomId: targetRoom._id },
-      });
-      onRoomLeft();
-    } catch (err) {
-      ALERT_ERROR(err);
-    }
-  };
-
-  const handleListLeaveRoom = async (targetRoom: TChatRoom) => {
-    if (!window.confirm(i18n.t("common:msgr.leaveConfirm"))) return;
-    try {
-      await ChatAPI.DChatRoom({ params: { roomId: targetRoom._id } });
-      onRoomLeft();
-    } catch (err) {
-      ALERT_ERROR(err);
-    }
   };
 
   const handleNewChatComplete = (newRoom: TChatRoom) => {
@@ -664,10 +664,10 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
       getRoomDisplayName={getRoomDisplayName}
       onRoomClick={handleRoomClick}
       onBoardRoomClick={handleBoardRoomClick}
-      onPin={handleListPinRoom}
+      onPin={roomActions.pin}
       onShowStorage={handleListShowStorage}
-      onArchive={handleListArchiveRoom}
-      onLeave={handleListLeaveRoom}
+      onArchive={roomActions.archive}
+      onLeave={roomActions.leave}
       onNewChat={() => setShowNewChat(true)}
     />
   );
@@ -953,19 +953,15 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
     </button>
   );
 
-  // 2단 대화 칸 머리글: 1:1이면 상대 프로필 사진
-  const splitPartner =
-    split && room?.type === "direct"
-      ? room.participants.find((p) => p.user !== currentUser?._id)
-      : undefined;
-  const splitAvatar = splitPartner ? (
+  // 대화 머리글: 1:1이면 상대 프로필 사진
+  const partnerAvatar = partner ? (
     <img
       className={style.split_header_avatar}
-      src={profileSrc(splitPartner.profile, splitPartner.userName, splitPartner.user)}
+      src={profileSrc(partner.profile, partner.userName, partner.user)}
       alt=""
       onError={(e) => {
         e.currentTarget.onerror = null;
-        e.currentTarget.src = avatarFallback(splitPartner.userName, splitPartner.user);
+        e.currentTarget.src = avatarFallback(partner.userName, partner.user);
       }}
     />
   ) : undefined;
@@ -988,7 +984,7 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
         split ? (
           <>
             {listCollapsed ? listToggle : null}
-            {splitAvatar}
+            {partnerAvatar}
           </>
         ) : !inConversation ? (
           <Svg
@@ -997,7 +993,7 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
             height="16px"
             style={{ fill: "var(--accent-1, #333)" }}
           />
-        ) : undefined
+        ) : partnerAvatar
       }
       onBack={
         inConversation && !split
@@ -1011,13 +1007,13 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
           : undefined
       }
       actions={
-        inConversation && room ? (
+        inConversation && room?._id ? (
           <ChatRoomMenu
             room={room}
-            onPin={handlePinRoom}
+            onPin={() => roomActions.pin(room)}
             onShowStorage={() => setShowStorage(true)}
-            onArchive={handleArchiveRoom}
-            onLeave={handleLeaveRoom}
+            onArchive={() => roomActions.archive(room)}
+            onLeave={() => roomActions.leave(room)}
           />
         ) : inConversation && boardRoom ? (
           <button
@@ -1045,6 +1041,7 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
       <ChatPanelShell
         variant={isFullscreen ? "fullscreen" : isExpanded ? "expanded" : "default"}
         onOverlayClick={handleClose}
+        showOverlay={!beside || isExpanded || isFullscreen}
       >
         {split ? (
           <div className={`${style.chat_window} ${style.chat_split}`}>

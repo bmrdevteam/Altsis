@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-95f532876cf3f0c2 -->
+<!-- guide-source-ko: sha256-d6804c5e3a391823 -->
 # Chat
 
 In Altsis, chat sits right where the work is. You talk about camp on the camp board and about class on the class board. The members of a board are the people in its chat, so there is no need to gather anyone. When you have something to say to just one person, send it in a 1:1 chat.
@@ -27,7 +27,7 @@ Open the “Chat” tab of a board. Type and press Enter to send. Shift+Enter st
 |---|---|---|
 | ① | General chat | The room that every member of the board is in. |
 | ② | Create team room | Only board managers and editors see this. |
-| ③ | Members | Press a name to talk with that person 1:1. |
+| ③ | Members | Press a name, and your 1:1 chat with that person opens in the chat window. The number beside a name is how many messages from that person you have not read. |
 | ④ | Room notice | Press it to go to where the original message is. |
 | ⑤ | Notifications and search | Turn off notifications for this room, and find past messages. |
 | ⑥ | Thread | Opens the replies to this message. |
@@ -105,15 +105,13 @@ Some things are hard to say in a room where everyone is. Press the speech bubble
 2. Search by name or ID and choose one person. You find people who are registered this season, which is Altsis's word for a school term.
 3. Press “Start chat”. If you have talked before, that room opens.
 
-A conversation you start by pressing a member's name on a board and a conversation in this window are the same room.
+This window is the one place for 1:1 chats. When you press a member's name on a board, your conversation with that person opens here too. You can keep using the board while the window is open.
 
-### Pin, archive, and leave a chat
+### Pin and archive a chat
 
 For the rooms you use most, choose “Pinned” in their menu in the list. When a conversation is over, choose “Archive”. Archived rooms are at the very bottom, when you expand “Archive”. Press “Unarchive” there, and the room goes back to the list.
 
-> [!WARNING]
-> **“Leave chat” closes the door for both of you**
-> When you leave a 1:1 chat, you are not the only one who leaves. The room disappears from the other person's list too, and if you start again, an empty room opens. If you only want to tidy your list, press “Archive”.
+Archiving clears the room from your list only. The other person's list and everything you said stay as they are. When a new message comes to an archived room, the room stays under “Archive” and the number on the speech bubble icon does not count it, so do not archive a room where you are waiting for an answer.
 
 ## Read counts and chat notifications
 
