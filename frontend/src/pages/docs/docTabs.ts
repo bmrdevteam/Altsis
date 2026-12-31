@@ -2,6 +2,13 @@ import { TIssueSettings } from "types/docIssues";
 
 export type TDocTab = "live" | "issued" | "appr";
 
+/** 결재 탭을 여는 주소(`/docs#approvals`). Alter의 화면 바로가기가 쓴다(backend alterAnswerPage.js). */
+const APPROVALS_HASH = "#approvals";
+
+/** 알림(state)이나 주소(hash)가 열라고 한 탭. 없으면 undefined */
+export const docTabAsked = ({ state, hash }: { state: unknown; hash: string }): TDocTab | undefined =>
+  (state as { docTab?: TDocTab } | null)?.docTab || (hash === APPROVALS_HASH ? "appr" : undefined);
+
 /**
  * 이 사람에게 열리는 문서 보기.
  * 교직원은 실시간·발급본을 늘 본다(발급 전에 실시간으로 확인해야 한다). 결재는 신청을 받는 양식이거나
