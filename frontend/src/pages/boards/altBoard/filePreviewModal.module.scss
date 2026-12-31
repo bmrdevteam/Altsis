@@ -17,8 +17,10 @@
 }
 
 .frame {
+  display: block;
   width: 100%;
-  height: min(70vh, 720px);
+  // 낮은 창에서 팝업의 내용 칸(100vh - 200px)보다 커져 아래 테두리가 잘리지 않게 한다
+  height: min(70vh, 720px, calc(100vh - 212px));
   border: 1px solid var(--border-color);
   border-radius: 8px;
   background: #fff;
@@ -37,7 +39,101 @@
   border-radius: 8px;
 }
 
-.footer {
+// 전체 보기: 내용이 창에 남는 높이를 모두 쓴다
+.bodyFull {
   display: flex;
-  justify-content: flex-end;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+
+  .image {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+  }
+
+  .frame {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+  }
+
+  .pre {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+  }
+}
+
+.name {
+  flex: 1;
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.button,
+.close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  border-radius: var(--radius-md);
+  color: var(--accent-1);
+  font: inherit;
+  cursor: pointer;
+
+  svg {
+    fill: currentColor;
+  }
+
+  &:hover {
+    background-image: var(--hover-layer);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-1);
+    outline-offset: 1px;
+  }
+}
+
+.button {
+  padding: 0 14px;
+  border: 1px solid var(--border-default-color);
+  background: var(--background-color);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.close {
+  width: 38px;
+  margin-right: -7px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+@media (max-width: 768px) {
+  .actions {
+    gap: 4px;
+  }
+
+  .button {
+    width: 38px;
+    padding: 0;
+
+    span {
+      display: none;
+    }
+  }
 }
