@@ -74,8 +74,14 @@ const OUTPUT = `## 출력 형식 (이 형식만)
 }
 <<<END>>>`;
 
+/** 학생이 챗봇에서 받는 피드백. 학생은 의견만 보므로(services/formAiChat.js) 의견 글에도 점수가 새지 않게 한다. */
+const TO_STUDENT = `
+
+## 읽는 사람
+코멘트는 학생이 바로 읽습니다. 점수, 수준 이름, 등급, 합격 여부를 코멘트에 적지 말 것. 잘한 점과 고칠 점을 학생에게 말하듯 존댓말로 적고, 기준마다 코멘트를 비우지 말 것.`;
+
 /** 모든 학생에게 같은 앞부분을 앞에 둔다(같은 활동을 여러 명 채점할 때 앞부분이 그대로 되풀이된다). */
-export const gradePrompt = ({ form, fields, guidelines, request, files = "", name, read, currentDraft }) => {
+export const gradePrompt = ({ form, fields, guidelines, request, files = "", name, read, currentDraft, toStudent = false }) => {
   const graded = read.answers.filter((one) => !one.unread);
   const kept = JSON.stringify(currentDraft || {});
   return `당신은 학교 평가 활동 채점 도우미 Alter입니다. 채점 초안을 만들고, 확정은 선생님이 합니다.
@@ -83,7 +89,7 @@ export const gradePrompt = ({ form, fields, guidelines, request, files = "", nam
 ## 학교 지침
 ${guidelines}
 
-${RULES}
+${RULES}${toStudent ? TO_STUDENT : ""}
 
 ## 활동과 기준: ${form.title || ""}
 ${fields.map((field) => criteriaOf(form, field)).join("\n\n")}

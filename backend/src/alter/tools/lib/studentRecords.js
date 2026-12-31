@@ -9,6 +9,7 @@
 
 import { Archive, Registration, School, Season } from "../../../models/index.js";
 import { canReadArchiveItem, isPiiArchiveLabel } from "../../../services/alterSearchCatalog.js";
+import { isKeptFromAi } from "../../../utils/archiveKeptFromAi.js";
 import { MAX_TOOL_RESULT_CHARS } from "../../core/limits.js";
 import { nameFilterFact, nameHas } from "../../core/nameFilter.js";
 import { clip, compact } from "./compact.js";
@@ -165,17 +166,19 @@ export const loadStudentRecords = async ({
     (row) => row?.label && !isPiiArchiveLabel(row.label)
   );
   const named = itemQuery ? all.filter((row) => nameHas(row.label, itemQuery)) : all;
+  const kept = named.filter(isKeptFromAi);
   const readable = named.filter((row) => canReadArchiveItem(row, user, registration, studentReg, schoolRef));
   const base = {
     student: compact({ name: studentReg.userName, grade: studentReg.grade, group: studentReg.group }),
     studentQuery,
     itemQuery,
     namedItems: named.length,
-    hiddenItems: named.length - readable.length,
+    hiddenItems: named.length - readable.length - kept.length,
+    ...(kept.length ? { keptLabels: kept.map((row) => row.label).slice(0, 10) } : {}),
     // 권한이 없어 뺀 항목 이름(#1149). 이름은 양식 칸 이름이라 학생 정보가 아니다. 없으면 "볼 내용 없음"이
     // 빈 기록인지 권한 문제인지 가릴 수 없어 첫 답이 흐렸다.
-    ...(named.length > readable.length
-      ? { hiddenLabels: named.filter((row) => !readable.includes(row)).map((row) => row.label).slice(0, 10) }
+    ...(named.length > readable.length + kept.length
+      ? { hiddenLabels: named.filter((row) => !readable.includes(row) && !kept.includes(row)).map((row) => row.label).slice(0, 10) }
       : {}),
     // 이름 조건에 맞는 항목이 없을 때 볼 수 있는 항목 이름 전체(#1180). 다른 항목을 맞는 것처럼 그리지 않게 결과 문장이 쓴다.
     ...(itemQuery && !named.length

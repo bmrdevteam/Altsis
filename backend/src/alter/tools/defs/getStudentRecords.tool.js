@@ -11,6 +11,7 @@ import { defineTool } from "../defineTool.js";
 import { notInEvent } from "../lib/chatOnly.js";
 import { loadStudentRecords } from "../lib/studentRecords.js";
 import { loadItemRecordCounts, recordCountResult } from "../lib/recordCounts.js";
+import { keptFromAiText } from "../../../utils/archiveKeptFromAi.js";
 import { nameFilterFact } from "../../core/nameFilter.js";
 import { quoteWith } from "../../core/particle.js";
 import { gateTeacher } from "../lib/readGate.js";
@@ -114,9 +115,10 @@ export default defineTool({
             : "학교 기록 양식이 없습니다.";
           return empty(summary, { student: found.student });
         }
+        if (!found.hiddenItems && found.keptLabels) return empty(readLineAs(keptFromAiText(found.keptLabels), "read.recordsKept", { names: found.keptLabels.map((label) => `「${label}」`).join(", ") }, "「"), { student: found.student });
         return empty(readLineAs(`${who} 학생 기록: ${hiddenFact(found)} 빈 기록이 아니라 권한 문제입니다.`, found.hiddenLabels?.length && found.hiddenItems <= found.hiddenLabels.length ? "read.recordsHiddenNames" : "read.recordsHidden", { who, n: found.hiddenItems || 0, ...(found.hiddenLabels?.length && found.hiddenItems <= found.hiddenLabels.length ? { names: found.hiddenLabels.map((label) => `「${label}」`).join(", ") } : {}) }, `${who} 학생 기록: 이 계정에`), { student: found.student });
       }
-      const hidden = found.hiddenItems ? `. ${hiddenFact(found)}` : "";
+      const hidden = `${found.hiddenItems ? `. ${hiddenFact(found)}` : ""}${found.keptLabels ? `. ${keptFromAiText(found.keptLabels)}` : ""}`;
       const shown =
         found.items.length < found.readableItems
           ? `볼 수 있는 기록 항목 ${found.readableItems}개 중 ${found.items.length}개`
