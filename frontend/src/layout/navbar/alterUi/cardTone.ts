@@ -40,6 +40,7 @@ const SKILL_LOOK: Partial<Record<TAlterSkillId, TCardLook>> = {
   "deck-draft": { tone: "deck", icon: "screen" },
   "sheet-draft": { tone: "sheet", icon: "table" },
   "site-draft": { tone: "web", icon: "globe" },
+  "image-draft": { tone: "web", icon: "image" },
   "assessment-grade": { tone: "grade", icon: "marked" },
   search: { tone: "agent", icon: "search" },
 };
@@ -71,6 +72,7 @@ export const draftLook = (draft?: Pick<TAlterDraftResult, "kind"> | null): TCard
 
 /** 확인 카드: 스킬이면 그 스킬의 색, 도구면 id의 낱말로 고른다. 되돌릴 수 없는 일은 무엇이든 붉은색이다. */
 const TOOL_LOOKS: Array<[RegExp, TCardLook]> = [
+  [/generate_image/, { tone: "web", icon: "image" }],
   [/calendar|event|schedule|reminder|routine/, { tone: "event", icon: "schedule" }],
   [/evaluation|grade/, { tone: "evaluation", icon: "award" }],
   [/record|archive/, { tone: "archive", icon: "student" }],

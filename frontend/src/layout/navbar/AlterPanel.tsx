@@ -84,6 +84,7 @@ import useSourceAutoPut from "./alterUi/useSourceAutoPut";
 import useOpenSourceSkill, { agentKeepsOut } from "./alterUi/useOpenSourceSkill";
 import useDeckPrep from "./alterUi/useDeckPrep";
 import useSheetPrep from "./alterUi/useSheetPrep";
+import useImagePrep from "./alterUi/useImagePrep";
 import useSetupPicks from "./alterUi/useSetupPicks";
 import useSitePrep from "./alterUi/useSitePrep";
 import { isBlankPage } from "./alterUi/shapes";
@@ -385,6 +386,8 @@ const AlterPanel = ({ onClose }: Props) => {
   const pendingDocDraftId = documentDraftBase(messages, appliedDraftIds)?.id || ""; useEffect(() => { if (pendingDocDraftId) setDocWriteMode("refine"); }, [pendingDocDraftId]);
   const deckPrep = useDeckPrep(showPrep && selectedSkill === "deck-draft");
   const sheetPrep = useSheetPrep();
+  const imagePrep = useImagePrep();
+  const drawAgain = useRef(false); // 이번 턴이 「다시 그리기」인가
   const sitePrep = useSitePrep();
   const docLook = useLookPrep();
   const sourcePreps = { "deck-draft": deckPrep, "sheet-draft": sheetPrep, "site-draft": sitePrep };
@@ -1188,6 +1191,7 @@ const AlterPanel = ({ onClose }: Props) => {
         attachments,
       };
     }
+    if (skill === "image-draft") return { ...imagePrep.context(pageContext, drawAgain.current), attachments };
     if (isSourceSkill(skill)) return { ...sourcePreps[skill].context(pageContext), sourceText: attachmentText, attachments };
     if (skill === "document-review") {
       const reviewDoc =
@@ -1909,6 +1913,7 @@ const AlterPanel = ({ onClose }: Props) => {
       }
     }
 
+    if (skill === "image-draft" && !userText.trim()) return blockSend(i18n.t("alter:send.needInput"));
     if (isSourceSkill(skill)) {
       if (!sourcePut(pageContext, skill)) return stepAside(i18n.t(`alter:block.${({ "deck-draft": "deckPage", "sheet-draft": "sheetPage", "site-draft": "sitePage" } as const)[skill]}`));
       if (!userText.trim() && files.length === 0) return blockSend(i18n.t("alter:send.needInput"));
@@ -2672,7 +2677,7 @@ const AlterPanel = ({ onClose }: Props) => {
       setDraft("");
       return;
     }
-    if (isSourceSkill(selectedSkill)) {
+    if (isSourceSkill(selectedSkill) || selectedSkill === "image-draft") {
       setDraft("");
       return void runSkill(selectedSkill, askDraft.trim());
     }
@@ -2763,6 +2768,12 @@ const AlterPanel = ({ onClose }: Props) => {
 
   /** 설정 카드 결과 뒤에 이어 쓴 말(카드는 그대로): 문서와 시트, 발표는 스킬이 그 결과를 다시 고치고(#2527), 고칠 길이 없는 결과는 chat 질문. */
   const sendFollowUp = () => { const text = draft.trim(); setDraft(""); sheetPrep.stayHere(); deckPrep.look.leaveIt(); sitePrep.look.leaveIt(); docLook.leaveIt(); void runSkill(followUpSkill(prepKind, text), text); };
+
+  /** 「다시 그리기」: 같은 설명으로 카드를 다시 받는다. 고칠 말이 있으면 입력란에 쓴다. */
+  const redrawImage = () => {
+    drawAgain.current = true;
+    void runSkill("image-draft", i18n.t("alter:image.againAsk")).finally(() => { drawAgain.current = false; });
+  };
 
   const sendDraft = () => {
     const text = draft.trim();
@@ -3178,7 +3189,7 @@ const AlterPanel = ({ onClose }: Props) => {
   const answerImages = (msg: ChatMessage) =>
     msg.images?.length
       ? msg.images.filter((image) => image?.url)
-      : (msg.attachments || []).flatMap((item) => (item.kind === "image" && item.previewUrl ? [{ url: item.previewUrl, alt: item.name }] : []));
+      : (msg.attachments || []).flatMap((item) => (item.kind === "image" && item.previewUrl ? [{ url: item.previewUrl, alt: item.name, key: item.key }] : []));
 
   /** 「다시」는 마지막 답이 그냥 글일 때만: 카드가 있는 답은 카드에서 고치고, 파일을 붙인 말은 파일까지 다시 보내지 못한다. */
   const canAskAgain = (msg: ChatMessage, at: number) =>
@@ -3774,7 +3785,7 @@ const AlterPanel = ({ onClose }: Props) => {
   const inSearchPrep = showPrep && selectedSkill === "search";
   const inPrep =
     inSyllabusPrep || inEvalPrep || inArchivePrep || inDocPrep || inSourcePrep || inDocReviewPrep ||
-    inFormResponsePrep || inActivityPrep || inFormPrep || inGradePrep || inSearchPrep;
+    inFormResponsePrep || inActivityPrep || inFormPrep || inGradePrep || inSearchPrep || (showPrep && selectedSkill === "image-draft");
 
   // 계획 카드의 「AI 작업 요청」으로 맡길 일(1b). 학생은 맡기지 않는다.
   const prepAiTask = currentRegistration?.role === "student" ? null : planAiTaskMode(prepKind, { refine: (prepKind === "document" ? docWriteMode : activityWriteMode) === "refine", screen: reviseFromScreen(pageContext), formType: pageContext?.getForm?.()?.formType });
@@ -3794,6 +3805,7 @@ const AlterPanel = ({ onClose }: Props) => {
     registrationRole: currentRegistration?.role,
     suggested,
     selected: conversationId ? selectedSkill : undefined,
+    images: currentSchool?.academyFeatures?.imageGenEnabled === true,
   });
   const pageSkills = skillChips.filter((s) => s !== "chat" && s !== "agent");
   /** 지금 도는 턴이 스킬이면 그 스킬(작업 중 카드를 보인다). 대화면 없다. */
@@ -3843,7 +3855,7 @@ const AlterPanel = ({ onClose }: Props) => {
     archiveWriteMode,
     docWriteMode,
     shapeLabel: picks.said.shape,
-    ownParts: isSourceSkill(selectedSkill) ? sourcePreps[selectedSkill].parts : shownDocLook ? [docLook.said] : [],
+    ownParts: isSourceSkill(selectedSkill) ? sourcePreps[selectedSkill].parts : prepKind === "image" ? imagePrep.parts : shownDocLook ? [docLook.said] : [],
     formResponseFieldCount:
       formResponseTargetFieldIds.length > 0
         ? formResponseTargetFieldIds.length
@@ -3915,6 +3927,8 @@ const AlterPanel = ({ onClose }: Props) => {
         return { ...common, sheetPlace: sheetPrep.said, look: sheetPrep.look.said };
       case "site":
         return { ...common, look: sitePrep.look.said };
+      case "image":
+        return { image: imagePrep.said };
       case "document-review":
         return {
           guidelineIds: docReviewSelectedGuidelineIds,
@@ -4050,6 +4064,7 @@ const AlterPanel = ({ onClose }: Props) => {
       setDocWriteMode={setDocWriteMode}
       deck={deckPrep}
       sheet={sheetPrep}
+      image={imagePrep}
       siteLook={sitePrep.look}
       docLook={shownDocLook}
       formResponseWritableFields={formResponseWritableFields}
@@ -4652,7 +4667,14 @@ const AlterPanel = ({ onClose }: Props) => {
               </div>
             ) : null}
             {answerImages(msg).map((image) => (
-              <GeneratedImageCard key={image.url} url={image.url} alt={image.alt || i18n.t("alter:image.generated")} />
+              <GeneratedImageCard
+                key={image.url}
+                url={image.url}
+                alt={image.alt || i18n.t("alter:image.generated")}
+                fileKey={image.key}
+                onInsert={msg.role === "assistant" ? pageContext?.insertImage : undefined}
+                onAgain={msg.role === "assistant" && at === messages.length - 1 && !isWorking && skillChips.includes("image-draft") ? redrawImage : undefined}
+              />
             ))}
             {msg.aiTask ? <AiTaskCard task={msg.aiTask} disabled={isWorking} onAnswer={(answer) => takeAiTaskAnswer(msg.aiTask?.messageId || msg.id, answer)} /> : null}
             {draftParts(msg).map((part) => <OlderVersion key={part.id} draft={part.draft} later={messages.slice(at + 1)}>

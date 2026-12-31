@@ -24,6 +24,7 @@ export type SetupSnapshot = {
   formTypeLabel?: string;
   deck?: { mode: string; mood: string; pictures: string };
   sheetPlace?: string;
+  image?: { style: string; ratio: string; use: string };
   look?: string;
   targetLabels?: string[];
   contextLabels?: string[];
@@ -151,6 +152,11 @@ export const optionsFor = (
       addBasis();
       add("look", "스타일", s.look);
       addGuidelines();
+      break;
+    case "image":
+      add("imageStyle", "그림체", s.image?.style);
+      add("imageRatio", "비율", s.image?.ratio);
+      add("imageUse", "쓸 곳", s.image?.use);
       break;
     case "assessment-grade":
       addScope();

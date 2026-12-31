@@ -343,7 +343,11 @@
       "file": "파일",
       "folder": "폴더",
       "newFolder": "새 폴더",
-      "moveTo": "옮길 곳"
+      "moveTo": "옮길 곳",
+      "imageBrief": "그림 설명",
+      "imageStyle": "그림체",
+      "imageRatio": "비율",
+      "imageUse": "쓸 곳"
     },
     "title": {
       "confirmCourse": "수업 승인",
@@ -507,7 +511,15 @@
   "image": {
     "generated": "생성된 이미지",
     "enlargeNamed": "{{alt}} 크게 보기",
-    "enlarge": "크게 보기"
+    "enlarge": "크게 보기",
+    "style": "그림체",
+    "ratio": "비율",
+    "use": "쓸 곳",
+    "insert": "발표에 넣기",
+    "notInserted": "발표에 넣지 못했습니다. 발표가 다 열린 뒤 다시 눌러 주세요.",
+    "again": "다시 그리기",
+    "againAsk": "같은 설명으로 다시 그려 주세요.",
+    "folder": "Alter 그림"
   },
   "guide": {
     "shortcuts": "바로가기",
@@ -775,7 +787,20 @@
       "mustWeekday": "요일마다",
       "mustShare": "결과 공유",
       "mustSeats": "선착순·예약",
-      "mustShowWhen": "조건부 표시"
+      "mustShowWhen": "조건부 표시",
+      "titleImage": "이미지",
+      "imageStyle": "그림체",
+      "imageStylePhoto": "사진풍",
+      "imageStyleIllust": "삽화",
+      "imageStyleWater": "수채화",
+      "imageStyleIcon": "아이콘",
+      "imageRatio": "비율",
+      "imageRatioWide": "가로",
+      "imageRatioTall": "세로",
+      "imageRatioSquare": "정사각형",
+      "imageUse": "쓸 곳",
+      "imageUseNotice": "안내문",
+      "imageUseLesson": "수업 자료"
     },
     "count": {
       "itemCount": "항목 {{n}}",
@@ -909,7 +934,8 @@
     "agent": "에이전트",
     "class-review": "수업 점검",
     "student-support": "학생 지원",
-    "admin-brief": "행정 정리"
+    "admin-brief": "행정 정리",
+    "image-draft": "이미지"
   },
   "send": {
     "openFormFirst": "다듬을 양식을 먼저 열어 주세요. 새 양식을 만들려면 「새로 작성」을 고르세요.",
@@ -974,7 +1000,8 @@
     "agent": "내 할 일과 제품 안내를 직접 조회해 답합니다",
     "class-review": "멘토 수업의 평가 입력 현황과 일정을 보고 다음 수업에서 보완할 점을 제안합니다",
     "student-support": "학생 한 명의 기록과 평가를 보고 지원 방안을 제안합니다",
-    "admin-brief": "결재 대기, 제출 현황, 일정, 할 일을 모아 처리할 일을 정리합니다"
+    "admin-brief": "결재 대기, 제출 현황, 일정, 할 일을 모아 처리할 일을 정리합니다",
+    "image-draft": "그림체와 비율을 골라 그림 한 장을 그립니다"
   },
   "reviewLevel": {
     "good": "충족",
@@ -1069,7 +1096,8 @@
     "form-response": "응답 초안",
     "activity": "활동 초안",
     "form": "양식 초안",
-    "assessment-grade": "채점 초안"
+    "assessment-grade": "채점 초안",
+    "image": "이미지"
   },
   "error": {
     "AI_NOT_ENABLED": "AI 기능이 활성화되지 않았습니다.",
@@ -2413,6 +2441,27 @@
       "openCourseAsk": "수업 개설 화면을 열었습니다. 아래 카드의 「쓰기」를 누르면 말씀하신 내용으로 수업명·교과목·시간·정원과 강의계획서를 채웁니다.",
       "openCourseDenied": "이번 학기 수업 개설 권한이 없어 수업을 개설할 수 없습니다. 학교 관리자에게 학기 설정의 강의계획서 권한을 열어 달라고 요청해 주세요. 권한이 열리면 바로 이어서 도와드리겠습니다.",
       "openCoursePlain": "수업 개설 화면을 열었습니다. 칸을 채우고 저장해 주세요."
+    },
+    "image": {
+      "draw": "이 그림을 그릴까요? 한 장에 약 {{n}} Alt를 씁니다.",
+      "drawPlain": "이 그림을 그릴까요?",
+      "style": {
+        "photo": "사진풍",
+        "illust": "삽화",
+        "water": "수채화",
+        "icon": "아이콘"
+      },
+      "ratio": {
+        "wide": "가로",
+        "tall": "세로",
+        "square": "정사각형"
+      },
+      "use": {
+        "deck": "발표",
+        "notice": "안내문",
+        "poster": "포스터",
+        "lesson": "수업 자료"
+      }
     }
   },
   "original": {

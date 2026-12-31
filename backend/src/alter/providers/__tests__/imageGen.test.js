@@ -53,6 +53,22 @@ describe("provider image generation", () => {
     }
   });
 
+  test("고른 비율을 제공자가 받는 값으로 보내고, 모르는 비율이면 정사각형이다", async () => {
+    const bodies = [];
+    const fetchImpl = async (url, init) => {
+      bodies.push(JSON.parse(init.body));
+      return String(url).includes("openai")
+        ? jsonResponse({ data: [{ b64_json: PNG }] })
+        : jsonResponse({ candidates: [{ content: { parts: [{ inlineData: { mimeType: "image/png", data: PNG } }] } }] });
+    };
+    for (const ratio of ["wide", "tall", "square", "", "3:1"]) {
+      await runProviderImage({ provider: "openai", apiKey: "k", prompt: "산", ratio, fetchImpl });
+      await runProviderImage({ provider: "gemini", apiKey: "k", prompt: "산", ratio, fetchImpl });
+    }
+    expect(bodies.filter((one) => one.size).map((one) => one.size)).toEqual(["1536x1024", "1024x1536", "1024x1024", "1024x1024", "1024x1024"]);
+    expect(bodies.filter((one) => one.generationConfig).map((one) => one.generationConfig.imageConfig.aspectRatio)).toEqual(["16:9", "3:4", "1:1", "1:1", "1:1"]);
+  });
+
   test("openai stores bytes, gemini reads inline data, and anthropic is unsupported", async () => {
     const seen = [];
     const fetchImpl = async (url, init) => {

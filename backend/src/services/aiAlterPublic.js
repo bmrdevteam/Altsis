@@ -27,6 +27,7 @@ export { activityExemplarNote } from "../alter/core/activityExemplars.js";
 export { syllabusExemplarNote } from "../alter/core/syllabusExemplar.js";
 export { exemplarNote, proposalBodyNote } from "../alter/core/exemplars.js";
 // 설정 카드에서 고른 형태와 그 짜임 견본(고르지 않았으면 "")
+export { IMAGE_RATIOS, IMAGE_STYLES, IMAGE_USES, imageNames } from "../alter/core/imageWords.js";
 export { ACTIVITY_MUST, DRAFT_SHAPES, draftShape, shapeNames } from "../alter/core/draftShapes.js";
 // 설정 카드의 「바탕」: 스킬마다 읽을 수 있는 자료와, 학교 일정 읽기
 export { BASIS_NAMES, basisOf, wantedBasis } from "../alter/core/draftBasis.js";

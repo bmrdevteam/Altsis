@@ -65,4 +65,3 @@ export const IMAGE_TIMEOUT_MS = 120_000;
 export const IMAGE_DAILY_LIMIT = 10;
 export const IMAGE_PROMPT_MAX = 500;
 export const IMAGE_BYTES_MAX = 4 * 1024 * 1024;
-export const IMAGE_SIZE = "1024x1024";

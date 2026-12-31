@@ -101,6 +101,8 @@ export type TAcademyFeatures = {
   legacyDocumentViewer?: boolean;
   /** 자료 드라이브(폴더·업로드) (소유자 스위치). 처음에는 꺼져 있다 */
   driveEnabled?: boolean;
+  /** Alter가 그림을 그릴 수 있는가(소유자 스위치와 AI 요금제) */
+  imageGenEnabled?: boolean;
   /** 언어 전환 스위치. 꺼져 있으면 화면은 한국어로만 나온다 (소유자 스위치) */
   i18nEnabled?: boolean;
   /** 사용자가 언어를 고르지 않았을 때 쓰는 학원 기본 언어 */
@@ -122,6 +124,7 @@ export type TAlterSkillId =
   | "deck-draft"
   | "sheet-draft"
   | "site-draft"
+  | "image-draft"
   | "assessment-grade"
   | "search"
   | "agent";

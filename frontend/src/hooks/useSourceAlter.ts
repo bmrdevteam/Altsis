@@ -33,7 +33,7 @@ type Props = {
 
 /** 모드마다 Alter가 아는 화면 종류와 먼저 권할 스킬 */
 const SCREENS: Record<string, Pick<TAlterPageContext, "pageType" | "suggestedSkills">> = {
-  slides: { pageType: "deck", suggestedSkills: ["deck-draft", "chat"] },
+  slides: { pageType: "deck", suggestedSkills: ["deck-draft", "image-draft", "chat"] },
   sheet: { pageType: "spreadsheet", suggestedSkills: ["sheet-draft", "chat"] },
   hwp: { pageType: "docs", suggestedSkills: ["document-review", "chat"] },
   site: { pageType: "site", suggestedSkills: ["site-draft", "document-review", "chat"] },
@@ -131,6 +131,7 @@ const useSourceAlter = ({ modes, boardId, boardName, label, title, setTitle }: P
         const placed = (await (await openedEditor(latest.current.modes.editor))?.insertDraft?.(draft, found)) ?? null;
         return nameIt(placed, draft.title);
       };
+      context.insertImage = async (file) => (await (await openedEditor(latest.current.modes.editor))?.insertPicture?.(file)) ?? false;
     }
     if (source === "sheet") {
       context.getSheetView = () => latest.current.modes.editor.current?.view?.() ?? null;

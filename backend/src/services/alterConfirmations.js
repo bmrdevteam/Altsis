@@ -88,6 +88,13 @@ export const confirmationMongoPort = {
   },
 };
 
+/** 이 대화에서 이 스킬로 마지막에 낸 카드. 버린 카드도 본다(「더 밝게」처럼 고쳐 달라는 말의 바탕). */
+export const lastConfirmationOf = async ({ academyId, userId, conversationId, skillId }) => {
+  if (!userId || !conversationId) return null;
+  const doc = await AlterConfirmation(academyId).findOne({ user: userId, conversationId, skillId }).sort({ createdAt: -1 }).lean();
+  return toRecord(doc);
+};
+
 /** 확인 카드 상태(#1098). 쓰이지 않았고 기한이 지나지 않았으면 대기. */
 export const confirmationState = (doc, now = new Date()) => {
   if (doc?.status === "cancelled") return doc.closedBy === "revised" ? "revised" : "cancelled";

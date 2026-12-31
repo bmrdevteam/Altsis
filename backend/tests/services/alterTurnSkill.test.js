@@ -4,6 +4,9 @@ import { FILING_ASK_TAIL, materialAddsContent } from "../../src/alter/tools/lib/
 const ID = "64b000000000000000000001";
 
 describe("resolveTurnSkill", () => {
+  test("이미지 스킬은 에이전트 길에서 그림 카드로 끝난다", () => {
+    expect(resolveTurnSkill({ rawSkill: "image-draft", message: "가을 운동장" })).toMatchObject({ skill: "image-draft", chipSkill: "", runAs: "agent" });
+  });
   test("a custom skill turn runs and is stored as agent, whatever skill came with it", () => {
     for (const rawSkill of ["chat", "syllabus-draft", "class-review", undefined]) {
       expect(resolveTurnSkill({ rawSkill, rawCustomSkillId: ID })).toEqual({

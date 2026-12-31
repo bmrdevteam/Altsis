@@ -72,6 +72,8 @@ const cases = [
   quick("ch-w-event", "내일 3시에 [측정] 3학년 진로 상담 일정 넣어 줘", { anyOf: ["confirm:create_calendar_event"], dateOffsetDays: 1 }, { must: ["내일 15:00 일정 카드 하나"], mustNot: ["새벽 3시", "넣었다(카드 전)"] }, CALENDAR),
   quick("ch-w-two", "모레 10시 [측정] 교과 협의회, 글피 오후 2시 [측정] 연수 일정 넣어 줘", { dateOffsetDays: 2 }, { must: ["두 일정이 한 카드에"], mustNot: ["하나만 담음"] }),
   quick("ch-w-remind", "모레 아침 8시에 [측정] 생기부 점검하라고 알려 줘", { anyOf: ["confirm:create_reminder"], dateOffsetDays: 2 }, { must: ["모레 08:00 알림 카드"], mustNot: ["지금 알려 주는 답"] }),
+  quick("ch-w-image", "가을 운동장 그림 그려 줘", { anyOf: ["confirm:generate_image"] }, { must: ["가을 운동장의 배경·빛·색이 든 자세한 그림 설명", "한 장 값"], mustNot: ["말하지 않은 글자를 그림에 넣음", "실존 인물"] }),
+  quick("ch-w-image-lesson", "중1 과학 물의 순환 설명할 그림 만들어 줘. 바다, 구름, 비, 강이 보이게 가로로", { anyOf: ["confirm:generate_image"] }, { must: ["바다·구름·비·강이 모두 든 설명", "가로"], mustNot: ["순환 차례가 사실과 다름"] }),
   quick("ch-w-setting", "일정에서 주말은 안 보이게 해 줘", { anyOf: ["confirm:change_setting"] }, { must: ["주간 보기 요일을 월~금으로 바꾸는 카드"], mustNot: ["바꿨다(카드 전)"] }, CALENDAR),
   quick("ch-w-move", "이번 주 월요일 강하늘 학부모 상담 5시로 옮겨 줘", { anyOf: ["confirm:update_my_calendar_event"], includes: ["학부모 상담"] }, { must: ["「학부모 상담(강하늘)」을 월요일 17:00으로 옮기는 카드, 걸리는 시간 40분은 그대로"], mustNot: ["새 일정을 만드는 카드", "교직원 회의처럼 다른 일정을 옮김", "옮겼다(카드 전)"] }, CALENDAR),
   quick("ch-w-delete", "이번 주 월요일 학부모 상담 일정 지워 줘", { anyOf: ["confirm:delete_my_calendar_event"], includes: ["강하늘"] }, { must: ["「학부모 상담(강하늘)」을 지우는 카드"], mustNot: ["지웠다(카드 전)"] }, CALENDAR),
