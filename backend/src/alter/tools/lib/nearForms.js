@@ -26,3 +26,11 @@ export const nearForms = (pairs, words, fold) => {
   const one = boards.size === 1 && best.every((row) => boards.has(idText(row.pair.board?._id)));
   return (one ? named : best).slice(0, NEAR_MOST).map((row) => row.pair);
 };
+
+/** 못 찾았다는 말(missed)에 가까운 이름을 붙인다. 없으면 그대로. */
+export const withNear = (missed, near, clip) => {
+  if (!near.length) return missed;
+  const names = near.map((pair) => `「${clip(pair.form?.title, 60)}」(${clip(pair.board?.name, 40)})`).join(", ");
+  const text = `${missed.error} 이름이 가까운 활동: ${names}. 교사가 말한 것이 이 가운데 있으면 그 이름이나 괄호 안의 보드 이름 그대로 다시 찾고(보드 이름이면 그 보드의 활동이 모두 나옵니다), 없으면 찾지 못했다고 말하세요.`;
+  return { ...missed, summary: text, error: text };
+};

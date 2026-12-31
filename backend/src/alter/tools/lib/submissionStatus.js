@@ -13,7 +13,7 @@ import { boardAccessJudge } from "../../../services/boardAccess.js";
 import { tallySubmissions } from "../../../services/formRespondents.js";
 import { isSchoolManager } from "../../../utils/schoolManager.js";
 import { clip, compact } from "./compact.js";
-import { nearForms } from "./nearForms.js";
+import { nearForms, withNear } from "./nearForms.js";
 import { formChoiceOf, formChoiceText } from "./formChoice.js";
 import { outsideTargets, submissionCounts, targetFacts } from "./submissionTargets.js";
 
@@ -307,11 +307,7 @@ const statusForQuery = async ({ academyId, user, schoolId, query, judge }) => {
   if (picked.kind === "many") return ambiguous(picked.pairs, query);
   if (pickSubmissionMatches(hiddenClass, query).kind !== "none") return classDenied();
   const drafts = draftOnly(await readableFormPairs({ academyId, user, schoolId, includeDrafts: true, judge }), query);
-  if (!drafts.error) return drafts;
-  const near = nearForms(visible, queryWords(query), fold);
-  if (!near.length) return drafts;
-  const text = `${drafts.error} 이름이 가까운 활동: ${near.map((pair) => `「${clip(pair.form?.title, 60)}」(${clip(pair.board?.name, 40)})`).join(", ")}. 교사가 말한 것이 이 가운데 있으면 그 이름이나 괄호 안의 보드 이름 그대로 다시 찾고(보드 이름이면 그 보드의 활동이 모두 나옵니다), 없으면 찾지 못했다고 말하세요.`;
-  return { ...drafts, summary: text, error: text };
+  return drafts.error ? withNear(drafts, nearForms(visible, queryWords(query), fold), clip) : drafts;
 };
 
 /**

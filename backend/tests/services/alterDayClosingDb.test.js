@@ -15,7 +15,7 @@ const day = (schoolAuth, _id = me) =>
 beforeAll(async () => {
   await startEvalMongo();
   await Syllabus(EVAL_ACADEMY).collection.insertMany([[science, "과학", me], [korean, "국어", other]].map(([_id, classTitle, teacher]) => ({ _id, school, classTitle, user: teacher, teachers: [{ _id: teacher }] })));
-  await Board(EVAL_ACADEMY).collection.insertMany([[scienceBoard, science, me, "과학"], [koreanBoard, korean, other, "국어"]].map(([_id, syllabus, creator, name]) => ({ _id, name, school, syllabus, creator, isActive: true, altBoardRole: { [String(creator)]: "admin" } })));
+  await Board(EVAL_ACADEMY).collection.insertMany([[scienceBoard, science, me, "2학년 과학"], [koreanBoard, korean, other, "국어"]].map(([_id, syllabus, creator, name]) => ({ _id, name, school, syllabus, creator, isActive: true, altBoardRole: { [String(creator)]: "admin" } })));
   await AltForm(EVAL_ACADEMY).collection.insertMany([["관찰 보고서", scienceBoard, me], ["낭송 녹음", koreanBoard, other]].map(([title, board, creator]) => ({ title, board, creator, school, isActive: true, isDraft: false, settings: { closeAt } })));
 });
 afterAll(stopEvalMongo);
@@ -29,8 +29,8 @@ test("수업을 맡은 관리자의 하루에 다른 교사의 활동 마감이 
 test("「2-1 과학 과제」처럼 과목으로 부르면 그 보드의 활동 이름을 알려 다음 한 번에 찾게 한다", async () => {
   const user = { _id: me, userId: "t", auth: "member", schools: [{ school, schoolAuth: "member" }] };
   const ask = (query) => loadSubmissionStatus({ academyId: EVAL_ACADEMY, user, school: { _id: school }, query });
-  expect((await ask("2-1 과학 과제")).error).toContain("「관찰 보고서」(과학)");
+  expect((await ask("2-1 과학 과제")).error).toContain("「관찰 보고서」(2학년 과학)");
   expect((await ask("과학")).forms.map((row) => row.form)).toEqual(["관찰 보고서"]);
-  expect((await ask("관찰 숙제")).error).toContain("「관찰 보고서」(과학)");
+  expect((await ask("관찰 숙제")).error).toContain("「관찰 보고서」(2학년 과학)");
   expect((await ask("수학여행")).error).toBe("양식을 찾을 수 없습니다.");
 });
