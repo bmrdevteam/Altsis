@@ -6,6 +6,7 @@
 
 import { archiveEditorsText } from "../../../services/archiveAuthority.js";
 import { diffArchiveData, editableSection } from "../../../services/archiveMerge.js";
+import { isKeptFromAi, keptFromAiText } from "../../../utils/archiveKeptFromAi.js";
 import { isSchoolManager } from "../../../utils/schoolManager.js";
 import { quoteWith } from "../../core/particle.js";
 import { archiveEditScope, inScope, matchArchiveItem, writableArchiveFields } from "./archiveWrite.js";
@@ -48,7 +49,7 @@ export const loadArchiveTarget = async (ctx) => {
   const allItems = (school?.formArchive || []).filter((item) => item?.label);
   const items = allItems
     .map((item) => ({ item, scope: archiveEditScope(item, who) }))
-    .filter((one) => one.scope && writableArchiveFields(one.item).length);
+    .filter((one) => one.scope && !isKeptFromAi(one.item) && writableArchiveFields(one.item).length);
   const staff = items.some((one) => one.scope !== "self");
   const regs = !items.length
     ? []
@@ -66,6 +67,7 @@ export const loadArchiveTarget = async (ctx) => {
 /** 고칠 수 있는 항목에 없는 이름: 양식에 있는데 내 길이 없으면 NO_PERMISSION_PATH, 양식에도 없으면 NO_SUCH_ITEM. */
 const missingItem = (target, said, listed) => {
   const known = matchArchiveItem(target.allItems || [], said).item;
+  if (isKeptFromAi(known)) return { code: "KEPT_FROM_AI", text: keptFromAiText(known.label) };
   if (known && !target.items.some((one) => one.item.label === known.label)) {
     const why = writableArchiveFields(known).length ? `학교 기록 양식에서 이 항목을 고칠 수 있는 사람은 ${archiveEditorsText(known)}입니다` : "Alter가 쓰는 칸(글·숫자·선택)이 없는 항목입니다";
     const writable = writableArchiveFields(known).length > 0;

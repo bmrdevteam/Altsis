@@ -30,10 +30,8 @@ export type TAssessmentGradeChatPayload = {
   byField?: Record<
     string,
     {
-      score?: number;
-      levelId?: string;
       comment?: string;
-      byRubric?: Record<string, { levelId?: string; comment?: string }>;
+      byRubric?: Record<string, { comment: string }>;
     }
   >;
   final?: { comment?: string };
@@ -61,7 +59,7 @@ export type TAIChatMessage = {
   attachments?: TAIChatAttachment[];
   /** Alter Skill id (chat | syllabus-draft …) */
   skill?: string;
-  payload?: TAssessmentGradeChatPayload;
+  payload?: TAssessmentGradeChatPayload | null;
   tokenUsage?: {
     promptTokens: number;
     candidatesTokens: number;

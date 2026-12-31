@@ -107,6 +107,7 @@ export const READ_PART_SAYINGS = {
   "read.studentMatches": { ko: "이름이 맞는 학생 {{n}}명", en: "Students matching the name: {{n}}" },
   "read.studentMatchesMore": { ko: "이름이 맞는 학생 {{n}}명(이상)", en: "Students matching the name: {{n}} or more" },
   "read.recordsHidden": { ko: "{{who}} 학생 기록: 이 계정에 열람 권한이 없어 뺀 항목 {{n}}개", en: "{{who}}'s records: {{n}} items left out because this account can't view them", enOne: "{{who}}'s records: {{n}} item left out because this account can't view it" },
+  "read.recordsKept": { ko: "학교가 AI에 보내지 않기로 한 기록 항목: {{names}}", en: "Record items your school keeps from AI: {{names}}" },
   "read.recordsHiddenNames": { ko: "{{who}} 학생 기록: 이 계정에 열람 권한이 없어 뺀 항목 {{n}}개: {{names}}", en: "{{who}}'s records: {{n}} items left out because this account can't view them: {{names}}", enOne: "{{who}}'s records: {{n}} item left out because this account can't view it: {{names}}" },
   "read.draftHidden": { ko: "{{names}}은(는) 비공개 초안이라 학생에게 보이지 않습니다", en: "{{names}}: a private draft, not visible to students" },
   "read.draftHiddenAll": { ko: "{{names}}은(는) 모두 비공개 초안이라 학생에게 보이지 않습니다", en: "{{names}}: all private drafts, not visible to students" },

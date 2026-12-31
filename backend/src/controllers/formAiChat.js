@@ -69,6 +69,7 @@ export const uploadAttachment = async (req, res) => {
     const school = await loadSchool(req.user.academyId, board);
     await assertFormAiChatOpen({
       academyId: req.user.academyId,
+      form,
       user: req.user,
       season,
       school,

@@ -33,6 +33,7 @@ import {
   User,
 } from "../models/index.js";
 import { normalizePlans } from "../services/entitlement.js";
+import { withKeptFlags } from "../utils/archiveKeptFromAi.js";
 import { timeZoneField } from "../utils/schoolTime.js";
 import { normalizeGuidelines } from "../services/aiPromptPolicy.js";
 import {
@@ -473,7 +474,7 @@ export const updateFormArchive = async (req, res) => {
     const school = await School(req.user.academyId).findByIdAndUpdate(
       req.params._id,
       {
-        formArchive: req.body.formArchive,
+        formArchive: withKeptFlags(req.body.formArchive, existingSchool.formArchive),
         $push: { deletedFormArchive: { $each: itemsToTrash } },
       },
       { new: true }
