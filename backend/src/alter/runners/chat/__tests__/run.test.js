@@ -292,4 +292,27 @@ describe("챗봇이 받은 「화면 열어 줘」(quickOnly)", () => {
     const out = await ask(async () => say("<<<PASS>>>"));
     expect(out).toMatchObject({ passed: true, usage: { totalTokens: 2 } });
   });
+
+  describe("학생 기록을 묻는 말", () => {
+    const about = (message, planComplete) =>
+      runChatAgent({ ...teacher, message, context: { quickOnly: true, evalDeps: { loadRecordItems: async () => [{ label: "[시험] 독서 이력" }] } }, planComplete, generate: async () => { throw new Error("에이전트가 돌면 안 된다"); } });
+
+    test("읽기 스킬이 읽고 바로 답한다", async () => {
+      const calls = [];
+      const out = await about("사랑02 학생 기록 보여 줘", async ({ system, messages }) => {
+        calls.push(messages.length);
+        expect(system).toContain("get_student_records");
+        return say(calls.length === 1 ? '<<<READ>>>\n[{"tool":"get_student_records","args":{"student":"사랑02"}}]' : "<<<ANSWER>>>\n아직 적힌 기록이 없습니다.");
+      });
+      expect(out.passed).toBeUndefined();
+      expect(out).toMatchObject({ text: "아직 적힌 기록이 없습니다.", toolNames: ["get_student_records"], usage: { totalTokens: 4 } });
+    });
+
+    test("스킬의 일이 아니라고 하면 넘기고, 기록이 아닌 자료를 묻는 말은 부르지도 않는다", async () => {
+      expect(await about("사랑02 학생 기록 보여 줘", async () => say("<<<PASS>>>"))).toMatchObject({ passed: true, usage: { totalTokens: 2 } });
+      let called = 0;
+      expect((await about("누가 활동을 안 냈는지 보여 줘", async () => ((called += 1), say("<<<PASS>>>")))).passed).toBe(true);
+      expect(called).toBe(0);
+    });
+  });
 });

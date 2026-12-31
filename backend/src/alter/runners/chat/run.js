@@ -160,7 +160,13 @@ export const runChatAgent = (args = {}) =>
     };
     if (prepared.ctx?.pageContext?.quickOnly) {
       const told = asked?.first ? await byGuide() : null;
-      return told ? withPlanUsage(told, quickly?.usage, "handoff") : { ...idleResult("", { usage: guideUsage }), passed: true };
+      if (told) return withPlanUsage(told, quickly?.usage, "handoff");
+      // 학생 기록을 묻는 말도 「에이전트로」를 묻지 않고 읽기 스킬이 바로 답한다. 기록이 아닌 자료를 묻는 말은 챗봇이 받는다.
+      const found = small ? await findReads({ prepared, skillGate: turned.skillGate }).catch(() => null) : null;
+      if (found?.named) prepared.onEvent?.("step", { message: PANEL_WORDS.stepMessage.readingRecords.ko });
+      const read = found?.named ? await answerFromReads({ prepared, skillGate: turned.skillGate, complete: small, reads: found }).catch(() => null) : null;
+      if (read?.text) return withPlanUsage({ ...idleResult(read.text, { ...read, toolSteps: 1 }), model: String(prepared.provider?.model || "") }, guideUsage, "handoff");
+      return { ...idleResult("", { usage: addUsage(guideUsage, read?.usage) }), passed: true };
     }
     // 채점은 무엇을 채점할지 코드가 먼저 정하고 채점 스킬이 점수를 매긴다(gradeDelegate.js).
     const grading = small ? await findGrading({ prepared, skillGate: turned.skillGate }) : null;

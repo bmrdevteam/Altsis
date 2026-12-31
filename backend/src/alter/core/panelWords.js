@@ -216,7 +216,7 @@ export const PANEL_WORDS = {
     checkingGrading: { ko: "채점 권한·응답 확인 중...", en: "Checking grading permissions and responses..." },
     calculating: { ko: "준 자료로 셈하는 중...", en: "Working through the numbers..." },
     writingApp: { ko: "웹 앱을 쓰는 중...", en: "Writing the web app..." },
-    readingRecords: { ko: "수업 기록을 읽는 중...", en: "Reading your class records..." },
+    readingRecords: { ko: "자료를 읽는 중...", en: "Reading your data..." },
     preparingAnswer: { ko: "Alter가 답변을 준비하고 있습니다...", en: "Alter is preparing an answer..." },
     missingCheck: { ko: "빠진 확인 하는 중…", en: "Running a missed check…" },
     stoppingRepeat: { ko: "같은 확인을 되풀이해 멈추는 중…", en: "Stopping a repeated check…" },
