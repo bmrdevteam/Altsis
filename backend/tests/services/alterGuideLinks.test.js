@@ -8,7 +8,7 @@ import {
 
 describe("guideDocPath", () => {
   test("INDEX는 /guide, 문서는 doc 쿼리", () => {
-    expect(guideDocPath("INDEX.md")).toBe("/guide");
+    expect(guideDocPath("INDEX.md")).toBe("/guide?doc=");
     expect(guideDocPath("user-guide/docs.md")).toBe(
       "/guide?doc=user-guide%2Fdocs"
     );

@@ -167,7 +167,7 @@ backend/src/
 │   ├── aiProvider.js         # AI 제공자 추상화 (OpenAI/Anthropic/Gemini)
 │   ├── aiPromptPolicy.js     # 프롬프트 한도·작업 프로필·JSON 파싱
 │   ├── aiSafety.js           # AI 입출력 개인정보 마스킹
-│   ├── aiPrivacy.js          # 바깥 AI로 나가는 글의 연락처를 가리고 답에서 되돌리기
+│   ├── aiPrivacy.js          # 바깥 AI로 나가는 글의 연락처와 학생 이름을 가리고 답에서 되돌리기
 │   ├── aiUsage.js            # AIUsageLog 기록 헬퍼
 │   ├── altForms.js           # Alt Form 서비스
 │   ├── boardChat.js          # 보드 채팅 서비스

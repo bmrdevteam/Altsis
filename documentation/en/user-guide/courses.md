@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-7d25ecb242ea7162 -->
+<!-- guide-source-ko: sha256-2a1c864e68e078e7 -->
 # Courses
 
 Write a syllabus, and you have a course. When the course teachers approve it, students see it in their enrollment list, and the courses they enroll in go into their timetable. This document covers it all, from opening a course to enrollment, invitations, and timetables.
@@ -38,7 +38,7 @@ Press “Choose classroom and time” and check the empty cells in the timetable
 
 ### Step 3: Write the syllabus
 
-Fill in the cells of the table below. If you have a past plan, load it and edit it. If the course is new, keep the “Open a course” screen open and ask Alter, at the top of the screen, for a syllabus draft. Read what the AI wrote before you put it in. You choose the time and classroom yourself ([Get drafts with skills](alter-skills.md)).
+Fill in the cells of the table below. If you have a past plan, load it and edit it. If the course is new, keep the “Open a course” screen open and ask Alter, at the top of the screen, for a syllabus draft. It also picks the course title, subject, times, and capacity, so read the draft before you put it in. It fills in the classroom only if you name one in your request ([Get drafts with skills](alter-skills.md)). Asking in Korean, “수업 개설해 줘” (open a course for me), on any other screen also opens this screen.
 
 ### Step 4: Create and approve
 
@@ -268,7 +268,7 @@ When a teacher opens the “Timetable” tab, it is empty. Nothing is broken. Th
 |---|---|
 | Courses you take | Courses › Timetable |
 | Courses you teach | Schedule. If your courses do not show, press refresh ([Schedule](calendar.md)). |
-| Courses someone else takes | Search for their name at the top, press it, and open the “Timetable” tab. |
+| Courses someone else takes | Search for their name at the top, press it, and open the “Timetable” tab. Press a course to open its syllabus. |
 | A classroom's week | Courses › Classrooms |
 | Every course this season | Courses › All courses |
 

@@ -1,11 +1,11 @@
-<!-- guide-source-ko: sha256-b7dee395f07752dd -->
+<!-- guide-source-ko: sha256-f0c2985507ba519e -->
 # Connect Alter to Google: Google Calendar and Google Drive
 
 You can connect your own Google Calendar and Google Drive to Alter. Alter then looks at your Google events as well when it answers, and reads the files you have picked. Google events do not show on the Altsis schedule screen.
 
 - **Who**: Teachers and school admins. Students do not use it
 - **Where**: Settings › Alter › Google
-- **First**: This is off at first. The owner turns on “Google Calendar” and “Google Drive” separately for the academy ([AI and usage](../admin-guide/ai-settings.md))
+- **First**: This is off at first. An academy admin turns on “Google Calendar” and “Google Drive” separately, under “Alter features”, in “Plan” ([AI and usage](../admin-guide/ai-settings.md))
 
 ## Connect your Google account
 
@@ -55,7 +55,7 @@ In **Settings › Alter › Google**, press “Disconnect” and confirm. Once C
 
 ### It says “Google Calendar connection is off for this academy”.
 
-The academy has not turned it on. Ask the owner. Even if you connected earlier, Alter cannot read your Google events and files once the academy turns it off.
+The academy has not turned it on. Ask an academy admin. Even if you connected earlier, Alter cannot read your Google events and files once the academy turns it off.
 
 ### It says “This server has no Google connection set up”.
 

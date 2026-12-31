@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-345f39b0d4ee5d27 -->
+<!-- guide-source-ko: sha256-9ad0fb952f39e4b5 -->
 # Drive and sharing outside
 
 Drive is where files stay beside the work, not with a person. Camp files go on the camp board, and your own preparation goes in your own drive. When something has to leave the school, you send a link instead of the file.
@@ -87,7 +87,7 @@ If the window closed before you saved, press “Edit” again on the same device
 
 ### Make a new file
 
-Under “New”, choose a document, sheet, slides, Hangul document, or web page. The file is made in the folder you are in, and it opens ready to edit. To name it, press the title at the top. If you leave without doing anything, the empty file goes to the trash. For a folder, you enter the name first. Choose “Samples” to start from an example such as a letter to families, a summary table, or slides ([Samples and styles](writing.md#samples-and-styles)). Choose “Template” to start from the content of a board document template you saved.
+Under “New”, choose a document, sheet, slides, Hangul document, or web page. The file is made in the folder you are in, and it opens ready to edit. To name it, press the title at the top. If you save without naming it, the title in the content becomes the file name. If you leave without doing anything, the empty file goes to the trash. For a folder, you enter the name first. Choose “Samples” to start from an example such as a letter to families, a summary table, or slides ([Samples and styles](writing.md#samples-and-styles)). Choose “Template” to start from the content of a board document template you saved.
 
 ## Shared editing and version history
 
@@ -118,6 +118,14 @@ Press “Publish as post” in a file's menu and choose a board. The board's pos
 ### Alter and Drive
 
 Open a file in Drive and press “Alter” to ask questions and get drafts while you look at the file. When Alter writes a document, press “Save to Drive” on its card to keep it in My drive. [Alter](alter.md) explains how to use it.
+
+Teachers can also ask Alter to tidy up files. Nothing changes until you press the button on the confirmation card.
+
+- “Save this document to the March folder in Drive”: The folder is created if it doesn't exist. New files are text files (.md, .txt, .csv).
+- “Rename the meeting notes in Drive to September meeting notes”, “Move it to the Term 2 folder”
+- “Throw away the old plan file in Drive”: It goes to the trash. You can restore it within 30 days.
+
+Alter does not edit the content of a file that is already there. It saves the revised text as a new file.
 
 ## Received files
 
