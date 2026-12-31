@@ -1,3 +1,3 @@
-/alter-eval set=office only=of-paper-lesson,of-paper-quiz,of-paper-handover
-code=90a970013794bc124a1b04861cbf2e86844dc81a
-# 서류 이름: 고친 뒤 (2026-12-31T08:53:41Z)
+/alter-eval set=office only=of-paper-quiz,of-rec-student,of-rec-student-empty,of-rec-missing
+code=cc0e290f4778c7dbe2f0da20aa60061fda8668ce
+# 학생 기록과 쪽지시험 (2026-12-31T09:02:55Z)
