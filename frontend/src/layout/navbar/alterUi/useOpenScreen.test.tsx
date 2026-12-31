@@ -1,7 +1,7 @@
 import { renderHook } from "@testing-library/react";
 import type { ChatMessage } from "./chatMessage";
 import useLeaveGuard from "hooks/useLeaveGuard";
-import useOpenScreen, { openNow } from "./useOpenScreen";
+import useOpenScreen, { heldText, openNow } from "./useOpenScreen";
 
 const open = { path: "/courses/design", pageType: "syllabus-edit", skill: "syllabus-draft", ask: "" };
 const reply = (over: Partial<ChatMessage> = {}) => ({ id: "a-1", role: "assistant", content: "", open, ...over }) as ChatMessage;
@@ -40,6 +40,11 @@ describe("일하는 화면으로 옮겨 그 화면의 스킬을 켠다", () => {
     guard.unmount();
     rerender({ pageType: "syllabus-edit" });
     expect(arrive).toHaveBeenCalledTimes(1);
+  });
+
+  it("옮기지 않아도 가는 길을 적은 답은 남는다", () => {
+    expect(heldText("알림", { path: "/boards", pageType: "asked", skill: "", ask: "" }, "**보드**에서 엽니다.")).toBe("알림\n\n**보드**에서 엽니다.");
+    expect(heldText("알림", { path: "/courses/design", pageType: "syllabus-edit", skill: "syllabus-draft", ask: "" }, "열었습니다.")).toBe("알림");
   });
 
   it("켤 스킬이 없는 화면(「출석부 화면 열어 줘」)은 한 번 옮기고 끝낸다", () => {
