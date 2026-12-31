@@ -809,5 +809,39 @@
     "noVisits": "No visits recorded this month.",
     "failed": "Could not load usage.",
     "failedSome": "Could not load: {{names}}"
+  },
+  "keys": {
+    "title": "Keys",
+    "checkAll": "Check all",
+    "here": "Change here",
+    "itself": "Renewed automatically",
+    "onServer": "Kept in GitHub",
+    "openSite": "Open {{name}}",
+    "saved": "Saved",
+    "changeOn": "Change on",
+    "redirect": "Address to register with Google",
+    "copy": "Copy",
+    "name": {
+      "google": "Google connection",
+      "ai": "Default AI",
+      "locked": "Records, evaluations, sign-in"
+    },
+    "field": {
+      "clientId": "Client ID",
+      "clientSecret": "Client secret",
+      "pickerKey": "File picker API key",
+      "projectNumber": "Project number",
+      "newKey": "New key"
+    },
+    "badge": {
+      "ok": "Working",
+      "due": "Change now",
+      "soon": "Change soon",
+      "bad": "Rejected",
+      "off": "Not set",
+      "unknown": "Not checked",
+      "checking": "Checking",
+      "locked": "Locked"
+    }
   }
 }

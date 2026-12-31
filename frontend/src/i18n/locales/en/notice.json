@@ -44,7 +44,8 @@
     "document": "Document",
     "schedule": "Schedule",
     "reminder": "Reminder",
-    "altUsage": "AI usage"
+    "altUsage": "AI usage",
+    "serviceKey": "Keys"
   },
   "class": {
     "invited": {
@@ -151,6 +152,12 @@
     "usageWarning": {
       "title": "Over 80% of this month's Alt is used",
       "description": "{{used}} of {{limit}} Alt is used. When it runs out, Alter stops until the 1st of next month."
+    }
+  },
+  "serviceKey": {
+    "due": {
+      "title": "Time to change the {{name}} key",
+      "description": "Change on: {{changeOn}}"
     }
   }
 }
