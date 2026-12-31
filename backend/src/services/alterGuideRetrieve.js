@@ -57,6 +57,8 @@ const SECTION_MAX_CHARS = 3000;
 
 /** 고를 안내 목록에서 빼는 것: 목차와 설치 문서, 같은 내용을 줄인 문서 */
 const NOT_IN_MENU = ["INDEX.md", "README.md", "getting-started/", "approval-one-pager"];
+/** 제목만으로 무엇이 있는지 모르는 안내에 붙이는 말. 「졸업 학점」을 물어도 「목표」를 고르지 못했다. */
+const MENU_NOTES = { "user-guide/goals.md": "(내 수강 학점·평가·할 일 현황)" };
 const GUIDE_PIECES = 4;
 /** 고른 안내를 읽는 한도(글자). 이 안에 들면 통째로, 넘으면 첫머리와 맞는 조각만 */
 const GUIDE_READ_CHARS = 9000;
@@ -300,7 +302,7 @@ export const createGuideSearch = ({ docs = {}, localized = {} } = {}) => {
 
   /** 고를 수 있는 안내의 제목. 모델이 이 가운데서 읽을 것을 고른다(services/alterChatGuide.js). */
   const guideMenu = ({ auth, isSchoolManager: schoolMgr } = {}) =>
-    menuKeys(auth, schoolMgr).map((key) => ({ key, title: titleFromGuideMarkdown(DOCS[key], key) }));
+    menuKeys(auth, schoolMgr).map((key) => ({ key, title: `${titleFromGuideMarkdown(DOCS[key], key)}${MENU_NOTES[key] || ""}` }));
 
   /**
    * 고른 안내에서 읽을 곳: 짧으면 통째로, 길면 첫머리(누가·가는 길)와 물음에 맞는 조각. 제목이 목록에 없으면 전체에서 찾는다.
