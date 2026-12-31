@@ -809,5 +809,39 @@
     "noVisits": "이 달의 접속 기록이 없습니다.",
     "failed": "사용량을 불러오지 못했습니다.",
     "failedSome": "불러오지 못한 아카데미: {{names}}"
+  },
+  "keys": {
+    "title": "키 관리",
+    "checkAll": "모두 확인",
+    "here": "여기서 바꾸기",
+    "itself": "저절로 바뀜",
+    "onServer": "GitHub에 두는 키",
+    "openSite": "{{name}} 열기",
+    "saved": "저장됨",
+    "changeOn": "바꿀 날",
+    "redirect": "구글에 등록할 주소",
+    "copy": "복사",
+    "name": {
+      "google": "구글 연결",
+      "ai": "기본 AI",
+      "locked": "기록, 평가, 로그인"
+    },
+    "field": {
+      "clientId": "클라이언트 ID",
+      "clientSecret": "클라이언트 비밀번호",
+      "pickerKey": "파일 고르기 API 키",
+      "projectNumber": "프로젝트 번호",
+      "newKey": "새 키"
+    },
+    "badge": {
+      "ok": "정상",
+      "due": "바꿀 때",
+      "soon": "곧 바꿀 때",
+      "bad": "안 됨",
+      "off": "없음",
+      "unknown": "확인 못 함",
+      "checking": "확인 중",
+      "locked": "잠금"
+    }
   }
 }

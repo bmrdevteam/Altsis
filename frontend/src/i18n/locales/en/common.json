@@ -709,7 +709,12 @@
     "DRIVE_SAVE_LOST": "The connection was lost, so your changes weren't saved. Try again in a moment.",
     "HWP_NOT_SAVED": "Could not save the Hangul file. Please save it again.",
     "DRIVE_BACKUP_BUSY": "A drive backup or restore is in progress. Try again after it finishes.",
-    "DRIVE_BACKUP_MISSING": "This backup has no drive files."
+    "DRIVE_BACKUP_MISSING": "This backup has no drive files.",
+    "KEY_FIELD_INVALID": "That doesn't look like a valid key. Check that you copied it correctly.",
+    "KEY_REQUIRED": "Enter the new key.",
+    "KEY_REFUSED": "This key was rejected, so it was not saved.",
+    "KEY_DATE_INVALID": "The date is not valid.",
+    "KEY_SERVICE_UNKNOWN": "Unknown service."
   },
   "lock": {
     "heldBy": "{{name}} is bulk-registering this form. You can save after it finishes.",

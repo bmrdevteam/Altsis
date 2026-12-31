@@ -8,6 +8,9 @@ import { migrateTemplatePublishRequests } from "./migrations/templatePublishRequ
 import { startDriveCleanup } from "./services/drive/cleanup.js";
 import { startUsageLogJob } from "./services/usage/logJob.js";
 import { startUsageMeter } from "./services/usage/meter.js";
+import { startServiceKeys } from "./services/serviceKeys/store.js";
+import { startServiceKeyNotices } from "./services/serviceKeys/due.js";
+import { startAwsRole } from "./_s3/awsAuth.js";
 import { logger } from "./log/logger.js";
 import { installProcessGuards } from "./utils/processGuards.js";
 
@@ -20,6 +23,8 @@ const REQUEST_TIMEOUT_MS = 30 * 60 * 1000;
 
 const startServer = async () => {
   await ready();
+  // 파일 주소에 서명할 자격과 외부 서비스 키는 요청을 받기 전에 읽어 둔다
+  await Promise.all([startServiceKeys(), startAwsRole((err) => logger.error(`aws role credentials failed: ${err.message}`))]);
   server = app.listen(app.get("port"), function () {
     logger.info(`Express server listening on port ${server.address().port}`);
   });
@@ -30,6 +35,7 @@ const startServer = async () => {
   startDriveCleanup();
   startUsageMeter();
   startUsageLogJob();
+  startServiceKeyNotices();
   // 기존 문서 공개 상태 복구 (1회)
   migrateExistingPostsToPublic().catch((err) =>
     logger.error(`Post visibility migration error: ${err.message}`)
