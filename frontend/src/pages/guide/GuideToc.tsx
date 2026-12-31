@@ -3,6 +3,7 @@ import { KeyboardEvent, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import Svg from "assets/svg/Svg";
 import useMediaQuery from "hooks/useMediaQuery";
+import { ALTSIS_BASE } from "pages/altsis/altsisPath";
 import { GuideTocSection } from "./guidePath";
 import style from "./guide.module.scss";
 
@@ -10,8 +11,8 @@ import style from "./guide.module.scss";
 const FOLDED = "(max-width: 800px)";
 
 type Props = {
-  /** 안내 자리의 주소 */
-  base: string;
+  /** 앱 안에서 읽는 중. 그러면 Altsis 페이지를 새 창으로 연다 */
+  inApp: boolean;
   toc: GuideTocSection[];
   /** 지금 읽는 문서 */
   docKey: string | null;
@@ -27,7 +28,7 @@ const sectionOf = (toc: GuideTocSection[], docKey: string | null) =>
  * 안내 문서의 차례. 넓은 화면에서는 왼쪽에 늘 펼쳐 둔다.
  * 휴대폰에서는 위쪽 한 줄만 남기고, 「목차」를 누르면 글 위로 펼친다. 그때 가이드는 한 번에 하나만 펴진다.
  */
-const GuideToc = ({ base, toc, docKey, onPick }: Props) => {
+const GuideToc = ({ inApp, toc, docKey, onPick }: Props) => {
   const folded = useMediaQuery(FOLDED);
   const [isOpen, setIsOpen] = useState(false);
   const [openSection, setOpenSection] = useState<string | null>(null);
@@ -57,9 +58,10 @@ const GuideToc = ({ base, toc, docKey, onPick }: Props) => {
   return (
     <nav className={style.toc} aria-label={i18n.t("pages:guide.tocLabel")} onKeyDown={onKeyDown}>
       <div className={style.toc_bar}>
-        {/* 문서를 보다가 따라 하기·기능이 있는 Altsis 페이지로 돌아간다 */}
-        <Link className={style.toc_title} to={base}>
-          {i18n.t("pages:guide.title")}
+        {/* 소개·기능·따라 하기·새 소식은 앱과 따로 열리는 Altsis 페이지에 있다 */}
+        <Link className={style.toc_title} to={ALTSIS_BASE} target={inApp ? "_blank" : undefined}>
+          {i18n.t("pages:guide.site")}
+          {inApp && <Svg type="openInNew" width="15px" height="15px" />}
         </Link>
         {folded && (
           <button
