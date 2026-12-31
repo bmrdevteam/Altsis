@@ -16,6 +16,10 @@ const withoutTopic = (line, name) => (!line.includes("|") && !name.includes(":")
 const INNER_NAME = /[(（]\s*([^()（）:]{1,20}):\s*$/;
 const cellsOf = (line) => line.trim().replace(/^\||\|$/g, "").split("|").map((cell) => cell.trim());
 const RULE = /^\s*\|[\s:|-]+\|\s*$/;
+const HEADING = /^\s*#{1,6}\s+(.+)$/;
+/** 줄 전체를 비운 표(「지금 하고 있는 일」)는 표 위 제목이 이름이다. */
+const headingOver = (lines, at) => lines.slice(0, at).reverse().find((line) => HEADING.test(line))?.match(HEADING)[1];
+const isBlankRow = (line) => cellsOf(line).every((cell) => cell.startsWith(BLANK));
 /**
  * 요일마다 「차시」 칸을 비운 표는 줄 이름(월·화·수…)이 아니라 열 이름이 빈칸의 이름이다(2026-12-30 fn1 of-week-plan-real).
  * 셋 넘는 칸의 표에서 두 줄 넘게 비웠으면 그 줄들을 「열 이름: (선생님이 채움)」으로 바꾼다.
@@ -27,6 +31,11 @@ const columnBlanks = (lines) => {
     const head = cellsOf(lines[at - 1]);
     const rows = [];
     for (let i = at + 1; lines[i]?.trim().startsWith("|"); i += 1) if (lines[i].includes(BLANK)) rows.push(i);
+    const title = rows.length && rows.every((row) => isBlankRow(lines[row])) ? headingOver(lines, at) : "";
+    if (title) {
+      rows.forEach((row) => (out[row] = `${title}: ${BLANK}`));
+      return;
+    }
     if (head.length < 3 || rows.length < 2) return;
     rows.forEach((row) => {
       out[row] = cellsOf(lines[row]).flatMap((cell, i) => (cell.includes(BLANK) && head[i] ? [`${head[i]}: ${BLANK}`] : [])).join("\n");

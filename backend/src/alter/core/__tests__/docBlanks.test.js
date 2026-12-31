@@ -10,6 +10,8 @@ test("비운 칸의 이름", () => {
   expect(blanksIn(week)).toEqual(["차시"]); // 줄마다 비운 열은 열 이름으로 한 번만
   expect(blanksIn("| 구분 | 1안 | 2안 |\n|---|---|---|\n| 장소 | (선생님이 채움) | 강당 |")).toEqual(["장소"]);
   expect(blanksIn("가장 먼저 할 일은 (선생님이 채움)입니다.")).toEqual(["가장 먼저 할 일"]);
+  const row = "| 일 | 기한 |\n|---|---|\n| (선생님이 채움) | (선생님이 채움) |";
+  expect(blanksIn(`# 인수인계서\n\n## 지금 하고 있는 일\n\n${row}`)).toEqual(["지금 하고 있는 일"]); // 줄 전체를 비운 표
   expect(blanksIn("※ 단원별 시기는 (선생님이 채움)")).toEqual([]);
 });
 
