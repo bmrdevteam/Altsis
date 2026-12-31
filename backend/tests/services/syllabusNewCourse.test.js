@@ -41,7 +41,7 @@ test("고른 값을 화면에 넣을 꼴로 맞추고, 말에 없어 정한 값�
   expect(out.values).toEqual({ 수업명: "생활 속 화학", 교과: "과학 > 통합과학", 수강정원: "20", 시간: "월 4교시, 수 3교시", 학점: "2" });
   expect(out.time.map((one) => one.label)).toEqual(["월4", "수3"]);
   expect(out.items).toEqual([item("등급기준", "P/F")]);
-  expect(out.assumed).toEqual(["교과", "수강정원", "시간"]);
+  expect(out.assumed).toEqual(["교과", "수강정원", "시간", "학점", "등급기준"]);
 });
 
 test("목록에 없는 교과, 없는 교시, 쓰는 중인 강의실은 버린다", async () => {

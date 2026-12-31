@@ -2,10 +2,27 @@
  * 챗봇 되살리기(계획 3단계): 내 자료·일을 시키는 말은 모델 없이 「에이전트로」 단추,
  * 누르면 앞 질문을 에이전트가 이어 받는다(routes/alterTurnSkill.js).
  */
-import { HANDOFF_LABEL, HANDOFF_QUESTION, chatAnswer, chatHandoff, resolveTurnSkill, screenSkillOffer, turnMessage } from "../../src/routes/alterTurnSkill.js";
+import { HANDOFF_LABEL, HANDOFF_QUESTION, chatAnswer, chatHandoff, openAsked, resolveTurnSkill, screenSkillOffer, turnMessage } from "../../src/routes/alterTurnSkill.js";
 import { CHAT_DATA_BOUNDARY, CHAT_HANDOFF_MARK } from "../../src/services/alterChatBoundary.js";
 import { buildAlterChatSystemPrompt } from "../../src/services/alterCorePrompt.js";
 import { taskRequest } from "../../src/alter/routing/rules/taskRequest.js";
+
+describe("화면을 열라는 말", () => {
+  const answer = { text: "가는 길", links: [{ kind: "page", title: "수업", path: "/courses" }, { kind: "guide", title: "안내: 출석부", path: "/guide" }] };
+
+  test("답이 읽은 안내의 화면을 연다", () => {
+    for (const message of ["출석부 화면 열어 줘", "평가 입력 화면 열어줘"]) {
+      expect(openAsked(answer, message).open).toMatchObject({ path: "/courses", skill: "" });
+      expect(chatHandoff({ runAs: "chat", message, pageContext: { pageType: "calendar" } })).toBeNull();
+    }
+  });
+
+  test("묻는 말이거나, 갈 화면이 없거나, 되묻는 답이면 열지 않는다", () => {
+    expect(openAsked(answer, "출석부 어디 있어?").open).toBeUndefined();
+    expect(openAsked({ ...answer, links: [answer.links[1]] }, "출석부 화면 열어 줘").open).toBeUndefined();
+    expect(openAsked({ ...answer, ask: { question: "어느 수업인가요?" } }, "출석부 화면 열어 줘").open).toBeUndefined();
+  });
+});
 
 describe("챗봇 넘김", () => {
   test("일을 시키는 말은 모델 없이 「에이전트로」 하나로 끝낸다", () => {
@@ -29,6 +46,7 @@ describe("챗봇 넘김", () => {
       "오늘 내 일정 알려줘",
       "결재 대기 있어?",
       "강의실 사용 신청서는 어디서 써?",
+      "교사 권한 바꾸는 화면 열어 줘",
     ];
     for (const message of asks) {
       expect(chatHandoff({ runAs: "chat", message, pageContext: { pageType: "calendar" } })).toBeNull();
