@@ -67,6 +67,8 @@ const joinedBlanks = (line) => JOINS.reduce((parts, join) => parts.flatMap((part
 const SENTENCE_END = /[^\d\s][.!?]\s+/;
 /** 제목이 빈 안건(「1. (선생님이 채움)」)은 번호만 남아 이름이 되지 않는다. */
 const NUMBER_ONLY = /^[\d.)\s]+$/;
+/** 「이 규정은 (선생님이 채움)부터 시행합니다」의 「이 규정」은 글을 가리키는 말이지 칸 이름이 아니다(2026-12-31 mixC9). */
+const pointsAtPaper = (name) => name.startsWith("이 ") && name.split(" ").length === 2;
 /** 「(선생님이 채움)」으로 남은 칸의 이름. 표의 첫 칸이나 「이름:」의 앞말. */
 export const blanksIn = (content) =>
   [
@@ -96,7 +98,7 @@ export const blanksIn = (content) =>
             .replace(/^(?:[-#\s]|\[ \]|\d+\.\s)+/, "")
             .trim(),
         )
-        .filter((name) => name && name.length <= 20 && !NUMBER_ONLY.test(name) && !name.startsWith(REMARK)),
+        .filter((name) => name && name.length <= 20 && !NUMBER_ONLY.test(name) && !name.startsWith(REMARK) && !pointsAtPaper(name)),
     ),
   ].slice(0, MAX_BLANKS);
 
