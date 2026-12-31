@@ -123,6 +123,12 @@ describe("준 말만으로 답이 되는 일(findTalk)", () => {
     ["「진행」 턴", turn("답장 써 줘", { input: { writeTurn: true } })],
   ])("맡지 않는다: %s", (_name, prepared) => expect(findTalk({ prepared })).toBeNull());
 
+  test("수를 다 적어 준 상담 부탁은 「발표」·「보고서」라는 말이 있어도 맡는다", () => {
+    const prepared = turn("모둠 발표가 18점, 보고서가 12점이야. 발표는 다섯 명 모두 15점, 보고서는 각자 채점해서 하린이 11점, 다른 애들은 6, 7점. 하면 안 되는 말이 뭔지 정리해 줘.");
+    expect(findTalk({ prepared })).toBeNull();
+    expect(findTalk({ prepared, given: true })).toEqual({ files: [], talk: true });
+  });
+
   test("셈 스킬의 지시문에 말로 답하는 법을 더해 부른다", async () => {
     const { seen, complete } = says("<<<ANSWER>>>\n어머님, 많이 속상하셨겠습니다.");
     const out = await workOnData({ prepared: turn("답장 써 줘"), complete, data: { files: [], talk: true } });
