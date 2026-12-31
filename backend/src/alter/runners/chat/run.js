@@ -19,6 +19,7 @@ import { startShadowRoute } from "./shadowRoute.js";
 import { EMPTY_ANSWER_FALLBACK } from "../../core/emptyAnswer.js";
 import { lastAssistantText } from "../../agent/historyText.js";
 import { withPlanUsage } from "../../agent/agentPlan.js";
+import { letterAnswer } from "./letterAnswer.js";
 import { runBest, secondTryCtx, triesTwice } from "./pickBest.js";
 import { asksToWrite, isQuestionOrComplaint } from "../../routing/rules/intent.js";
 import { asksToAct } from "../../tools/lib/externalGuard.js";
@@ -222,8 +223,9 @@ export const runChatAgent = (args = {}) =>
       let miss = "";
       const spent = []; // 초안 없이 끝난 시도가 쓴 양. 에이전트가 이어서 해도 이 턴의 비용이다.
       const write = async () => {
-        const out = await work();
-        if (!out?.draft && !((makesCard || talk || out?.told) && out?.text)) {
+        const wrote = await work();
+        const out = letterAnswer(wrote, message);
+        if (!wrote?.draft && !((makesCard || talk || out?.told) && out?.text)) {
           spent.push(out?.usage);
           miss = out?.why || "no-draft";
           throw new Error("document skill made no draft");
