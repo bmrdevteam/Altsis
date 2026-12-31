@@ -30,7 +30,7 @@ const EVIDENCE_CHARS = 4000;
 
 /** 문서 초안에서 코드가 찾은 틀린 셈·날짜와 벗어난 분량(에이전트의 write_document와 같은 확인). */
 const wrongIn = (draft, { request, given = "", ...options }) =>
-  draft?.kind === "document" ? [...docFindings(draft.content, { ...options, request }), ...exemplarLeaks(draft.content, `${request}\n${given}`), lengthLine(lengthMiss(request, draft.content))].filter(Boolean) : [];
+  draft?.kind === "document" ? [...docFindings(draft.content, { ...options, request }), ...exemplarLeaks(draft.content, `${request}\n${given}`), lengthLine(lengthMiss(request, draft.content, draft.title))].filter(Boolean) : [];
 
 /** 화면이 보낸 자료 가운데 사용자가 준 글(검토가 「자료에 없는 사실」로 지우면 안 되는 것). */
 export const screenEvidence = (context = {}) => {

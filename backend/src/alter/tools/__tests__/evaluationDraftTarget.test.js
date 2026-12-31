@@ -3,6 +3,7 @@
  */
 import {
   matchCourse,
+  namedEarlier,
   fullyWritten,
   pickTargetLabels,
   resolveEvaluationDraftContext,
@@ -144,4 +145,16 @@ test("양식에 없는 항목 이름이면 빈 칸이 있는데 다 썼다고 �
   expect(fullyWritten(rows, [], labels)).toEqual([]);
   expect(fullyWritten(rows, ["수행평가"], labels)).toEqual(["수행평가"]);
   expect(fullyWritten([rows[1]], [], labels)).toEqual(labels);
+});
+
+describe("앞에서 말한 수업 이어받기", () => {
+  const both = { ambiguous: [{ _id: "b", classTitle: "1학년 과학" }, { _id: "c", classTitle: "2학년 과학" }] };
+  test("가장 가까운 말에서 이름을 말한 수업을 고른다", () => {
+    expect(namedEarlier(both, ["1학년 과학 어때?", "2학년 과학 빈 학생 알려 줘"]).course._id).toBe("c");
+  });
+  test("말한 적이 없거나 둘을 함께 말했으면 그대로 묻는다", () => {
+    expect(namedEarlier(both, ["안녕"])).toBe(both);
+    expect(namedEarlier(both, ["1학년 과학이랑 2학년 과학 비교해 줘"])).toBe(both);
+    expect(namedEarlier({ none: true }, ["2학년 과학"])).toEqual({ none: true });
+  });
 });

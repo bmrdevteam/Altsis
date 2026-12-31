@@ -11,6 +11,9 @@ import { clip } from "./compact.js";
 
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+/** 검색어를 띄어쓰기와 상관없이 찾는 정규식 글. 「교외체험학습」으로 찾아도 「교외 체험학습」이 걸린다. */
+const looseSource = (token) => [...String(token)].map(escapeRegex).join("\\s*");
+
 const PARTICLE = /(은|는|이|가|을|를|의|에|에서|으로|로|과|와|도|만|까지)$/u;
 // "졸업하려면"→"졸업", "필요해"→"필요". 말 끝을 떼어야 본문 낱말과 맞는다.
 const ENDING =
@@ -29,7 +32,7 @@ export const libraryQueryTokens = (query) => {
 /** 낱말이 제목·본문에 많이 들어간 자료를 앞에 둔다. */
 export const libraryScore = (item, tokens) =>
   tokens.reduce((sum, token) => {
-    const re = new RegExp(escapeRegex(token), "gi");
+    const re = new RegExp(looseSource(token), "gi");
     const inTitle = (String(item?.title || "").match(re) || []).length;
     const inBody = (String(item?.content || "").match(re) || []).length;
     return sum + inTitle * 3 + Math.min(inBody, 5);
@@ -82,8 +85,8 @@ export const libraryFilter = (baseFilter, tokens) => {
       ...(Array.isArray(baseFilter?.$and) ? baseFilter.$and : []),
       {
         $or: tokens.flatMap((token) => [
-          { title: { $regex: escapeRegex(token), $options: "i" } },
-          { content: { $regex: escapeRegex(token), $options: "i" } },
+          { title: { $regex: looseSource(token), $options: "i" } },
+          { content: { $regex: looseSource(token), $options: "i" } },
         ]),
       },
     ];
@@ -91,7 +94,7 @@ export const libraryFilter = (baseFilter, tokens) => {
   return filter;
 };
 
-const countIn = (text, token) => (String(text || "").match(new RegExp(escapeRegex(token), "gi")) || []).length;
+const countIn = (text, token) => (String(text || "").match(new RegExp(looseSource(token), "gi")) || []).length;
 
 /** 검색어 n개 가운데 자료에 꼭 들어 있어야 할 수: 둘까지는 모두, 셋부터는 60%. */
 export const neededTokens = (n) => (n <= 2 ? n : Math.ceil(n * 0.6));
@@ -133,12 +136,13 @@ export const rankLibraryHits = (items, tokens, { limit = 6, chars = 1200, keep =
       ...(keep ? { item } : {}),
     }));
 
-/** 맞는 자료가 없을 때 알려 줄, 제목에 검색어가 하나라도 있는 자료 이름. 이름을 보고 다시 찾게 한다. */
-export const nearTitles = (items, tokens, limit = 5) =>
-  (items || [])
-    .filter((item) => tokens.some((token) => countIn(item?.title, token) > 0))
-    .slice(0, limit)
-    .map((item) => clip(item.title, 80));
+/**
+ * 맞는 자료가 없을 때 대신 보일, 제목에 검색어가 하나라도 있는 자료. 순위대로 제목과 발췌를 준다.
+ * 전에는 이름만 알리고 그 제목으로 다시 찾으라고 했는데, 다시 찾지 않고 「학교 자료에서 찾지 못했다」고 답했다:
+ * 「교외 체험학습 승인 기준」으로 찾은 「교외 체험학습 운영 규정」(2026-12-31 비교 측정).
+ */
+export const nearHits = (items, tokens, { limit = 3, chars = 1200 } = {}) =>
+  rankLibraryHits(items, tokens, { limit, chars, relevant: (item) => tokens.some((token) => countIn(item?.title, token) > 0) });
 
 // "6학점", "17 학점", "1.5학점": 규정의 숫자가 든 곳.
 const CREDIT_NUMBER = /\d+(?:\.\d+)?\s*학점/;

@@ -152,7 +152,7 @@ export const DOC_CONTRACTS = [
 
 // 여러 번 쓰는 자료. 이런 글의 "오늘·내일·다음 주"는 쓰는 날이 아니라 쓰이는 날을 가리킨다.
 const REUSABLE_MATERIAL =
-  /계획안|지도안|교안|활동지|학습지|워크시트|worksheet|평가지|문제지|시험지|양식|서식|템플릿|template|루브릭|rubric|체크리스트|checklist|설문|퀴즈|quiz|교재|수업\s*자료/i;
+  /계획안|지도안|교안|활동지|학습지|워크시트|worksheet|평가지|문제지|시험지|양식|서식|템플릿|template|루브릭|rubric|체크리스트|checklist|설문|퀴즈|quiz|교재|수업\s*자료|대본|원고/i;
 
 /**
  * 여러 번 쓰는 자료인가. 맞으면 상대 날짜 말에 오늘 날짜를 붙이지 않는다
