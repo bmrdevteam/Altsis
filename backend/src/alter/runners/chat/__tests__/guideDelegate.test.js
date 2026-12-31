@@ -44,6 +44,17 @@ test("관리자가 열어 달라는 화면은 그 화면의 바로가기가 붙�
   expect(out.links.some((link) => link.path === "/admin/schools/list")).toBe(true);
 });
 
+test("화면을 열라는 말에는 가까운 안내를 고르고 넘기지 말라고 한다. 묻는 말에는 적지 않는다", async () => {
+  const systems = async (message) => {
+    const prepared = turn(message);
+    const { seen, complete } = says("<<<GUIDE>>> 학부모가 보는 화면", "<<<ANSWER>>>\n학부모가 자기 계정으로 보는 화면입니다.");
+    await answerFromGuide({ prepared, complete, guide: findGuide({ prepared }) });
+    return seen.map((req) => req.system.includes("PASS를 쓰지 않습니다"));
+  };
+  expect(await systems("학부모 화면 열어 줘")).toEqual([true, true]);
+  expect(await systems("학부모가 자녀 출결 확인할 수 있어?")).toEqual([false, false]);
+});
+
 test("안내의 일이 아니거나, 제목이 목록에 없거나, 안내에 답이 없으면 다음으로 넘긴다", async () => {
   const prepared = turn("학부모가 자녀 출결 확인할 수 있어?");
   const guide = findGuide({ prepared });

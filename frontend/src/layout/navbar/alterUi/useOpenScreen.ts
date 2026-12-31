@@ -23,6 +23,9 @@ type Props = {
 export const openNow = (last?: ChatMessage): TOpenScreen | null =>
   last?.role === "assistant" && String(last.id || "").startsWith("a-") && last.open?.path?.startsWith("/") && !last.open.path.startsWith("//") ? last.open : null;
 
+/** 옮기지 않은 답에 보일 글. 가는 길을 적은 답은 알림 아래에 남긴다. 스킬을 켜려던 답(「열었습니다」)은 알림만 보인다. */
+export const heldText = (held: string, open: TOpenScreen | null | undefined, content: string) => (open && !open.skill && content ? `${held}\n\n${content}` : held);
+
 const useOpenScreen = ({ last, isWorking, pageType, go, hold, arrive }: Props) => {
   const went = useRef("");
   const arrived = useRef("");

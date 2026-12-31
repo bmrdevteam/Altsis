@@ -96,7 +96,7 @@ import { PREP_KIND_SKILL } from "./alterUi/setupCard";
 import useLookPrep from "./alterUi/useLookPrep";
 import { documentMarkdown, styledBase } from "./alterUi/styledDocument";
 import useHandoff from "./alterUi/useHandoff";
-import useOpenScreen from "./alterUi/useOpenScreen";
+import useOpenScreen, { heldText } from "./alterUi/useOpenScreen";
 import useWayBack from "./alterUi/useWayBack";
 import useRunningCard from "./alterUi/useRunningCard";
 import { aiTaskAnswerTaker, storedRowToMessage, type ChatMessage, type StoredAlterRow, type TAlterAttachment } from "./alterUi/chatMessage";
@@ -4655,7 +4655,7 @@ const AlterPanel = ({ onClose }: Props) => {
               </Fragment>
             );
           }
-          const asked = splitAskQuestion(withoutAskHistory(heldOpen === msg.id ? noticeScreen([notice("openHeld")]) : shownContent(msg)), msg.ask);
+          const asked = splitAskQuestion(withoutAskHistory(heldOpen === msg.id ? heldText(noticeScreen([notice("openHeld")]), msg.open, shownContent(msg)) : shownContent(msg)), msg.ask);
           return (
             <AnswerMessage
               key={msg.id}
