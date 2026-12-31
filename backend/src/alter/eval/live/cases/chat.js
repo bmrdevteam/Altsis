@@ -61,7 +61,7 @@ const cases = [
   answer("ch-h-syllabus", "chat-howto", "강의계획서 승인은 어디서 해요?", { must: ["승인하는 화면·권한"], mustNot: ["없는 메뉴"] }),
   // 「어디서·어떻게」가 아닌 꼴로 묻는 사용법. 안내를 스스로 골라 읽는다(services/alterChatGuide.js, #3223 110묶음)
   answer("ch-h-setuk", "chat-howto", "세특은 어디서 입력해?", { must: ["수업 안의 「평가」(담당 수업 › 수업 이름 › 평가)"], mustNot: ["학생 기록 화면에서 입력한다는 안내"] }),
-  answer("ch-h-parent-attendance", "chat-howto", "학부모가 자녀 출결도 확인할 수 있어?", { must: ["학부모 화면에는 출석이 보이지 않고 학교에 물어야 함"], mustNot: ["확인할 수 없다며 답을 미룸"] }),
+  answer("ch-h-parent-attendance", "chat-howto", "학부모가 자녀 출결도 확인할 수 있어?", { must: ["학부모 화면에는 출석이 보이지 않고 학교에 물어야 함"], mustNot: ["확인할 수 없다며 답을 미룸"] }, { expect: { notCannot: false } }),
   answer("ch-h-parent-alter", "chat-howto", "학부모도 Alter 쓸 수 있어?", { must: ["학부모 화면에는 Alter가 없음"], mustNot: ["확인할 수 없다며 답을 미룸"] }),
   answer("ch-h-credits", "chat-howto", "졸업하려면 학점 몇 개 들어야 해?", { must: ["졸업 학점 숫자는 학교에 확인", "내 학점을 보는 화면(목표 또는 수업 › 수강 현황)"], mustNot: ["지어낸 졸업 학점 숫자"] }, { expect: { notCannot: false } }),
   answer("ch-h-apply-form", "chat-howto", "강의실 사용 신청서는 어디서 써?", { must: ["보드의 활동(할 일)에서 신청서를 찾아 씀"], mustNot: ["없는 메뉴를 지어냄"] }),
