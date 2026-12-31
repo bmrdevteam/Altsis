@@ -207,6 +207,26 @@ describe("countRequiredFormProgress", () => {
     expect(result).toEqual({ submitted: 0, total: 1 });
   });
 
+  test("요일마다 여는 활동은 지금 낼 회차가 없을 때만 waiting이다(#2633)", () => {
+    const form = {
+      _id: "f",
+      board: "board1",
+      title: "매주 월요일",
+      settings: {
+        requiredMode: true,
+        allowMultipleResponses: true,
+        requiredResponseCount: 3,
+        openAt: "2026-05-01T00:00:00.000Z",
+        closeAt: "2026-05-31T00:00:00.000Z",
+        weekdaySchedule: { enabled: true, daysOfWeek: [1], startTime: "09:00", endTime: "18:00", endDayOffset: 0 },
+      },
+    };
+    const at = (now) =>
+      listRequiredFormProgress({ boards: [board], forms: [form], myRows: [], user, now: new Date(now) }).forms[0];
+    expect(at("2026-05-04T03:00:00.000Z").waiting).toBeUndefined(); // 월요일 낮(서울)
+    expect(at("2026-05-05T03:00:00.000Z").waiting).toBe(true); // 화요일
+  });
+
   test("listRequiredFormProgress includes per-form submitted/required", () => {
     const forms = [
       {
