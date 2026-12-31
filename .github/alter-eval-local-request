@@ -1,4 +1,4 @@
-/alter-eval set=office only=of-assign-visits
+/alter-eval set=teacher only=vs-v03,vs-v15,vs-v17
 code=d183eb635c7859911b613164abe6f9593d66857e
 at=2026-12-31T14:00+09:00
-# 섞인 부탁 (2026-12-31T20:40:24Z)
+# 섞인 부탁 (2026-12-31T20:43:04Z)
