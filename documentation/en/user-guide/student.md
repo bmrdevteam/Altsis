@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-dc1eeb01b0f28927 -->
+<!-- guide-source-ko: sha256-61a92a15e26874ab -->
 # A student's season
 
 In a school where you choose your own courses, you are the one who makes your timetable. Handing in work, writing self-evaluations, and checking your report card are also up to you. This guide follows a season, which is one school term, from the first week to the last, and shows which screen to open when.
@@ -139,7 +139,7 @@ If there is a star button at the top of the screen, your school has opened Alter
 
 An activity marked “AI allowed”, “AI partly allowed”, or “AI not allowed” shows how far your teacher lets you use AI. While you work on an activity marked “AI not allowed”, Alter is hidden.
 
-Sometimes an activity has an AI chatbot in it. Your teacher prepared that conversation for the activity. The course teacher can see what you said. If you see “Without AI” instead of the chatbot, do what it says there and submit.
+Sometimes an activity has an AI chatbot in it. Your teacher prepared that conversation for the activity. The course teacher can see what you said. If there is a “Feedback” button, you can get comments on the answer you are writing. It does not tell you a score. If you see “Without AI” instead of the chatbot, do what it says there and submit.
 
 ### Ask for the way, not the answer
 

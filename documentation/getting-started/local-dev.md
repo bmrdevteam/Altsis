@@ -116,7 +116,7 @@ In the UI, open Alter, choose **에이전트**, and send `오늘 내 할 일`. T
 
 같은 데모 키에서 아래 문장은 할 일 조회 대신 웹·이미지 안내를 돌려줍니다. 평가용 `scriptedPlan`이 있으면 그 계획이 우선이고, 네트워크는 호출하지 않습니다. 검색어와 그림 설명은 사용자가 친 문장이 아니라 고정된 공개 문구입니다.
 
-- `오늘 서울 날씨를 웹에서 찾아 줘` (기본, 웹 검색 꺼짐): 소유자가 AI 설정에서 켤 수 있다는 문장.
+- `오늘 서울 날씨를 웹에서 찾아 줘` (기본, 웹 검색 꺼짐): 아카데미 관리자가 「플랜」에서 켤 수 있다는 문장.
 - 학원 `webSearchEnabled`를 켠 뒤 같은 질문: 출처 링크 `https://example.com/weather`와 「출처는 답 아래에 있습니다.」
 - `간단한 막대 차트 그림을 만들어 줘` (이미지 꺼짐): 이미지 생성이 꺼져 있다는 문장.
 - `imageGenEnabled`를 켠 뒤 같은 질문: 답에 `https://example.com/generated/chart.png`.
@@ -126,7 +126,7 @@ The same demo key uses those sentences instead of the to-do lookup. A caller-sup
 
 ## 5. Scheduled runs (예약 실행)
 
-A teacher can save a routine in **설정 → 예약 실행**, or ask the agent. With the demo key, this message proposes a schedule and does not save it:
+A teacher can save a routine in **설정 → Alter → 예약 실행**, or ask the agent. With the demo key, this message proposes a schedule and does not save it:
 
 `매주 월요일 아침 8시에 이번 주 할 일 정리해 줘`
 
@@ -211,7 +211,7 @@ NODE_ENV=development node src/index.js
 | teacher1 | 오늘 내 할 일 | 결재·미제출·평가 할 일 |
 | teacher1 | 생활 수학 평가 빈 거 알려 줘 | 학생별 빈 평가 항목 |
 | teacher1 | 내일 오후 3시에 학부모 상담 일정 넣어 줘 | 확인 카드 → **진행** 뒤 개인 일정 저장 |
-| teacher1 | 매일 아침 8시에 내 할 일 정리해 주는 예약 만들어 줘 | 예약 카드 → **저장**, 설정 → 예약 실행에서 **지금 실행** |
+| teacher1 | 매일 아침 8시에 내 할 일 정리해 주는 예약 만들어 줘 | 예약 카드 → **저장**, 설정 → Alter → 예약 실행에서 **지금 실행** |
 | teacher1 | 박학생에게 내일 준비물 챙기라고 메시지 보내 줘 | 메시지 카드 → **진행** 뒤 1:1 채팅 도착 |
 | teacher1 | 학년별 학생 수 막대 차트 그려 줘 | 실제 숫자 조회 → 그림 카드(실제 모델 + 파일 저장소 필요) |
 | teacher1 | 구글 캘린더는 어떻게 연결해? | 안내 문서에서 찾은 방법 |

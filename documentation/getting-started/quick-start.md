@@ -5,7 +5,7 @@
 > [!IMPORTANT]
 > 이 가이드를 시작하기 전에 다음 항목이 준비되어야 합니다.
 >
-> - Node.js (LTS), Yarn, Git 설치 완료
+> - Node.js 24 LTS, Yarn 1.22, Git 설치 완료
 > - MongoDB Atlas 클러스터 연결 URI
 > - Redis Cloud 연결 URI
 > - AWS S3 버킷 2개 및 자격 증명

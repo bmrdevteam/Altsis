@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-4f580c086572667a -->
+<!-- guide-source-ko: sha256-d14499dd17d84440 -->
 # Work together
 
 ## Activities and sign-ups <!-- activity board -->
@@ -13,6 +13,7 @@ Make surveys, sign-up forms, and worksheets, and get the results in a table.
 - Choose from fields such as short text, number, date, file, checkbox, rating, and signature.
 - Take sign-ups with no limit, first come, by seat booking, or in set slots.
 - Let people choose a fee and show them the bank account.
+- Set how far students may use AI in each activity.
 - Edit responses like a spreadsheet and export them as CSV.
 - Remind people who have not submitted.
 

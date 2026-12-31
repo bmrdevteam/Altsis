@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-834120a08455afff -->
+<!-- guide-source-ko: sha256-4dcd0a7d29e698e7 -->
 <p align="center">
   <img width="100px" src="https://github.com/user-attachments/assets/5ca2ed76-8aca-400c-900e-97d065690102" alt="Altsis Logo" />
   <h1 align="center">Altsis Documentation</h1>
@@ -67,7 +67,7 @@ The work of an admin: opening a school, making forms, starting a season, and mov
 | Document | What it covers |
 |------|------|
 | [Quick start for admins](admin-guide/quick-start.md) | Six steps to your first season, and the names you cannot change once they are made |
-| [Academy management](admin-guide/academy-management.md) | Creating an academy, plans and limits, email notifications, platform settings |
+| [Academy management](admin-guide/academy-management.md) | Creating an academy, plans and limits, email notifications, platform settings, keys |
 | [School management](admin-guide/school-management.md) | Creating a school, choosing school admins, turning features on and off, school notifications, logo and links |
 | [User management](admin-guide/user-management.md) | Creating accounts, adding many at once with Excel, connecting parents, resetting passwords, deactivating |
 | [Templates](admin-guide/templates.md) | Starting from ready-made forms and packs |
@@ -170,7 +170,7 @@ The detailed specification of the backend REST API.
 
 - **Documentation version**: 3.0
 - **For system version**: Altsis v3.0 (beta)
-- **Last updated**: December 30, 2026
+- **Last updated**: December 31, 2026
 - **License**: MIT
 
 ---

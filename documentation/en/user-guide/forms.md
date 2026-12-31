@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-8876ba355ffffa1c -->
+<!-- guide-source-ko: sha256-f8351d1f8a34d415 -->
 # Activities
 
 With an activity, you write questions, publish them, and read the responses in a table. Club sign-ups, meeting times, field trip fees, short quizzes, and reflection papers are all activities. An activity closes by itself when the seats run out, and it shows you the names of those who have not submitted.
@@ -101,8 +101,8 @@ The activity's “Settings” tab decides who submits, until when, and how many 
 | Setting | At first | If you change it |
 |---|---|---|
 | Start, Due | None | No one can submit before the start or after the due time. |
-| Multiple responses | Not allowed | One person can submit several times. |
 | AI use | Not set | Tells students how far they may use AI in this activity. |
+| Multiple responses | Not allowed | One person can submit several times. |
 | Edit responses | Not allowed | People can edit or delete what they submitted until it is due. |
 | Required | Optional | It goes into the to-dos of those who have not submitted. |
 | My response | Allowed | When off, people cannot look back at what they submitted. |
@@ -240,7 +240,7 @@ Press “Records” on an activity card to see the responses. At the top, you ch
 | Document | One page for each person's response | Reading and grading reflection papers |
 | Summary | A bar or pie chart for each question | Seeing group sizes and survey results |
 
-You also get an “Approval” view if there is an approval cell, a “Timetable” view if there are questions with dates and choices, and an “AI chat” view if there is an AI chatbot. Look at classroom bookings as a timetable, and the free periods stand out.
+You also get an “Approval” view if there is an approval cell, a “Timetable” view if there are questions with dates and choices, and an “AI chat” view if there is an AI chatbot. Look at classroom bookings as a timetable, and the free periods stand out. If the school has set how long AI chats are kept, old chatbot chats are deleted, but the responses students submitted stay.
 
 Use the funnel button to find a name or an answer and to keep only the columns you need.
 
@@ -282,6 +282,8 @@ For work with no single right answer, such as a reading report, turn on “Asses
 A rubric is a table of grading criteria. For each level, you write a name, a description, and a score. Instead of a rubric you can choose “Manual score”, where you enter only a number, or “Self-declared”, which gives the points for submitting. If you link several rubrics to one question, their scores add up. Download a rubric you made with “Export”, and use it again in another activity with “Import”.
 
 “Save grading” and “Confirm” are different. Saving keeps a draft that only teachers see. Students see the score and comments only after you confirm. If a student edits the work and submits again, the confirmation is undone. Read it again and confirm. If you confirmed by mistake, press “Cancel confirmation”, and the result is hidden from the student again.
+
+If you put an AI chatbot in an activity in assessment mode, students can press “Feedback” to get comments on the answer they are writing. It only comments, based on the rubric, and shows no level or score. The teacher decides the score.
 
 Responses you have not confirmed stay in your to-dos as “To grade”. You can also ask Alter to draft comments for many reports ([Alter skills](alter-skills.md)).
 

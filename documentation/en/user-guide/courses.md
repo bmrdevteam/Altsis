@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-00736edde5507a67 -->
+<!-- guide-source-ko: sha256-2a1c864e68e078e7 -->
 # Courses
 
 Write a syllabus, and you have a course. When the course teachers approve it, students see it in their enrollment list, and the courses they enroll in go into their timetable. This document covers it all, from opening a course to enrollment, invitations, and timetables.
@@ -268,7 +268,7 @@ When a teacher opens the “Timetable” tab, it is empty. Nothing is broken. Th
 |---|---|
 | Courses you take | Courses › Timetable |
 | Courses you teach | Schedule. If your courses do not show, press refresh ([Schedule](calendar.md)). |
-| Courses someone else takes | Search for their name at the top, press it, and open the “Timetable” tab. |
+| Courses someone else takes | Search for their name at the top, press it, and open the “Timetable” tab. Press a course to open its syllabus. |
 | A classroom's week | Courses › Classrooms |
 | Every course this season | Courses › All courses |
 

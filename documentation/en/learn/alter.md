@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-97f9c60b34dc3c20 -->
+<!-- guide-source-ko: sha256-667cf9362a357167 -->
 # Work with Alter
 
 Turn on AI, teach it your school's standards, and get drafts.
@@ -23,7 +23,7 @@ Turn on AI for the school and decide who can use it. You do not need to do it ag
 
 - AI has to be on in the academy's plan. You can also use your school's own OpenAI or Claude key.
 - You can set how much one person can use in a day.
-- Student mode is a separate switch. Students can ask only about their own schedule and how to use Altsis.
+- Student mode is a separate switch. Students can ask only about their own schedule and how to use Altsis. Chatbots inside activities have their own switch, “Activity chatbot for students”.
 
 See also: [Turning on AI and limits](../features/ctrl.md#aiadmin), [School management](../admin-guide/school-management.md)
 
@@ -43,7 +43,7 @@ Add your school's writing standards and materials, and drafts will sound like yo
 
 <!-- screen ais-4: Connecting the school's guidelines to a skill -->
 
-**Done when**: The draft card names your material under its references.
+**Done when**: The card you see after choosing a skill names your guideline under “Guidelines”.
 
 **Good to know**
 
@@ -71,7 +71,7 @@ Alter reads the board and writes the notice for you.
 
 **Good to know**
 
-- If you ask with “Document” chosen under “Skills”, a card lets you choose how to write it. Send your message and Alter starts at once with the settings on the card.
+- If you ask with “Document” chosen under “Skills”, a card lets you choose the type and the sources to read. Send your message and Alter starts at once with the settings on the card.
 - Nothing changes until you press “Apply”.
 - If it is not quite right, keep talking, for example “Make it shorter”.
 
@@ -95,7 +95,7 @@ Alter uses activity responses and your school's guidelines to draft a comment fo
 
 **Good to know**
 
-- “Fill empty fields only” is on, so cells you already wrote are left alone. Turn it off only to rewrite them.
+- Under “Students” on the card, “Empty fields only” is on, so cells you already wrote are left alone. Turn it off only to rewrite them.
 - For fixed values such as scores, a CSV file is more exact.
 - The teacher is responsible for an evaluation. Think of the student and edit every draft.
 
@@ -106,20 +106,20 @@ See also: [Alter chats and drafts](../features/ctrl.md#alter), [Evaluation guide
 Say what you need. Alter makes a card, and one press gets it done.
 
 - **Who**: Teacher
-- **Where**: Alter › Agent
+- **Where**: Alter
 - **Training**: 30
 
 1. Write “Add a parent meeting on Thursday at 9” <!-- aag-0 ask -->
 2. Send it <!-- aag-1 snd -->
-3. Check the card and press “Go ahead” <!-- aag-3 put via:aag-2 -->
+3. Check the card and press “Add” <!-- aag-3 put via:aag-2 -->
 4. The event is added <!-- aag-4 -->
 5. It is in your calendar too <!-- aag-5 -->
 
-**Done when**: The card changes to “Event added”.
+**Done when**: The card is replaced by a line saying the event was added.
 
 **Good to know**
 
-- Alter always shows a card before it saves or sends anything.
+- Alter always shows a card before it saves or sends anything. The button changes with the task, such as “Add”, “Save”, or “Run”.
 - Ask for repeating events, reminders, and publishing posts in the same way.
 
 See also: [Agent](../features/ctrl.md#agent), [Alter memory, events, and reminders](../user-guide/alter-memory.md)

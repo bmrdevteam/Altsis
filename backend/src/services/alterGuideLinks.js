@@ -5,12 +5,15 @@ import { cleanSay, saidOf } from "../alter/core/say.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import { namedRecordItem } from "./schoolRecordItems.js";
 
+/** 안내의 전체 목차. `?doc=`가 없으면 Altsis 페이지가 열린다(frontend/src/pages/altsis/GuidePlace.tsx) */
+const GUIDE_INDEX_PATH = "/guide?doc=";
+
 /** 안내 문서 키 → /guide?doc= 경로 */
 export const guideDocPath = (key) => {
   let p = String(key || "").replace(/\.md$/i, "");
-  if (!p || p === "INDEX" || p === "README") return "/guide";
+  if (!p || p === "INDEX" || p === "README") return GUIDE_INDEX_PATH;
   if (p.endsWith("/README")) p = p.slice(0, -"/README".length);
-  if (!p) return "/guide";
+  if (!p) return GUIDE_INDEX_PATH;
   return `/guide?doc=${encodeURIComponent(p)}`;
 };
 

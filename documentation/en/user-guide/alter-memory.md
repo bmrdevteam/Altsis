@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-5d0cf327e5ec4ab8 -->
+<!-- guide-source-ko: sha256-e83fc6033b4746ea -->
 # Alter memory, events, and reminders
 
 There are things you add to every request: “Keep it short”, “Put the weekday with the date”. Have Alter remember them once, and it follows them in new conversations too. This page also shows how to add events and reminders by asking Alter.
@@ -41,7 +41,7 @@ At the bottom of **Settings › Alter › Memory** is “School context”. Here
 
 You can add an event by asking Alter, without opening the calendar.
 
-1. Press the star button and set the mode to “Agent”.
+1. Press the star button. Either mode works, “Chatbot” or “Agent”.
 2. Say something like “Add a parent meeting on March 2 at 3 PM”.
 3. On the card, check the name, date, and time, then press “Add”.
 
@@ -65,7 +65,7 @@ You can add events only for yourself. You cannot create them for other people. A
 
 ## Add reminders by asking
 
-A reminder is a note that goes off at a set time. Tell Alter's agent “Remind me at 8 tomorrow morning to bring the field trip list”, and a card appears. Check the time and press “Add”.
+A reminder is a note that goes off at a set time. Tell Alter “Remind me at 8 tomorrow morning to bring the field trip list”, and a card appears. Check the time and press “Add”.
 
 - It needs a time. You cannot make one for a time that has already passed.
 - If you already have a reminder with the same content, the card tells you. To change only the time, say “Change the time of that reminder”.
