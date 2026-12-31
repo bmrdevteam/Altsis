@@ -1,3 +1,3 @@
-/alter-eval set=office only=of-paper-handover
-code=6650bb9b3c2988da2a659e17bfa98dc6f4c7d460
-# 인수인계서 지어낸 경험 (2026-12-31T10:47:23Z)
+/alter-eval set=chat only=ch-p-drop-author,ch-p-drop-day,ch-p-drop-work
+code=96a8839a79e72e067d272f59036b411248d02022
+# 회차 빼기 고치기 전 (2026-12-31T11:01:37Z)
