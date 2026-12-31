@@ -1,33 +1,29 @@
 import i18n from "i18n";
-import { formatDateWith, formatTimeWith } from "i18n/format";
-import { screenDayKey } from "i18n/schoolTime";
 import { BOARD_TAB, boardTabNameAt } from "utils/boardTabs";
-import { useCallback, useEffect, useRef, useState, DragEvent, ClipboardEvent } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Socket } from "socket.io-client";
 import { useAuth } from "contexts/authContext";
 import { useTheme } from "contexts/themeContext";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import { TChatRoom, TChatMessage } from "types/chat";
-import Button from "components/button/Button";
 import Svg from "assets/svg/Svg";
-import DriveAttach from "components/drive/attach/DriveAttach";
 import NewChat from "./NewChat";
-import ChatMessageContent from "./ChatMessageContent";
-import ImageLightbox from "./ImageLightbox";
 import ChatFileStorage from "./ChatFileStorage";
 import ChatRoomListPanel from "./chatWindow/ChatRoomListPanel";
 import ChatRoomMenu from "./chatWindow/ChatRoomMenu";
 import BoardChatInline from "./chatWindow/BoardChatInline";
+import RoomConversation from "./chatWindow/RoomConversation";
 import { findDirectRoom, roomDraftKey } from "./chatWindow/directRoom";
 import { useChatRoomActions } from "./chatWindow/useChatRoomActions";
 import { useChatSplitLayout } from "./chatWindow/useChatSplitLayout";
 import { SidebarIcon } from "./chatUi/PanelIcons";
 import { useSocketReconnect } from "./chatUi/useSocketReconnect";
-import { useBubbleLongPress } from "./chatUi/useBubbleLongPress";
 import { useDirectChatEdit } from "./chatUi/useDirectChatEdit";
-import BoardChatEditBanner from "pages/boards/altBoard/BoardChatEditBanner";
+import { mergeMessages } from "pages/boards/altBoard/boardChatFormat";
+import { firstUnreadMessageId } from "pages/boards/altBoard/boardChatWorkspace";
 import { useBoardChatDraft } from "pages/boards/altBoard/useBoardChatDraft";
+import { useBoardChatFileAttach } from "pages/boards/altBoard/useBoardChatFileAttach";
 import { markChatRoomOpen } from "utils/activeChatRoom";
 import { rememberBoardChatDraft } from "utils/boardChatMemory";
 import { requestChatRoomsReload } from "utils/chatRoomsReload";
@@ -37,16 +33,9 @@ import {
   ChatPanelShell,
   ChatPanelHeader,
   ChatEmptyState,
-  ChatInputBar,
-  ChatMessageBubble,
-  ChatMessageActions,
-  ChatReactionBar,
-  ChatEmojiPicker,
   chatUiStyle,
 } from "./chatUi";
 import {
-  canQuoteOrReact,
-  countUnreadForMessage,
   formatQuotePrefix,
 } from "./chatUi/chatMessageExtras";
 import {
@@ -57,10 +46,14 @@ import {
 import style from "./chat.module.scss";
 import { avatarFallback, profileSrc } from "utils/avatarFallback";
 
-const formatFileSize = (bytes: number): string => {
-  if (bytes < 1024) return bytes + " B";
-  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
-  return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+const PAGE_SIZE = 50;
+
+/** 보낼 수 있는 크기인지. 너무 크면 알린다 */
+const fitsFileLimit = (file: File) => {
+  const max = file.type.startsWith("image/") ? 10 : 20;
+  if (file.size <= max * 1024 * 1024) return true;
+  alert(i18n.t("common:msgr.fileTooLarge", { max: `${max}MB` }));
+  return false;
 };
 
 export type TChatWindowCloseOptions = {
@@ -90,9 +83,8 @@ type Props = {
 
 const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, initialFullscreen, beside, rooms, boardRooms = [], archivedRooms = [], socket, onClose, onRoomSelect, onRoomUpdated, onNewChatCreated, onRoomLeft }: Props) => {
   const { currentUser } = useAuth();
-  const { designStyle } = useTheme();
-  // 새 디자인 스타일: 말풍선 정리(시간은 묶음 끝 옆에만, 1:1은 이름·아이디 생략)
-  const compact = designStyle === "modern";
+  // 새 디자인 스타일: 크게 보면 목록과 대화를 나란히 둔다
+  const compact = useTheme().designStyle === "modern";
   const { ChatAPI } = useAPIv2();
   const navigate = useAppNavigate();
 
@@ -104,6 +96,9 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
     userName: string;
   } | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasMore, setHasMore] = useState(false);
+  /** 방을 열 때 안 읽은 첫 메시지 */
+  const [firstUnreadId, setFirstUnreadId] = useState<string | null>(null);
   const [isSending, setIsSending] = useState(false);
   const [showChatList, setShowChatList] = useState(!initialRoom && !boardRoom);
   const [showNewChat, setShowNewChat] = useState(false);
@@ -111,26 +106,8 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
   const [isExpanded, setIsExpanded] = useState(!!initialFullscreen);
   const [isFullscreen, setIsFullscreen] = useState(!!initialFullscreen);
   const { listCollapsed, toggleListCollapsed, narrow } = useChatSplitLayout();
-  // File upload states
-  const [isDragging, setIsDragging] = useState(false);
-  const [previewFile, setPreviewFile] = useState<{
-    file: File;
-    preview: string;
-    type: "image" | "file";
-  } | null>(null);
-  const [isUploading, setIsUploading] = useState(false);
-  const [lightboxImage, setLightboxImage] = useState<string | null>(null);
   const [inputFocusNonce, setInputFocusNonce] = useState(0);
-  const [emojiPicker, setEmojiPicker] = useState<{
-    messageId: string;
-    anchor: DOMRect;
-  } | null>(null);
-  const [activeActionId, setActiveActionId] = useState<string | null>(null);
-
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const press = useBubbleLongPress(setActiveActionId);
   const edit = useDirectChatEdit(room?._id, newMessage, setNewMessage, setMessages, () =>
     setInputFocusNonce((n) => n + 1)
   );
@@ -145,12 +122,9 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
   const draft = useBoardChatDraft(draftKey, newMessage, !!edit.editing);
   useEffect(() => {
     setNewMessage(draft.restore());
-    setPreviewFile(null);
     setIsTyping(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 방을 옮길 때만
   }, [draftKey]);
-
-  const canChat = true;
 
   // Update room when initialRoom changes
   useEffect(() => {
@@ -176,24 +150,31 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
   catchUpRef.current = () => {
     if (!room?._id) return;
     socket?.emit("join_room", { roomId: room._id });
-    loadMessages();
+    loadMessages(true);
   };
   useSocketReconnect(socket, () => catchUpRef.current());
   useResumeRefresh(() => catchUpRef.current());
 
-  const loadMessages = async () => {
+  /** 최근 메시지를 부르고 읽음 처리한다. catchUp이면 불러 둔 이전 메시지에 합친다. */
+  const loadMessages = async (catchUp = false) => {
     if (!room) return;
+    const roomId = room._id;
+    // 창을 열어 둔 채 받은 방보다 상단바 목록의 읽은 때가 새것이다
+    const listed = [...rooms, ...archivedRooms].find((r) => r._id === roomId) ?? room;
+    const lastReadAt = listed.participants.find((p) => p.user === currentUser?._id)?.lastReadAt;
     try {
-      const { messages } = await ChatAPI.RChatMessages({
-        params: { roomId: room._id },
-      });
-      if (roomRef.current?._id !== room._id) return;
-      setMessages(messages);
+      const { messages: latest } = await ChatAPI.RChatMessages({ params: { roomId }, query: { limit: PAGE_SIZE } });
+      if (roomRef.current?._id !== roomId) return;
+      if (catchUp) setMessages((prev) => mergeMessages(prev, latest));
+      else {
+        setMessages(latest);
+        setFirstUnreadId(firstUnreadMessageId(latest, currentUser?._id, lastReadAt));
+        setHasMore(latest.length >= PAGE_SIZE);
+      }
       setIsLoading(false);
-      scrollToBottom();
 
       // 읽음 처리 뒤 상단바 목록·뱃지를 다시 맞춘다
-      await ChatAPI.UChatRoomRead({ params: { roomId: room._id } });
+      await ChatAPI.UChatRoomRead({ params: { roomId } });
       requestChatRoomsReload();
     } catch (err) {
       ALERT_ERROR(err);
@@ -201,23 +182,31 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
     }
   };
 
+  const loadMore = async () => {
+    if (!room?._id || !messages.length) return;
+    const roomId = room._id;
+    try {
+      const { messages: older } = await ChatAPI.RChatMessages({
+        params: { roomId },
+        query: { limit: PAGE_SIZE, before: messages[0].createdAt },
+      });
+      if (roomRef.current?._id !== roomId) return;
+      setHasMore(older.length >= PAGE_SIZE);
+      setMessages((prev) => mergeMessages(prev, older));
+    } catch (err) {
+      ALERT_ERROR(err);
+    }
+  };
+
   useEffect(() => {
     if (!room) return;
-    if (!room._id) {
-      setMessages([]);
-      setIsLoading(false);
-      return;
-    }
-    setIsLoading(true);
-    loadMessages();
-  }, [room?._id]);
-
-  // Scroll to bottom after messages render (isLoading → false)
-  useEffect(() => {
-    if (!isLoading && messages.length > 0) {
-      scrollToBottom(true);
-    }
-  }, [isLoading]);
+    setMessages([]);
+    setFirstUnreadId(null);
+    setHasMore(false);
+    setIsLoading(!!room._id);
+    if (room._id) loadMessages();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 방을 옮길 때만
+  }, [room?._id, draftKey]);
 
   // Socket events
   useEffect(() => {
@@ -231,7 +220,6 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
     }) => {
       if (data.room === room._id) {
         setMessages((prev) => [...prev, data.message]);
-        scrollToBottom();
         // 화면이 꺼져 있으면 읽지 않은 채로 둔다(돌아오면 catchUp이 읽음 처리)
         if (document.visibilityState !== "visible") return;
         ChatAPI.UChatRoomRead({ params: { roomId: room._id } })
@@ -313,6 +301,7 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
   });
 
   const handleReply = (message: TChatMessage) => {
+    if (edit.editing) edit.cancel(); // 답장이 고치던 메시지를 바꾸지 않게(#2585)
     const prefix = formatQuotePrefix(
       message.senderName,
       message,
@@ -320,17 +309,6 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
     );
     setNewMessage((prev) => (prev.startsWith(prefix) ? prev : prefix + prev));
     setInputFocusNonce((n) => n + 1);
-    setActiveActionId(null);
-  };
-
-  const scrollToBottom = (instant?: boolean) => {
-    setTimeout(() => {
-      if (instant) {
-        messagesEndRef.current?.scrollIntoView(false);
-      } else {
-        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-      }
-    }, 50);
   };
 
   const movedFrom = (key: string) => roomDraftKey(roomRef.current, currentUser?._id) !== key;
@@ -353,16 +331,38 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
       return;
     }
     setMessages((prev) => (prev.some((m) => m._id === message._id) ? prev : [...prev, message]));
-    scrollToBottom();
   };
 
-  const busy = isSending || edit.isSaving;
+  const sendFile = async (file: File) => {
+    if (!room) return;
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const to = await roomToSend(room);
+      const params = { roomId: to._id };
+      const { attachment } = await ChatAPI.CChatFileUpload({ params, data: formData });
+      const messageType = file.type.startsWith("image/") ? "image" : "file";
+      const { message } = await ChatAPI.CChatMessage({ params, data: { content: file.name, messageType, attachment } });
+      showSent(to, message);
+    } catch (err) {
+      ALERT_ERROR(err);
+      throw err;
+    }
+  };
+  const attach = useBoardChatFileAttach({ roomId: draftKey, send: sendFile, accept: fitsFileLimit });
+
+  const busy = isSending || attach.isUploading || edit.isSaving;
   const handleSend = async () => {
+    if (busy) return;
+    if (attach.pendingFile) {
+      await attach.upload();
+      return;
+    }
     if (edit.editing) {
       await edit.submit();
       return;
     }
-    if (!room || !newMessage.trim() || busy || !canChat) return;
+    if (!room || !newMessage.trim()) return;
 
     // 보내는 동안 입력 칸은 열어 두고(이어 칠 수 있게) 보낼 글은 먼저 비운다. 실패하면 되돌린다(#2705, 보드 채팅 #2588과 같게).
     const text = newMessage;
@@ -404,112 +404,6 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
         });
       }, 2000);
     }
-  };
-
-  // File handling functions
-  const handleDragEnter = (e: DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsDragging(true);
-  };
-
-  const handleDragLeave = (e: DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsDragging(false);
-  };
-
-  const handleDragOver = (e: DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-  };
-
-  const handleDrop = (e: DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsDragging(false);
-
-    const files = e.dataTransfer?.files;
-    if (files && files.length > 0) {
-      handleFileSelect(files[0]);
-    }
-  };
-
-  const handlePaste = (e: ClipboardEvent<HTMLTextAreaElement>) => {
-    const items = e.clipboardData?.items;
-    if (!items) return;
-
-    for (const item of Array.from(items)) {
-      if (item.type.startsWith("image/")) {
-        const file = item.getAsFile();
-        if (file) {
-          e.preventDefault();
-          handleFileSelect(file);
-          break;
-        }
-      }
-    }
-  };
-
-  const handleFileSelect = (file: File) => {
-    const isImage = file.type.startsWith("image/");
-    const maxSize = isImage ? 10 * 1024 * 1024 : 20 * 1024 * 1024;
-
-    if (file.size > maxSize) {
-      alert(i18n.t("common:msgr.fileTooLarge", { max: isImage ? "10MB" : "20MB" }));
-      return;
-    }
-
-    const preview = isImage ? URL.createObjectURL(file) : "";
-    setPreviewFile({
-      file,
-      preview,
-      type: isImage ? "image" : "file",
-    });
-  };
-
-  const handleFileUpload = async () => {
-    if (!previewFile || !room || isUploading) return;
-
-    setIsUploading(true);
-    try {
-      const formData = new FormData();
-      formData.append("file", previewFile.file);
-
-      const to = await roomToSend(room);
-      const { attachment } = await ChatAPI.CChatFileUpload({
-        params: { roomId: to._id },
-        data: formData,
-      });
-
-      const { message } = await ChatAPI.CChatMessage({
-        params: { roomId: to._id },
-        data: {
-          content: previewFile.file.name,
-          messageType: previewFile.type,
-          attachment,
-        },
-      });
-
-      if (!movedFrom(draftKey)) setPreviewFile(null);
-      showSent(to, message);
-    } catch (err) {
-      ALERT_ERROR(err);
-    } finally {
-      setIsUploading(false);
-    }
-  };
-
-  const cancelFilePreview = () => {
-    if (previewFile?.preview) {
-      URL.revokeObjectURL(previewFile.preview);
-    }
-    setPreviewFile(null);
-  };
-
-  const handleFileDownload = async (msg: TChatMessage) => {
-    if (!msg.attachment?.url) return;
-    window.open(msg.attachment.url, "_blank");
   };
 
   const handleDeleteMessage = async (messageId: string) => {
@@ -597,52 +491,6 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
     return r?.name || i18n.t("common:msgr.chat");
   };
 
-  const formatMessageTime = (dateString: string) => {
-    const date = new Date(dateString);
-    return formatTimeWith(date, {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  };
-
-  const formatMessageDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return formatDateWith(date, {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-      weekday: "long",
-    });
-  };
-
-  const shouldShowDate = (index: number) => {
-    if (index === 0) return true;
-    const currentDate = screenDayKey(messages[index].createdAt);
-    const prevDate = screenDayKey(messages[index - 1].createdAt);
-    return currentDate !== prevDate;
-  };
-
-  // Message grouping: determines if this message starts a new sender group
-  const isGroupStart = (index: number) => {
-    if (index === 0) return true;
-    if (shouldShowDate(index)) return true;
-    const current = messages[index];
-    const prev = messages[index - 1];
-    if (current.sender !== prev.sender) return true;
-    // Break group if more than 2 minutes apart
-    const timeDiff = new Date(current.createdAt).getTime() - new Date(prev.createdAt).getTime();
-    if (timeDiff > 2 * 60 * 1000) return true;
-    return false;
-  };
-
-  const isGroupEnd = (index: number) =>
-    index === messages.length - 1 || isGroupStart(index + 1);
-
-  const getSenderProfile = (senderId: string, senderName?: string) => {
-    const participant = room?.participants.find((p) => p.user === senderId);
-    return profileSrc(participant?.profile, participant?.userName || senderName, senderId);
-  };
-
   // 모던 + 크게 보기, 또는 전체 화면: 목록과 대화를 나란히 (2단).
   // 좁은 화면(휴대폰)에서는 나란히 두면 대화 칸이 너무 좁아 한 칸씩 보여 준다.
   const hasConversation = !!room || !!boardRoom;
@@ -672,245 +520,31 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
     />
   );
 
-  // Chat conversation view
   const chatConversationContent = room ? (
-    <>
-      <div className={style.messages_container}>
-        {isLoading ? (
-          <div className={style.loading}>{i18n.t("common:msgr.loading")}</div>
-        ) : messages.length === 0 ? (
-          <ChatEmptyState
-            icon={
-              <Svg
-                type="send"
-                width="40px"
-                height="40px"
-                style={{ fill: "var(--accent-4, #ccc)" }}
-              />
-            }
-            title={i18n.t("common:msgr.empty")}
-            subtitle={i18n.t("common:msgr.first")}
-          />
-        ) : (
-          messages.map((msg, index) => {
-            const groupStart = isGroupStart(index);
-            const isOwn = msg.sender === currentUser?._id;
-            const showTime = !compact || isGroupEnd(index);
-            const hideSender = compact && room.type === "direct";
-            return (
-              <div key={msg._id}>
-                {shouldShowDate(index) && (
-                  <div className={style.date_divider}>
-                    <span>{formatMessageDate(msg.createdAt)}</span>
-                  </div>
-                )}
-                <div
-                  className={`${style.message_wrapper} ${isOwn ? style.own : ""} ${
-                    groupStart ? style.group_start : style.group_continuation
-                  } ${chatUiStyle.messageExtras} ${
-                    activeActionId === msg._id ? chatUiStyle.actionsVisible : ""
-                  }`}
-                  onPointerDown={() => {
-                    if (canQuoteOrReact(msg) || (isOwn && !msg.isDeleted)) press.onPointerDown(msg._id);
-                  }}
-                  onPointerUp={press.onPointerUp}
-                  onPointerLeave={press.onPointerUp}
-                >
-                  {!isOwn && groupStart && (
-                    <img
-                      src={msg.senderProfile || getSenderProfile(msg.sender, msg.senderName)}
-                      alt={msg.senderName}
-                      className={style.sender_avatar}
-                    />
-                  )}
-                  <div
-                    className={`${chatUiStyle.messageStack} ${style.message_stack} ${
-                      isOwn ? chatUiStyle.messageStackOwn : ""
-                    }`}
-                  >
-                    <ChatMessageBubble
-                      variant={isOwn ? "own" : "other"}
-                      metaOutside={compact}
-                      time={
-                        showTime ? formatMessageTime(msg.createdAt) : undefined
-                      }
-                      unreadCount={
-                        isOwn && room
-                          ? countUnreadForMessage(msg, room.participants)
-                          : 0
-                      }
-                      sender={
-                        !isOwn && groupStart && !hideSender ? (
-                          <>
-                            {msg.senderName}
-                            {compact ? null : (
-                              <span className={style.sender_id}>
-                                ({msg.senderId})
-                              </span>
-                            )}
-                          </>
-                        ) : undefined
-                      }
-                      className={msg.isDeleted ? chatUiStyle.bubbleDeleted : ""}
-                      actions={
-                        canQuoteOrReact(msg) || (isOwn && !msg.isDeleted) ? (
-                          <ChatMessageActions
-                            isOwn={isOwn}
-                            onReply={() => handleReply(msg)}
-                            onPresetEmoji={(emoji) =>
-                              handleToggleReaction(msg, emoji)
-                            }
-                            onOpenPicker={(anchor) =>
-                              setEmojiPicker({ messageId: msg._id, anchor })
-                            }
-                            onDelete={
-                              isOwn && !msg.isDeleted
-                                ? () => handleDeleteMessage(msg._id)
-                                : undefined
-                            }
-                            onEdit={
-                              isOwn && !msg.isDeleted && msg.messageType === "text"
-                                ? () => {
-                                    setActiveActionId(null);
-                                    edit.start(msg);
-                                  }
-                                : undefined
-                            }
-                          />
-                        ) : undefined
-                      }
-                    >
-                      {msg.isDeleted ? (
-                        <span className={style.deleted_text}>
-                          {i18n.t("common:msgr.deleted")}
-                        </span>
-                      ) : (
-                        <ChatMessageContent
-                          message={msg}
-                          onImageClick={(url) => setLightboxImage(url)}
-                          onFileDownload={handleFileDownload}
-                          tone={isOwn ? "own" : "other"}
-                        />
-                      )}
-                    </ChatMessageBubble>
-                    <ChatReactionBar
-                      reactions={msg.reactions}
-                      currentUserId={currentUser?._id}
-                      disabled={!canQuoteOrReact(msg)}
-                      alignEnd={isOwn}
-                      onToggle={(emoji) => handleToggleReaction(msg, emoji)}
-                      onAdd={(anchor) =>
-                        setEmojiPicker({ messageId: msg._id, anchor })
-                      }
-                    />
-                  </div>
-                </div>
-              </div>
-            );
-          })
-        )}
-        {isTyping && (
-          <div className={style.typing}>
-            <div className={style.typing_dots}>
-              <span /><span /><span />
-            </div>
-            {i18n.t("common:msgr.typing", { name: isTyping.userName })}
-          </div>
-        )}
-        <div ref={messagesEndRef} />
-      </div>
-
-      <div
-        className={`${style.input_container} ${isDragging ? style.dragging : ""}`}
-        onDragEnter={handleDragEnter}
-        onDragLeave={handleDragLeave}
-        onDragOver={handleDragOver}
-        onDrop={handleDrop}
-      >
-        {/* File Preview Modal */}
-        {previewFile && (
-          <div className={style.file_preview_modal}>
-            {previewFile.type === "image" ? (
-              <img src={previewFile.preview} alt="Preview" className={style.preview_image} />
-            ) : (
-              <div className={style.file_info}>
-                <Svg type="file" width="32px" height="32px" />
-                <div className={style.file_details}>
-                  <span className={style.file_name}>{previewFile.file.name}</span>
-                  <span className={style.file_size}>{formatFileSize(previewFile.file.size)}</span>
-                </div>
-              </div>
-            )}
-            <div className={style.preview_actions}>
-              <Button type="ghost" onClick={cancelFilePreview} disabled={isUploading}>
-                {i18n.t("common:msgr.cancel")}
-              </Button>
-              <Button type="ghost" onClick={handleFileUpload} disabled={isUploading}>
-                {isUploading ? i18n.t("common:msgr.uploading") : i18n.t("common:msgr.sendFile")}
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {/* Drag Overlay */}
-        {isDragging && (
-          <div className={style.drag_overlay}>
-            <Svg type="upload" width="32px" height="32px" />
-            <span>{i18n.t("common:msgr.dropHere")}</span>
-          </div>
-        )}
-
-        {canChat ? (
-          <div className={style.composer_wrap}>
-            {edit.editing && <BoardChatEditBanner onCancel={edit.cancel} />}
-            <input
-              type="file"
-              ref={fileInputRef}
-              style={{ display: "none" }}
-              accept="image/*,.pdf,.hwp,.hwpx,.docx,.doc,.xlsx,.xls,.pptx,.ppt,.zip,.txt,.csv,.json,.md"
-              onChange={(e) => {
-                if (e.target.files?.[0]) {
-                  handleFileSelect(e.target.files[0]);
-                  e.target.value = "";
-                }
-              }}
-            />
-            <ChatInputBar
-              bare
-              autoFocus={!showStorage}
-              value={newMessage}
-              onChange={setNewMessage}
-              onSend={handleSend}
-              onKeyDown={edit.keyDownWhileEditing(handleSend)}
-              placeholder={edit.editing ? i18n.t("common:msgr.editPlaceholder") : i18n.t("common:msgr.placeholder")}
-              sendDisabled={busy || !newMessage.trim()}
-              sendActive={!!newMessage.trim()}
-              sendTitle={edit.editing ? i18n.t("common:msgr.edit") : i18n.t("common:msgr.sendFile")}
-              focusNonce={inputFocusNonce}
-              onKeyUp={handleTyping}
-              onPaste={handlePaste}
-              leftSlot={
-                <>
-                  <button
-                    type="button"
-                    className={chatUiStyle.slotBtn}
-                    onClick={() => fileInputRef.current?.click()}
-                    title={i18n.t("common:msgr.attach")}
-                  >
-                    <Svg type="paperclip" width="20px" height="20px" />
-                  </button>
-                  <DriveAttach iconOnly className={chatUiStyle.slotBtn} max={1} onFiles={([file]) => handleFileSelect(file)} />
-                </>
-              }
-            />
-          </div>
-        ) : (
-          <div className={style.chat_disabled}>
-            {i18n.t("common:msgr.disabled")}
-          </div>
-        )}
-      </div>
-    </>
+    <RoomConversation
+      room={room}
+      roomKey={draftKey}
+      messages={messages}
+      isLoading={isLoading}
+      firstUnreadId={firstUnreadId}
+      hasMore={hasMore}
+      onLoadMore={loadMore}
+      typingName={isTyping?.userName}
+      input={newMessage}
+      onInput={setNewMessage}
+      onSend={handleSend}
+      onKeyDown={edit.keyDownWhileEditing(handleSend)}
+      onTyping={handleTyping}
+      busy={busy}
+      onCancelEdit={edit.editing ? edit.cancel : undefined}
+      attach={attach}
+      focusNonce={inputFocusNonce}
+      autoFocus={!showStorage}
+      onReply={handleReply}
+      onEdit={edit.start}
+      onDelete={handleDeleteMessage}
+      onToggleReaction={handleToggleReaction}
+    />
   ) : null;
 
   // 2단: 대화를 고르기 전 오른쪽 칸
@@ -976,7 +610,7 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
           : split ? "" : i18n.t("common:msgr.title")
       }
       subtitle={
-        inConversation && room && !(compact && room.type === "direct")
+        inConversation && room && room.type !== "direct"
           ? room.participants.map((p) => p.userName).join(", ")
           : undefined
       }
@@ -1078,23 +712,6 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
         <ChatFileStorage roomId={room._id} onClose={() => setShowStorage(false)} />
       )}
 
-      {lightboxImage && (
-        <ImageLightbox
-          imageUrl={lightboxImage}
-          onClose={() => setLightboxImage(null)}
-        />
-      )}
-
-      {emojiPicker && (
-        <ChatEmojiPicker
-          anchor={emojiPicker.anchor}
-          onClose={() => setEmojiPicker(null)}
-          onSelect={(emoji) => {
-            const msg = messages.find((m) => m._id === emojiPicker.messageId);
-            if (msg) handleToggleReaction(msg, emoji);
-          }}
-        />
-      )}
     </>
   );
 };

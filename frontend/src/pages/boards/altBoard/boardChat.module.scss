@@ -90,6 +90,7 @@
 }
 
 .messages_area {
+  position: relative; // 까닭은 Alter.module.scss의 .body
   flex: 1;
   min-height: 0;
   overflow-y: auto;

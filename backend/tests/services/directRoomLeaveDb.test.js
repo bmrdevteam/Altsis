@@ -7,6 +7,11 @@ import { createRoom, deleteRoom, deleteRoomByCreator, findRooms } from "../../sr
 import { ChatRoom } from "../../src/models/index.js";
 import { EVAL_ACADEMY, startEvalMongo, stopEvalMongo } from "../../src/alter/eval/mongo.js";
 
+jest.mock("../../src/utils/webSocket.js", () => ({
+  getIoChat: () => null,
+  getIoNotification: () => null,
+}));
+
 const academyId = EVAL_ACADEMY;
 const person = (userId) => ({ _id: new mongoose.Types.ObjectId(), academyId, userId, userName: userId });
 const asParticipant = ({ _id, userId, userName }) => ({ user: _id, userId, userName });
