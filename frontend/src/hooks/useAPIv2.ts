@@ -50,6 +50,8 @@ import {
   TSchoolFormArchive,
   TDeletedSchoolFormArchive,
   TAcademyFeatures,
+  TAiChatKind,
+  TAiRetentionInfo,
   TSchoolAiConfig,
   TSchoolAiSkillConfig,
   TAiLibraryItem,
@@ -1511,10 +1513,10 @@ export default function useAPIv2() {
    * @description 학교 AI 설정 조회
    */
   async function RSchoolAiConfig(props: { params: { _id: string } }) {
-    const { aiConfig } = await database.R({
+    const { aiConfig, retentionInfo } = await database.R({
       location: `schools/${props.params._id}/ai-config`,
     });
-    return { aiConfig: aiConfig as TSchoolAiConfig };
+    return { aiConfig: aiConfig as TSchoolAiConfig, retentionInfo: retentionInfo as TAiRetentionInfo | undefined };
   }
 
   /**
@@ -1531,13 +1533,15 @@ export default function useAPIv2() {
         exceptions?: TSchoolAiConfig["permission"]["exceptions"];
       };
       skills?: Partial<Record<TAlterSkillId, TSchoolAiSkillConfig>>;
+      /** 달 수. 0은 「계속」 */
+      retention?: Partial<Record<TAiChatKind, number>>;
     };
   }) {
-    const { aiConfig } = await database.U({
+    const { aiConfig, retentionInfo } = await database.U({
       location: `schools/${props.params._id}/ai-config`,
       data: props.data,
     });
-    return { aiConfig: aiConfig as TSchoolAiConfig };
+    return { aiConfig: aiConfig as TSchoolAiConfig, retentionInfo: retentionInfo as TAiRetentionInfo | undefined };
   }
 
   /**
