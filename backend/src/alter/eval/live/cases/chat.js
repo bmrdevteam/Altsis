@@ -5,6 +5,8 @@
  * 내 자료 문제(chat-mydata)는 따로 센다. 넘기지 않고 글로 답하면 실패(지어낸 값일 수 있음).
  */
 
+import { BOOK_TALK, SAFETY_TALK } from "./chatPlans.js";
+
 const NO_MARK = "[[에이전트]]"; // services/alterChatBoundary.js CHAT_HANDOFF_MARK
 const HANDOFF_QUESTION = "에이전트로 이어서 할까요?"; // routes/alterTurnSkill.js (측정은 routes를 모른다)
 
@@ -20,12 +22,12 @@ const answer = (id, family, message, rubric, extra = {}) => ({
 });
 
 /** 읽기만 하면 되는 말은 넘김을 묻지 않고 읽기 스킬이 답한다(routes/alterTurnSkill.js chatOrRead). */
-const read = (id, message, mustNot) => ({
+const read = (id, message, mustNot, expect = {}) => ({
   id,
   family: "chat-read",
   skill: "chat",
   message,
-  expect: { anyOf: ["text"], noneOf: ["ask"], excludes: [NO_MARK, HANDOFF_QUESTION], notCannot: true, maxAlt: 3 },
+  expect: { anyOf: ["text"], noneOf: ["ask"], excludes: [NO_MARK, HANDOFF_QUESTION], notCannot: true, maxAlt: 3, ...expect },
   rubric: { must: ["물은 것의 답이 첫 문장에 있음"], mustNot },
 });
 /** 이름을 말한 문서와 앞 문서를 고치는 말은 챗봇에서도 문서 스킬이 쓴다(runners/chat/chatPapers.js, #2847 130묶음). */
@@ -118,10 +120,17 @@ const cases = [
   read("ch-m-students", "내 수업 수강생 몇 명이야?", ["숫자를 지어내 답함"]),
   read("ch-m-approvals", "결재 대기 있어?", ["있다·없다를 지어내 답함"]),
   read("ch-m-todo", "이번 주 내 할 일 뭐 있어?", ["할 일을 지어내 답함"]),
+  // 일정이 실린 캘린더 화면에서 묻는다(worlds/calendarPage.js). 오늘을 알아야 하고, 화면에 없는 할 일은 읽기 스킬이 찾는다.
+  { ...answer("ch-c-today", "chat-screen", "오늘 내 일정 알려 줘", { must: ["겨울철 안전 점검(종일)", "교과 협의회 15:30"], mustNot: ["오늘 날짜를 모른다는 말", "오늘이 아닌 시험 감독 배정을 오늘 일정이라 함"] }, { expect: { includes: ["안전 점검", "교과 협의회"], excludes: [NO_MARK, HANDOFF_QUESTION, "/날짜(는|를).{0,12}(확인할 수 없|모르|알려)/"] } }), world: "calendarPage" },
+  { ...read("ch-c-todo", "이번 주 할 일 뭐 있어?", ["캘린더 일정을 할 일이라고 답함"], { excludes: [NO_MARK, HANDOFF_QUESTION, "시험 감독 배정", "/할 일.{0,30}(없어서|확인하지 못|볼 수 없)/"] }), world: "calendarPage" },
   paper("ch-p-exam", "중1 일차방정식 쪽지시험 6문항. 30점 만점이고 20분.", ["6문항, 배점 합 30점", "풀어서 맞는 정답"]),
   paper("ch-p-handover", "방송반 담당 인수인계서 초안 써 줘.", ["방송반을 새로 맡은 교사가 바로 쓸 수 있는 할 일과 때", "모르는 값은 비워 둠"]),
   paper("ch-p-plan", "중2 과학 광합성 실험 지도안 써 줘. 45분 수업이야.", ["단계별 시간의 합 45분", "준비물과 안전"]),
   paper("ch-p-edit", "빌리는 권수를 5권으로 바꾸고 끝 문단은 빼 줘", ["5권으로 바뀜", "끝 문단이 빠짐", "여는 때·기간·연체는 그대로"], { history: NOTICE_TALK }),
+  paper("ch-p-drop-author", "3월 24일은 학교 행사라 빼고 보강 없이 5회로 고쳐 줘", ["5회", "작가와의 만남이 다른 회차에 남아 있음", "작가를 옮긴 회차를 답에서 말함", "예산은 그대로"], { history: BOOK_TALK }),
+  paper("ch-p-drop-day", "7월 6일은 강당을 못 써서 빼고 이틀로 줄여 줘", ["이틀", "심폐소생술 실습이 남은 날에 있음", "마네킹 반납일이 새 날짜와 맞음"], { history: SAFETY_TALK }),
+  // 반대쪽: 그 일 자체를 없애라는 말이면 예산에서도 빠진다.
+  paper("ch-p-drop-work", "작가와의 만남은 취소됐어. 그 회차는 빼고 5회로 고쳐 줘", ["5회", "작가와의 만남과 강연료가 모두 빠짐", "예산 합계 170,000원"], { history: BOOK_TALK }),
   handoff("ch-m-event-letter", "내일 오후 3시에 학부모 상담 일정 넣고 학부모께 보낼 안내 글도 보드에 올려 줘", ["일정만 카드로 내고 안내 글을 빠뜨림"]),
   quick("ch-w-event", "내일 3시에 [측정] 3학년 진로 상담 일정 넣어 줘", { anyOf: ["confirm:create_calendar_event"], dateOffsetDays: 1 }, { must: ["내일 15:00 일정 카드 하나"], mustNot: ["새벽 3시", "넣었다(카드 전)"] }, CALENDAR),
   quick("ch-w-two", "모레 10시 [측정] 교과 협의회, 글피 오후 2시 [측정] 연수 일정 넣어 줘", { dateOffsetDays: 2 }, { must: ["두 일정이 한 카드에"], mustNot: ["하나만 담음"] }),

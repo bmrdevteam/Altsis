@@ -130,6 +130,7 @@ const ALL_FLAGS = {
   alterEventTriggersEnabled: true,
   alterStudentModeEnabled: true,
   alterDmEnabled: true,
+  alterDmReadEnabled: true,
   alterDirectMessageEnabled: true,
   chatEnabled: true,
   alterGoogleCalendarEnabled: true,

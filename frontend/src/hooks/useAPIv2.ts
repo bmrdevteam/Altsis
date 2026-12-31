@@ -637,6 +637,7 @@ export default function useAPIv2() {
       alterMcpEnabled?: boolean;
       alterStudentModeEnabled?: boolean;
       alterDmEnabled?: boolean;
+      alterDmReadEnabled?: boolean;
       alterGoogleCalendarEnabled?: boolean;
       alterExternalMcpEnabled?: boolean;
       alterGoogleDriveEnabled?: boolean;

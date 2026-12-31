@@ -36,3 +36,17 @@ test("이어 쓰다 실패하면 쓴 것은 내고, 못 쓴 문서를 말한다"
   expect(out.draft.title).toBe("안내문");
   expect(out.text).toContain("「역할표」은(는) 이번에 쓰지 못했습니다");
 });
+
+test("부탁하지 않은 글을 스킬이 나머지로 적어도 쓰지 않는다", async () => {
+  const run = (more) => {
+    let calls = 0;
+    return async (message) => {
+      const out = await eachDocument(async () => ((calls += 1), calls === 1 ? doc("이차방정식 쪽지시험", more) : doc(more[0])))({ ...ARGS, message });
+      return { calls, more: out.more, earlier: out.draft.earlier?.length || 0 };
+    };
+  };
+  expect(await run(["이차방정식 학년 범위 확인"])("중2 이차방정식 쪽지시험 5문항. 모두 20점 만점이고 15분.")).toEqual({ calls: 1, more: undefined, earlier: 0 });
+  // 이름이 말에 있거나 여러 편이라고 했으면 이어서 쓴다.
+  expect((await run(["수행 활동지"])("쪽지시험이랑 활동지 써 줘")).calls).toBe(2);
+  expect((await run(["보호자용 안내"])("두 편으로 써 줘. 학생에게, 보호자에게")).calls).toBe(2);
+});
