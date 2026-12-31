@@ -11,6 +11,8 @@ import ImageBlock from "./ImageBlock";
 import ChartBlock from "./ChartBlock";
 import BlockAddMenu from "../layout/BlockAddMenu";
 import BlockDragHandle from "../layout/BlockDragHandle";
+import { imageMargin } from "../functions/blockLook";
+import { ImageBlockData } from "../types";
 import { BLOCK_DRAG_TYPE, dropPositionFor } from "../functions/blockDrag";
 
 type Props = { blockId: string; index: number };
@@ -90,15 +92,6 @@ const Block = (props: Props) => {
           sideBySide ? style.drop_side : ""
         }`;
 
-  // For image blocks, calculate margin based on alignment
-  const getWrapperMargin = () => {
-    if (block.type !== "image") return undefined;
-    const alignment = (block.data as any)?.alignment || "center";
-    if (alignment === "left") return "0 auto 0 0";
-    if (alignment === "right") return "0 0 0 auto";
-    return "0 auto"; // center
-  };
-
   return (
     <div
       id={block.id}
@@ -109,7 +102,7 @@ const Block = (props: Props) => {
         e.stopPropagation();
         selectBlock(block.id);
       }}
-      style={{ width: `${wrapperWidth}%`, margin: getWrapperMargin() }}
+      style={{ width: `${wrapperWidth}%`, margin: block.type === "image" ? imageMargin(block.data as ImageBlockData) : undefined }}
       onDragOver={mode === "edit" ? handleDragOver : undefined}
       onDrop={mode === "edit" ? handleDrop : undefined}
     >

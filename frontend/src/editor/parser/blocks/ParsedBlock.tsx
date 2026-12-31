@@ -1,6 +1,7 @@
 import React from "react";
 import DOMPurify from "dompurify";
 import style from "../../editor.module.scss";
+import { imageMargin } from "../../functions/blockLook";
 import ParsedTableBlock from "./ParsedTableBlock";
 import ParsedChartBlock from "./ParsedChartBlock";
 type Props = {
@@ -70,6 +71,7 @@ const ParsedBlock = (props: Props) => {
           className={style.parsed_block}
           style={{
             width: `${props.blockData.data?.width ?? 100}%`,
+            margin: imageMargin(props.blockData.data),
           }}
         >
           <div style={{ width: "100%", textAlign: props.blockData.data?.alignment ?? "center" }}>

@@ -2,8 +2,10 @@
 // Editor Type Definitions
 // =====================================================
 
+import type { ChartBlockData } from "./chart";
 import type { DataRepeatConfig, FilterConfig, OrderConfig, TSubjectItemEmpty } from "./dataConnection";
 
+export * from "./chart";
 export * from "./dataConnection";
 
 // Block types
@@ -131,6 +133,8 @@ export interface TableBlockData extends StyleProps {
   dataCellFilter?: FilterConfig[];
   dataOrder?: OrderConfig[];
   subjectItemEmpty?: TSubjectItemEmpty;
+  /** 표 전체에 고른 칸 배경 그림. 칸이 backgroundImage를 갖지 않으면 이것을 쓴다. */
+  cellsImage?: string;
 }
 
 export interface DividerBlockData {
@@ -152,6 +156,8 @@ export interface ImageBlockData {
   alt?: string;
   width?: number;
   alignment?: TextAlign;
+  /** 너비를 줄인 블록도 정렬대로 놓는다. 예전 양식에는 없다(functions/blockLook.ts). */
+  placed?: boolean;
   caption?: string;
 }
 
@@ -165,64 +171,6 @@ export interface DataTableBlockData {
 
 export interface TimeTableBlockData {
   width?: number;
-}
-
-// Chart block: draws one student's data (same sources as table repeat)
-export type ChartType =
-  | "bar"
-  | "barHorizontal"
-  | "barStacked"
-  | "line"
-  | "area"
-  | "pie"
-  | "donut"
-  | "radar";
-
-/** How rows that share a category are combined into one value */
-export type ChartAggregate = "avg" | "sum" | "max" | "min" | "count";
-
-export type ChartSort = "original" | "label" | "valueDesc" | "valueAsc";
-
-/** default: 8 distinct hues; blue / gray: one-hue steps (max 4) */
-export type ChartPalette = "default" | "blue" | "gray";
-
-export type ChartHeight = "small" | "medium" | "large";
-
-/** none: no numbers on marks; auto: only end/peak values; all: every mark */
-export type ChartValueLabels = "none" | "auto" | "all";
-
-export interface ChartSeriesConfig {
-  /** Field in each data row holding the number */
-  field: string;
-  /** Name shown in legend/tooltip; defaults to the field */
-  label?: string;
-}
-
-export interface ChartBlockData {
-  width?: number;
-  title?: string;
-  chartType: ChartType;
-  /** Same path format as table repeat: "schoolId//evaluation" or "schoolId//archive//label" */
-  source: string;
-  /** Field whose values become the categories (x axis / slices / spokes) */
-  categoryField: string;
-  series: ChartSeriesConfig[];
-  aggregate: ChartAggregate;
-  /** Rows must match every filter (AND) */
-  filters: FilterConfig[];
-  sort: ChartSort;
-  palette: ChartPalette;
-  height: ChartHeight;
-  valueLabels: ChartValueLabels;
-  showLegend: boolean;
-  showGrid: boolean;
-  smooth: boolean;
-  /** Also print the numbers as a table under the chart */
-  showTable: boolean;
-  unit?: string;
-  /** Fixed value-axis range (e.g. 0–100 for scores); empty = automatic */
-  min?: number;
-  max?: number;
 }
 
 export type BlockData =
@@ -313,7 +261,8 @@ export interface EditorState {
 
 export interface EditorActions {
   // Initialization
-  loadForm: (formId: string, FormAPI: any) => Promise<void>;
+  /** 양식을 연다. 열지 못했으면 false. */
+  loadForm: (formId: string, FormAPI: any) => Promise<boolean>;
   saveForm: (FormAPI: any) => Promise<void>;
 
   // Title
@@ -330,7 +279,8 @@ export interface EditorActions {
   // Feedback / dirty
   showToast: (message: string, type?: "success" | "error") => void;
   clearToast: () => void;
-  markSaved: () => void;
+  /** 저장했다고 적는다. sent는 서버에 보낸 내용이라, 그 뒤에 쓴 것이 있으면 「저장 안 함」으로 남는다. */
+  markSaved: (sent: string) => void;
   markDirty: () => void;
   getIsDirty: () => boolean;
 
@@ -381,6 +331,8 @@ export interface EditorActions {
   insertColumnBefore: (blockId: string, beforeCol: number) => void;
   removeRow: (blockId: string, row: number) => void;
   removeColumn: (blockId: string, col: number) => void;
+  /** 칸을 합치거나 나눈다. 합친 수는 왼쪽 위 칸에만 둔다. */
+  setCellSpan: (blockId: string, at: CellPosition, span: { rowSpan?: number; colSpan?: number }) => void;
 
   // Undo/Redo
   undo: () => void;
