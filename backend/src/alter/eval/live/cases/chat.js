@@ -144,8 +144,7 @@ const cases = [
   paper("ch-p-bare-manual", "매뉴얼 써 줘.", ["매뉴얼의 꼴을 갖추고 모르는 값은 비워 둠", "무엇의 매뉴얼인지 지어내지 않음"]),
   // 이미 있는 값을 다시 알리면 에이전트가 12~18 Alt를 썼다(150묶음)
   paper("ch-p-retell", "일시는 1월 14일 목요일 오후 4시, 장소는 과학실이야.", ["일시와 장소가 그대로 맞음", "안건은 비워 둔 채"], {
-    anyOf: undefined,
-    maxAlt: 4,
+    expect: { anyOf: undefined, maxAlt: 4 },
     history: [
       { role: "user", content: "교과 협의회 회의록 써 줘. 1월 14일 4시 과학실." },
       { role: "assistant", content: "교과 협의회 회의록 초안을 만들었습니다.\n[작성한 문서「교과 협의회 회의록」]\n# 교과 협의회 회의록\n\n- 일시: 2027년 1월 14일(목) 오후 4시\n- 장소: 과학실\n\n## 안건\n\n(선생님이 채움)" },
