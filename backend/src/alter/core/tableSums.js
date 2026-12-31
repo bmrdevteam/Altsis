@@ -47,6 +47,9 @@ export const tablesIn = (text) => {
   return tables;
 };
 
+/** 머리줄과 칸 수가 다른 줄의 첫 칸들. 칸이 밀리면 등급이 점수 자리에 보인다(2026-12-31 비교 측정). */
+export const crookedRows = (text) => tablesIn(text).flatMap(({ head, rows }) => rows.filter((row) => row.length !== head.length).map((row) => row[0]));
+
 /** 합계 바로 왼쪽 span칸을 더한 값과 적힌 합계를 견준다. 수가 아닌 칸이 든 줄은 세지 않는다. */
 const compare = (rows, at, span) => {
   const checked = rows
