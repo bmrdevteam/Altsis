@@ -251,7 +251,8 @@
     "planQuestion": "Go ahead with this plan?",
     "planGo": "Go ahead",
     "handoffQuestion": "Continue in Agent mode?",
-    "handoffGo": "Use Agent"
+    "handoffGo": "Use Agent",
+    "handoffStay": "Answer in Chatbot"
   },
   "confirm": {
     "irreversible": "Can't be undone",
@@ -2448,7 +2449,11 @@
       "openCoursePlain": "I opened the “Open a course” screen. Fill in the fields and save.",
       "openBoard": "Opening the board: “{{board}}”",
       "nearestScreen": "I couldn't find a screen by that name in the guide. The closest one is “{{screen}}”.",
-      "openScreen": "Opening the screen: “{{screen}}”"
+      "openScreen": "Opening the screen: “{{screen}}”",
+      "pickBoard": "No board has that exact name. Pick from these similar ones.",
+      "noBoard": "I couldn't find a board by that name. The boards you can see are on the Boards screen.",
+      "agentOff": "This needs to read or save Altsis data, and Agent mode is turned off for this academy. Write the details here and I'll answer from those.",
+      "chatOnly": "Chat can't read or save Altsis data. Write the details here and I'll answer from those."
     },
     "image": {
       "draw": "Draw this picture? One picture uses about {{n}} Alt.",

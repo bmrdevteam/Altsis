@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-06a55cc084cbcecd -->
+<!-- guide-source-ko: sha256-c0aa782bf2e82a24 -->
 # AI and usage
 
 This is where you turn on Alter, the AI assistant in Altsis, and decide who uses it and how much in a day. Deciding comes before turning it on. Write down your school's agreement at the same time: who uses it, what you leave out, and who is responsible when it is wrong.
@@ -132,6 +132,8 @@ If a guardian has not agreed, set that student to “Not allowed” with “Add 
 
 ## Turn on more Alter features
 
+“Agent” is on from the start. It looks through school data and works in several steps, so it uses a lot of Alt. When it is off, the Alter panel has only Chatbot and the skills on each screen, and custom skills do not work. “Student mode”, “Scheduled runs”, and “External AI connection (MCP)” follow their own switches.
+
 Everything below is off at first. The owner turns each one on under “Alter features”, in the academy's “AI”. It is not too late to wait until someone needs it.
 
 | Name | When it is on | Decide first |
@@ -144,7 +146,7 @@ Everything below is off at first. The owner turns each one on under “Alter fea
 | Image generation | It makes pictures. It does not draw real people. | Where the pictures may be used |
 | External MCP servers | Alter calls outside tools that the owner has registered. | Only what you truly need |
 
-The same list shows in the academy admin's “Plan”, but the only one an admin can change is “Event schedules”. “Event schedules” works only when “Scheduled runs” is on too. The Google connections also need to be set up on the server.
+The same list shows in the academy admin's “Plan”. An admin can turn “Agent”, “Event schedules”, and “Image generation” on and off. An admin can also turn off the others, but only the owner can turn them back on. “Event schedules” works only when “Scheduled runs” is on too. The Google connections also need to be set up on the server.
 
 ## What goes to the AI company
 

@@ -46,6 +46,11 @@ const planRowsOf = (value: unknown): { plan?: TAlterAskCard["plan"] } => {
 /** 챗봇·스킬 칩이 에이전트로 넘기는 카드(서버 routes/alterTurnSkill.js handoffAsk). */
 export const isHandoffAsk = (ask: unknown): boolean => String((ask as TAlterAskCard | null)?.id || "").startsWith("handoff-");
 
+/** 넘김 카드에서 에이전트를 쓰지 않는 보기(서버 core/handoffWords.js HANDOFF_STAY)를 골랐는가. 그 답은 챗봇이 받는다. */
+export const staysInChat = (ask: unknown, answer: string): boolean =>
+  isHandoffAsk(ask) &&
+  (ask as TAlterAskCard).options.some(({ label }) => (words.askWord as Record<string, string>)[label] === "handoffStay" && answer.startsWith(label));
+
 type TAskOption = TAlterAskCard["options"][number];
 type TAskWord = keyof typeof words.askWord;
 const isAskWord = (text: string): text is TAskWord => Object.prototype.hasOwnProperty.call(words.askWord, text);
