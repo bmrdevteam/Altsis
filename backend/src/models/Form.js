@@ -63,6 +63,7 @@ const formPermissionSchema = mongoose.Schema(
  * @prop {TFormPermission} permissionView - 문서 열람 권한
  * @prop {Object} issue - 발급 설정 { view: "live"|"issued"|"both", request, direct, print, approvalLine }.
  *   모양 검사는 services/printForms.js sanitizeIssueSettings 한 곳이 한다. 없으면 실시간 보기만.
+ * @prop {Object} contentSaved - 내용을 마지막으로 저장한 사람과 때 { userId, userName, savedAt, tag }. services/formContent.js만 쓴다.
  *
  */
 
@@ -91,6 +92,10 @@ const formSchema = mongoose.Schema(
     },
     issue: {
       type: Object,
+    },
+    contentSaved: {
+      type: Object,
+      select: false,
     },
   },
   { timestamps: true }
