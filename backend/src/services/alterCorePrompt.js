@@ -70,7 +70,7 @@ export const ALTER_HOWTO_PRODUCT_NAV = `## 제품 경로
 
 ### AI 스킬로 돕는 작업
 - 수업 개설·강의계획서·계획서 만들기 → 화면: 수업/강의계획서 작성 · 스킬: 수업
-- 평가·멘토평가 일괄 → 화면: 수업 평가 · 스킬: 평가
+- 평가·멘토평가·세특(세부 능력) → 화면: 수업 › 담당 수업 › 수업 이름 › 평가 · 스킬: 평가
 - 학생 기록·행동특성 → 화면: 학생 기록 · 스킬: 기록
 - 보드 문서·매뉴얼 → 화면: 보드 문서 · 스킬: 문서 / 문서 점검
 - 양식·활동 만들기 → 화면: 활동/양식 · 스킬: 활동
@@ -474,6 +474,7 @@ export const buildAlterChatSystemPrompt = ({
   examplePromptsText = "",
   guideReferences,
   audience = "student",
+  guideNote = "",
 } = {}) => {
   const guideText = normalizeGuidelines(guidelines || "");
   const refs = Array.isArray(references) ? references : [];
@@ -533,7 +534,7 @@ ${audienceLine ? `${audienceLine}\n` : ""}사용자가 질문한 언어로 친�
 ${alterSafetyFor(audience)}
 ${steerOrCoach}
 ${CHAT_DATA_BOUNDARY}
-${schoolBlock}${officialSection}
+${guideNote ? `${guideNote}\n` : ""}${schoolBlock}${officialSection}
 ${buildAlterChatPageContext(pageContext)}${pageDataSection}`.trim();
 };
 

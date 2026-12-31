@@ -28,6 +28,7 @@ describe("챗봇 넘김", () => {
       "Altsis에서 양식은 어떻게 만들어요?",
       "오늘 내 일정 알려줘",
       "결재 대기 있어?",
+      "강의실 사용 신청서는 어디서 써?",
     ];
     for (const message of asks) {
       expect(chatHandoff({ runAs: "chat", message, pageContext: { pageType: "calendar" } })).toBeNull();

@@ -127,6 +127,7 @@ export const GUIDE_LINK_MAP = {
 };
 
 const MAX_APP_LINKS = 4;
+const CLOSEST_DOCS = 2;
 const MAX_WEB_LINKS = 5;
 
 const httpsSource = (path) => /^https:\/\/\S+$/i.test(path) && path.length <= 500;
@@ -192,7 +193,8 @@ const archivePagePath = (registration) =>
 
 /**
  * @param {Array<{ key?: string }>} hits
- * @param {{ user?: object, school?: object, registration?: object, message?: string }} [ctx]
+ * @param {{ user?: object, school?: object, registration?: object, message?: string, closest?: boolean }} [ctx]
+ *   closest: 화면은 첫 안내의 것만, 안내 문서는 앞의 둘만 붙인다.
  * @returns {Array<{ kind: "page"|"guide", title: string, path: string }>}
  */
 export const buildAlterGuideLinks = (hits, ctx = {}) => {
@@ -204,6 +206,7 @@ export const buildAlterGuideLinks = (hits, ctx = {}) => {
   }
 
   const { user, school, registration, message } = ctx;
+  if (ctx.closest) keys.splice(CLOSEST_DOCS); // 챗봇: 물음에 맞는 앞의 안내만. 스친 안내의 화면(권한 설정·양식)이 붙었다(#3223 110묶음)
   const out = [];
   const seen = new Set();
 
@@ -238,7 +241,7 @@ export const buildAlterGuideLinks = (hits, ctx = {}) => {
         pageTitle = "목표 설정";
       }
     }
-    if (pagePath && canSeePage(pagePath, ctx)) {
+    if (pagePath && canSeePage(pagePath, ctx) && !(ctx.closest && key !== keys[0])) {
       push("page", pageTitle || "화면", pagePath);
     }
     push("guide", spec.guideTitle || "안내", guideDocPath(key));
