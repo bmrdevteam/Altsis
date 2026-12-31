@@ -1,6 +1,6 @@
 import type { Slide, SlideElement } from "@genoffice/pptx-engine";
 
-type TBody = { paragraphs?: { runs?: { text?: string }[]; level?: number }[] };
+type TBody = { paragraphs?: { runs?: { text?: string; fontSize?: number }[]; level?: number }[] };
 type TAny = {
   type: string;
   mediaRef?: string;
@@ -57,3 +57,18 @@ export const slideText = (slide: Slide, urlOf?: TMediaUrl): string =>
     .sort((a, b) => a.transform.offset.y - b.transform.offset.y || a.transform.offset.x - b.transform.offset.x)
     .flatMap((element) => blocksOf(element, urlOf))
     .join("\n\n");
+
+const flat = (elements: readonly SlideElement[]): TAny[] =>
+  elements.flatMap((element) => {
+    const one = element as unknown as TAny;
+    return one.children ? flat(one.children) : [one];
+  });
+const sizeOf = ({ text }: TAny) => Math.max(0, ...(text?.paragraphs ?? []).flatMap(({ runs }) => (runs ?? []).filter((run) => run.text?.trim()).map(({ fontSize }) => fontSize ?? 0)));
+
+/** 쪽의 제목. 제목 자리에 쓴 글이 없으면 가장 큰 글이다(꾸민 쪽은 제목도 보통 글 상자다). */
+export const slideTitle = (slide: Slide): string => {
+  const written = flat(slide.elements).filter(({ text }) => joined(text));
+  const titled = written.find(({ placeholder }) => placeholder === "title" || placeholder === "ctrTitle");
+  const biggest = written.reduce<TAny | undefined>((best, one) => (best && sizeOf(best) >= sizeOf(one) ? best : one), undefined);
+  return joined((titled ?? biggest)?.text);
+};

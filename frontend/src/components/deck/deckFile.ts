@@ -8,8 +8,8 @@ import { readPicture } from "./picture";
 export const PPTX_TYPE = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
 export const isPptxName = (name: string): boolean => /\.pptx$/i.test(name);
 
-/** 화면에 연 발표. 파일이 아직 없으면 draft(그림이 담긴 글)로 새로 만든다. */
-export type TDeckFile = { readonly bytes?: Uint8Array; readonly text: string; readonly draft?: string };
+/** 화면에 연 발표. 파일이 아직 없으면 draft(그림이 담긴 글)로 새로 만든다. title은 고친 발표의 첫 쪽 제목이다. */
+export type TDeckFile = { readonly bytes?: Uint8Array; readonly text: string; readonly draft?: string; readonly title?: string };
 
 /** 엔진은 무거워서 발표를 열 때만 받는다 */
 export const loadDeckEngine = () => import("./deckBundle");
@@ -36,7 +36,7 @@ export const openDeck = async ({ bytes, draft }: TDeckFile): Promise<Deck> => {
   const pages = await Promise.all(outlineOf(draft ?? "").map(withPicture));
   return Deck.outline(pages.filter(hasContent));
 };
-export const readDeck = async (deck: Deck): Promise<TDeckFile> => ({ text: textOf(deck), bytes: await deck.bytes() });
+export const readDeck = async (deck: Deck): Promise<TDeckFile> => ({ text: textOf(deck), title: deck.title(), bytes: await deck.bytes() });
 
 export const deckFromBytes = async (buffer: ArrayBuffer): Promise<TDeckFile> => {
   const bytes = new Uint8Array(buffer);
