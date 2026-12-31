@@ -1,0 +1,117 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "상장 추천",
+  "description": "받을 학생과 구체적인 까닭을 적어 추천합니다.",
+  "category": "request",
+  "payload": {
+    "title": "상장 추천",
+    "description": "받을 학생과 구체적인 까닭을 적어 추천합니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "상 이름",
+        "type": "text",
+        "required": true,
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "추천하는 학생",
+        "type": "text",
+        "required": true,
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "추천하는 점",
+        "type": "multiSelect",
+        "required": true,
+        "options": [
+          "배려와 봉사",
+          "꾸준한 노력",
+          "협력",
+          "창의적인 결과",
+          "성실한 생활",
+          "성적 향상"
+        ],
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "본 장면과 추천하는 까닭",
+        "type": "textarea",
+        "required": true,
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "근거 자료",
+        "type": "file",
+        "required": false,
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "상을 주는 날",
+        "type": "date",
+        "required": true,
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "결재",
+        "type": "approval",
+        "required": true,
+        "approvalLine": {
+          "steps": [
+            {
+              "order": 0,
+              "label": "담임",
+              "mode": "pick"
+            },
+            {
+              "order": 1,
+              "label": "교감",
+              "mode": "pick"
+            },
+            {
+              "order": 2,
+              "label": "교장",
+              "mode": "pick"
+            }
+          ],
+          "circulation": {
+            "mode": "off",
+            "users": []
+          }
+        },
+        "order": 6
+      },
+      {
+        "_id": "f8",
+        "label": "결과",
+        "type": "select",
+        "required": false,
+        "options": [
+          "심사 중",
+          "선정",
+          "다음 기회에"
+        ],
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 7
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

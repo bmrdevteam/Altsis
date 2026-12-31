@@ -57,7 +57,7 @@
       {
         "_id": "f6",
         "label": "다친 곳과 정도",
-        "type": "textarea",
+        "type": "text",
         "required": true,
         "order": 5
       },

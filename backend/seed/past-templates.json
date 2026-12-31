@@ -1,6 +1,14 @@
 [
   {
     "kind": "boardActivity",
+    "locale": "en",
+    "title": "Counselor Request",
+    "prints": [
+      "030d0b6c42d21ea3"
+    ]
+  },
+  {
+    "kind": "boardActivity",
     "locale": "ko",
     "title": "AI와 배우기",
     "prints": [
@@ -13,6 +21,30 @@
     "title": "강의실 신청",
     "prints": [
       "5b9ba06b1db2c224"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "교과 활동 자기평가서",
+    "prints": [
+      "92d4a4e370866aed"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "교외체험학습 신청서",
+    "prints": [
+      "da4ac5ff18e69b50"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "교육비 지원 신청",
+    "prints": [
+      "ff3cdfdfeaddd66c"
     ]
   },
   {
@@ -34,6 +66,14 @@
   {
     "kind": "boardActivity",
     "locale": "ko",
+    "title": "민원·건의",
+    "prints": [
+      "d611571cc7550452"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
     "title": "방과후 활동 신청",
     "prints": [
       "71d8a3f51926743b"
@@ -45,6 +85,14 @@
     "title": "상담 예약",
     "prints": [
       "56b31df298b76c1f"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "안전사고 보고",
+    "prints": [
+      "7860665ca79af8a1"
     ]
   },
   {
@@ -122,6 +170,14 @@
   {
     "kind": "boardActivity",
     "locale": "ko",
+    "title": "출장·연수 보고",
+    "prints": [
+      "d73b289c2398c4a6"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
     "title": "토론 활동지",
     "prints": [
       "21bb6a8f9d69bb7f"
@@ -132,7 +188,8 @@
     "locale": "ko",
     "title": "프로젝트 활동 일지",
     "prints": [
-      "f0cd0f2b3c0b38a9"
+      "f0cd0f2b3c0b38a9",
+      "9ceeb143f09448f3"
     ]
   },
   {
@@ -225,11 +282,36 @@
   },
   {
     "kind": "board",
+    "locale": "en",
+    "title": "Family Board",
+    "prints": [
+      "be7d5de210f4d9ef"
+    ]
+  },
+  {
+    "kind": "board",
+    "locale": "en",
+    "title": "Staff Board",
+    "prints": [
+      "d02f8627b0759b46"
+    ]
+  },
+  {
+    "kind": "board",
+    "locale": "ko",
+    "title": "교과 수업 보드",
+    "prints": [
+      "88237ea3f80cce67"
+    ]
+  },
+  {
+    "kind": "board",
     "locale": "ko",
     "title": "교무 행정 보드",
     "prints": [
       "c9228e5c284e7155",
-      "83739644dff793b3"
+      "83739644dff793b3",
+      "4e7533ebfc2a2528"
     ]
   },
   {
@@ -251,9 +333,18 @@
   {
     "kind": "board",
     "locale": "ko",
+    "title": "보건·안전 보드",
+    "prints": [
+      "e06f1f3227f35c61"
+    ]
+  },
+  {
+    "kind": "board",
+    "locale": "ko",
     "title": "프로젝트 수업 보드",
     "prints": [
-      "e64b1a00cc79e4fd"
+      "e64b1a00cc79e4fd",
+      "0bfbf8248201b1c3"
     ]
   },
   {
@@ -265,11 +356,78 @@
     ]
   },
   {
+    "kind": "board",
+    "locale": "ko",
+    "title": "학급 운영 보드",
+    "prints": [
+      "19df2ea55f90326b"
+    ]
+  },
+  {
+    "kind": "board",
+    "locale": "ko",
+    "title": "학부모 소통 보드",
+    "prints": [
+      "2f20336aac479536"
+    ]
+  },
+  {
+    "kind": "pack",
+    "locale": "en",
+    "title": "U.S. Elementary Report Card",
+    "prints": [
+      "00bdf73b60e49d8c"
+    ]
+  },
+  {
     "kind": "pack",
     "locale": "en",
     "title": "U.S. High School",
     "prints": [
       "8edb48fb9083dcb4"
+    ]
+  },
+  {
+    "kind": "pack",
+    "locale": "en",
+    "title": "U.S. Middle School Report Card",
+    "prints": [
+      "569ace48400f2962"
+    ]
+  },
+  {
+    "kind": "pack",
+    "locale": "ko",
+    "title": "대학교 성적증명서",
+    "prints": [
+      "7cdfeebf2dad9638",
+      "b874e350c704bfbc",
+      "60d85e97d42f210f"
+    ]
+  },
+  {
+    "kind": "pack",
+    "locale": "ko",
+    "title": "중학교 생활기록부",
+    "prints": [
+      "47d49255032084af",
+      "206139bc258e376e"
+    ]
+  },
+  {
+    "kind": "pack",
+    "locale": "ko",
+    "title": "증명서와 상장",
+    "prints": [
+      "a9d46b2b285f322a"
+    ]
+  },
+  {
+    "kind": "pack",
+    "locale": "ko",
+    "title": "초등학교 생활기록부",
+    "prints": [
+      "43d7a52f254b6e6d"
     ]
   },
   {

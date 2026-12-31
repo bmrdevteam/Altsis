@@ -10,6 +10,8 @@
 | 3 | `gate.mjs <결과.json>` | 늘 채우는 칸 10개, 긴 글 2개, 다른 템플릿과 겹침 50%까지 |
 | 4 | `look.mjs <결과.json> <보드> <폴더>` | 휴대전화와 PC 화면에서 열어 넘침, 화면 오류, 안 보이는 칸 |
 | 5 | `boards.mjs <학교>` | 보드 적용, 사람 넣기, 넣지 않은 사람에게 닫혀 있는지 |
+| 6 | `samples.mjs` | 미리 보기의 견본이 빈 칸(서버 없이 돈다) |
+| 7 | `backend/scripts/seedPackSchools.js make` → `packs.mjs apply` → `seedPackSchools.js fill` → `packs.mjs read` | 양식 세트를 학교마다 적용하고, 값을 채운 학생의 출력물 자료가 비지 않는지 |
 
 서버와 화면을 띄우는 값은 `e2e/playwright.config.js`와 같다(8080, 3030). 1이 보드와 학교의 번호를 알려 준다.
 누가 내는지는 `cast.mjs`에 적는다. 새 활동을 교직원이나 보호자가 내면 여기에 더한다.

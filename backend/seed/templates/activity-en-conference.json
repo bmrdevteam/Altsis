@@ -1,0 +1,135 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "en",
+  "version": 1,
+  "title": "Conference Sign-Up",
+  "description": "Families pick an open time. Each time is for one family.",
+  "category": "request",
+  "payload": {
+    "title": "Conference Sign-Up",
+    "description": "Families pick an open time. Each time is for one family.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "Student name and grade",
+        "type": "text",
+        "required": true,
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "Date",
+        "type": "date",
+        "required": true,
+        "validation": {
+          "allowedDays": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        "duplicateCheck": {
+          "enabled": true,
+          "mode": "free",
+          "allowedCount": 1
+        },
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "Time",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "3:00 PM",
+          "3:20 PM",
+          "3:40 PM",
+          "4:00 PM",
+          "4:20 PM",
+          "4:40 PM",
+          "5:00 PM"
+        ],
+        "duplicateCheck": {
+          "enabled": true,
+          "mode": "free",
+          "allowedCount": 1
+        },
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "How to meet",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "In person",
+          "Phone",
+          "Video"
+        ],
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "Phone or email",
+        "type": "text",
+        "required": true,
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "Interpreter needed",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "No",
+          "Yes"
+        ],
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "Language",
+        "type": "text",
+        "required": true,
+        "order": 6,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f6",
+              "operator": "equals",
+              "value": "Yes"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f8",
+        "label": "What would you like to talk about",
+        "type": "textarea",
+        "required": false,
+        "order": 7
+      },
+      {
+        "_id": "f9",
+        "label": "Room or meeting link",
+        "type": "text",
+        "required": false,
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 8
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

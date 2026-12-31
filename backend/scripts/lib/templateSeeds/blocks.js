@@ -17,6 +17,9 @@ const HEAD_BACKGROUND = "#f3f4f6";
 export const archivePath = (form, field) => `${SCHOOL_ID_PLACEHOLDER}//archive//${form}${field === undefined ? "" : `//${field}`}`;
 export const evaluationPath = (key) => `${SCHOOL_ID_PLACEHOLDER}//evaluation${key === undefined ? "" : `//${key}`}`;
 
+/** 발급 정보: `no`(문서 번호), `date`·`dateEn`(발급한 날), `sign//직인`(서명 그림). 발급할 때 채워진다 */
+export const issuePath = (field) => `${SCHOOL_ID_PLACEHOLDER}//issue//${field}`;
+
 /** 머리 칸 */
 export const head = (text, extra = {}) => ({ type: "paragraph", data: { text }, isHeader: true, align: "center", fontWeight: 600, backgroundColor: HEAD_BACKGROUND, ...extra });
 /** 글 칸 */
@@ -53,7 +56,7 @@ export const createBlocks = (prefix) => {
    *   repeat: 반복할 자료 경로. 마지막 줄이 반복 줄이 된다. order: 그 칸 이름으로 오름차순(여럿이면 앞의 것부터)
    *   cellFilters: 조건이 어긋난 줄에서 `cell`의 값만 비운다(줄은 남는다). width: 종이 너비의 몇 %(좁은 블록은 나란히 선다)
    */
-  const table = ({ columns, rows, repeat, max, filters, orFilters, cellFilters, order, fontSize, width }) => {
+  const table = ({ columns, rows, repeat, max, filters, orFilters, cellFilters, order, fontSize, width, borderStyle, borderWidth }) => {
     const id = nextId();
     let cell = 0;
     const keyed = (list, mark) => list.map((one, index) => ({ key: `${id}-${mark}${index + 1}`, ...one }));
@@ -71,6 +74,7 @@ export const createBlocks = (prefix) => {
         }),
         ...(fontSize ? { fontSize } : {}),
         ...(width ? { width } : {}),
+        ...(borderStyle ? { borderStyle, borderWidth } : {}),
       },
     };
     if (repeat) {

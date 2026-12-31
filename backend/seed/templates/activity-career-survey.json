@@ -1,0 +1,129 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "진로·진학 희망 조사",
+  "description": "희망하는 길과 필요한 도움을 모아 상담과 프로그램을 준비합니다.",
+  "category": "survey",
+  "payload": {
+    "title": "진로·진학 희망 조사",
+    "description": "희망하는 길과 필요한 도움을 모아 상담과 프로그램을 준비합니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "학년",
+        "type": "select",
+        "required": true,
+        "options": [
+          "1학년",
+          "2학년",
+          "3학년"
+        ],
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "졸업한 뒤의 계획",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "진학",
+          "취업",
+          "창업",
+          "아직 정하지 못했어요"
+        ],
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "관심 있는 학교와 학과",
+        "type": "text",
+        "required": false,
+        "order": 2,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f2",
+              "operator": "equals",
+              "value": "진학"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f4",
+        "label": "관심 있는 일이나 회사",
+        "type": "text",
+        "required": false,
+        "order": 3,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f2",
+              "operator": "equals",
+              "value": "취업"
+            },
+            {
+              "fieldId": "f2",
+              "operator": "equals",
+              "value": "창업"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f5",
+        "label": "요즘 관심 있는 분야",
+        "type": "text",
+        "required": true,
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "지금까지 해 본 것",
+        "type": "textarea",
+        "required": false,
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "필요한 도움",
+        "type": "multiSelect",
+        "required": true,
+        "options": [
+          "상담",
+          "직업 체험",
+          "선배와 만남",
+          "학교 방문",
+          "자기소개서",
+          "면접 연습"
+        ],
+        "order": 6
+      },
+      {
+        "_id": "f8",
+        "label": "보호자와 이야기해 보았나요",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "네",
+          "아직이에요"
+        ],
+        "order": 7
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "requiredMode": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

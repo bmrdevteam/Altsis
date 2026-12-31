@@ -23,7 +23,7 @@
       },
       {
         "_id": "f2",
-        "label": "제목",
+        "label": "출장·연수 이름",
         "type": "text",
         "required": true,
         "order": 1

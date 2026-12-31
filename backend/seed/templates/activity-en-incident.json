@@ -1,0 +1,158 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "en",
+  "version": 1,
+  "title": "Incident Report",
+  "description": "Staff record what happened, first response and family contact.",
+  "category": "record",
+  "payload": {
+    "title": "Incident Report",
+    "description": "Staff record what happened, first response and family contact.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "Date",
+        "type": "date",
+        "required": true,
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "Time",
+        "type": "time",
+        "required": true,
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "Location",
+        "type": "text",
+        "required": true,
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "Type",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "Injury",
+          "Illness",
+          "Behavior",
+          "Property damage"
+        ],
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "People involved",
+        "type": "text",
+        "required": true,
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "What happened, in order",
+        "type": "textarea",
+        "required": true,
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "Injury and body part",
+        "type": "text",
+        "required": true,
+        "order": 6,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f4",
+              "operator": "equals",
+              "value": "Injury"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f8",
+        "label": "First response",
+        "type": "multiSelect",
+        "required": true,
+        "options": [
+          "First aid",
+          "Nurse",
+          "911 called",
+          "Area secured",
+          "Separated students"
+        ],
+        "order": 7
+      },
+      {
+        "_id": "f9",
+        "label": "Family contacted",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "Yes",
+          "Not yet",
+          "Not needed"
+        ],
+        "order": 8
+      },
+      {
+        "_id": "f10",
+        "label": "Witnesses",
+        "type": "text",
+        "required": false,
+        "order": 9
+      },
+      {
+        "_id": "f11",
+        "label": "Photos",
+        "type": "file",
+        "required": false,
+        "order": 10
+      },
+      {
+        "_id": "f12",
+        "label": "Review",
+        "type": "approval",
+        "required": true,
+        "approvalLine": {
+          "steps": [
+            {
+              "order": 0,
+              "label": "Principal",
+              "mode": "pick"
+            }
+          ],
+          "circulation": {
+            "mode": "off",
+            "users": []
+          }
+        },
+        "order": 11
+      },
+      {
+        "_id": "f13",
+        "label": "Follow-up",
+        "type": "textarea",
+        "required": false,
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 12
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

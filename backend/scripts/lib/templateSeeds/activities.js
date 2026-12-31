@@ -38,6 +38,8 @@ import {
 import { OPERATIONS_ACTIVITIES } from "./activitiesOperations.js";
 import { CARE_ACTIVITIES } from "./activitiesCare.js";
 import { ENGLISH_ACTIVITIES } from "./activitiesEnglish.js";
+import { ENGLISH_MORE_ACTIVITIES } from "./activitiesEnglishMore.js";
+import { SCHOOL_LIFE_ACTIVITIES } from "./activitiesSchoolLife.js";
 
 /** 파일 이름 → { title, description, category, settings, fields, rubrics } */
 export const ACTIVITY_TEMPLATES = Object.freeze({
@@ -166,19 +168,17 @@ export const ACTIVITY_TEMPLATES = Object.freeze({
     category: "request",
     settings: REPEATED,
     fields: [
-      guide("- 떠나기 3일 전까지 냅니다.\n- 허가를 받은 뒤에 떠납니다.\n- 다녀와서 7일 안에 보고서를 냅니다."),
+      guide("- 떠나기 3일 전까지 냅니다.\n- 허가를 받은 뒤에 떠납니다.\n- 다녀와서 7일 안에 보고서를 냅니다.\n- 5일 이상이면 일주일에 한 번 담임과 통화합니다."),
       field("multiDate", "기간", REQUIRED),
-      field("number", "신청 일수", REQUIRED),
       field("number", "올해 이미 쓴 일수", REQUIRED),
       choice("radio", "학습 형태", ["가족 여행", "친인척 방문", "답사·견학", "체험 활동"], REQUIRED),
       field("text", "목적지", REQUIRED),
       field("text", "숙박 장소"),
       field("textarea", "목적", REQUIRED),
       paper("날짜별 계획", table(["날짜", "장소", "할 일"], 4), REQUIRED),
-      field("text", "인솔자 이름과 관계", REQUIRED),
-      field("text", "인솔자 연락처", REQUIRED),
-      field("checkbox", "5일 이상이면 일주일에 한 번 담임과 통화합니다", REQUIRED),
-      ...GUARDIAN,
+      field("text", "인솔자(이름, 관계, 연락처)", REQUIRED),
+      field("text", "보호자 성명", REQUIRED),
+      field("signature", "보호자 서명", REQUIRED),
       approval("결재", "담임", "교감"),
     ],
   },
@@ -325,7 +325,7 @@ export const ACTIVITY_TEMPLATES = Object.freeze({
       field("text", "장소", REQUIRED),
       choice("select", "언제 일어났나요", ["수업 중", "체육 수업", "실험·실습", "쉬는 시간·점심시간", "체험학습·행사", "등하교", "기타"], REQUIRED),
       field("text", "다친 사람", REQUIRED),
-      field("textarea", "다친 곳과 정도", REQUIRED),
+      field("text", "다친 곳과 정도", REQUIRED),
       field("textarea", "사고 경위", REQUIRED),
       choice("multiSelect", "바로 한 조치", ["보건실 처치", "119 신고", "병원 이송", "보호자 연락", "현장 통제"], REQUIRED),
       field("text", "본 사람"),
@@ -382,7 +382,7 @@ export const ACTIVITY_TEMPLATES = Object.freeze({
     fields: [
       field("textarea", "가장 기억에 남는 활동과 내가 한 일", REQUIRED),
       field("textarea", "새로 알게 되거나 할 수 있게 된 것", REQUIRED),
-      field("textarea", "어려웠던 점과 해결한 방법", REQUIRED),
+      field("textarea", "어려웠던 점과 해결한 방법"),
       field("textarea", "더 알고 싶어서 스스로 찾아본 것"),
       field("textarea", "친구와 함께하며 맡은 역할"),
       field("scale", "나의 참여 정도", { ...REQUIRED, validation: { min: 1, max: 5, minLabel: "아쉽다", maxLabel: "만족한다" } }),
@@ -398,9 +398,9 @@ export const ACTIVITY_TEMPLATES = Object.freeze({
     fields: [
       field("date", "활동한 날", REQUIRED),
       field("textarea", "오늘 한 일", REQUIRED),
-      field("textarea", "내가 맡은 역할", REQUIRED),
+      field("textarea", "내가 맡은 역할"),
       field("textarea", "알게 된 것과 막힌 것", REQUIRED),
-      field("textarea", "다음에 할 일", REQUIRED),
+      field("textarea", "다음에 할 일"),
       field("file", "활동 사진"),
       field("textarea", "피드백", REPLY),
     ],
@@ -428,7 +428,9 @@ export const ACTIVITY_TEMPLATES = Object.freeze({
 
   ...OPERATIONS_ACTIVITIES,
   ...CARE_ACTIVITIES,
+  ...SCHOOL_LIFE_ACTIVITIES,
   ...ENGLISH_ACTIVITIES,
+  ...ENGLISH_MORE_ACTIVITIES,
 });
 
 /** 활동 하나를 옮길 모양으로(templateConverter/boardActivity.js의 「템플릿」 쓰임이 내는 모양). 칸 번호는 순서대로 붙인다 */

@@ -1,9 +1,12 @@
 /** 템플릿 미리 보기에 채우는 예시(영어 템플릿). 모두 지어낸 내용이다. */
+import { EN_ACTIVITIES, EN_PACKS } from "./enActivities";
 import type { TExamples } from "./types";
 
 export const EN: TExamples = {
   people: ["Riley Kim", "Jordan Lee", "Casey Park", "Morgan Choi"],
   fields: {
+    ...EN_ACTIVITIES,
+    ...EN_PACKS,
     Title: ["Spring festival supplies", "Library chairs", "Safety training"],
     Reason: ["Doctor's appointment", "Family event", "Not feeling well"],
     "Legal Name": ["Riley Kim"],
@@ -29,8 +32,35 @@ export const EN: TExamples = {
     ["", "Course Level", () => "Regular"],
     ["", "Final Grade", () => "A-"],
     ["", "단위수", () => "0.5"],
+    ["", "/Level", () => "3"],
+    ["", "/Grade", () => "A"],
+    ["", "/Course Comment", () => "Explains each step and checks the answer."],
+    ["Trimester ", "", () => "C"],
+    ["Quarter ", "", () => "C"],
   ],
-  columns: {},
-  facts: {},
-  texts: {},
+  columns: {
+    Topic: ["Spring festival", "Library hours", "April schedule"],
+    Discussion: ["Compared two layouts for the booths.", "Looked at evening visits in March.", "Checked trip dates against tests."],
+    Decision: ["Six booths in the gym", "Open until 6 PM on Tuesdays", "Trip on April 8"],
+    Task: ["Send the flyer", "Book the gym", "Call the bus company"],
+    Owner: ["Morgan Choi", "Casey Park", "Jordan Lee"],
+    Due: ["March 18", "March 22", "March 25"],
+    Date: ["March 18", "March 24", "April 8"],
+    Event: ["Spring festival", "Conferences", "Museum trip"],
+    "What to bring": ["Comfortable shoes", "Your questions", "Lunch and water"],
+  },
+  facts: {
+    "Date and time": "March 18, 3:30 PM",
+    Place: "Library",
+    Attendees: "Morgan Choi, Casey Park, Jordan Lee",
+    "Notes by": "Casey Park",
+    Topics: "Museum trip",
+    Form: "Field trip permission",
+    Due: "March 25",
+    Questions: "Call the front office",
+  },
+  texts: {
+    "Hello families": "Spring is here. Thank you for reading with your child each night.",
+    "What we are learning": "In science we are testing how shade changes the temperature around our school.",
+  },
 };

@@ -73,7 +73,7 @@ export const OPERATIONS_ACTIVITIES = Object.freeze({
     fields: [
       choice("radio", "종류", ["건의", "문의", "불편 신고", "칭찬"], REQUIRED),
       choice("select", "분야", ["수업·평가", "생활 지도", "급식", "시설·안전", "통학", "행정", "기타"], REQUIRED),
-      field("text", "제목", REQUIRED),
+      field("text", "한 줄로 쓰면", REQUIRED),
       field("textarea", "내용", REQUIRED),
       field("textarea", "바라는 해결 방법"),
       field("file", "참고 자료"),
@@ -113,7 +113,7 @@ export const OPERATIONS_ACTIVITIES = Object.freeze({
     settings: REPEATED,
     fields: [
       choice("radio", "종류", ["출장", "연수"], REQUIRED),
-      field("text", "제목", REQUIRED),
+      field("text", "출장·연수 이름", REQUIRED),
       field("multiDate", "날짜", REQUIRED),
       field("text", "장소와 주관", REQUIRED),
       field("number", "이수 시간", { ...REQUIRED, ...when("종류", "연수") }),

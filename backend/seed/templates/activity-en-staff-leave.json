@@ -1,0 +1,129 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "en",
+  "version": 1,
+  "title": "Staff Leave Request",
+  "description": "Request leave and hand off classes to a substitute.",
+  "category": "request",
+  "payload": {
+    "title": "Staff Leave Request",
+    "description": "Request leave and hand off classes to a substitute.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "Leave type",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Sick",
+          "Personal",
+          "Family",
+          "Professional development",
+          "Jury duty",
+          "Other"
+        ],
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "Dates",
+        "type": "multiDate",
+        "required": true,
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "Length",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "Full day",
+          "Morning",
+          "Afternoon"
+        ],
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "Substitute needed",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "Classes to cover and where plans are",
+        "type": "textarea",
+        "required": true,
+        "order": 4,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f4",
+              "operator": "equals",
+              "value": "Yes"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f6",
+        "label": "Notes",
+        "type": "textarea",
+        "required": false,
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "Documents",
+        "type": "file",
+        "required": false,
+        "order": 6
+      },
+      {
+        "_id": "f8",
+        "label": "Approval",
+        "type": "approval",
+        "required": true,
+        "approvalLine": {
+          "steps": [
+            {
+              "order": 0,
+              "label": "Principal",
+              "mode": "pick"
+            }
+          ],
+          "circulation": {
+            "mode": "off",
+            "users": []
+          }
+        },
+        "order": 7
+      },
+      {
+        "_id": "f9",
+        "label": "Substitute",
+        "type": "text",
+        "required": false,
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 8
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

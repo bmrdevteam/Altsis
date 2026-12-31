@@ -1,0 +1,123 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "교육비 지원 신청",
+  "description": "지원이 필요한 항목과 서류를 받고 처리 상태를 알립니다.",
+  "category": "request",
+  "payload": {
+    "title": "교육비 지원 신청",
+    "description": "지원이 필요한 항목과 서류를 받고 처리 상태를 알립니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "학생 이름과 반",
+        "type": "text",
+        "required": true,
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "지원이 필요한 것",
+        "type": "multiSelect",
+        "required": true,
+        "options": [
+          "수업료",
+          "급식비",
+          "기숙사비",
+          "현장체험학습비",
+          "교재·준비물",
+          "교복",
+          "통신·기기"
+        ],
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "알려 주실 사정",
+        "type": "textarea",
+        "required": false,
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "증빙 서류",
+        "type": "file",
+        "required": false,
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "연락받을 전화번호",
+        "type": "text",
+        "required": true,
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "보호자 서명",
+        "type": "signature",
+        "required": true,
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "결재",
+        "type": "approval",
+        "required": true,
+        "approvalLine": {
+          "steps": [
+            {
+              "order": 0,
+              "label": "행정실장",
+              "mode": "pick"
+            },
+            {
+              "order": 1,
+              "label": "교장",
+              "mode": "pick"
+            }
+          ],
+          "circulation": {
+            "mode": "off",
+            "users": []
+          }
+        },
+        "order": 6
+      },
+      {
+        "_id": "f8",
+        "label": "처리 상태",
+        "type": "select",
+        "required": false,
+        "options": [
+          "확인 중",
+          "서류 보완",
+          "지원 결정",
+          "지원 어려움"
+        ],
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 7
+      },
+      {
+        "_id": "f9",
+        "label": "안내",
+        "type": "textarea",
+        "required": false,
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 8
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

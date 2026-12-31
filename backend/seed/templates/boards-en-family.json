@@ -1,0 +1,762 @@
+{
+  "format": "altsis-template",
+  "kind": "board",
+  "locale": "en",
+  "version": 1,
+  "title": "Family Board",
+  "description": "Absence notes, permission slips, health forms and conferences in one place for families",
+  "payload": {
+    "name": "Family Board",
+    "description": "Absence notes, permission slips, health forms and conferences in one place for families",
+    "boardType": "user",
+    "boardMode": "alt",
+    "contentViewMode": "table",
+    "chatEnabled": true,
+    "members": {
+      "groups": {
+        "manager": false,
+        "teacher": false,
+        "student": false,
+        "parent": false
+      }
+    },
+    "writers": {
+      "groups": {
+        "manager": false,
+        "teacher": false,
+        "student": false,
+        "parent": false
+      }
+    },
+    "coverColor": "#8b5cf6",
+    "chatIcon": "forum",
+    "activities": [
+      {
+        "title": "Absence Note",
+        "description": "Families report an absence, late arrival or early dismissal.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "Student name and grade",
+            "type": "text",
+            "required": true,
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "Type",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "Absence",
+              "Late arrival",
+              "Early dismissal"
+            ],
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "Date",
+            "type": "multiDate",
+            "required": true,
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "Time",
+            "type": "time",
+            "required": true,
+            "order": 3,
+            "displayCondition": {
+              "enabled": true,
+              "logic": "or",
+              "conditions": [
+                {
+                  "fieldId": "f2",
+                  "operator": "equals",
+                  "value": "Late arrival"
+                },
+                {
+                  "fieldId": "f2",
+                  "operator": "equals",
+                  "value": "Early dismissal"
+                }
+              ]
+            }
+          },
+          {
+            "_id": "f5",
+            "label": "Who will pick up the student",
+            "type": "text",
+            "required": true,
+            "order": 4,
+            "displayCondition": {
+              "enabled": true,
+              "logic": "or",
+              "conditions": [
+                {
+                  "fieldId": "f2",
+                  "operator": "equals",
+                  "value": "Early dismissal"
+                }
+              ]
+            }
+          },
+          {
+            "_id": "f6",
+            "label": "Reason",
+            "type": "select",
+            "required": true,
+            "options": [
+              "Illness",
+              "Medical appointment",
+              "Family emergency",
+              "Religious observance",
+              "School activity",
+              "Other"
+            ],
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "Details",
+            "type": "textarea",
+            "required": false,
+            "order": 6
+          },
+          {
+            "_id": "f8",
+            "label": "Doctor's note or document",
+            "type": "file",
+            "required": false,
+            "order": 7
+          },
+          {
+            "_id": "f9",
+            "label": "Parent or guardian name",
+            "type": "text",
+            "required": true,
+            "order": 8
+          },
+          {
+            "_id": "f10",
+            "label": "Parent or guardian signature",
+            "type": "signature",
+            "required": true,
+            "order": 9
+          },
+          {
+            "_id": "f11",
+            "label": "Attendance code",
+            "type": "select",
+            "required": false,
+            "options": [
+              "Excused",
+              "Unexcused",
+              "More information needed"
+            ],
+            "permission": "owner",
+            "visibleToRespondent": true,
+            "order": 10
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "settings": {
+          "allowResubmit": true,
+          "allowMultipleResponses": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      },
+      {
+        "title": "Field Trip Permission",
+        "description": "Permission, health notes and emergency contact for one trip.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "Trip details",
+            "type": "content",
+            "required": false,
+            "content": "- **Destination**: \n- **Date and time**: \n- **Transportation**: \n- **Cost**: \n- **What to bring**: ",
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "Student name and grade",
+            "type": "text",
+            "required": true,
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "Permission",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "My student may attend",
+              "My student will not attend"
+            ],
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "Emergency contact name and phone",
+            "type": "text",
+            "required": true,
+            "order": 3,
+            "displayCondition": {
+              "enabled": true,
+              "logic": "or",
+              "conditions": [
+                {
+                  "fieldId": "f3",
+                  "operator": "equals",
+                  "value": "My student may attend"
+                }
+              ]
+            }
+          },
+          {
+            "_id": "f5",
+            "label": "Allergies, medication or health needs",
+            "type": "textarea",
+            "required": false,
+            "order": 4,
+            "displayCondition": {
+              "enabled": true,
+              "logic": "or",
+              "conditions": [
+                {
+                  "fieldId": "f3",
+                  "operator": "equals",
+                  "value": "My student may attend"
+                }
+              ]
+            }
+          },
+          {
+            "_id": "f6",
+            "label": "Staff may get emergency medical care if I cannot be reached",
+            "type": "checkbox",
+            "required": true,
+            "order": 5,
+            "displayCondition": {
+              "enabled": true,
+              "logic": "or",
+              "conditions": [
+                {
+                  "fieldId": "f3",
+                  "operator": "equals",
+                  "value": "My student may attend"
+                }
+              ]
+            }
+          },
+          {
+            "_id": "f7",
+            "label": "Can you chaperone",
+            "type": "radio",
+            "required": false,
+            "options": [
+              "Yes",
+              "No"
+            ],
+            "order": 6,
+            "displayCondition": {
+              "enabled": true,
+              "logic": "or",
+              "conditions": [
+                {
+                  "fieldId": "f3",
+                  "operator": "equals",
+                  "value": "My student may attend"
+                }
+              ]
+            }
+          },
+          {
+            "_id": "f8",
+            "label": "Parent or guardian name",
+            "type": "text",
+            "required": true,
+            "order": 7
+          },
+          {
+            "_id": "f9",
+            "label": "Parent or guardian signature",
+            "type": "signature",
+            "required": true,
+            "order": 8
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "settings": {
+          "allowResubmit": true,
+          "requiredMode": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      },
+      {
+        "title": "Health and Emergency Information",
+        "description": "Contacts, allergies and care instructions, updated once a year.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "Student name and grade",
+            "type": "text",
+            "required": true,
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "First contact (name, relationship, phone)",
+            "type": "text",
+            "required": true,
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "Second contact (name, relationship, phone)",
+            "type": "text",
+            "required": true,
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "People allowed to pick up the student",
+            "type": "textarea",
+            "required": true,
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "Any health condition or allergy",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "No",
+              "Yes"
+            ],
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "Condition, signs to watch for and what to do",
+            "type": "textarea",
+            "required": true,
+            "order": 5,
+            "displayCondition": {
+              "enabled": true,
+              "logic": "or",
+              "conditions": [
+                {
+                  "fieldId": "f5",
+                  "operator": "equals",
+                  "value": "Yes"
+                }
+              ]
+            }
+          },
+          {
+            "_id": "f7",
+            "label": "Medication taken at school",
+            "type": "textarea",
+            "required": false,
+            "order": 6
+          },
+          {
+            "_id": "f8",
+            "label": "Doctor and phone",
+            "type": "text",
+            "required": false,
+            "order": 7
+          },
+          {
+            "_id": "f9",
+            "label": "Parent or guardian name",
+            "type": "text",
+            "required": true,
+            "order": 8
+          },
+          {
+            "_id": "f10",
+            "label": "Parent or guardian signature",
+            "type": "signature",
+            "required": true,
+            "order": 9
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "settings": {
+          "allowResubmit": true,
+          "requiredMode": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      },
+      {
+        "title": "Medication Authorization",
+        "description": "Families give the name, dose and time of medicine taken at school.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "Student name and grade",
+            "type": "text",
+            "required": true,
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "Medication",
+            "type": "text",
+            "required": true,
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "Dose and how it is given",
+            "type": "text",
+            "required": true,
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "When to give it",
+            "type": "multiSelect",
+            "required": true,
+            "options": [
+              "Before lunch",
+              "After lunch",
+              "As needed",
+              "Other"
+            ],
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "Signs that it is needed",
+            "type": "text",
+            "required": true,
+            "order": 4,
+            "displayCondition": {
+              "enabled": true,
+              "logic": "or",
+              "conditions": [
+                {
+                  "fieldId": "f4",
+                  "operator": "equals",
+                  "value": "As needed"
+                },
+                {
+                  "fieldId": "f4",
+                  "operator": "equals",
+                  "value": "Other"
+                }
+              ]
+            }
+          },
+          {
+            "_id": "f6",
+            "label": "First and last day",
+            "type": "multiDate",
+            "required": true,
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "Side effects and allergies",
+            "type": "textarea",
+            "required": false,
+            "order": 6
+          },
+          {
+            "_id": "f8",
+            "label": "Prescription label or doctor's order",
+            "type": "file",
+            "required": true,
+            "order": 7
+          },
+          {
+            "_id": "f9",
+            "label": "Parent or guardian name",
+            "type": "text",
+            "required": true,
+            "order": 8
+          },
+          {
+            "_id": "f10",
+            "label": "Parent or guardian signature",
+            "type": "signature",
+            "required": true,
+            "order": 9
+          },
+          {
+            "_id": "f11",
+            "label": "Nurse review",
+            "type": "select",
+            "required": false,
+            "options": [
+              "Received",
+              "Call needed",
+              "Approved"
+            ],
+            "permission": "owner",
+            "visibleToRespondent": true,
+            "order": 10
+          },
+          {
+            "_id": "f12",
+            "label": "Log",
+            "type": "textarea",
+            "required": false,
+            "permission": "owner",
+            "visibleToRespondent": true,
+            "order": 11
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "settings": {
+          "allowResubmit": true,
+          "allowMultipleResponses": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      },
+      {
+        "title": "Conference Sign-Up",
+        "description": "Families pick an open time. Each time is for one family.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "Student name and grade",
+            "type": "text",
+            "required": true,
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "Date",
+            "type": "date",
+            "required": true,
+            "validation": {
+              "allowedDays": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            },
+            "duplicateCheck": {
+              "enabled": true,
+              "mode": "free",
+              "allowedCount": 1
+            },
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "Time",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "3:00 PM",
+              "3:20 PM",
+              "3:40 PM",
+              "4:00 PM",
+              "4:20 PM",
+              "4:40 PM",
+              "5:00 PM"
+            ],
+            "duplicateCheck": {
+              "enabled": true,
+              "mode": "free",
+              "allowedCount": 1
+            },
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "How to meet",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "In person",
+              "Phone",
+              "Video"
+            ],
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "Phone or email",
+            "type": "text",
+            "required": true,
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "Interpreter needed",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "No",
+              "Yes"
+            ],
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "Language",
+            "type": "text",
+            "required": true,
+            "order": 6,
+            "displayCondition": {
+              "enabled": true,
+              "logic": "or",
+              "conditions": [
+                {
+                  "fieldId": "f6",
+                  "operator": "equals",
+                  "value": "Yes"
+                }
+              ]
+            }
+          },
+          {
+            "_id": "f8",
+            "label": "What would you like to talk about",
+            "type": "textarea",
+            "required": false,
+            "order": 7
+          },
+          {
+            "_id": "f9",
+            "label": "Room or meeting link",
+            "type": "text",
+            "required": false,
+            "permission": "owner",
+            "visibleToRespondent": true,
+            "order": 8
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "settings": {
+          "allowResubmit": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      },
+      {
+        "title": "Family Volunteer Sign-Up",
+        "description": "Families choose how and when they can help.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "Your name",
+            "type": "text",
+            "required": true,
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "Student name and grade",
+            "type": "text",
+            "required": true,
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "Phone or email",
+            "type": "text",
+            "required": true,
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "Ways to help",
+            "type": "multiSelect",
+            "required": true,
+            "options": [
+              "Classroom",
+              "Library",
+              "Field trips",
+              "Events",
+              "Lunch and recess",
+              "From home"
+            ],
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "Good days",
+            "type": "multiSelect",
+            "required": true,
+            "options": [
+              "Monday",
+              "Tuesday",
+              "Wednesday",
+              "Thursday",
+              "Friday"
+            ],
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "Volunteer clearance",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "Done",
+              "Not yet"
+            ],
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "Skills or interests to share",
+            "type": "textarea",
+            "required": false,
+            "order": 6
+          },
+          {
+            "_id": "f8",
+            "label": "Status",
+            "type": "select",
+            "required": false,
+            "options": [
+              "Received",
+              "Cleared",
+              "Scheduled"
+            ],
+            "permission": "owner",
+            "visibleToRespondent": true,
+            "order": 7
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "settings": {
+          "allowResubmit": true,
+          "allowMultipleResponses": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      }
+    ],
+    "posts": [
+      {
+        "title": "Family Newsletter",
+        "content": "## Hello families\n\n## Dates to remember\n\n| Date | Event | What to bring |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |\n|  |  |  |\n\n## What we are learning\n\n## Please send back\n\n- Form:\n- Due:\n- Questions:",
+        "isPinned": true,
+        "category": "News"
+      }
+    ]
+  }
+}

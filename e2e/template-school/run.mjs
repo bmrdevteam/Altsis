@@ -149,7 +149,8 @@ const trial = async (template) => {
     if (res.status === 200) rows.push(res.body.row);
   }
   if (rows.length) {
-    const row = rows[0];
+    // 한 번만 내는 활동은 갈래마다 같은 응답을 고쳐 냈으므로 마지막 것이 지금 응답이다.
+    const row = form.settings.allowMultipleResponses ? rows[0] : rows.at(-1);
     const all = await people.teacher1("GET", `/alt-sheet-rows?form=${id}`);
     must("교사가 모두 읽음", all.body.rows?.length >= (form.settings.allowMultipleResponses ? rows.length : 1), `${all.body.rows?.length}`);
     // 결재를 끝까지

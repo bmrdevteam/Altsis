@@ -1,0 +1,149 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "예산 요구서",
+  "description": "다음 해에 할 일과 필요한 돈을 근거와 함께 냅니다.",
+  "category": "request",
+  "payload": {
+    "title": "예산 요구서",
+    "description": "다음 해에 할 일과 필요한 돈을 근거와 함께 냅니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "부서 또는 교과",
+        "type": "text",
+        "required": true,
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "사업 이름",
+        "type": "text",
+        "required": true,
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "사업의 성격",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "이어서 하는 일",
+          "새로 하는 일",
+          "없애도 되는 일"
+        ],
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "올해 예산(원)",
+        "type": "number",
+        "required": true,
+        "order": 3,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f3",
+              "operator": "equals",
+              "value": "이어서 하는 일"
+            },
+            {
+              "fieldId": "f3",
+              "operator": "equals",
+              "value": "없애도 되는 일"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f5",
+        "label": "요구하는 금액(원)",
+        "type": "number",
+        "required": true,
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "산출 내역",
+        "type": "docResponse",
+        "required": true,
+        "content": "| 항목 | 단가 | 수량 | 금액 | 쓰는 때 |\n| --- | --- | --- | --- | --- |\n|   |   |   |   |   |\n|   |   |   |   |   |\n|   |   |   |   |   |\n|   |   |   |   |   |",
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "학생에게 좋아지는 것",
+        "type": "textarea",
+        "required": true,
+        "order": 6
+      },
+      {
+        "_id": "f8",
+        "label": "우선순위",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "꼭 필요함",
+          "필요함",
+          "여유가 있으면"
+        ],
+        "order": 7
+      },
+      {
+        "_id": "f9",
+        "label": "검토",
+        "type": "approval",
+        "required": true,
+        "approvalLine": {
+          "steps": [
+            {
+              "order": 0,
+              "label": "부장",
+              "mode": "pick"
+            },
+            {
+              "order": 1,
+              "label": "행정실장",
+              "mode": "pick"
+            }
+          ],
+          "circulation": {
+            "mode": "off",
+            "users": []
+          }
+        },
+        "order": 8
+      },
+      {
+        "_id": "f10",
+        "label": "조정한 금액(원)",
+        "type": "number",
+        "required": false,
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 9
+      },
+      {
+        "_id": "f11",
+        "label": "조정한 까닭",
+        "type": "textarea",
+        "required": false,
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 10
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

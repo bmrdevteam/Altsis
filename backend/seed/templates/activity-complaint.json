@@ -41,7 +41,7 @@
       },
       {
         "_id": "f3",
-        "label": "제목",
+        "label": "한 줄로 쓰면",
         "type": "text",
         "required": true,
         "order": 2

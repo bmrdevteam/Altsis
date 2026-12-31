@@ -1,0 +1,83 @@
+/** Sample answers for the English activity templates. en.ts spreads them. Everything here is made up. */
+import type { TExamples } from "./types";
+
+const PHONE = "555-0100";
+
+export const EN_ACTIVITIES: TExamples["fields"] = {
+  "Student name and grade": ["Riley Kim, Grade 7", "Jordan Lee, Grade 4", "Casey Park, Grade 9"],
+  "Parent or guardian name": ["Taylor Kim", "Sam Lee", "Alex Park"],
+  "Phone or email": [PHONE, "family@example.com", PHONE],
+  // Attendance, trips, health
+  "Who will pick up the student": ["Taylor Kim (parent)"],
+  Details: ["Fever since last night.", "Dentist at 10:30.", "Family event out of town."],
+  "Doctor's note or document": ["note.pdf"],
+  "Emergency contact name and phone": [`Taylor Kim, ${PHONE}`, `Sam Lee, ${PHONE}`, `Alex Park, ${PHONE}`],
+  "Allergies, medication or health needs": ["Peanut allergy", "None", "Uses an inhaler"],
+  "First contact (name, relationship, phone)": [`Taylor Kim, mother, ${PHONE}`, `Sam Lee, father, ${PHONE}`, `Alex Park, aunt, ${PHONE}`],
+  "Second contact (name, relationship, phone)": [`Jamie Kim, uncle, ${PHONE}`, `Robin Lee, grandmother, ${PHONE}`, `Drew Park, father, ${PHONE}`],
+  "People allowed to pick up the student": ["Taylor Kim, Jamie Kim", "Sam Lee, Robin Lee", "Alex Park, Drew Park"],
+  "Condition, signs to watch for and what to do": ["Peanut allergy: hives or swelling. Follow the care plan and call the nurse.", "Asthma: wheezing. Inhaler is in the front pocket.", "Migraine: needs a quiet, dark room."],
+  "Medication taken at school": ["None", "Inhaler as needed", "None"],
+  "Doctor and phone": [`Lakeside Clinic, ${PHONE}`],
+  Medication: ["Allergy tablet", "Inhaler", "Prescribed syrup"],
+  "Dose and how it is given": ["As written on the label", "As written in the care plan", "As written on the bottle"],
+  "Signs that it is needed": ["Itchy eyes and sneezing", "Wheezing", "Cough that will not stop"],
+  "Side effects and allergies": ["May cause sleepiness", "None", "Keep refrigerated"],
+  "Prescription label or doctor's order": ["label.jpg"],
+  Log: ["03/18 12:10 given", "03/19 12:05 given", "03/22 12:15 given"],
+  // Conferences, counseling, volunteers
+  Language: ["Spanish", "Korean", "Arabic"],
+  "What would you like to talk about": ["Reading at home", "Making friends", "Math homework"],
+  "Room or meeting link": ["Room 204", "example.com/meet", "Room 112"],
+  "Anything you want to share first": ["I am not sure which classes to pick.", "I had an argument with a friend.", "I feel behind in math."],
+  "Meeting time and place": ["Thursday lunch, Room 110", "Friday 3:10 PM, Room 110", "Today, study period"],
+  "Counselor notes": ["Bring the course guide"],
+  "Your name": ["Taylor Kim", "Sam Lee", "Alex Park"],
+  "Skills or interests to share": ["Gardening", "Photography", "Reads aloud in two languages"],
+  // Staff
+  "Building and room": ["Main building, Room 204", "Gym, east door", "Library"],
+  "What is happening": ["The front light flickers all day.", "The door does not close.", "The heater makes a loud noise."],
+  Photo: ["light.jpg", "door.jpg", "heater.jpg"],
+  "Notes from facilities": ["New light installed.", "Part ordered for Friday.", "Technician comes tomorrow."],
+  Location: ["Playground", "Hallway B", "Science lab"],
+  "People involved": ["Riley Kim", "Jordan Lee and a classmate", "Casey Park"],
+  "What happened, in order": ["Riley ran for the ball, slipped on wet grass and landed on one wrist.", "Two students argued in line. A teacher stepped in and walked them apart.", "A glass beaker fell and broke. No one was hurt."],
+  "Injury and body part": ["Sore left wrist"],
+  Witnesses: ["PE teacher and two students", "Hall monitor", "Lab group"],
+  Photos: ["scene.jpg"],
+  "Follow-up": ["Grass area closed on wet days.", "Both students met with the counselor.", "Beakers moved to a lower shelf."],
+  Purpose: ["Paint for the spring mural", "Bus for the museum trip", "Reading workshop"],
+  Vendor: ["Corner Art Supply", "Blue Route Buses", "Reading Teachers Network"],
+  "Total ($)": ["86.40", "420.00", "150.00"],
+  "Why it could not wait": ["The mural started the next morning."],
+  Receipts: ["receipt.jpg"],
+  "Classes to cover and where plans are": ["Grade 7 English, periods 2 and 4. Plans are in the shared drive.", "Homeroom only. Plan is on the desk.", "Grade 9 math, period 1. Folder is in Room 112."],
+  Notes: ["Riley helps with attendance.", "Fire drill at 10:15.", "Quiz papers are in the tray."],
+  Documents: ["agenda.pdf"],
+  Substitute: ["Morgan Choi"],
+  "What you have seen, with dates": ["03/08 and 03/15: left two quizzes blank. 03/16: head down in class.", "Late five times since 03/01.", "Eats lunch alone since 03/10."],
+  "Student strengths": ["Kind to younger students, draws well", "Great with numbers", "Asks thoughtful questions"],
+  "What you have tried and what happened": ["Moved the seat forward and checked in daily. Finished one of three tasks.", "Called home. Two better days, then late again.", "Paired with a classmate. They talked during lab."],
+  "Next steps": ["Meet with family on 03/24.", "Try a morning check-in for two weeks.", "Invite to the art club."],
+  "Team notes": ["Review on 04/07"],
+  // Class
+  "Today's big idea in one sentence": ["Light takes the fastest path.", "A ratio compares two amounts.", "A claim needs evidence."],
+  "How well do you understand it": ["4", "3", "5"],
+  "One question you still have": ["Why does a straw look bent in water?", "When do I simplify a ratio?", "Is a quote always evidence?"],
+  "Teacher reply": ["We will test it with a glass tomorrow.", "Try writing both numbers side by side first.", "Only when you explain what it shows."],
+};
+
+/** Report cards */
+export const EN_PACKS: TExamples["fields"] = {
+  "Student Name": ["Riley Kim"],
+  "Grade Level": ["6"],
+  "Homeroom Teacher": ["Morgan Choi"],
+  Principal: ["Avery Stone"],
+  Standard: ["Finds the main idea and supports it", "Adds and compares fractions", "Plans a fair test"],
+  Habit: ["Follows directions", "Works well with others", "Finishes work on time"],
+  Period: ["1", "2", "3"],
+  "Days Enrolled": ["45", "44", "46"],
+  "Days Absent": ["1", "0", "2"],
+  "Days Tardy": ["0", "1", "0"],
+  Comment: ["Asks careful questions and helps the group stay on task."],
+};
