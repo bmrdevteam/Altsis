@@ -301,6 +301,16 @@ describe("문서를 여러 편 부탁한 말", () => {
     expect(out.text.startsWith("76,500원이 남습니다.")).toBe(true);
   });
 
+  test("함께 물은 것에 답하는 호출은 쓰고 있는 글의 이름을 받는다", async () => {
+    const heard = [];
+    const dispatch = async ({ request }) => ({ text: request, draft: { kind: "document", title: request, content: `${request} 본문` } });
+    const complete = async ({ messages }) => (heard.push(messages[0].content), { text: "<<<NONE>>>", usage: null });
+    const out = await writeDelegated({ prepared: turn(TWO), skillGate: {}, parts: PARTS, dispatch, complete });
+    const aside = heard.find((one) => one.includes("<교사의 말>"));
+    PARTS.forEach((name) => expect(aside.split("이미 쓰고 있는 글")[1]).toContain(name));
+    expect(out.text).not.toContain("NONE");
+  });
+
   test("한 편이라도 못 쓰면 에이전트가 모두 한다", async () => {
     const dispatch = async ({ request }) => (request.includes("역할표") ? { text: "물음", draft: null } : { text: "됨", draft: { kind: "document", title: "안내", content: "본문" } });
     expect(await writeDelegated({ prepared: turn(TWO), skillGate: {}, parts: PARTS, dispatch })).toBeNull();
