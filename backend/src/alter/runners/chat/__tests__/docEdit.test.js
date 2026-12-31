@@ -193,6 +193,14 @@ describe("제목에 든 시간을 바꾸는 고치기(#3223 144·145묶음)", ()
     expect((await editPriorDoc({ prepared: lesson, doc: LESSON, complete })).draft).toMatchObject(card);
   });
 
+  test("문서 도구가 옛 이름을 단 카드를 내도 본문의 큰 제목에 맞춘다", async () => {
+    const tool = (await import("../../../tools/defs/editDocument.tool.js")).default;
+    const spy = jest.spyOn(tool, "handler").mockResolvedValue({ draft: { kind: "document", title: LESSON.title, content: LESSON.content.split("50분").join("40분"), writeMode: "refine" } });
+    const { complete } = plays(edit(NAME));
+    expect((await editPriorDoc({ prepared: lesson, doc: LESSON, complete })).draft).toMatchObject(card);
+    spy.mockRestore();
+  });
+
   test("확인에 걸려 한 번 더 고쳐도 카드 이름이 옛 시간으로 남지 않는다", async () => {
     const { complete, seen } = plays(edit([...NAME, ["| 풍선 | 5,000원 |", "| 풍선 | 7,000원 |"]]), edit([["| 합계 | 25,000원 |", "| 합계 | 27,000원 |"]]));
     const out = await editPriorDoc({ prepared: lesson, doc: LESSON, complete });
