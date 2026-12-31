@@ -97,6 +97,8 @@ export type TAcademyFeatures = {
   alterEventTriggersEnabled?: boolean;
   alterMcpEnabled?: boolean;
   alterStudentModeEnabled?: boolean;
+  /** 테스트용 AI를 쓰는 학원: 학생에게 AI가 모두 닫힌다 */
+  studentAiClosed?: boolean;
   /** 게시글·양식 안내문을 예전 보기로 그린다 (소유자 스위치) */
   legacyDocumentViewer?: boolean;
   /** 자료 드라이브(폴더·업로드) (소유자 스위치). 처음에는 꺼져 있다 */

@@ -362,7 +362,7 @@
       "recommended": "운영 권장",
       "testOnly": "개발·테스트 전용",
       "geminiLabel": "Google Gemini (테스트용)",
-      "geminiNote": "Google 약관상 미성년자가 접근하는 서비스에는 Gemini API를 사용할 수 없습니다. 테스트 용도로만 사용해주세요."
+      "geminiNote": "학생에게는 AI가 닫힙니다. Google 약관상 미성년자가 쓰는 서비스에는 쓸 수 없습니다."
     },
     "notice": {
       "autoChanged": "이 API 키에서 '{{prev}}'를 사용할 수 없어 '{{model}}'로 자동 변경·저장했습니다.",
@@ -436,6 +436,7 @@
     "providerGuideLabel": "AI 제공자 안내",
     "providerGuide": "사용할 AI 제공자를 선택하세요. 학생이 쓰는 서비스이므로 운영에서는 OpenAI 또는 Anthropic을 권장합니다.",
     "testTag": "테스트용",
+    "testClosed": "테스트용 AI",
     "keyGuideLabel": "API 키 안내",
     "keyHintMasked": "등록된 키의 일부만 표시됩니다. 전체 키는 보안을 위해 다시 조회할 수 없습니다.",
     "key": "API 키",

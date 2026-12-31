@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-c8ddb6fd5857fa2a -->
+<!-- guide-source-ko: sha256-64e81b50e8b0a908 -->
 # AI and usage
 
 This is where you turn on Alter, the AI assistant in Altsis, and decide who uses it and how much in a day. Deciding comes before turning it on. Write down your school's agreement at the same time: who uses it, what you leave out, and who is responsible when it is wrong.
@@ -35,7 +35,7 @@ The daily limit for each person applies either way.
 
 An API key is a string of letters that works like a pass from the AI company. Do not leave it in a messenger or a document.
 
-1. Choose “Own API key” and pick an “AI provider”. If students use AI at your school, do not choose one marked “Testing”.
+1. Choose “Own API key” and pick an “AI provider”. If you choose one marked “Testing”, Alter and the chatbots in activities are closed to students.
 2. Enter the key you got from the AI company and press “Test” to see whether it works.
 3. Save it. Altsis switches to your own key by itself.
 4. Choose a model. You see the list this key can use. If the list has changed, press “Reload”.

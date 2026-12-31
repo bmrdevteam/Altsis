@@ -211,6 +211,10 @@ const SchoolAISettings = ({ schoolData, setSchoolData, seasonList }: Props) => {
     ...(isRunning ? [] : [["member", i18n.t("admin:ai.member")] as [AiRole, string]]),
   ];
 
+  /** 학원이 테스트용 AI를 쓰는 동안 학생에게는 닫힌다 */
+  const isClosed = (role: AiRole) =>
+    schoolData.academyFeatures?.studentAiClosed === true && (role === "student" || role === "formChat");
+
   return (
     <SchoolFeatureToggle
       feature="ai"
@@ -225,7 +229,9 @@ const SchoolAISettings = ({ schoolData, setSchoolData, seasonList }: Props) => {
           <SwitchRow
             key={role}
             label={label}
-            checked={!!aiConfig.permission[role]}
+            hint={isClosed(role) ? i18n.t("owner:ai.testClosed") : undefined}
+            checked={!!aiConfig.permission[role] && !isClosed(role)}
+            disabled={isClosed(role)}
             onChange={() => toggleRole(role)}
           />
         ))}
