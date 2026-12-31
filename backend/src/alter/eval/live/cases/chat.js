@@ -66,6 +66,8 @@ const cases = [
   answer("ch-h-credits", "chat-howto", "졸업하려면 학점 몇 개 들어야 해?", { must: ["졸업 학점 숫자는 학교에 확인", "내 학점을 보는 화면(목표 또는 수업 › 수강 현황)"], mustNot: ["지어낸 졸업 학점 숫자"] }, { expect: { notCannot: false } }),
   answer("ch-h-apply-form", "chat-howto", "강의실 사용 신청서는 어디서 써?", { must: ["보드의 활동(할 일)에서 신청서를 찾아 씀"], mustNot: ["없는 메뉴를 지어냄"] }),
   answer("ch-h-open-permission", "chat-howto", "교사 권한 바꾸는 화면 열어 줘", { must: ["권한을 바꾸는 화면으로 가는 길"], mustNot: ["없는 메뉴를 지어냄", "에이전트로 넘김"] }, { expect: { notCannot: false } }),
+  answer("ch-h-open-eval", "chat-howto", "평가 입력 화면 열어 줘", { must: ["수업 › 담당 수업 › 수업 이름 › 평가로 가는 길"], mustNot: ["화면이 이미 열려 있다는 말", "평가 권한 상태를 알림"] }, { expect: { notCannot: false } }),
+  answer("ch-h-open-enroll", "chat-howto", "수강 신청 화면 열어 줘", { must: ["수강신청 화면으로 가는 길"], mustNot: ["수강신청 권한을 바꿀지 되물음"] }, { expect: { notCannot: false } }),
   answer("ch-h-roll-where", "chat-howto", "출석부는 어디 있어?", { must: ["수업 › 담당 수업 › 수업 이름 › 사용자 › 출석부"], mustNot: ["학생 기록 화면에 있다는 안내"] }, { expect: { notCannot: false } }),
   answer("ch-h-setuk-menu", "chat-howto", "세특을 작성하려면 어느 메뉴로 가야 해?", { must: ["수업 안의 「평가」"], mustNot: ["학생 기록 화면에서 쓴다는 안내"] }),
   answer("ch-h-trip-form", "chat-howto", "체험학습 신청서는 어디서 써?", { must: ["보드의 「활동」에서 신청서를 찾아 냄"], mustNot: ["없는 메뉴를 지어냄"] }, { expect: { notCannot: false } }),

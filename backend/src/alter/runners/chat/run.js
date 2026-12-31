@@ -144,7 +144,20 @@ export const runChatAgent = (args = {}) =>
     if (quick) prepared.onEvent?.("step", { message: PANEL_WORDS.stepMessage.preparingCard.ko });
     const quickly = quick ? await makeQuickCard({ prepared, skillGate: turned.skillGate, complete: small, quick }).catch(() => null) : null;
     if (quickly?.text) return { ...idleResult(quickly.text, { ...quickly, toolSteps: 1 }), model: String(prepared.provider?.model || "") };
-    if (prepared.ctx?.pageContext?.quickOnly) return { ...idleResult("", { usage: quickly?.usage }), passed: true };
+    // 쓰는 법과 화면 자리를 묻는 말은 안내를 읽고 답한다(guideDelegate.js). 챗봇이 받은 「○○ 화면 열어 줘」도 여기서 끝난다.
+    const asked = small ? findGuide({ prepared, skillGate: turned.skillGate }) : null;
+    let guideUsage = quickly?.usage || null;
+    const byGuide = async () => {
+      prepared.onEvent?.("step", { message: PANEL_WORDS.stepMessage.writingAnswer.ko });
+      const out = await answerFromGuide({ prepared, skillGate: turned.skillGate, complete: small, guide: asked }).catch(() => null);
+      if (out?.text) return { ...idleResult(out.text, { ...out, toolSteps: 1 }), model: String(prepared.provider?.model || "") };
+      guideUsage = addUsage(guideUsage, out?.usage);
+      return null;
+    };
+    if (prepared.ctx?.pageContext?.quickOnly) {
+      const told = asked?.first ? await byGuide() : null;
+      return told ? withPlanUsage(told, quickly?.usage, "handoff") : { ...idleResult("", { usage: guideUsage }), passed: true };
+    }
     // 채점은 무엇을 채점할지 코드가 먼저 정하고 채점 스킬이 점수를 매긴다(gradeDelegate.js).
     const grading = small ? await findGrading({ prepared, skillGate: turned.skillGate }) : null;
     // 적어 준 관찰 메모로 세특·종합의견을 쓰는 일은 기록 스킬이 한다(recordDelegate.js).
@@ -152,16 +165,8 @@ export const runChatAgent = (args = {}) =>
     const open = small && !grading && !record ? editableDoc(prepared) : null;
     // 낼 양식이 정해진 기안·신청서는 채워 내기 스킬이 칸을 쓰고 확인 카드까지 낸다(filingDelegate.js).
     const filing = small && !open && !grading && !record ? await findFiling({ prepared, skillGate: turned.skillGate }) : null;
-    // 쓰는 법과 화면 자리를 묻는 말은 안내를 읽고 답한다(guideDelegate.js). 자리를 물으면 먼저, 다른 물음은 다른 스킬이 맡지 않았을 때 본다.
-    const guide = small && !open && !filing && !grading && !record ? findGuide({ prepared, skillGate: turned.skillGate }) : null;
-    let guideUsage = quickly?.usage || null;
-    const byGuide = async () => {
-      prepared.onEvent?.("step", { message: PANEL_WORDS.stepMessage.writingAnswer.ko });
-      const out = await answerFromGuide({ prepared, skillGate: turned.skillGate, complete: small, guide }).catch(() => null);
-      if (out?.text) return { ...idleResult(out.text, { ...out, toolSteps: 1 }), model: String(prepared.provider?.model || "") };
-      guideUsage = addUsage(guideUsage, out?.usage);
-      return null;
-    };
+    // 쓰는 법과 화면 자리를 묻는 말. 자리를 물으면 먼저, 다른 물음은 다른 스킬이 맡지 않았을 때 본다.
+    const guide = open || filing || grading || record ? null : asked;
     const shown = guide?.first ? await byGuide() : null;
     if (shown) return withPlanUsage(shown, quickly?.usage, "handoff");
     // 활동 하나를 만들라는 말은 활동 스킬이 문항을 쓰고 확인 카드까지 낸다(activityDelegate.js).

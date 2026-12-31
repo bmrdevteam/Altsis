@@ -124,7 +124,7 @@ const handoffResult = (tokenUsage = null, offer = null) => ({
  */
 export const chatHandoff = ({ runAs, message = "", aiTaskMode = null, pageContext = null } = {}) => {
   if (runAs !== SKILL_IDS.CHAT || aiTaskMode) return null;
-  if (asksForScreen(message)) return null; // 화면을 열라는 말은 챗봇이 안내를 읽고 가는 길과 바로가기를 준다
+  if (asksForScreen(message)) return null; // 화면을 열라는 말은 quickFirst가 안내 스킬에 맡긴다
   const route = routeTurn({ message, pageContext });
   const doesWork = route.families.length > 0 && asksForWork(message); // 글만 써 달라는 말·묻는 말은 챗봇이 받는다
   if (!doesWork && givesNotes(message)) return null; // 메모를 적어 주고 문장을 써 달라는 말은 챗봇이 쓴다(#2850·#2847: 넘기기만 해 글이 없었다)
@@ -184,6 +184,18 @@ export const openScreenTurn = ({ skill, runAs, chipSkill = "", customSkillId = "
   };
 };
 
+/** 켤 스킬이 없는 화면. 화면 쪽은 지금 종류와 이 값이 다르면 옮겨 간다(alterUi/useOpenScreen.ts). */
+const ASKED_PAGE = "asked";
+/**
+ * 「출석부 화면 열어 줘」에 답과 함께 옮겨 갈 화면: 답이 읽은 안내의 첫 바로가기. 볼 수 없는 화면은 바로가기부터 붙지 않는다(services/alterGuideLinks.js).
+ * 되묻거나 카드·초안을 낸 답은 옮기지 않는다.
+ */
+export const openAsked = (result, message) => {
+  const [first] = result.links || [];
+  if (result.open || result.ask || result.confirmation || result.draft || first?.kind !== "page" || !asksForScreen(message)) return result;
+  return { ...result, open: { path: first.path, pageType: ASKED_PAGE, skill: "", ask: "" } };
+};
+
 /** 모델 없이 끝나는 턴: 파일만 넣기, 일하는 화면 열기, 응답 초안 되묻기, 챗봇의 「에이전트로」 넘김. 모두 아니면 null. */
 export const codeOnlyTurn = ({ skill, history = [], ...rest } = {}) =>
   (rest.aiTaskMode ? null : filesOnlyTurn({ skill, pageContext: rest.pageContext }) || openScreenTurn({ skill, ...rest }) || filingAskTurn({ skill, message: rest.message, pageContext: rest.pageContext, history })) || chatHandoff(rest);
@@ -193,6 +205,7 @@ const IMAGE_SKILL = "generate_image";
 /**
  * 챗봇이 받은 일정·알림·설정 말은 「에이전트로 이어서 할까요?」를 묻지 않고 일정·설정 스킬이 바로 확인 카드를 낸다(runners/chat/quickDelegate.js).
  * 에이전트 길의 접근 확인과 도구 권한을 그대로 지난다. 스킬이 맡지 않으면 null이고 예전처럼 넘김 카드나 챗봇이 받는다. spent: 맡지 않고 끝난 호출의 비용.
+ * 「○○ 화면 열어 줘」는 안내 스킬이 답하고 화면을 연다(guideDelegate.js, openAsked).
  * 그림 한 장을 그려 달라는 말도 같다: 챗봇이든 글쓰기 칩(refusal.blocked)이든 모델 없이(Alt 0) 이미지 생성 카드를 낸다.
  * @param {(args: object) => Promise<object>} run runAlterSkill
  */
@@ -201,7 +214,7 @@ export const quickFirst = async (run, { runAs, aiTaskMode = null, message = "", 
   const chat = runAs === SKILL_IDS.CHAT;
   if (!(refusal ? refusal.blocked === IMAGE_SKILL : chat) || aiTaskMode || page.filesOnly || page.attachments?.length) return { result: null, spent: null };
   const image = Boolean(refusal) || routeTurn({ message }).skill === IMAGE_SKILL;
-  if (!image && !openCard && !quickAsk({ message, history, pageContext: page })) return { result: null, spent: null };
+  if (!image && !openCard && !asksForScreen(message) && !quickAsk({ message, history, pageContext: page })) return { result: null, spent: null };
   const out = await run({ ...args, skill: SKILL_IDS.AGENT, skillId: undefined, context: { ...page, quickOnly: true } }).catch((err) => {
     logger.warn(`alter quick skill: ${err?.message}`);
     return null;

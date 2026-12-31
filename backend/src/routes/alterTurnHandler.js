@@ -9,7 +9,7 @@ import { toPublicAlterError } from "../alter/core/errors.js";
 import { lockedChipRefusal } from "../alter/policy/chipScope.js";
 import { attachApplyConfirmation } from "../alter/skills/dispatch.js";
 import { eachDocument } from "./alterTurnDocs.js";
-import { chatAnswer, codeOnlyTurn, filingFirst, handoffAsk, isKnownTurnSkill, quickFirst, resolveTurnSkill, screenSkillOffer, turnMessage } from "./alterTurnSkill.js";
+import { chatAnswer, codeOnlyTurn, filingFirst, handoffAsk, isKnownTurnSkill, openAsked, quickFirst, resolveTurnSkill, screenSkillOffer, turnMessage } from "./alterTurnSkill.js";
 import { validateAlterTurnBody } from "./alterTurnInput.js";
 import { turnReply } from "./alterTurnReply.js";
 import { finishResume } from "../alter/skills/planResume.js";
@@ -349,13 +349,13 @@ const runTurn = async (req, res) => {
     if (wantsSse) {
       clearInterval(heartbeat);
       sendEvent("done", {
-        ...turnReply(result, savedConversationId),
+        ...turnReply(openAsked(result, message), savedConversationId),
         setup,
       });
       return res.end();
     }
 
-    return res.status(200).send({ ...turnReply(result, savedConversationId), setup });
+    return res.status(200).send({ ...turnReply(openAsked(result, message), savedConversationId), setup });
   } catch (err) {
     clearInterval(lease);
     if (isTurnStopped()) {
