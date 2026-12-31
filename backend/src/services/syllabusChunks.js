@@ -15,12 +15,12 @@ export const neighborBlock = ({ written = [], later = [] } = {}) => {
     lines.push(
       "",
       "## 이 초안에서 먼저 쓴 항목",
-      "같은 강의계획서입니다. 주제·활동·산출물을 여기에 맞춰 이어 쓰고, 이미 한 활동을 되풀이하지 마세요. 앞에서 만든 자료를 말할 때는 여기 적힌 것만 말합니다.",
+      "같은 강의계획서입니다. summary가 있으면 이 항목들까지 합친 계획서 전체를 말합니다. 주제·활동·산출물을 여기에 맞춰 이어 쓰고, 이미 한 활동을 되풀이하지 마세요. 앞에서 만든 자료를 말할 때는 여기 적힌 것만 말합니다.",
       ...before.map((one) => `- ${JSON.stringify(one.field)}: ${JSON.stringify(short(String(one.value).trim()))}`)
     );
   }
   if (later.length) {
-    lines.push("", `이어서 따로 쓸 항목(이번에는 쓰지 말고, 주차가 있으면 여기까지 이어질 만큼 내용을 나눠 두세요. 선생님은 모두 합친 계획서를 보니 summary에 몇 주차까지 썼다거나 나중에 쓴다고 하지 마세요): ${later.map((name) => JSON.stringify(name)).join(", ")}`);
+    lines.push("", `이어서 따로 쓸 항목(이번에는 쓰지 말고, 주차가 있으면 여기까지 이어질 만큼 내용을 나눠 두세요): ${later.map((name) => JSON.stringify(name)).join(", ")}`);
   }
   return lines.length ? `${lines.join("\n")}\n` : "";
 };

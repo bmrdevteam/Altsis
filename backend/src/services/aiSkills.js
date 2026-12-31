@@ -352,8 +352,7 @@ export const buildSyllabusDraftPrompt = (context, promptPack, focusFields) => {
     String(context.sourceText || context.userBrief || "").trim(),
     PROMPT_LIMITS.SYLLABUS_DRAFT_SOURCE_CHARS
   );
-  const includeSummary =
-    context?.draftChunkIndex === 0 || context?.draftChunkIndex == null;
+  const includeSummary = context?.writesSummary !== false;
 
   let prompt = `당신은 한국 학교 강의계획서 작성 전문가입니다.
 교사가 제공한 정보·자료·작성 지침·교과/수업명을 바탕으로, 지정된 항목의 초안을 작성하세요.
@@ -665,8 +664,9 @@ export const executeSyllabusDraftSkill = async ({
           : "AI가 강의계획서 초안을 작성하고 있습니다...",
     });
 
+    const writesSummary = revision ? i === 0 : i === fieldChunks.length - 1; // 요약은 앞 묶음의 글까지 본 마지막 묶음이 쓴다
     const prompt = buildSyllabusDraftPrompt(
-      { ...draftContext, draftChunkIndex: i, newCourseBlock: i === 0 ? newCourseBlock(newCourse, openFields) : "", openNames: i === 0 ? askedOpenFields(openFields) : [], neighborBlock: neighborBlock({ written: draftChunks.flatMap((one) => one?.items || []), later: revision ? [] : allFieldNames.slice((i + 1) * chunkSize) }) },
+      { ...draftContext, writesSummary, newCourseBlock: i === 0 ? newCourseBlock(newCourse, openFields) : "", openNames: i === 0 ? askedOpenFields(openFields) : [], neighborBlock: neighborBlock({ written: draftChunks.flatMap((one) => one?.items || []), later: revision ? [] : allFieldNames.slice((i + 1) * chunkSize) }) },
       draftPromptPack,
       chunkFields
     );
@@ -676,6 +676,7 @@ export const executeSyllabusDraftSkill = async ({
         await draftFieldChunk({ provider, apiKey: academy.aiApiKey, modelName, profile, prompt, fieldNames: i === 0 ? [...chunkNames, ...openFields] : chunkNames, attachments, askRule: i === 0 ? topicAskRule(context, askTurn) : "" });
       tokenUsage = mergeTokenUsage(tokenUsage, chunkUsage);
       if (asked) return topicAsk(context, askTurn, { text: asked, skill: SKILL_IDS.SYLLABUS_DRAFT, provider, modelName, tokenUsage });
+      if (!writesSummary) chunkDraft.summary = "";
       draftChunks.push(chunkDraft);
       if (i === 0 && missedOpenFields(newCourse, openFields, chunkDraft.items).length) {
         const again = await draftFieldChunk({ provider, apiKey: academy.aiApiKey, modelName, profile, prompt: newCourseRefill(newCourse, openFields, chunkDraft.items, sourceText), fieldNames: openFields }).catch((err) => {
@@ -725,7 +726,7 @@ export const executeSyllabusDraftSkill = async ({
         const prompt = buildSyllabusDraftPrompt(
           {
             ...draftContext,
-            draftChunkIndex: i,
+            writesSummary: false,
             currentInfo: {
               ...(draftContext.currentInfo || {}),
               ...filledAsCurrent,
