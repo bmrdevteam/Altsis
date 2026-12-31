@@ -1,3 +1,3 @@
-/alter-eval set=office only=of-missing-subject
+/alter-eval set=chat only=ch-p-one-line,ch-p-handover
 code=437eb7db593166aed12764a0065f9ddeba0de1d3
-# 반별 미제출 (2026-12-31T15:52:47Z)
+# 한 부분만 한 줄로 (2026-12-31T15:54:45Z)
