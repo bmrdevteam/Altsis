@@ -1,3 +1,3 @@
-/alter-eval set=skill only=sk-form-syllabus,sk-form-add-row
-code=6d45012e031e47b09d2044c3cc4d4220fc5e816c
-# 양식 두 문제 (2026-12-31T14:16:48Z)
+/alter-eval set=chat only=ch-m-schedule,ch-m-todo,ch-c-todo
+code=0e301e604254660d37b7da2d4e6d160cb16a8ebf
+# 물은 것만 답하기 (2026-12-31T14:39:26Z)
