@@ -3140,10 +3140,12 @@ export default function useAPIv2() {
     params: {
       _id: string;
     };
+    /** 저장된 본문 대신 이 본문으로 사본을 만든다 */
+    data?: { title: string; data: object[] };
   }) {
     const { form } = await database.C({
       location: `forms/${props.params._id}/copy`,
-      data: {},
+      data: props.data ?? {},
     });
 
     return { form };
@@ -3173,9 +3175,9 @@ export default function useAPIv2() {
    * @version 2.0.0
    * @auth admin|manager
    */
-  async function RForm(props: { params: { _id: string } }) {
+  async function RForm(props: { params: { _id: string }; query?: { contentTag: "true" } }) {
     const { form } = await database.R({
-      location: `forms/${props.params._id}`,
+      location: `forms/${props.params._id}` + QUERY_BUILDER(props.query),
     });
     return { form };
   }
@@ -3193,6 +3195,8 @@ export default function useAPIv2() {
     data: {
       title: string;
       data: object[];
+      /** 고치기 시작한 내용의 표(form.contentTag). 그사이 다른 사람이 저장했으면 409 */
+      baseTag?: string;
     };
   }) {
     const { form } = await database.U({
