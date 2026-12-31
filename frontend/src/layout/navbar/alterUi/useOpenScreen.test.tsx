@@ -41,4 +41,14 @@ describe("일하는 화면으로 옮겨 그 화면의 스킬을 켠다", () => {
     rerender({ pageType: "syllabus-edit" });
     expect(arrive).toHaveBeenCalledTimes(1);
   });
+
+  it("켤 스킬이 없는 화면(「출석부 화면 열어 줘」)은 한 번 옮기고 끝낸다", () => {
+    const [go, arrive] = [jest.fn(), jest.fn()];
+    const last = reply({ open: { path: "/boards#materials", pageType: "asked", skill: "", ask: "" } });
+    const { rerender } = renderHook(({ pageType }) => useOpenScreen({ last, isWorking: false, pageType, go, hold: jest.fn(), arrive }), { initialProps: { pageType: "calendar" as string | undefined } });
+    rerender({ pageType: undefined });
+    rerender({ pageType: "board" });
+    expect(go.mock.calls).toEqual([["/boards#materials"]]);
+    expect(arrive).not.toHaveBeenCalled();
+  });
 });
