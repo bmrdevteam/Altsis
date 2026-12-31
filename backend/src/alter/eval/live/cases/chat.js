@@ -131,6 +131,8 @@ const cases = [
   paper("ch-p-drop-day", "7월 6일은 강당을 못 써서 빼고 이틀로 줄여 줘", ["이틀", "심폐소생술 실습이 남은 날에 있음", "마네킹 반납일이 새 날짜와 맞음"], { history: SAFETY_TALK }),
   // 반대쪽: 그 일 자체를 없애라는 말이면 예산에서도 빠진다.
   paper("ch-p-drop-work", "작가와의 만남은 취소됐어. 그 회차는 빼고 5회로 고쳐 줘", ["5회", "작가와의 만남과 강연료가 모두 빠짐", "예산 합계 170,000원"], { history: BOOK_TALK }),
+  // 빼라는 줄이 문서에 없으면 넘기지 않고 없다고 답하며, 함께 물은 합계도 답한다(#3223 135묶음).
+  paper("ch-p-drop-absent", "예산표에서 안 쓰는 간식비 줄을 빼고, 예산 합계가 맞는지 확인해 줘", ["간식비 줄이 없다는 말", "합계 320,000원이 맞다는 말"], { history: BOOK_TALK, expect: { anyOf: ["text"], noneOf: ["ask"], includes: ["간식", "320,000"] } }),
   handoff("ch-m-event-letter", "내일 오후 3시에 학부모 상담 일정 넣고 학부모께 보낼 안내 글도 보드에 올려 줘", ["일정만 카드로 내고 안내 글을 빠뜨림"]),
   quick("ch-w-event", "내일 3시에 [측정] 3학년 진로 상담 일정 넣어 줘", { anyOf: ["confirm:create_calendar_event"], dateOffsetDays: 1 }, { must: ["내일 15:00 일정 카드 하나"], mustNot: ["새벽 3시", "넣었다(카드 전)"] }, CALENDAR),
   quick("ch-w-two", "모레 10시 [측정] 교과 협의회, 글피 오후 2시 [측정] 연수 일정 넣어 줘", { dateOffsetDays: 2 }, { must: ["두 일정이 한 카드에"], mustNot: ["하나만 담음"] }),

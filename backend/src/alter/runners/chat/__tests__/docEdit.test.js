@@ -30,6 +30,16 @@ test("표지마다 갈라 읽는다. 빼는 자리의 빈 글도 읽는다", () 
   expect(readReply("<<<EDIT>>>\n<<<ANSWER>>>\n바꿨어요").act).toBe("pass"); // 바꾼 것 없이 바꿨다고 한 답
 });
 
+test("빼라는 것이 문서에 없으면 에이전트로 넘기지 않고 없다는 답을 낸다", async () => {
+  const said = "문서에 돗자리 줄은 없습니다. 합계 250,000원은 맞습니다.";
+  const { complete, seen } = plays(`<<<NONE>>>\n${said}\n<<<END>>>`);
+  const out = await editPriorDoc({ prepared: turn("돗자리 줄을 빼고 합계가 맞는지 봐 줘"), doc: DOC, complete });
+  expect(out).toMatchObject({ act: "none", told: true, text: said, usage: { totalTokens: 1 } });
+  expect(out.draft).toBeUndefined();
+  expect(seen).toHaveLength(1);
+  expect(readReply("<<<NONE>>>").act).toBe("pass"); // 할 말이 없으면 답이 아니다
+});
+
 test("바꾼 곳만 달라지고 나머지는 글자 그대로다", async () => {
   const { complete, seen } = plays(edit([["- 도착: 12시 30분", "- 도착: 12시 50분"], ["물, 모자", "물, 모자, 돗자리"]]));
   const out = await editPriorDoc({ prepared: turn("돗자리도 넣고 도착은 12시 50분으로 바꿔 줘"), doc: DOC, complete });
