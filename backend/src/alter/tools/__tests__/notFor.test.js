@@ -35,7 +35,7 @@ describe("쓰기 도구가 하지 않는 일(notFor, #797 #798)", () => {
       limit: 0,
     });
     expect(result.error).toBe("NOT_THIS_TOOL");
-    expect(result.summary).toMatch(/수업 운영\(다른 값 바꾸기\) 카드로 대신하지 않습니다/);
+    expect(result.summary).toMatch(/수업 고치기\(다른 값 바꾸기\) 카드로 대신하지 않습니다/);
   });
 
   test("잘못 적은 notFor는 서버가 뜰 때 멈춘다", () => {

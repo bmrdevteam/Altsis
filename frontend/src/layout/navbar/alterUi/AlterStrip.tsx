@@ -40,6 +40,8 @@ type Props = TSkillPick & {
   children?: ReactNode;
 };
 
+/** 이름을 붙여 따로 묶는 줄들(내 스킬) */
+type TGroup = { name: string; rows: TRow[] };
 type TRow = { key: string; name: string; hint?: string; icon: ReactNode; on: boolean; pick: () => void };
 
 /** 스킬의 그림: 카드와 같은 그림과 색을 배경 없이 작게 */
@@ -50,10 +52,10 @@ const SkillGlyph = ({ tone: name, icon }: TCardLook) => (
 );
 
 /** 그림과 이름이 있는 단추 하나와, 거기서 고르는 목록 */
-const PickMenu = ({ face, look, title, rows, disabled, onOpen }: { face: ReactNode; look: string; title: string; rows: TRow[]; disabled?: boolean; onOpen?: () => void }) => (
+const PickMenu = ({ face, look, title, rows, group, disabled, onOpen }: { face: ReactNode; look: string; title: string; rows: TRow[]; group?: TGroup; disabled?: boolean; onOpen?: () => void }) => (
   <StripMenu label={face} className={look} ariaLabel={title} disabled={disabled} onOpen={onOpen}>
-    {(close) =>
-      rows.map((row) => (
+    {(close) => {
+      const item = (row: TRow) => (
         <button
           key={row.key}
           type="button"
@@ -69,8 +71,21 @@ const PickMenu = ({ face, look, title, rows, disabled, onOpen }: { face: ReactNo
           {row.icon}
           <span>{row.name}</span>
         </button>
-      ))
-    }
+      );
+      return (
+        <>
+          {rows.map(item)}
+          {group?.rows.length ? (
+            <div role="group" aria-label={group.name} className={style.group}>
+              <span aria-hidden className={menu.menuHead}>
+                {group.name}
+              </span>
+              {group.rows.map(item)}
+            </div>
+          ) : null}
+        </>
+      );
+    }}
   </StripMenu>
 );
 
@@ -99,21 +114,20 @@ const ModeMenu = ({ modes, mode, onMode, active, activeCustom, onPickCustom, dis
   return <PickMenu face={face} look={style.who} title={i18n.t("alter:strip.mode")} rows={rows} disabled={disabled} />;
 };
 
-/** 스킬. 켠 스킬의 그림과 이름이 보이고, 목록에서 한 번 더 누르면 꺼진다. */
+/** 스킬. 켠 스킬의 그림과 이름이 보이고, 목록에서 한 번 더 누르면 꺼진다. 선생님이 만든 것은 「내 스킬」로 따로 묶는다. */
 const SkillMenu = ({ skills, active, onPick, custom, activeCustom, onPickCustom, onOpen, disabled }: Props) => {
-  const rows: TRow[] = [
-    ...skills.map((one) => ({ key: one, name: skillName(one), hint: skillChipHint(one), icon: <SkillGlyph {...skillLook(one)} />, on: one === active, pick: () => onPick(one) })),
-    ...custom.map((row) => ({ key: row._id, name: row.name, icon: <SkillGlyph {...CUSTOM_LOOK} />, on: row._id === activeCustom, pick: () => onPickCustom(row._id === activeCustom ? "" : row._id) })),
-  ];
-  if (!rows.length) return null;
-  const now = rows.find((row) => row.on);
+  const rows: TRow[] = skills.map((one) => ({ key: one, name: skillName(one), hint: skillChipHint(one), icon: <SkillGlyph {...skillLook(one)} />, on: one === active, pick: () => onPick(one) }));
+  const mine: TRow[] = custom.map((row) => ({ key: row._id, name: row.name, icon: <SkillGlyph {...CUSTOM_LOOK} />, on: row._id === activeCustom, pick: () => onPickCustom(row._id === activeCustom ? "" : row._id) }));
+  const all = [...rows, ...mine];
+  if (!all.length) return null;
+  const now = all.find((row) => row.on);
   const face = (
     <>
       {now?.icon || <AnswerIcon name="skills" size={18} />}
       <span className={style.name}>{now?.name || i18n.t("alter:strip.skills")}</span>
     </>
   );
-  return <PickMenu face={face} look={`${style.who} ${now ? style.on : style.off}`} title={i18n.t("alter:strip.skills")} rows={rows} disabled={disabled} onOpen={onOpen} />;
+  return <PickMenu face={face} look={`${style.who} ${now ? style.on : style.off}`} title={i18n.t("alter:strip.skills")} rows={rows} group={{ name: i18n.t("alter:panel.mySkill"), rows: mine }} disabled={disabled} onOpen={onOpen} />;
 };
 
 /** 남은 양: 고리와 숫자만. 누르면 쓴 양과 하루 한도가 나온다. */

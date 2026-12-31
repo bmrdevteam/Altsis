@@ -5,10 +5,13 @@
 import i18n from "i18n";
 import style from "../Alter.module.scss";
 
-export type TTurnOutcome = { state: "pending" | "asked" | "drafted" | "unsaved" | "read"; card?: string };
+export type TTurnOutcome = { state: "pending" | "asked" | "drafted" | "unsaved" | "read" | "stopped"; card?: string };
 
 /** 상태 줄 글. 저장 전인 일은 확인 카드가 이름 아래에 「저장 전」이라 보이므로 여기서 말하지 않는다. */
-export const outcomeLineText = (outcome: TTurnOutcome | null | undefined) => (outcome?.state === "unsaved" ? i18n.t("alter:outcome.unsaved") : "");
+export const outcomeLineText = (outcome: TTurnOutcome | null | undefined) => {
+  if (outcome?.state === "unsaved") return i18n.t("alter:outcome.unsaved");
+  return outcome?.state === "stopped" ? i18n.t("alter:panel.stopped") : ""; // 쓰다가 멈춘 답(서버가 쓴 데까지 남긴다)
+};
 
 const OutcomeLine = ({ outcome }: { outcome?: TTurnOutcome | null }) => {
   const text = outcomeLineText(outcome);

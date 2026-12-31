@@ -1,0 +1,184 @@
+// 답을 만드는 동안: 지금 하는 일 한 줄과, 이어 나오는 글.
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--accent-3);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.6;
+  text-align: left;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-1);
+    outline-offset: 2px;
+  }
+}
+
+.now {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+
+  > .roll {
+    max-width: 100%;
+  }
+}
+
+.seconds {
+  flex: none;
+  color: var(--accent-3);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.steps {
+  margin-top: 10px;
+}
+
+// ---------- 하는 일이 바뀌면 위로 구른다
+.roll {
+  position: relative;
+  display: inline-block;
+  max-width: calc(100% - 20px); // 카드에서는 접는 표시가 같은 줄 끝에 온다
+  min-width: 0;
+  vertical-align: bottom;
+  overflow: hidden;
+
+  > span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.come {
+  animation: liveCome 0.32s ease-out;
+}
+
+.gone {
+  position: absolute;
+  inset: 0;
+  color: var(--accent-3);
+  animation: liveGone 0.32s ease-in forwards;
+
+  // 지나간 일은 그림일 뿐이라 글로 두지 않는다(찾기·복사·화면 읽기에 걸리지 않게).
+  &::before {
+    content: attr(data-gone);
+  }
+}
+
+@keyframes liveCome {
+  from {
+    transform: translateY(70%);
+    opacity: 0;
+  }
+}
+
+@keyframes liveGone {
+  to {
+    transform: translateY(-70%);
+    opacity: 0;
+  }
+}
+
+// 빛이 지나가는 글
+.shine {
+  --live-glow: color-mix(in srgb, var(--alter-brand-2) 70%, var(--accent-1));
+  background: linear-gradient(100deg, var(--accent-3) 38%, var(--live-glow) 50%, var(--accent-3) 62%) 0 0 / 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-variant-numeric: tabular-nums;
+  animation: liveShine 1.9s linear infinite;
+}
+
+@keyframes liveShine {
+  from {
+    background-position: 130% 0;
+  }
+  to {
+    background-position: -30% 0;
+  }
+}
+
+// ---------- 이어 나오는 글
+.ink {
+  .inking & {
+    animation: liveInk 0.42s ease-out;
+  }
+}
+
+@keyframes liveInk {
+  from {
+    opacity: 0;
+    color: color-mix(in srgb, var(--alter-brand-2) 70%, var(--accent-1));
+  }
+}
+
+// 쓰는 자리를 알리는 별(Alter 로고의 큰 별)
+.tail {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  margin-left: 5px;
+  background: linear-gradient(125deg, var(--alter-brand-1), var(--alter-brand-2) 35%, var(--alter-brand-3) 70%, var(--alter-brand-4));
+  clip-path: polygon(50% 5.6%, 63.9% 36.1%, 94.4% 50%, 63.9% 63.9%, 50% 94.4%, 36.1% 63.9%, 5.6% 50%, 36.1% 36.1%);
+  vertical-align: -1px;
+  animation: liveTurn 2.8s cubic-bezier(0.6, 0, 0.3, 1) infinite;
+}
+
+@keyframes liveTurn {
+  0% {
+    transform: rotate(0) scale(1);
+  }
+  35% {
+    transform: rotate(45deg) scale(0.78);
+  }
+  70% {
+    transform: rotate(90deg) scale(1.12);
+  }
+  100% {
+    transform: rotate(90deg) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .come,
+  .tail,
+  .inking .ink {
+    animation: none;
+  }
+
+  .gone {
+    display: none;
+  }
+
+  .shine {
+    background: none;
+    color: var(--accent-3);
+    animation: none;
+  }
+}
+
+// 글자색을 직접 정하는 화면(고대비)에서는 빛 없이 보인다.
+@media (forced-colors: active) {
+  .shine {
+    background: none;
+    color: CanvasText;
+    animation: none;
+  }
+}

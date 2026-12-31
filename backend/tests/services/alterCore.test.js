@@ -51,7 +51,7 @@ describe("alter core helpers", () => {
     expect(toPublicAlterError({ status: 500, code: "TOOL_ERROR", message: "boom" })).toEqual({
       status: 500,
       code: "TOOL_ERROR",
-      message: "도구 실행에 실패했습니다.",
+      message: "작업을 하지 못했습니다.",
     });
     expect(toPublicAlterError({ status: 500, message: "connect ECONNREFUSED" })).toEqual({
       status: 500,

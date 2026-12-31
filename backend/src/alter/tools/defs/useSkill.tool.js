@@ -158,7 +158,7 @@ const useSkill = defineTool({
       return {
         summary: text,
         error: text,
-        display: "만들 도구를 다시 고르는 중",
+        display: "만들 방법을 다시 고르는 중",
         readOnly: true,
         // 결과물을 만드는 도구가 하나면 그 도구로 되돌린다(redo 계약: 답만 쓰고 끝내면 한 번 되돌림).
         ...(makers.length ? { redo: true, ...(makers.length === 1 ? { redoWith: makers[0].name } : {}) } : {}),

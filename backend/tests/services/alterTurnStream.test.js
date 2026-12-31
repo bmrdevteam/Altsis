@@ -187,3 +187,29 @@ test("멈춘 턴은 답을 저장하지 않고 대화를 바로 푼다", async (
   expect(res.writes.some((w) => w.startsWith("event: done") || w.startsWith("event: error"))).toBe(false);
   expect(res.ended).toBe(true);
 });
+
+test("쓰는 중인 글(delta)을 그대로 보내고, 멈추면 쓴 데까지를 대화에 남긴다", async () => {
+  let reached;
+  const begun = new Promise((resolve) => (reached = resolve));
+  let release;
+  mockRun.mockImplementation(async ({ onEvent }) => {
+    onEvent("delta", { text: "첫째는" });
+    onEvent("delta", { text: " 줄 세우기" });
+    reached();
+    await new Promise((resolve) => (release = resolve));
+    return { skill: "agent", text: "첫째는 줄 세우기예요.", links: [] };
+  });
+  mockAppend.mockClear();
+  const res = stream();
+  const turnId = "turn-live-01";
+  const turn = runAlter({ user: { _id: "u1", academyId: "a1", auth: "teacher" }, body: { season: "64b0000000000000000000a1", skill: "agent", message: "활동 추천", turnId, context: {} } }, res);
+  await begun;
+  const answer = { status: () => answer, send: (body) => body };
+  expect(await stopAlter({ user: { _id: "u1" }, body: { turnId } }, answer)).toEqual({ stopped: true });
+  release();
+  await turn;
+  expect(res.writes.filter((w) => w.startsWith("event: delta"))).toHaveLength(2);
+  expect(res.writes.some((w) => w.startsWith("event: done"))).toBe(false);
+  expect(mockAppend).toHaveBeenCalledTimes(1);
+  expect(mockAppend.mock.calls[0][0]).toMatchObject({ conversationId: "c9", userMessage: null, assistantMessage: "첫째는 줄 세우기", outcome: { state: "stopped" }, markWorking: false });
+});

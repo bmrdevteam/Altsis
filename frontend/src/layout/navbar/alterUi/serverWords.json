@@ -182,8 +182,6 @@
     "확인함": "checked",
     "이미 확인함": "alreadyChecked",
     "형식을 다시 확인하는 중": "recheckingFormat",
-    "없는 도구입니다.": "noSuchTool",
-    "도구를 실행하지 못했습니다.": "toolFailed",
     "할 일 없음": "todosNone",
     "일정 없음": "eventsNone",
     "이벤트 없음": "triggerEventsNone",
@@ -208,11 +206,9 @@
     "낼 수 있는 양식 없음": "formsNone",
     "이벤트를 볼 수 없음": "triggerEventsUnreadable",
     "선택지를 보여 드림": "choicesShown",
-    "만들 도구를 다시 고르는 중": "repickingTool",
     "앞서 만든 문서를 그대로 둠": "docKept",
     "영어로 다시 쓰는 중": "rewritingInEnglish",
     "응답 초안으로 다시 보는 중": "retryAsResponse",
-    "웹 앱 도구로 다시 보는 중": "retryAsWebApp",
     "앞 문서를 바탕으로 다시 고치는 중": "reeditingFromPrior",
     "메시지 글 다듬는 중": "polishingMessage",
     "바꿀 곳을 다시 찾는 중": "refindingEdit",
@@ -240,7 +236,11 @@
     "학생 기록 내용은 학생 한 명씩만 봅니다": "recordsOneStudent",
     "맞는 설정을 찾지 못했습니다": "noSettingFound",
     "새 양식을 만들지 않았습니다": "noNewForm",
-    "다시 쓰는 중": "rewriting"
+    "다시 쓰는 중": "rewriting",
+    "할 수 없는 작업입니다.": "noSuchTool",
+    "작업을 하지 못했습니다.": "toolFailed",
+    "만들 방법을 다시 고르는 중": "repickingTool",
+    "웹 앱으로 다시 보는 중": "retryAsWebApp"
   },
   "setupCount": [
     { "prefix": "항목 ", "suffix": "", "key": "itemCount" },

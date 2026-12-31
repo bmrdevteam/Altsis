@@ -816,8 +816,11 @@
       "grade": "Grade"
     }
   },
+  "live": {
+    "thinking": "Thinking…",
+    "seconds": "{{n}}s"
+  },
   "steps": {
-    "earlier": "Earlier steps · {{n}}",
     "thinking": "Thinking · {{n}} steps",
     "thinkingOne": "Thinking · {{n}} step",
     "thinkingMany": "Thinking · {{n}} steps"
@@ -1127,7 +1130,7 @@
     "FILE_REQUIRED": "A file is required.",
     "LIMIT_REACHED": "The limit was reached.",
     "PROVIDER_ERROR": "AI generation failed. Try again shortly.",
-    "TOOL_ERROR": "The tool failed to run.",
+    "TOOL_ERROR": "Couldn't do that.",
     "INVALID_INPUT": "Check the input.",
     "PLAN_CTRL_REQUIRED": "AI is unavailable because the CTRL plan is off.",
     "PLAN_SHIFT_REQUIRED": "This feature is unavailable because the SHIFT plan is off.",
@@ -1323,8 +1326,8 @@
     "done": "{{tool}}: done",
     "failed": "{{tool}}: failed",
     "result": "{{tool}}: {{summary}}",
-    "parseTool": "Tool format",
-    "tool": "Tool",
+    "parseTool": "Answer format",
+    "tool": "Task",
     "message": {
       "reviewRulesPassed": "Review · rule checks passed",
       "reviewing": "Reviewing the draft...",
@@ -1401,8 +1404,8 @@
       "checked": "checked",
       "alreadyChecked": "already checked",
       "recheckingFormat": "rechecking the format",
-      "noSuchTool": "No such tool.",
-      "toolFailed": "Couldn't run the tool.",
+      "noSuchTool": "Can't do that.",
+      "toolFailed": "Couldn't do that.",
       "todosNone": "No to-dos",
       "eventsNone": "No events",
       "triggerEventsNone": "No events",
@@ -1427,11 +1430,11 @@
       "formsNone": "No forms you can submit",
       "triggerEventsUnreadable": "Can't view the events",
       "choicesShown": "Showed the choices",
-      "repickingTool": "Picking the tool again",
+      "repickingTool": "Picking how to make it again",
       "docKept": "Kept the earlier document as is",
       "rewritingInEnglish": "Rewriting in English",
       "retryAsResponse": "Retrying as a response draft",
-      "retryAsWebApp": "Retrying with the web app tool",
+      "retryAsWebApp": "Retrying as a web app",
       "reeditingFromPrior": "Editing again from the earlier document",
       "polishingMessage": "Polishing the message",
       "refindingEdit": "Finding the place to change again",
@@ -2688,7 +2691,7 @@
     "recordsHiddenNamesMany": "{{who}}'s records: {{n}} items left out because this account can't view them: {{names}}",
     "draftHidden": "{{names}}: a private draft, not visible to students",
     "draftHiddenAll": "{{names}}: all private drafts, not visible to students",
-    "toolsOpened": "Opened more tools.",
+    "toolsOpened": "Opened the task.",
     "otherTeacher": "The request is about another teacher's ({{name}}) courses",
     "evalNoCourse": "No course you teach has that name",
     "evalNoCourseSchool": "No course with that name among your courses or the whole school's",

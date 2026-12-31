@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-bd3c07452d95e5a1 -->
+<!-- guide-source-ko: sha256-a4933ca87bab645f -->
 # Alter, your AI assistant
 
 ## Alter chats and drafts <!-- alter alter -->
@@ -55,7 +55,7 @@ Write down steps you repeat and call them up.
 
 **What it does**
 
-- Write a name, when to use it, the steps, and the tools.
+- Write a name, when to use it, and the steps, then choose the data to read.
 - Keep it to yourself or share it with teachers at your school. Admins can make it official.
 - Export it as a file to share with other schools.
 

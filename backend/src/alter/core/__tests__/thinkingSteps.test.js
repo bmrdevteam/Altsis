@@ -59,16 +59,16 @@ describe("생각 과정 줄 합치기(한 단계는 한 줄)", () => {
       run([
         ["step", { message: "설정 확인 중...", transient: true }],
         ["step", { message: "요청을 확인하는 중...", transient: true }],
-        ["tool", { name: "open_toolkit", label: "업무 도구 열기", status: "running", activity: "업무 도구 여는 중" }],
-        ["tool", { name: "open_toolkit", label: "업무 도구 열기", status: "done", summary: "「일정」 도구를 열었습니다." }],
-        ["tool", { name: "open_toolkit", label: "업무 도구 열기", status: "running", activity: "업무 도구 여는 중" }],
-        ["tool", { name: "open_toolkit", label: "업무 도구 열기", status: "done", summary: "「수업 운영」 도구를 열었습니다." }],
+        ["tool", { name: "open_toolkit", label: "업무 열기", status: "running", activity: "업무 여는 중" }],
+        ["tool", { name: "open_toolkit", label: "업무 열기", status: "done", summary: "「일정」 업무를 열었습니다." }],
+        ["tool", { name: "open_toolkit", label: "업무 열기", status: "running", activity: "업무 여는 중" }],
+        ["tool", { name: "open_toolkit", label: "업무 열기", status: "done", summary: "「수업 운영」 업무를 열었습니다." }],
         ["tool", { name: "write_document", label: "문서 작성", status: "running", activity: "문서 작성 확인 중" }],
         ["tool", { name: "write_document", label: "문서 작성", status: "error", summary: "만들지 못했습니다" }],
       ])
     ).toEqual([
-      "업무 도구 열기: 「일정」 도구를 열었습니다.",
-      "업무 도구 열기: 「수업 운영」 도구를 열었습니다.",
+      "업무 열기: 「일정」 업무를 열었습니다.",
+      "업무 열기: 「수업 운영」 업무를 열었습니다.",
       "문서 작성: 만들지 못했습니다",
     ]);
   });

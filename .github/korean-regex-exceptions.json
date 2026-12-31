@@ -18,7 +18,7 @@
     },
     "backend/src/alter/skills/work/driveSkill.js": {
       "max": 1,
-      "reason": "드라이브 정리 갈래(manage_drive)의 when 정규식이다. 업무 스킬은 when으로만 갈래를 열고, 낱말은 화면 이름 「드라이브」 하나다(「구글 드라이브」만 뺀다). 따로 두지 않으면 드라이브를 켠 학원의 모든 턴에 이 도구 스키마가 실린다."
+      "reason": "드라이브 정리 갈래(manage_drive)의 when 정규식이다. 업무 절차는 when으로만 갈래를 열고, 낱말은 화면 이름 「드라이브」 하나다(「구글 드라이브」만 뺀다). 따로 두지 않으면 드라이브를 켠 학원의 모든 턴에 이 도구 스키마가 실린다."
     },
     "backend/src/alter/skills/work/skills.js": {
       "max": 21,

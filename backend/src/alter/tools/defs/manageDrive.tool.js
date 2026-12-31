@@ -251,7 +251,7 @@ const commitDrive = async (ctx) => {
 
 export default defineTool({
   name: "manage_drive", mcp: "off",
-  label: "드라이브 정리",
+  label: "드라이브 파일 정리",
   activity: "드라이브 카드 만드는 중",
   description: "Altsis 「드라이브」의 파일과 폴더를 정리합니다. 확인 카드로 합니다.",
   input: z
