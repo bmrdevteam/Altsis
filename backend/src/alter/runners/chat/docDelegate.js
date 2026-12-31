@@ -76,7 +76,7 @@ const GIVEN_NOTE = `[붙여 준 글로 쓰는 법]
 시간이나 분량을 줄이라는 말이면 숫자만 줄이지 말고 그 안에 할 수 있게 하는 일의 양도 줄이고, 더해서 맞는지 셈합니다.`;
 
 /** 결재받는 글. 낼 양식이 학교에 있으면 거기에 내는 일이라 에이전트가 하고, 없다고 코드가 확인했을 때만 문서로 맡긴다. */
-const FILED = ["proposal", "approval"];
+export const FILED = ["proposal", "approval"];
 const NO_FORM_SAID = "이 기안에 맞는 결재 양식이 보드에 없어 문서로 썼습니다. 저장하거나 결재를 올리지는 않았습니다.";
 const QUERY_MAX = 120;
 const FILING_SCREENS = ["form-response", "activity"];

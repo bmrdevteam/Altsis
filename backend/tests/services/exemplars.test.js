@@ -67,7 +67,20 @@ test("채점 기준표는 배점의 합이 만점이고, 칸마다 점수가 있
   expect(sum(marks)).toBe(num(total));
 });
 
+test("인수인계서는 하고 있는 일의 기한이 이른 차례이고, 앞머리의 기한과 수가 표와 같다", () => {
+  const { blocks } = byId.handover.content;
+  const rows = tableWith("handover", "기한");
+  const days = rows.map((row) => row[3].match(/\d+/g).map(Number)).map(([month, day]) => month * 100 + day);
+  expect([...days].sort((a, b) => a - b)).toEqual(days);
+  const lead = [...blocks[0].text.matchAll(/(\d+)월 (\d+)일/g)].map(([, month, day]) => Number(month) * 100 + Number(day));
+  expect(lead).toEqual([days[0], days.at(-1)]);
+  expect(rows[2][1]).toContain("7명 가운데 5명");
+  expect(JSON.stringify(blocks)).toContain("계약서 5장");
+});
+
 test.each([
+  ["동아리 담당자 인수인계서 초안 써 줘", "handover"],
+  ["방송 장비 매뉴얼 만들어 줘", "manual"],
   ["과학 탐구 보고서 채점 기준표 만들어 줘", "rubric"],
   ["토론 수업에 쓸 루브릭 짜 줘", "rubric"],
   ["수행평가 채점 기준표 만들어 줘. 10점 만점", "rubric"],
@@ -229,7 +242,7 @@ test.each([
   ["중1 과학 45분 지도안 짜 줘", "lesson-plan"],
   ["교수학습과정안 만들어 줘", "lesson-plan"],
   ["광합성 쪽지시험 5문항 만들어 줘", "exam"],
-  ["업무 인수인계서 써 줘", "manual"],
+  ["업무 인수인계서 써 줘", "handover"],
   ["출장비 정산 보고 써 줘", "settlement"],
   ["학부모 안내장 만들어 줘", "parent-letter"],
   ["생활지도 안내문 만들어 줘", "notice"],
