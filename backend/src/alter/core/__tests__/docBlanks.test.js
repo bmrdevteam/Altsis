@@ -1,0 +1,26 @@
+import { blanksIn, tellBlanks } from "../docBlanks.js";
+
+test("비운 칸의 이름", () => {
+  expect(
+    blanksIn("- **준비물**: (선생님이 채움)\n| 단원 | (선생님이 채움) |\n본문"),
+  ).toEqual(["준비물", "단원"]);
+  expect(blanksIn("- **출발**: 오전 10시 (장소: (선생님이 채움))")).toEqual(["장소"]);
+  expect(blanksIn("- 09:55 수업 진행 여부: (선생님이 채움)")).toEqual(["09:55 수업 진행 여부"]);
+  const week = "| 요일 | 수업 | 차시 |\n|---|---|---|\n| 월 | 과학 | (선생님이 채움) |\n| 화 | 국어 | (선생님이 채움) |";
+  expect(blanksIn(week)).toEqual(["차시"]); // 줄마다 비운 열은 열 이름으로 한 번만
+  expect(blanksIn("| 구분 | 1안 | 2안 |\n|---|---|---|\n| 장소 | (선생님이 채움) | 강당 |")).toEqual(["장소"]);
+  expect(blanksIn("가장 먼저 할 일은 (선생님이 채움)입니다.")).toEqual(["가장 먼저 할 일"]);
+  const row = "| 일 | 기한 |\n|---|---|\n| (선생님이 채움) | (선생님이 채움) |";
+  expect(blanksIn(`# 인수인계서\n\n## 지금 하고 있는 일\n\n${row}`)).toEqual(["지금 하고 있는 일"]); // 줄 전체를 비운 표
+  expect(blanksIn("※ 단원별 시기는 (선생님이 채움)")).toEqual([]);
+});
+
+test("문서에 있는 빈칸만 한 번 알리고, 다시 부르면 바뀐 문서의 것으로 바꾼다", () => {
+  const first = tellBlanks("초안을 만들었습니다.", "- 장소: (선생님이 채움)\n- 인원: (선생님이 채움)");
+  expect(first).toContain("장소, 인원");
+  const again = tellBlanks(`${first}\n\n덧붙인 말`, "- 장소: (선생님이 채움)\n- 인원: 12명");
+  expect(again.split("비워 둔 칸")).toHaveLength(2);
+  expect(again).not.toContain("인원");
+  expect(again).toContain("덧붙인 말");
+  expect(tellBlanks(first, "- 장소: 강당")).toBe("초안을 만들었습니다.");
+});
