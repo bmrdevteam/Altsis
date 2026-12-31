@@ -9,7 +9,7 @@ import { answeringGaps, askForNotes, calledName, currentTextLines, describeUnwri
 import { wholeDraftFromBase } from "./formDraftApply.js";
 import { baseCourseDraft, loadBaseCourse } from "./syllabusBaseCourse.js";
 import { UNDECIDED_RULE, neighborBlock, undecidedFields, undecidedNote } from "./syllabusChunks.js";
-import { assumedNote, leavesItToMe, loadNewCourse, newCourseBlock, newCourseFields, newCourseValues } from "./syllabusNewCourse.js";
+import { assumedNote, leavesItToMe, loadNewCourse, newCourseBlock, newCourseFields, newCourseValues, askedOpenFields, missedOpenFields, newCourseRefill } from "./syllabusNewCourse.js";
 import {
   AiLibraryItem,
   Season,
@@ -389,7 +389,7 @@ ${sourceText || "(텍스트 자료 없음 — 수업명·교과와 지침만으�
 ${formatCurrentInfoForPrompt(currentInfo, focusFields) || "(없음)"}
 ${context.revisionBlock || syllabusExemplarNote()}${context.neighborBlock || ""}
 ## 작성 대상 항목 (undecided가 아니면 모두 items에 포함, field 이름은 정확히 동일, value는 비우지 말 것)
-${fieldNames.map((name) => `- ${JSON.stringify(name)}`).join("\n")}
+${[...(context.openNames || []), ...fieldNames].map((name) => `- ${JSON.stringify(name)}`).join("\n")}
 
 ${context.newCourseBlock || ""}
 ## 요청
@@ -666,7 +666,7 @@ export const executeSyllabusDraftSkill = async ({
     });
 
     const prompt = buildSyllabusDraftPrompt(
-      { ...draftContext, draftChunkIndex: i, newCourseBlock: i === 0 ? newCourseBlock(newCourse, openFields) : "", neighborBlock: neighborBlock({ written: draftChunks.flatMap((one) => one?.items || []), later: revision ? [] : allFieldNames.slice((i + 1) * chunkSize) }) },
+      { ...draftContext, draftChunkIndex: i, newCourseBlock: i === 0 ? newCourseBlock(newCourse, openFields) : "", openNames: i === 0 ? askedOpenFields(openFields) : [], neighborBlock: neighborBlock({ written: draftChunks.flatMap((one) => one?.items || []), later: revision ? [] : allFieldNames.slice((i + 1) * chunkSize) }) },
       draftPromptPack,
       chunkFields
     );
@@ -677,6 +677,15 @@ export const executeSyllabusDraftSkill = async ({
       tokenUsage = mergeTokenUsage(tokenUsage, chunkUsage);
       if (asked) return topicAsk(context, askTurn, { text: asked, skill: SKILL_IDS.SYLLABUS_DRAFT, provider, modelName, tokenUsage });
       draftChunks.push(chunkDraft);
+      if (i === 0 && missedOpenFields(newCourse, openFields, chunkDraft.items).length) {
+        const again = await draftFieldChunk({ provider, apiKey: academy.aiApiKey, modelName, profile, prompt: newCourseRefill(newCourse, openFields, chunkDraft.items, sourceText), fieldNames: openFields }).catch((err) => {
+          logger.warn(`syllabus new course refill: ${err?.message || err}`);
+          return null;
+        });
+        tokenUsage = mergeTokenUsage(tokenUsage, again?.tokenUsage);
+        const got = new Map((again?.draft?.items || []).filter((one) => one.value).map((one) => [one.field, one]));
+        chunkDraft.items = chunkDraft.items.map((one) => (one.value ? one : got.get(one.field) || one));
+      }
     } catch (chunkErr) {
       if (i === 0) throw chunkErr;
       emit("step", {

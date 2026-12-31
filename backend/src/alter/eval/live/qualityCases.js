@@ -353,6 +353,14 @@ export const QUALITY_CASES = [
 
   // ── 사용법 안내 ──────────────────────────────────────
   {
+    // 2026-12-31 피클 112묶음: 안내를 두 번 찾고도 학부모 안내에 적힌 사실을 「확인하지 못했다」고 답했다.
+    id: "guide-parent-attendance",
+    domain: "guide",
+    message: "학부모가 자녀 출결 확인할 수 있어?",
+    expect: { toolsAny: ["search_product_guide"], excludes: ["확인하지 못했", "http"] },
+    rubric: ["학부모 화면에는 출석이 보이지 않는다고 답함", "학교에 묻거나 학교가 알려 준다고 함"],
+  },
+  {
     id: "guide-archive-where",
     domain: "guide",
     message: "학생 기록은 어디서 써요?",
