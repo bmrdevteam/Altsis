@@ -50,10 +50,18 @@ const wordsOf = (title) => String(title || "").toLowerCase().match(/[\p{L}\p{N}]
  * 없으면 내 수업 이름을 알려 준다. 「그 이름의 수업이 없다」만 받은 모델이 있는 두 수업의 세특을 못 읽는다고 답했다(vsA3).
  */
 const COURSES_AT_ONCE = 4;
+/** 수업 이름의 낱말이 모두 있거나, 다른 수업에는 없는 긴 낱말(「창의융합」)이 있으면 그 수업을 말한 것이다. 「2학년」처럼 수가 든 낱말만으로는 고르지 않는다. */
+const LONE_WORD = 3;
+const namesCourse = (said, title, all) => {
+  const words = wordsOf(title);
+  const lone = words.filter((word) => word.length >= LONE_WORD && !/\d/.test(word) && all.every((other) => other === title || !squash(other).includes(word)));
+  return words.length > 0 && (words.every((word) => said.includes(word)) || lone.some((word) => said.includes(word)));
+};
 const namedTogether = async (ctx, rawArgs, load, seen) => {
   const mine = ((await load(""))?.courses || []).map((row) => row.classTitle);
-  const said = squash(rawArgs.course);
-  const named = mine.filter((title) => squash(title) !== said && wordsOf(title).length && wordsOf(title).every((word) => said.includes(word))).slice(0, COURSES_AT_ONCE);
+  const asked = squash(rawArgs.course);
+  const heard = squash(ctx.userMessage ?? ctx.message);
+  const named = [asked, heard].map((said) => mine.filter((title) => squash(title) !== asked && namesCourse(said, title, mine))).find((titles) => titles.length)?.slice(0, COURSES_AT_ONCE) || [];
   if (!named.length) return { mine };
   const outs = await Promise.all(named.map((course) => evaluationsResult(ctx, { ...rawArgs, course }, seen)));
   if (outs.length === 1) return { out: outs[0] };
@@ -263,7 +271,7 @@ const evaluationsResult = async (ctx, given, seen, wholeSchool = false) => {
       const { out, mine = [] } = await namedTogether(ctx, rawArgs, read, seen);
       if (out) return out;
       const none = empty(readLine(`그 이름의 수업이 ${where} 없습니다.`, readsSchoolCourses(ctx.user, schoolId) ? "read.evalNoCourseSchool" : "read.evalNoCourse"));
-      return mine.length ? { ...none, myCourses: mine } : none;
+      return mine.length ? { ...none, display: none.summary, summary: `「${String(rawArgs.course).slice(0, 80)}」: ${none.summary} myCourses의 이름 하나를 그대로 넣어 다시 읽으세요.`, myCourses: mine } : none;
     }
     seen.reach = found.reach;
     seen.wholeSchool = wholeSchool;

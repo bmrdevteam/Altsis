@@ -76,8 +76,12 @@ describe("수업 읽기 범위(#1179)", () => {
     const out = await getCourseEvaluations.handler(at, { course: "2학년 과학, 창의융합 프로젝트", student: "전체", includeText: true });
     expect(out.students.map((one) => [one.course, one.values.세특])).toEqual([["2학년 과학", "2학년 과학"], ["창의융합 프로젝트", "창의융합 프로젝트"]]);
     expect(asked.every(([, student]) => !student)).toBe(true);
+    // 이름을 줄여 적었거나(「창의융합」) 알아볼 수 없게 적었으면 교사의 말에 나온 수업을 읽는다.
+    const short = await getCourseEvaluations.handler({ ...at, userMessage: "2학년 과학이랑 창의융합 세특에서 같은 문장 찾아 줘" }, { course: "1·2반 전체" });
+    expect(short.students.map((one) => one.course)).toEqual(["2학년 과학", "창의융합 프로젝트"]);
     const none = await getCourseEvaluations.handler(at, { course: "3학년 국어" });
     expect(none).toMatchObject({ courses: [], myCourses: titles });
+    expect(none.summary).toContain("「3학년 국어」");
   });
 
   test("수강생 명단도 학교 전체에서 찾은 수업이면 그 사실을 먼저 밝힌다", async () => {
