@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-02f4ebb60bab95e8 -->
+<!-- guide-source-ko: sha256-5958bc1423ebcb92 -->
 # AI and usage
 
 This is where you turn on Alter, the AI assistant in Altsis, and decide who uses it and how much in a day. Deciding comes before turning it on. Write down your school's agreement at the same time: who uses it, what you leave out, and who is responsible when it is wrong.
@@ -144,9 +144,9 @@ Everything below is off at first. An academy admin turns each one on under “Al
 | Direct messages | It sends messages in the teacher's name. It checks with the teacher before sending. | Whether your school uses chat |
 | Web search | It answers from the public web. | A habit of checking sources |
 | Image generation | It makes pictures. It does not draw real people. | Where the pictures may be used |
-| External MCP servers | Alter calls outside tools that the owner has registered. | Only what you truly need |
+| External MCP servers (owner only) | Alter calls outside tools that the owner has registered. | Only what you truly need |
 
-The owner can turn the same features on and off in the academy's “AI”. “External MCP servers” is only on the owner's screen. “Event schedules” works only when “Scheduled runs” is on too. The Google connections also need to be set up on the server.
+The owner can turn the same features on and off in the academy's “AI”. Only the owner can turn on “External MCP servers”. The switch is under “Alter features” in the academy's “AI”, and it does not appear in the academy admin's “Plan”. “Event schedules” works only when “Scheduled runs” is on too. The Google connections also need to be set up on the server.
 
 ## What goes to the AI company
 
