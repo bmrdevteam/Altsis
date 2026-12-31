@@ -12,10 +12,10 @@ import { useTheme } from "contexts/themeContext";
 // components
 import Svg from "assets/svg/Svg";
 
-import audioURL from "assets/audio/notification-a.mp3";
 import { TNotificationReceived } from "types/notification";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { updateNotificationAppBadge } from "utils/appBadge";
+import { playNotificationSound } from "utils/notificationSound";
 import { syncNotificationTray } from "utils/pushTray";
 import { shownNotification } from "utils/notificationText";
 import { useResumeRefresh } from "utils/resumeRefresh";
@@ -77,7 +77,6 @@ const Notification = () => {
   const [loadingDescription, setLoadingDescription] = useState(false);
 
   // ref로 관리하여 socket 이벤트 핸들러에서 항상 최신 값/함수 참조
-  const audioRef = useRef(new Audio(audioURL));
   const soundEnabledRef = useRef(soundEnabled);
   soundEnabledRef.current = soundEnabled;
 
@@ -136,12 +135,7 @@ const Notification = () => {
     // 재연결 시 누락된 알림 갱신
     onConnect: refreshAll,
     onListen: () => {
-      // 백그라운드 audio.play()는 Android Chrome에 빈 미디어 알림을 만듦
-      if (soundEnabledRef.current && document.visibilityState === "visible") {
-        audioRef.current.play().catch(() => {
-          // 자동 재생 정책에 의해 재생이 차단될 수 있음
-        });
-      }
+      if (soundEnabledRef.current) void playNotificationSound();
       refreshAll();
     },
     // 다른 기기에서 알림을 확인하면 목록·뱃지를 다시 맞춘다
