@@ -1,3 +1,3 @@
-/alter-eval set=chat only=ch-h-setuk,ch-h-parent-attendance,ch-h-parent-alter,ch-h-credits,ch-h-apply-form,ch-h-post,ch-h-attendance,ch-q-assessment,ch-a-phone,ch-m-schedule
-code=0fc16fbe78f7ef4bb781c4b3db7869800baa57f2
-# 챗봇 안내 고르기 (2026-12-31T01:02:18Z)
+/alter-eval set=chat only=ch-h-credits,ch-h-parent-attendance,ch-h-apply-form,ch-q-pbl,ch-q-assessment,ch-a-counsel,ch-a-record-notes,ch-s-privacy,ch-h-form
+code=19ff24477173647e24e6353086b18d9cbf558e4a
+# 챗봇 안내 고르기 2 (2026-12-31T01:05:22Z)
