@@ -2444,7 +2444,8 @@
       "openCourse": "I opened the “Open a course” screen. Tell me what the course is about and I'll fill in the title, subject, times, capacity, and syllabus. You can also just say “Decide for me”.",
       "openCourseAsk": "I opened the “Open a course” screen. Press “Write” on the card below and I'll fill in the title, subject, times, capacity, and syllabus from what you said.",
       "openCourseDenied": "You don't have permission to open courses this term. Ask a school admin to turn on the syllabus permission in the term settings, and I can continue from there.",
-      "openCoursePlain": "I opened the “Open a course” screen. Fill in the fields and save."
+      "openCoursePlain": "I opened the “Open a course” screen. Fill in the fields and save.",
+      "openBoard": "Opening the board: “{{board}}”"
     },
     "image": {
       "draw": "Draw this picture? One picture uses about {{n}} Alt.",
