@@ -1,8 +1,8 @@
 import aws from "aws-sdk";
+import { awsAuth } from "./awsAuth.js";
 
 export const profileS3 = new aws.S3({
-  accessKeyId: process.env["s3_accessKeyId"].trim(),
-  secretAccessKey: process.env["s3_secretAccessKey"].trim(),
+  ...awsAuth(process.env["s3_accessKeyId"], process.env["s3_secretAccessKey"]),
   region: process.env["s3_region"].trim(),
 });
 
