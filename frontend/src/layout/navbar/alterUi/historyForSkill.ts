@@ -29,7 +29,7 @@ export { draftBodyForHistory };
 
 /**
  * 요청 Skill에 맞게 history를 줄여 문맥 오염을 막는다.
- * - chat: 최근 20개(답 깊이를 위해 580c909d에서 올린 한도). 이전 초안·점검 결과는 `[이전 ○○ 결과] 요약 200자`로 줄인다.
+ * - chat: 최근 20개(답 깊이를 위해 580c909d에서 올린 한도). 이전 초안·점검 결과는 `[이전 ○○ 결과] 요약 200자`로 줄인다. 마지막 초안이 문서면 본문도 싣는다.
  * - agent: 다른 스킬의 말까지 모두, 오래된 말은 줄여서.
  * - 그 외: 같은 skill과 chat 메시지만 최근 8개.
  * 결과는 `{ role, content }`뿐이라 설정 카드(`setup`)는 LLM 문맥에 들어가지 않는다.
@@ -80,7 +80,9 @@ export const buildHistoryForSkill = (
       }
       // 에이전트가 만든 문서·활동 초안은 본문까지 기록에 넣는다. "위 내용을 그림으로" 같은 다음 요청이
       // 짧은 요약 한 줄만 보고 엉뚱한 결과를 내지 않게 한다.
-      if (m.role === "assistant" && skill !== "chat") {
+      // 챗봇에는 마지막 초안이 문서일 때 그 본문만 싣는다. 「더 짧게 고쳐 줘」는 문서 스킬이 고친다(backend runners/chat/chatPapers.js).
+      const lastDocument = withDraft[withDraft.length - 1] === m && (m.draft as { kind?: string } | null)?.kind === "document";
+      if (m.role === "assistant" && (skill !== "chat" || lastDocument)) {
         const body = fitted[withDraft.indexOf(m)];
         if (body) content = `${content}\n\n${body}`.trim();
       }
