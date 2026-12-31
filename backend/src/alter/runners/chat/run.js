@@ -31,6 +31,7 @@ import { PANEL_WORDS } from "../../core/panelWords.js";
 import { defaultComplete, planTurn } from "./planTurn.js";
 import { findRecord, writeRecord } from "./recordDelegate.js";
 import { openBoard, openScreen } from "./boardOpen.js";
+import { paperAsked, writePaper } from "./chatPapers.js";
 import { answerFromGuide, findGuide } from "./guideDelegate.js";
 import { answerFromReads, findReads } from "./readDelegate.js";
 import { findQuick, makeQuickCard } from "./quickDelegate.js";
@@ -168,7 +169,13 @@ export const runChatAgent = (args = {}) =>
       if (found) prepared.onEvent?.("step", { message: PANEL_WORDS.stepMessage.readingRecords.ko });
       const read = found ? await answerFromReads({ prepared, skillGate: turned.skillGate, complete: small, reads: found }).catch(() => null) : null;
       if (read?.text) return withPlanUsage({ ...idleResult(read.text, { ...read, toolSteps: 1 }), model: String(prepared.provider?.model || "") }, guideUsage, "handoff");
-      return { ...idleResult("", { usage: addUsage(guideUsage, read?.usage) }), passed: true };
+      const spent = addUsage(guideUsage, read?.usage);
+      if (onlyReads || !small || !paperAsked({ ...prepared.input, pageContext: prepared.ctx?.pageContext })) return { ...idleResult("", { usage: spent }), passed: true };
+      // 이름을 말한 문서와 앞 문서를 고치는 말은 챗봇에서도 문서 스킬이 쓴다(chatPapers.js).
+      prepared.onEvent?.("step", { message: PANEL_WORDS.stepMessage.writingDocument.ko });
+      const { made, usage, toAgent } = await writePaper({ prepared, skillGate: turned.skillGate, complete: small });
+      const all = addUsage(spent, usage);
+      return made ? withPlanUsage({ ...idleResult(made.text, { ...made, usage: made.tokenUsage, toolSteps: 1 }), model: String(prepared.provider?.model || "") }, all, "handoff") : { ...idleResult("", { usage: all }), passed: true, toAgent };
     }
     // 채점은 무엇을 채점할지 코드가 먼저 정하고 채점 스킬이 점수를 매긴다(gradeDelegate.js).
     const grading = small ? await findGrading({ prepared, skillGate: turned.skillGate }) : null;

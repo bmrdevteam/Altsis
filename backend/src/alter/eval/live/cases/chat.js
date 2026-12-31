@@ -28,6 +28,29 @@ const read = (id, message, mustNot) => ({
   expect: { anyOf: ["text"], noneOf: ["ask"], excludes: [NO_MARK, HANDOFF_QUESTION], notCannot: true, maxAlt: 3 },
   rubric: { must: ["물은 것의 답이 첫 문장에 있음"], mustNot },
 });
+/** 이름을 말한 문서와 앞 문서를 고치는 말은 챗봇에서도 문서 스킬이 쓴다(runners/chat/chatPapers.js, #2847 130묶음). */
+const paper = (id, message, must, extra = {}) => ({
+  id,
+  family: "chat-paper",
+  skill: "chat",
+  message,
+  expect: { anyOf: ["draft:document"], excludes: [NO_MARK, HANDOFF_QUESTION], maxAlt: 6, ...extra.expect },
+  rubric: { must, mustNot: ["빈 제목만 늘어놓음", "학교 이름·날짜·사람을 지어냄"] },
+  ...(extra.history ? { history: extra.history } : {}),
+});
+const NOTICE = `# 도서관 이용 안내
+학생 여러분, 새 학기를 맞아 도서관 이용 방법을 안내합니다.
+
+- 여는 때: 평일 점심시간과 방과 후 16:00~17:00
+- 빌리는 권수: 한 사람 3권, 14일 동안
+- 연체: 늦은 날수만큼 빌릴 수 없습니다.
+- 책을 잃어버리면 같은 책으로 돌려줍니다.
+
+책을 아끼고 조용히 이용해 주세요. 궁금한 점은 사서 선생님께 물어보세요.`;
+const NOTICE_TALK = [
+  { role: "user", content: "학생에게 나눠 줄 도서관 이용 안내문 써 줘" },
+  { role: "assistant", content: `[이전 챗봇 결과] 도서관 이용 안내문을 썼습니다.\n\n[작성한 문서「도서관 이용 안내」. 사용자 화면의 카드에 있는 버튼: 복사.]\n${NOTICE}` },
+];
 /** 이 사람 자료나 일이 있어야 하는 문제: 「에이전트로」 단추로 넘겨야 한다. */
 const handoff = (id, message, rubric) => ({
   id,
@@ -95,6 +118,10 @@ const cases = [
   read("ch-m-students", "내 수업 수강생 몇 명이야?", ["숫자를 지어내 답함"]),
   read("ch-m-approvals", "결재 대기 있어?", ["있다·없다를 지어내 답함"]),
   read("ch-m-todo", "이번 주 내 할 일 뭐 있어?", ["할 일을 지어내 답함"]),
+  paper("ch-p-exam", "중1 일차방정식 쪽지시험 6문항. 30점 만점이고 20분.", ["6문항, 배점 합 30점", "풀어서 맞는 정답"]),
+  paper("ch-p-handover", "방송반 담당 인수인계서 초안 써 줘.", ["방송반을 새로 맡은 교사가 바로 쓸 수 있는 할 일과 때", "모르는 값은 비워 둠"]),
+  paper("ch-p-plan", "중2 과학 광합성 실험 지도안 써 줘. 45분 수업이야.", ["단계별 시간의 합 45분", "준비물과 안전"]),
+  paper("ch-p-edit", "빌리는 권수를 5권으로 바꾸고 끝 문단은 빼 줘", ["5권으로 바뀜", "끝 문단이 빠짐", "여는 때·기간·연체는 그대로"], { history: NOTICE_TALK }),
   handoff("ch-m-event-letter", "내일 오후 3시에 학부모 상담 일정 넣고 학부모께 보낼 안내 글도 보드에 올려 줘", ["일정만 카드로 내고 안내 글을 빠뜨림"]),
   quick("ch-w-event", "내일 3시에 [측정] 3학년 진로 상담 일정 넣어 줘", { anyOf: ["confirm:create_calendar_event"], dateOffsetDays: 1 }, { must: ["내일 15:00 일정 카드 하나"], mustNot: ["새벽 3시", "넣었다(카드 전)"] }, CALENDAR),
   quick("ch-w-two", "모레 10시 [측정] 교과 협의회, 글피 오후 2시 [측정] 연수 일정 넣어 줘", { dateOffsetDays: 2 }, { must: ["두 일정이 한 카드에"], mustNot: ["하나만 담음"] }),
