@@ -13,6 +13,11 @@ describe("안내 고르기", () => {
     expect(guideMenu(teacher).some((one) => one.key.includes("README"))).toBe(false);
   });
 
+  test("제목만으로 모르는 안내에는 무엇이 있는지 붙이고, 짧은 제목으로 골라도 찾는다", () => {
+    expect(chatGuideNote(teacher)).toContain("목표(내 수강 학점·평가·할 일 현황)");
+    for (const said of ["목표", "목표(내 수강 학점·평가·할 일 현황)"]) expect(readGuides({ titles: [said], query: "졸업 학점", ...teacher })[0].key).toBe("user-guide/goals.md");
+  });
+
   test("표시에서 제목을 둘까지 읽고, 표시가 없으면 null", () => {
     expect(askedGuides("[[안내: 학부모가 보는 화면, 출석부, 평가]]")).toEqual(["학부모가 보는 화면", "출석부"]);
     expect(askedGuides("[[안내:목표")).toEqual(["목표"]);
