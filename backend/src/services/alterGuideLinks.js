@@ -24,6 +24,8 @@ export const isSafeAppPath = (path) => {
  * @typedef {{ pagePath?: string, pageTitle?: string, guideTitle: string }} GuideLinkSpec
  */
 
+const DRIVE_PATH = "/boards#materials";
+
 /** @type {Record<string, GuideLinkSpec>} */
 export const GUIDE_LINK_MAP = {
   "INDEX.md": { guideTitle: "안내 목차" },
@@ -74,7 +76,7 @@ export const GUIDE_LINK_MAP = {
   "user-guide/attendance.md": { pagePath: "/courses", pageTitle: "수업", guideTitle: "안내: 출석부" },
   "user-guide/forms.md": { pagePath: "/boards", pageTitle: "보드", guideTitle: "안내: 활동" },
   "user-guide/writing.md": { pagePath: "/boards", pageTitle: "보드", guideTitle: "안내: 글과 문서 쓰기" },
-  "user-guide/drive.md": { guideTitle: "안내: 드라이브와 외부 공유" },
+  "user-guide/drive.md": { pagePath: DRIVE_PATH, pageTitle: "드라이브", guideTitle: "안내: 드라이브와 외부 공유" },
   "user-guide/approval.md": { pagePath: "/boards", pageTitle: "보드", guideTitle: "안내: 결재" },
   "user-guide/alter.md": { guideTitle: "안내: Alter" },
   "user-guide/alter-skills.md": { guideTitle: "안내: 스킬" },
@@ -145,7 +147,8 @@ const canSeePage = (pagePath, { user, school, registration } = {}) => {
   if (pagePath === "/archive" || pagePath === "/myArchive") {
     if (!hasReg) return false;
   }
-  if (pagePath === "/boards") {
+  if (pagePath === DRIVE_PATH && school?.academyFeatures?.driveEnabled === false) return false;
+  if (pagePath === "/boards" || pagePath === DRIVE_PATH) {
     if (
       school?.boardEnabled === false ||
       school?.academyFeatures?.boardEnabled === false

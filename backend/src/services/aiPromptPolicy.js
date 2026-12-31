@@ -1030,6 +1030,10 @@ export const parseSyllabusDraftJson = (text, fieldNames = []) => {
   } else {
     items.push(...byField.values());
   }
+  // 선생님이 정해야 해서 비워 둔 칸(services/syllabusChunks.js). 값이 있으면 비운 것이 아니다.
+  const undecided = (Array.isArray(parsed.undecided) ? parsed.undecided : [])
+    .map((name) => resolveReviewFieldName(name, fieldNames))
+    .filter((name) => name && !byField.has(name));
 
   if (items.every((it) => !it.value) && !summary) {
     const err = new Error(AI_ERRORS.INVALID_JSON);
@@ -1040,6 +1044,7 @@ export const parseSyllabusDraftJson = (text, fieldNames = []) => {
   return {
     summary: summary || "제공하신 자료를 바탕으로 강의계획서 초안을 작성했습니다.",
     items,
+    ...(undecided.length ? { undecided } : {}),
   };
 };
 

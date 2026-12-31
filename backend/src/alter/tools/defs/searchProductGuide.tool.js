@@ -1,6 +1,6 @@
 import { readLine } from "../../core/sayLine.js";
 import { z } from "zod";
-import { retrieveAlterGuide, guideHeadings, guideTermWeights, hintedKeys } from "../../../services/alterGuideRetrieve.js";
+import { retrieveAlterGuide, guideHeadings, guideMenu, guideTermWeights, hintedKeys, readGuides } from "../../../services/alterGuideRetrieve.js";
 import { topicTerms } from "../../core/searchTerms.js";
 import { buildAlterGuideLinks, normalizeAlterGuideLinks } from "../../../services/alterGuideLinks.js";
 import { logger } from "../../../log/logger.js";
@@ -15,6 +15,7 @@ import {
 } from "../lib/guideRank.js";
 import { guideQueryForSchool, withoutSchoolWords } from "../lib/schoolVocabulary.js";
 import { courseTabLink } from "../lib/courseTabLink.js";
+import { guideShelf, pickedGuide } from "../lib/guidePick.js";
 
 export default defineTool({
   name: "search_product_guide", mcp: "read", studentData: false,
@@ -37,6 +38,20 @@ export default defineTool({
       return { summary: "검색어 없음", error: "query가 필요합니다.", hits: [] };
     }
     try {
+      const who = { auth: ctx.user?.auth, isSchoolManager: !!ctx.isSchoolManager };
+      const menu = guideMenu(who);
+      const picked = pickedGuide(query, menu);
+      if (picked) {
+        const read = readGuides({ titles: [picked.title], query: picked.ask, ...who, locale: ctx.turnLanguage });
+        const shown = clip(picked.title, 30);
+        return {
+          display: readLine(`‘${shown}’ 찾음: 안내 1건`, "read.guide", { query: shown, n: 1 }),
+          summary: "안내 1건",
+          query,
+          hits: read.map((hit) => ({ title: clip(guideTitleForModel(hit.title), 80), doc: clip(hit.key, 160), excerpt: hit.content })),
+          links: normalizeAlterGuideLinks(buildAlterGuideLinks(read.slice(0, 1), { user: ctx.user, school: ctx.school, registration: ctx.registration, message: ctx.userMessage || ctx.message || query })),
+        };
+      }
       // 학교가 부르는 이름("수행평가", "2학년 과학")을 안내의 말로 옮긴다. 안내는 모든 학교에 같은 말로 쓰여 있다.
       const school = guideQueryForSchool(query, ctx.season);
       // 답할 언어(agent/turnLanguage.js가 정해 ctx에 싣는다). 그 언어판이 있는 문서만 그 판으로 오고 나머지는 한국어판이다.
@@ -117,6 +132,7 @@ export default defineTool({
         query,
         hits: projected,
         links,
+        otherGuides: guideShelf(menu),
         ...(onlyMentions
           ? {
               note: "제품 안내에 이 기능만 다룬 곳은 없고 다른 기능 안내에 함께 나옵니다. 발췌에 적힌 것만 말하고, 거기 없는 위치·메뉴는 짐작하지 말고 안내에서 찾지 못했다고 하세요.",
