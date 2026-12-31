@@ -37,6 +37,7 @@ import EmbedDialog from "components/markdown/EmbedDialog";
 import useRegisterAlterDocument from "hooks/useRegisterAlterDocument";
 import useSourceAlter from "hooks/useSourceAlter";
 import useSaveKey from "hooks/useSaveKey";
+import useBoardPeople from "./useBoardPeople";
 import usePostEditGuard from "./usePostEditGuard";
 import { isSourceMode, TEditorMode } from "components/editorModes/editorModes";
 import ModeDraftBanner from "components/editorModes/ModeDraftBanner";
@@ -112,8 +113,9 @@ const PostCreate = ({
   /** 여기서 처음 저장해 생긴 문서. 화면을 새로 열지 않고 이 문서를 이어 고친다. */
   const [madeId, setMadeId] = useState<string>();
   const postId = postIdProp ?? params.postId ?? madeId;
-  const { currentSchool, currentUser } = useAuth();
-  const { BoardAPI, PostAPI, UserAPI, ChatAPI, AltFormAPI } = useAPIv2();
+  const { currentUser } = useAuth();
+  const { BoardAPI, PostAPI, AltFormAPI } = useAPIv2();
+  const { listPeople, searchPeople } = useBoardPeople();
 
   const [board, setBoard] = useState<TBoard | null>(null);
   const [altForms, setAltForms] = useState<TAltForm[]>([]);
@@ -268,7 +270,6 @@ const PostCreate = ({
     if (isLoading && boardId) {
       const promises: Promise<any>[] = [
         BoardAPI.RBoard({ params: { _id: boardId } }),
-        UserAPI.RUsers({ query: { sid: currentSchool?.school } }),
       ];
 
       if (postId) {
@@ -276,10 +277,11 @@ const PostCreate = ({
       }
 
       Promise.all(promises)
-        .then(([boardRes, usersRes, postRes]) => {
+        .then(([boardRes, postRes]) => {
           const loadedBoard: TBoard = boardRes.board;
           setBoard(loadedBoard);
-          setUserList(usersRes.users || []);
+          // 고를 사람을 못 읽어도 글은 쓸 수 있다
+          listPeople(loadedBoard).then(setUserList).catch(ALERT_ERROR);
 
           if (postRes?.post) {
             const post: TPost = postRes.post;
@@ -977,13 +979,7 @@ const PostCreate = ({
             }}
             searchMentionUsers={async (query: string) => {
               try {
-                const { users } = await ChatAPI.RChatUsers({
-                  query: {
-                    q: query,
-                    sid: currentSchool?.school,
-                  },
-                });
-                return users?.slice(0, 8) || [];
+                return board ? (await searchPeople(board, query)).slice(0, 8) : [];
               } catch {
                 return [];
               }

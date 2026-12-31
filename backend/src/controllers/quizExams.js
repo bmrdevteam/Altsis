@@ -8,7 +8,7 @@ import { logger } from "../log/logger.js";
 import { FIELD_INVALID, PERMISSION_DENIED, __NOT_FOUND } from "../messages/index.js";
 import { bodyOf, fail } from "../messages/sentences.js";
 import { requestTimeZone } from "../services/academyTimeZone.js";
-import { canViewAllRows, conditionClock, filterSheetRowDataForViewer, getFormViewerRole } from "../services/altForms.js";
+import { canViewAllRows, conditionClock, filterSheetRowDataForViewer, getFormViewerRole, isFormMember } from "../services/altForms.js";
 import { boardAccess } from "../services/boardAccess.js";
 import { loadLiveFormBoard } from "../services/liveFormBoard.js";
 import { finishExam, giveExtraTime, listAttempts, loadMyExam, recordLeave, saveExamAnswers, startExam } from "../services/quizExam.js";
@@ -65,7 +65,10 @@ const withAnswers = (handler) =>
 
 export const findMine = withForm(async (ctx) => {
   const mine = await loadMyExam(ctx);
-  return mine.error ? mine : shown(ctx, mine);
+  if (mine.error) return mine;
+  // 활동을 열 수 있는 사람(altForms.find와 같은 구성원)이거나 이미 푼 사람만
+  if (!mine.row && !isFormMember(ctx.form, ctx.board, ctx.user, ctx.viewer)) return { error: { status: 403, message: PERMISSION_DENIED } };
+  return shown(ctx, mine);
 });
 
 export const start = withForm(async (ctx) => {
