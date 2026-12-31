@@ -197,6 +197,8 @@ const aiPermissionSchema = mongoose.Schema(
     student: { type: Boolean, default: false },
     // 학기에 등록되지 않은 구성원. 활성 학기가 없는 학교에서만 쓴다(services/schoolRole.js).
     member: { type: Boolean, default: false },
+    // 학생이 활동 안의 AI 챗봇을 쓰는지. 값이 없는 학교는 쓴다(이 스위치가 생기기 전부터 쓰던 학교). 새 학교는 false로 시작한다(services/schoolAi.js).
+    formChat: { type: Boolean },
     exceptions: { type: [aiPermissionExceptionSchema], default: [] },
   },
   { _id: false }

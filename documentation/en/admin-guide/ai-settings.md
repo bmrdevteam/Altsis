@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-67657a91dc8be2f3 -->
+<!-- guide-source-ko: sha256-c8ddb6fd5857fa2a -->
 # AI and usage
 
 This is where you turn on Alter, the AI assistant in Altsis, and decide who uses it and how much in a day. Deciding comes before turning it on. Write down your school's agreement at the same time: who uses it, what you leave out, and who is responsible when it is wrong.
@@ -55,7 +55,7 @@ For the first month, turn on only “Teacher” and try it out. Once you have ga
 | No. | Name | What it does |
 |---|---|---|
 | ① | AI | The switch for the whole school. When you turn it off, the settings below are hidden, not deleted. |
-| ② | Role permissions | Turns on “Teacher” and “Student” separately. School admins follow “Teacher”. |
+| ② | Role permissions | Turns on “Teacher”, “Student”, and “Activity chatbot for students” separately. School admins follow “Teacher”. |
 | ③ | Add exception | Sets one person to “Allowed” or “Not allowed”. |
 
 An exception comes before the role. You can allow one student while “Student” is off, and block one teacher while “Teacher” is on. You have to choose the name from the list, or it does not save.
@@ -125,8 +125,10 @@ Even then, it is not the same Alter that teachers have. Students use it for thei
 Open “What the academy must do to protect minors” in **Manage › AI** to see what to take care of. With some AI companies, the school has to apply for something itself. Laws and terms change too, so read it again before you turn it on.
 
 > [!WARNING]
-> **A chatbot inside an activity comes in through another door**
-> Students can use an “AI chatbot” question that a teacher put in an activity even when “Student mode” and the “Student” switch are off. All it needs is for the school's AI to be on. If you have decided not to open AI to students yet, agree with your teachers not to use this question either.
+> **A chatbot inside an activity has its own switch**
+> An “AI chatbot” question that a teacher put in an activity does not follow “Student mode” or “Student”. It follows “Activity chatbot for students”. This switch is off in a new school and on in schools that were already using Altsis. If you have decided not to open AI to students yet, turn this switch off too.
+
+If a guardian has not agreed, set that student to “Not allowed” with “Add exception”. Where the chatbot would be, the student sees “Without AI” and what the teacher wrote for them to do instead. They can submit without a chat even when the chatbot is required, and the response says “Done without AI”.
 
 ## Turn on more Alter features
 

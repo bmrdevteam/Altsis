@@ -40,3 +40,14 @@ export const isAiRoleAllowed = (school, season, role, user) => {
   const exception = findAiPermissionException(school?.aiConfig?.permission?.exceptions, user);
   return exception ? !!exception.isAllowed : aiPermissionOf(school, season)[role] === true;
 };
+
+/**
+ * 활동 안의 AI 챗봇을 쓸 수 있는지. Alter를 여는 역할 권한과 따로다: 학생에게 Alter를 열지 않은 학교도 수업에서는 챗봇을 쓴다.
+ * 예외 목록은 함께 따른다(보호자가 동의하지 않은 학생 한 명을 뺄 수 있다).
+ * @param {string|null} role 보드 판정의 역할(services/boardAccess.js)
+ */
+export const isFormChatAllowed = (school, role, user) => {
+  const exception = findAiPermissionException(school?.aiConfig?.permission?.exceptions, user);
+  if (exception) return !!exception.isAllowed;
+  return role !== "student" || school?.aiConfig?.permission?.formChat !== false;
+};
