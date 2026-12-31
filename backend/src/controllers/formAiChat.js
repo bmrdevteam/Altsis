@@ -8,8 +8,8 @@ import { boardAccess } from "../services/boardAccess.js";
 import { resolveBoardAiSeason } from "../services/boardAiSeason.js";
 import { requestTimeZone } from "../services/academyTimeZone.js";
 import {
+  assertFormAiChatOpen,
   assertFormAiChatUploadAllowed,
-  assertFormAiInfrastructure,
   deleteFormAiChatSession,
   listFormAiChatMessages,
   listFormAiChatSessions,
@@ -67,11 +67,12 @@ export const uploadAttachment = async (req, res) => {
       req.query.season || req.body?.season
     );
     const school = await loadSchool(req.user.academyId, board);
-    await assertFormAiInfrastructure({
+    await assertFormAiChatOpen({
       academyId: req.user.academyId,
       user: req.user,
       season,
       school,
+      viewer,
       checkQuota: true,
     });
 
