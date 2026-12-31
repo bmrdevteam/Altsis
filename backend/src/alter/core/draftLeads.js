@@ -5,7 +5,12 @@
 
 const STUDENTS = 10;
 const SHOWN = 3;
-const BLANK = "___";
+const BLANK = "___"; // 지난 대화에 남은 옛 틀
+/** 빈칸 초안의 자리. 채우면 그대로 기록의 문장이 된다. 물음만 늘어놓은 메모 양식은 부탁한 초안이 아니었다(2026-12-31 비교 측정 vs-v03). */
+const SLOTS = { proof: "[무엇으로 확인했는지]", seen: "[무엇을 살펴보거나 다루었는지]", way: "[어떻게 기록하거나 정리했는지]", grown: "[어떤 질문을 하거나 스스로 고쳤는지]" };
+const FRAMES = [`수업에서 ${SLOTS.seen} 살피고, ${SLOTS.way} 정리함.`, `그 과정에서 ${SLOTS.grown} 보임.`];
+const UNKNOWN = "(모름)";
+const FRAMED = "지금 자료로 쓸 수 있는 데까지 잡은 빈칸 초안입니다. ";
 const PART = " / ";
 const FILL = "아래를 아는 만큼만 채워 보내 주시면 그 내용으로 ";
 const ENDING = " 초안을 씁니다.";
@@ -13,7 +18,7 @@ const ENDING = " 초안을 씁니다.";
 const cell = (list = []) => (list.length ? `${list.slice(0, SHOWN).join("<br>")}${list.length > SHOWN ? `<br>외 ${list.length - SHOWN}개` : ""}` : "없음").replaceAll("|", "/");
 
 /**
- * 학생마다 찾은 것 표와, 그대로 채워 보내면 초안이 되는 메모 틀. 찾은 것이 하나도 없으면 빈 글이다.
+ * 학생마다 찾은 것 표와, 자리를 채워 보내면 초안이 되는 문장 틀. 찾은 것이 하나도 없으면 빈 글이다.
  * @param {{ rows: { studentId: string, studentName: string }[], title: string, labels: string[], missed: Map<string, string[]>, elsewhere: Map<string, string[]> }} args
  */
 export const leadsText = ({ rows = [], title = "", labels = [], missed = new Map(), elsewhere = new Map() }) => {
@@ -27,19 +32,25 @@ export const leadsText = ({ rows = [], title = "", labels = [], missed = new Map
   ];
   const memo = shown.map((row) => {
     const work = missed.get(row.studentId)?.[0];
-    return `- ${nameOf(row)}: ${work ? `「${work}」 대신 확인한 것 ${BLANK}${PART}` : ""}수업에서 한 일 ${BLANK}${PART}어떻게 했는지 ${BLANK}`;
+    return `- ${nameOf(row)}: ${[...(work ? [`「${work}」의 내용을 ${SLOTS.proof} 통해 보여 줌.`] : []), ...FRAMES].join(PART)}`;
   });
   return [
     table.join("\n"),
     elsewhere.size ? "다른 수업의 기록은 그 수업에서 본 일이라 이 수업의 글에 넣지 않았습니다. 이 수업에서도 비슷한 모습을 보셨는지 떠올리실 때만 참고해 주세요." : "",
-    `${FILL}「${title}」 ${labels.join(", ")}${ENDING}\n\n${memo.join("\n")}`,
+    `${FRAMED}${FILL}「${title}」 ${labels.join(", ")}${ENDING}\n\n${memo.join("\n")}`,
   ].filter(Boolean).join("\n\n");
 };
+
+const slotsIn = (part) => Object.values(SLOTS).filter((slot) => part.includes(slot));
+const FRAME_SLOTS = [`${SLOTS.seen}${SLOTS.way}`, SLOTS.proof, SLOTS.grown];
+/** 자리를 하나도 채우지 않은 문장. 일부만 채웠으면 남은 자리를 모르는 것으로 적어 살린다. */
+const untouched = (part) => part.includes(BLANK) || FRAME_SLOTS.includes(slotsIn(part).join(""));
+const known = (part) => slotsIn(part).reduce((text, slot) => text.replace(slot, UNKNOWN), part);
 
 /** 「- 이름: 가 / 나」 한 줄. 채우지 않은 조각은 빼고, 이름만 남으면 줄째 뺀다. */
 const filledLine = (line) => {
   const at = line.indexOf(":") + 1;
-  const said = line.slice(at).split(PART).filter((part) => !part.includes(BLANK)).join(PART).trim();
+  const said = line.slice(at).split(PART).filter((part) => !untouched(part)).map(known).join(PART).trim();
   return said ? `${line.slice(0, at)} ${said}`.trim() : "";
 };
 
