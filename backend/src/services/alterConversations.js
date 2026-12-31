@@ -16,6 +16,7 @@ import { signUrlForView } from "../_s3/fileBucket.js";
 import { normalizeAlterGuideLinks } from "./alterGuideLinks.js";
 import { withSpentCards } from "./alterConfirmations.js";
 import { deletedFields } from "./alterConversationTrash.js";
+import { reuseUnansweredAsk } from "./alterRepeatedAsk.js";
 
 const normalizeStoredAttachments = (attachments = []) =>
   (Array.isArray(attachments) ? attachments : [])
@@ -718,19 +719,14 @@ export const appendAlterTurn = async ({
 
   const Message = AlterMessage(academyId);
   const created = [];
+  let reused = null;
 
   if (userMessage != null) {
-    const storedAttachments = normalizeStoredAttachments(attachments);
-    const userDoc = await Message.create({
-      conversation: conversation._id,
-      role: "user",
-      content: String(userMessage || ""),
-      skill,
-      attachments: storedAttachments,
-      // 정리된 설정 요약만 (호출 전 normalizeAlterSetup). assistant 메시지에는 넣지 않음
-      setup: setup || null,
-    });
-    created.push(userDoc.toObject());
+    // setup: 정리된 설정 요약만 (호출 전 normalizeAlterSetup). assistant 메시지에는 넣지 않음
+    const fields = { skill, attachments: normalizeStoredAttachments(attachments), setup: setup || null };
+    const said = { conversation: conversation._id, content: String(userMessage || "") };
+    reused = conversationId ? await reuseUnansweredAsk(Message, { ...said, fields }) : null;
+    created.push(reused || (await Message.create({ ...said, role: "user", ...fields })).toObject());
   }
 
   if (assistantMessage != null) {
@@ -765,7 +761,7 @@ export const appendAlterTurn = async ({
   }
   // 최근 실행 Skill (목록 표시용) — 한 대화에서 스킬 전환 가능
   conversation.lastSkill = skill || conversation.lastSkill || "chat";
-  conversation.messageCount = (conversation.messageCount || 0) + created.length;
+  conversation.messageCount = (conversation.messageCount || 0) + created.length - (reused ? 1 : 0);
   conversation.status = markWorking ? "working" : "idle";
   if (markWorking) conversation.workingAt = new Date();
   if (pageType) conversation.pageType = normalizePageType(pageType);
