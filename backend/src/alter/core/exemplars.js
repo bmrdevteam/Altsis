@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { paperKindOf, readerNoteOf } from "./docSkeletons.js";
 
-const KINDS = ["report", "parent-letter", "lesson-plan", "minutes", "worksheet", "event-plan", "proposal", "approval", "assessment-plan", "exam", "task", "official-letter", "incident", "settlement", "agenda", "reading", "project-plan", "notice", "manual", "rubric"];
+const KINDS = ["report", "parent-letter", "lesson-plan", "minutes", "worksheet", "event-plan", "proposal", "approval", "assessment-plan", "exam", "task", "official-letter", "incident", "settlement", "agenda", "reading", "project-plan", "notice", "manual", "handover", "rubric"];
 const read = (kind) =>
   JSON.parse(
     readFileSync(
@@ -70,7 +70,7 @@ const SHAPE_KINDS = Object.freeze({
   report: ["report", "incident", "settlement"],
   "lesson-plan": ["lesson-plan", "project-plan"],
   worksheet: ["worksheet", "reading", "exam"],
-  manual: ["manual"],
+  manual: ["manual", "handover"],
 });
 const shapeExemplar = (shape, request) => {
   const kinds = SHAPE_KINDS[shape];

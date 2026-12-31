@@ -22,11 +22,13 @@ export const paperAsked = ({ message = "", history = [], pageContext = null } = 
   return Boolean(editableDoc(turn)) || namesPaper(turn);
 };
 
-/** @returns {Promise<{ made: object|null, usage: object|null }>} made가 없으면 챗봇이 받는다. usage는 그때까지 쓴 양 */
+/** 학교 템플릿에 맞추거나 학교 자료를 찾아 읽어야 하는 문서. 챗봇이 쓰면 빈 글이 되니 「에이전트로」를 묻는다. */
+const NEEDS_AGENT = ["doc:template", "doc:judge-lookup"];
+/** @returns {Promise<{ made: object|null, usage: object|null, toAgent?: boolean }>} made가 없으면 챗봇이 받는다(toAgent면 에이전트로 넘긴다). usage는 그때까지 쓴 양 */
 export const writePaper = async ({ prepared, skillGate, complete }) => {
   const doc = editableDoc(prepared);
   const judged = doc || !namesPaper(prepared) ? null : await delegatesDoc({ prepared, complete });
-  if (judged?.activity || !(doc || judged?.yes)) return { made: null, usage: judged?.usage || null }; // 활동도 함께면 확인 카드까지 내는 에이전트의 일이다
+  if (judged?.activity || !(doc || judged?.yes)) return { made: null, usage: judged?.usage || null, toAgent: Boolean(judged?.activity) || NEEDS_AGENT.includes(judged?.miss) }; // 활동도 함께면 확인 카드까지 내는 에이전트의 일이다
   let spent = judged?.usage || null;
   const run = async () => {
     const out = await (doc ? workOnPriorDoc({ prepared, doc, complete, skillGate }) : writeDelegated({ prepared, skillGate, complete, parts: judged.parts }));
@@ -36,5 +38,5 @@ export const writePaper = async ({ prepared, skillGate, complete }) => {
   };
   const { message, history } = prepared.input;
   const made = await (triesTwice(prepared) ? runBest({ run, message, history, complete }) : run()).catch(() => null);
-  return { made, usage: spent };
+  return { made, usage: spent, toAgent: false };
 };

@@ -229,6 +229,10 @@ describe("quickFirst: 챗봇의 일정·설정 말은 묻지 않고 바로 카�
     const { run } = ran({ text: "썼습니다.", draft: { kind: "document", content: "# 쪽지시험" } });
     expect((await quickFirst(run, { ...turn, message })).result).toMatchObject({ skill: "chat", draft: { kind: "document" } });
     expect((await quickFirst(ran({ passed: true }).run, { ...turn, message })).result).toBeNull();
+    // 학교 자료를 찾아 읽어야 하는 문서면 빈 글 대신 「에이전트로」를 묻는다. 에이전트를 쓰지 않는 턴에는 묻지 않는다.
+    const needs = ran({ passed: true, toAgent: true }).run;
+    expect((await quickFirst(needs, { ...turn, message })).result.ask.options.map((one) => one.label)).toContain("에이전트로");
+    expect((await quickFirst(needs, { ...turn, message, stop: "off" })).result).toBeNull();
   });
 
   test("에이전트 턴·다른 말·첨부는 돌려 보지 않는다", async () => {

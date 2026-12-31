@@ -64,6 +64,7 @@ const KIND_NAME = Object.freeze({
   "project-plan": "프로젝트 수업 계획",
   notice: "안내문",
   manual: "매뉴얼",
+  handover: "업무 인수인계서",
   rubric: "채점 기준표",
 });
 
@@ -96,7 +97,7 @@ const ALSO_NAMED = Object.freeze([
   { kind: "official-letter", word: "협조요청문" },
   { kind: "proposal", word: "지출결의" },
   { kind: "manual", word: "매뉴얼" },
-  { kind: "manual", word: "인수인계" },
+  { kind: "handover", word: "인수인계" },
   { kind: "agenda", word: "안건지" },
   { kind: "agenda", word: "회의자료" },
   { kind: "project-plan", word: "프로젝트계획" },

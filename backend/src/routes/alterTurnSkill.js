@@ -224,7 +224,7 @@ const asksForRecord = (message) => {
  * 그림 한 장을 그려 달라는 말도 같다: 챗봇이든 글쓰기 칩(refusal.blocked)이든 모델 없이(Alt 0) 이미지 생성 카드를 낸다.
  * @param {(args: object) => Promise<object>} run runAlterSkill
  */
-export const quickFirst = async (run, { runAs, aiTaskMode = null, message = "", history = [], openCard = null, refusal = null }, args = {}) => {
+export const quickFirst = async (run, { runAs, aiTaskMode = null, message = "", history = [], openCard = null, refusal = null, stop = "" }, args = {}) => {
   const page = args.context || {};
   const chat = runAs === SKILL_IDS.CHAT;
   if (!(refusal ? refusal.blocked === IMAGE_SKILL : chat) || aiTaskMode || page.filesOnly || page.attachments?.length) return { result: null, spent: null };
@@ -234,6 +234,7 @@ export const quickFirst = async (run, { runAs, aiTaskMode = null, message = "", 
     logger.warn(`alter quick skill: ${err?.message}`);
     return null;
   });
+  if (out?.toAgent && !stop) return { result: handoffResult(out.tokenUsage || null, screenSkillOffer({ message, pageContext: page, routeSkill: routeTurn({ message, pageContext: page }).skill })), spent: null };
   return out && !out.passed ? { result: { ...out, skill: chat ? SKILL_IDS.CHAT : SKILL_IDS.AGENT }, spent: null } : { result: null, spent: out?.tokenUsage || null };
 };
 
