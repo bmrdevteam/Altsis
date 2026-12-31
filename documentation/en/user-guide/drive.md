@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-a05fe0dcbb54678a -->
+<!-- guide-source-ko: sha256-345f39b0d4ee5d27 -->
 # Drive and sharing outside
 
 Drive is where files stay beside the work, not with a person. Camp files go on the camp board, and your own preparation goes in your own drive. When something has to leave the school, you send a link instead of the file.
@@ -81,7 +81,7 @@ You can open a file in Drive and edit it right there, with no download.
 2. Press “Edit” and make your changes. Writing works the same way as in [Writing posts and documents](writing.md).
 3. Press “Save”. The same file is updated. You can also press Ctrl+S (⌘S on a Mac).
 
-Excel, PowerPoint, Hangul, HTML, and text files open this way. A file over 20MB has to be downloaded and edited on your computer. A Word file shows only its text. Press “Convert to document” to make a new document you can edit. Photos and PDFs are for viewing only.
+Excel, PowerPoint, Hangul, HTML, and text files open this way. A file over 20MB has to be downloaded and edited on your computer. A Word file shows only its text. Press “Convert to document” to make a new document you can edit. Photos and PDFs are for viewing only. Press “Full view” at the top of the window to fill the screen.
 
 If the window closed before you saved, press “Edit” again on the same device. When you see “You have unsaved work”, choose “Resume editing”. If a file holds something the editor cannot handle, you are told what will be lost before you edit. Choose “Make a copy and edit it”, and the original stays as it is.
 
