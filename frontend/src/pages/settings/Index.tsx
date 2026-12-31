@@ -4,6 +4,8 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "contexts/authContext";
 import Svg from "assets/svg/Svg";
 import style from "style/pages/settings/settings.module.scss";
+import { ALTSIS_BASE } from "pages/altsis/altsisPath";
+import { guideHref } from "pages/guide/guidePath";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import {
   DEFAULT_ALTER_TAB,
@@ -111,7 +113,7 @@ const Settings = () => {
           <button
             type="button"
             className={style.sidebar_item}
-            onClick={() => navigate("/guide")}
+            onClick={() => navigate(guideHref(ALTSIS_BASE, "INDEX.md"))}
           >
             <span className={style.sidebar_icon}>
               <Svg type="article" width="18px" height="18px" />

@@ -4,6 +4,8 @@ import { ACADEMY_PAGES, OWNER_PAGES } from "components/sideMenu/menuPages";
 import { linkHref } from "utils/schoolLinks";
 import { useAuth } from "contexts/authContext";
 import { isSchoolManager } from "utils/schoolManager";
+import { ALTSIS_BASE } from "pages/altsis/altsisPath";
+import { guideHref } from "pages/guide/guidePath";
 import { parentNavLinks } from "./parentNav";
 
 export interface INavLink {
@@ -52,7 +54,7 @@ export const SidebarData = (auth: string, role?: string, tr: TNavTranslate = nav
       {
         title: "guide",
         name: tr("common:nav.guide"),
-        path: "/guide",
+        path: guideHref(ALTSIS_BASE, "INDEX.md"),
         icon: <Svg type="article" />,
         matchPaths: ["guide"],
       },

@@ -392,6 +392,7 @@
     "menu": "Altsis pages",
     "more": "More",
     "docs": "Guides",
+    "openApp": "Open the app",
     "example": "The schools, names, and content on these screens are examples.",
     "failed": "Could not open the page. Please try again.",
     "all": "All",
@@ -448,7 +449,7 @@
   "guide": {
     "tocLabel": "Altsis guide contents",
     "toc": "Contents",
-    "title": "Altsis Guide",
+    "site": "Altsis pages",
     "index": "All contents",
     "notFound": "Document not found.",
     "home": "Back to guide home"
