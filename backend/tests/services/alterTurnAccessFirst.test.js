@@ -21,7 +21,7 @@ jest.mock("../../src/alter/policy/chipScope.js", () => ({ lockedChipRefusal: asy
 jest.mock("../../src/alter/skills/dispatch.js", () => ({ attachApplyConfirmation: jest.fn() }));
 jest.mock("../../src/routes/alterTurnSkill.js", () => ({
   codeOnlyTurn: () => null, quickFirst: async () => ({ result: null, spent: null }),
-  filingFirst: (run) => run, chatAnswer: (_runAs, result) => result, openAsked: (result) => result,
+  filingFirst: (run) => run, chatOrRead: async (_run, _turn, _args, result) => result, openAsked: (result) => result,
   turnMessage: (_runAs, message) => message,
   resolveTurnSkill: () => ({ skill: "chat", chipSkill: null, customSkillId: null, runAs: "chat" }),
   isKnownTurnSkill: (skill) => ["chat", "agent"].includes(skill),

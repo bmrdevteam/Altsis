@@ -9,7 +9,7 @@ import { toPublicAlterError } from "../alter/core/errors.js";
 import { lockedChipRefusal } from "../alter/policy/chipScope.js";
 import { attachApplyConfirmation } from "../alter/skills/dispatch.js";
 import { eachDocument } from "./alterTurnDocs.js";
-import { chatAnswer, codeOnlyTurn, filingFirst, handoffAsk, isKnownTurnSkill, openAsked, quickFirst, resolveTurnSkill, screenSkillOffer, turnMessage } from "./alterTurnSkill.js";
+import { chatOrRead, codeOnlyTurn, filingFirst, handoffAsk, isKnownTurnSkill, openAsked, quickFirst, resolveTurnSkill, screenSkillOffer, turnMessage } from "./alterTurnSkill.js";
 import { validateAlterTurnBody } from "./alterTurnInput.js";
 import { turnReply } from "./alterTurnReply.js";
 import { finishResume } from "../alter/skills/planResume.js";
@@ -256,7 +256,7 @@ const runTurn = async (req, res) => {
         }
       : quick.result || codeOnlyTurn({ skill, chipSkill, customSkillId, registration: access?.registration, history, runAs, message, aiTaskMode, pageContext: context, stop }) || // 재료 없는 응답 초안 되묻기·챗봇 「에이전트로」 단추(Alt 0)
         (await aiTaskTurn({ academyId: req.user.academyId, user: req.user, seasonId, conversationId, mode: aiTaskMode, message, history, context: { ...context, attachments: storedAttachments } })) ||
-        chatAnswer(runAs, withoutMark(await filingFirst(eachDocument(runAlterSkill), { skill, runAs, history })(turnArgs), stop), { message, pageContext: context }); // 넘김 카드에 이 화면 스킬 칩도 권한다
+        await chatOrRead(runAlterSkill, { runAs, message, pageContext: context }, turnArgs, withoutMark(await filingFirst(eachDocument(runAlterSkill), { skill, runAs, history })(turnArgs), stop)); // 넘김 카드에 이 화면 스킬 칩도 권한다
     if (quick.spent) result.tokenUsage = addUsage(result.tokenUsage, quick.spent);
     throwIfStopped(); // 멈춘 턴의 답과 확인 카드는 남기지 않는다
     written = ""; // 여기부터는 끝난 답을 저장한다

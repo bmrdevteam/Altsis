@@ -8,6 +8,17 @@
 import { canSeePage, DRIVE_PATH, GUIDE_LINK_MAP } from "./alterGuideLinks.js";
 
 const STEP = "›";
+/**
+ * 학교 관리의 탭. 이름은 화면의 탭 이름이고 해시는 frontend/src/pages/admin/schools/schoolTabs.ts의 것이다.
+ * 「기록 화면 열어 줘」는 관리의 탭이 아니라 기록 메뉴라, 「관리」까지 말했을 때만 가리킨다(menuSaid).
+ */
+const ADMIN_TABS = { 학기: "학기", 기록: "기록", 사용자: "사용자", 링크: "링크", 로고: "로고", "켜고 끄기": "기능", 보드: "보드", AI: "AI", 목표: "목표", 알림: "알림", 대시보드: "대시보드" };
+const adminScreens = Object.fromEntries(
+  Object.entries(ADMIN_TABS).map(([name, hash]) => [
+    `관리${STEP}${name}`,
+    { path: ({ school }) => `/admin/schools/${school._id}#${hash}`, open: ({ school }) => Boolean(school?._id), menuSaid: true },
+  ]),
+);
 const SCREENS = {
   "수업›시간표": { path: "/courses#timetable" },
   "수업›수강 현황": { path: "/courses#enrolled" },
@@ -28,14 +39,17 @@ const SCREENS = {
   "설정›알림": { path: "/settings?tab=notification" },
   "설정›테마": { path: "/settings?tab=theme" },
   "설정›앱 설치": { path: "/settings?tab=app" },
+  ...adminScreens,
 };
 
 /** SCREENS의 한 자리로 가는 바로가기. 이 사람이 열 수 없으면 null */
 const linkTo = (said, who) => {
   const screen = SCREENS[said];
   if (screen.open && !screen.open(who)) return null;
-  const page = screen.path === DRIVE_PATH ? screen.path : screen.path.split(/[#?]/)[0];
-  return canSeePage(page, who) ? { kind: "page", title: said.slice(said.indexOf(STEP) + 1), path: screen.path } : null;
+  const path = typeof screen.path === "function" ? screen.path(who) : screen.path;
+  const page = path === DRIVE_PATH ? path : path.split(/[#?]/)[0];
+  const title = screen.menuSaid ? said.split(STEP).join(` ${STEP} `) : said.slice(said.indexOf(STEP) + 1);
+  return canSeePage(page, who) ? { kind: "page", title, path } : null;
 };
 
 /** 답에 처음 나온 메뉴 길(「**수업 › 담당 수업 › 평가**」)이 가리키는 화면. 모르는 길이거나 이 사람이 열 수 없으면 null */
@@ -52,7 +66,7 @@ const squash = (text) => String(text || "").replace(/[^\p{L}\p{N}]+/gu, "");
 const placesOf = (wanted, tab) =>
   Object.keys(SCREENS).filter((key) => {
     const [menu, name] = key.split(STEP).map(squash);
-    return (wanted === name && (tab || !SCREENS[key].tabOnly)) || wanted === menu + name || wanted === name + menu;
+    return (wanted === name && !SCREENS[key].menuSaid && (tab || !SCREENS[key].tabOnly)) || wanted === menu + name || wanted === name + menu;
   });
 
 /**
@@ -84,8 +98,8 @@ const TABS = {
 };
 const onTab = (text, link, who) => {
   const plain = String(text || "").replace(/[*「」]/g, "");
-  const [near] = Object.entries(TABS[link.path] || {}).map(([name, path]) => ({ path, at: plain.indexOf(name) })).filter((one) => one.at >= 0).sort((a, b) => a.at - b.at);
-  return near && !(near.path === DRIVE_PATH && !canSeePage(DRIVE_PATH, who)) ? { ...link, path: near.path } : link;
+  const [near] = Object.entries(TABS[link.path] || {}).map(([name, path]) => ({ name, path, at: plain.indexOf(name) })).filter((one) => one.at >= 0).sort((a, b) => a.at - b.at);
+  return near && !(near.path === DRIVE_PATH && !canSeePage(DRIVE_PATH, who)) ? { ...link, title: near.name.slice(0, near.name.lastIndexOf(" ")), path: near.path } : link;
 };
 
 /** 안내를 읽고 쓴 답의 바로가기. 안내를 읽지 않은 답에는 붙이지 않는다. */

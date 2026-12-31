@@ -163,10 +163,10 @@
     "AI가 홈페이지를 쓰고 있습니다...": "writingSite",
     "AI가 홈페이지를 고치고 있습니다...": "editingSite",
     "준 자료로 셈하는 중...": "calculating",
-    "수업 기록을 읽는 중...": "readingRecords",
     "웹 앱을 쓰는 중...": "writingApp",
     "메모로 기록 글을 쓰고 있습니다...": "writingRecord",
-    "답을 쓰고 있습니다...": "writingAnswer"
+    "답을 쓰고 있습니다...": "writingAnswer",
+    "자료를 읽는 중...": "readingRecords"
   },
   "askWord": {
     "이렇게 할까요?": "planQuestion",

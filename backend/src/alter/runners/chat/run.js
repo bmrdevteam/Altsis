@@ -144,12 +144,13 @@ export const runChatAgent = (args = {}) =>
     const dropLost = (lost) => dropCard(prepared.ctx?.academyId, lost.confirmation?.id);
     const small = plain && free ? args.planComplete || defaultComplete(prepared.provider) : null;
     // 일정·알림·설정은 그 자리에서 확인 카드 한 장으로 끝낸다(quickDelegate.js). 챗봇은 이 스킬만 돌려 보고, 맡지 않으면 「에이전트로」를 묻는다.
-    const quick = small ? findQuick({ prepared, skillGate: turned.skillGate }) : null;
+    const onlyReads = prepared.ctx?.pageContext?.quickOnly === "read"; // 챗봇이 이미 받아 보고 넘긴 말(routes/alterTurnSkill.js chatOrRead)
+    const quick = small && !onlyReads ? findQuick({ prepared, skillGate: turned.skillGate }) : null;
     if (quick) prepared.onEvent?.("step", { message: PANEL_WORDS.stepMessage.preparingCard.ko });
     const quickly = quick ? await makeQuickCard({ prepared, skillGate: turned.skillGate, complete: small, quick }).catch(() => null) : null;
     if (quickly?.text) return { ...idleResult(quickly.text, { ...quickly, toolSteps: 1 }), model: String(prepared.provider?.model || "") };
     // 쓰는 법과 화면 자리를 묻는 말은 안내를 읽고 답한다(guideDelegate.js). 챗봇이 받은 「○○ 화면 열어 줘」도 여기서 끝난다.
-    const asked = small ? findGuide({ prepared, skillGate: turned.skillGate }) : null;
+    const asked = small && !onlyReads ? findGuide({ prepared, skillGate: turned.skillGate }) : null;
     let guideUsage = quickly?.usage || null;
     const byGuide = async () => {
       prepared.onEvent?.("step", { message: PANEL_WORDS.stepMessage.writingAnswer.ko });
@@ -160,7 +161,14 @@ export const runChatAgent = (args = {}) =>
     };
     if (prepared.ctx?.pageContext?.quickOnly) {
       const told = asked?.first ? await byGuide() : null;
-      return told ? withPlanUsage(told, quickly?.usage, "handoff") : { ...idleResult("", { usage: guideUsage }), passed: true };
+      if (told) return withPlanUsage(told, quickly?.usage, "handoff");
+      // 학생 기록을 묻는 말도 「에이전트로」를 묻지 않고 읽기 스킬이 바로 답한다. 기록이 아닌 자료를 묻는 말은 챗봇이 먼저 받는다.
+      const seen = small ? await findReads({ prepared, skillGate: turned.skillGate }).catch(() => null) : null;
+      const found = onlyReads || seen?.named ? seen : null;
+      if (found) prepared.onEvent?.("step", { message: PANEL_WORDS.stepMessage.readingRecords.ko });
+      const read = found ? await answerFromReads({ prepared, skillGate: turned.skillGate, complete: small, reads: found }).catch(() => null) : null;
+      if (read?.text) return withPlanUsage({ ...idleResult(read.text, { ...read, toolSteps: 1 }), model: String(prepared.provider?.model || "") }, guideUsage, "handoff");
+      return { ...idleResult("", { usage: addUsage(guideUsage, read?.usage) }), passed: true };
     }
     // 채점은 무엇을 채점할지 코드가 먼저 정하고 채점 스킬이 점수를 매긴다(gradeDelegate.js).
     const grading = small ? await findGrading({ prepared, skillGate: turned.skillGate }) : null;

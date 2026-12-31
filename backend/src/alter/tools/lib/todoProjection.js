@@ -8,7 +8,7 @@ const SCHOOL_KIND = {
   grade: "채점",
   approve: "결재",
   outgoing: "진행 중 결재",
-  unsubmitted: "보드 양식 미제출",
+  unsubmitted: "내가 아직 안 낸 활동",
 };
 
 const COURSE_KIND = {
