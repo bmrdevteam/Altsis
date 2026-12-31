@@ -6,6 +6,7 @@ import {
   weekDates,
   weekdayIndexMon0,
 } from "../../src/utils/timetableSlots.js";
+import { DEFAULT_TIME_ZONE, zonedParts } from "../../src/utils/schoolTime.js";
 import { renderMerge } from "../../src/utils/mergeEngine.js";
 
 const dateId = "d1";
@@ -118,7 +119,9 @@ describe("timetableSlots", () => {
     expect(error).toBeNull();
     // 2 dates × 2 periods
     expect(slots).toHaveLength(4);
-    expect(slots.every((s) => s.date.startsWith("2026-08-") || s.date.startsWith(`${new Date().getFullYear()}-08-`))).toBe(true);
+    // 해가 빠진 날짜는 학교 시간대의 올해다. 서버 시간대(UTC)의 해로 견주면 1월 1일 새벽에 떨어진다.
+    const year = zonedParts(new Date(), DEFAULT_TIME_ZONE).year;
+    expect(slots.every((s) => s.date.startsWith(`${year}-08-`))).toBe(true);
     expect(slots.map((s) => s.period).sort()).toEqual([
       "1교시",
       "1교시",
