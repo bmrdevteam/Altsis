@@ -1242,7 +1242,8 @@ export const generateText = async ({
 /**
  * 텍스트 생성 (streaming)
  * @param {Object} params - generateText와 동일
- * @param {(text: string) => void} onText - 청크 텍스트 콜백. 받은 만큼을 세는 데만 쓴다(가린 연락처는 끝난 뒤의 text에서만 되돌린다)
+ * @param {(text: string, show: (text: string) => string) => void} onText - 청크 텍스트 콜백. 청크에는 가린 연락처가 별칭으로 들어 있다.
+ *   show는 모은 글의 별칭을 되돌린다(별칭이 청크 사이에서 잘리므로 청크마다 부르지 않는다).
  * @returns {Promise<{text: string, tokenUsage: Object|null}>}
  */
 export const generateTextStream = async (
@@ -1275,7 +1276,7 @@ export const generateTextStream = async (
       temperature,
       maxTokens,
     },
-    onText
+    (chunk) => onText(chunk, (text) => restore({ text }).text)
   );
   return withResultCost(restore(result), resolvedProvider, usedModel);
 };

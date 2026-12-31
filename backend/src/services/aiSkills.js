@@ -80,7 +80,7 @@ import {
   buildAlterChatPageContext,
   buildAlterChatPageData,
   retrieveAlterGuide,
-  buildAlterGuideLinks, askFirstReply, asksFirst, firstRules, passesToAgent, readAskFirst, missingDocFacts, reworksDoc, reviewFindingsBlock, reviewTarget, syllabusRevision, topicAsk, topicAskRule, createNextAsk, fixStrayScript, KNOWLEDGE_RULE,
+  buildAlterGuideLinks, askFirstReply, asksFirst, firstRules, passesToAgent, readAskFirst, missingDocFacts, reworksDoc, reviewFindingsBlock, reviewTarget, syllabusRevision, topicAsk, topicAskRule, createNextAsk, fixStrayScript, writeLive, KNOWLEDGE_RULE,
 } from "./aiAlterPublic.js";
 import {
   isFormResponseWritableType,
@@ -5730,17 +5730,18 @@ export const runAlterSkill = async ({
     if (Array.isArray(web?.links) && web.links.length) links.push(...web.links);
   }
 
-  onEvent?.("step", { message: "Alter가 답변을 준비하고 있습니다..." });
+  onEvent?.("step", { message: "Alter가 답변을 준비하고 있습니다...", transient: true });
 
   try {
     let tokenUsage = null;
-    const write = async (turn) => {
-      const out = await generateText({ provider, apiKey: academy.aiApiKey, model: modelName, temperature: profile.temperature, maxTokens: profile.maxTokens, systemInstruction: turn.systemInstruction, messages: turn.messages });
+    const writeWith = (generate) => async (turn) => {
+      const out = await generate({ provider, apiKey: academy.aiApiKey, model: modelName, temperature: profile.temperature, maxTokens: profile.maxTokens, systemInstruction: turn.systemInstruction, messages: turn.messages });
       tokenUsage = tokenUsage ? mergeTokenUsage(tokenUsage, out?.tokenUsage) : out?.tokenUsage;
       return out;
     };
+    const write = writeWith(generateText);
     const nextAsk = createNextAsk({ ctx: { academyId, academy, user, pageContext: context }, input: { message, history } }); // 입력 칸 추천 글: 답과 함께 받는다
-    const { text } = await nextAsk.wrap(write)({ systemInstruction: `${systemInstruction}\n\n${nextAsk.note}`, messages: chatMessages });
+    const { text } = await nextAsk.wrap(writeWith((request) => writeLive(request, onEvent)))({ systemInstruction: `${systemInstruction}\n\n${nextAsk.note}`, messages: chatMessages });
     // 섞인 다른 문자 낱말(「단元」)은 에이전트 답과 같은 손질로 고친다. 섞이지 않은 답은 모델을 다시 부르지 않는다.
     const safeText = maskSensitiveText(await fixStrayScript({ text: text || "", message, generate: write })).text;
     logAIUsage(academyId, {

@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-55fdca6596c1ab1d -->
+<!-- guide-source-ko: sha256-24e3c74987be4881 -->
 # Talk to Alter
 
 Alter is the AI assistant inside Altsis. Speak to it the way you would speak to a colleague at the next desk. It reads the screen you are on and the information you can see, then answers. When you ask it to do something, it shows you a card before anything is saved.
@@ -108,7 +108,7 @@ Press the arrow at the top of the Alter window to see your past conversations. P
 
 “Find conversations” searches both titles and content. To give a conversation a name you will recognize, press “⋯” at the end of its row, then “Rename”. For older ones, press “Show earlier conversations” at the bottom. When you move on to another subject, start with “New conversation”. The earlier talk stays out of the way, and the answers are clearer.
 
-Alter keeps working even if you close the window. To make it stop, press “Stop”. Only you can see your conversations. When you delete one, it leaves the list at once and cannot be brought back. To delete several, press “Select” and choose them. A conversation that is still in progress is not deleted.
+Alter keeps working even if you close the window. To make it stop, press “Stop”. What the chatbot has written so far stays. Only you can see your conversations. When you delete one, it leaves the list at once and cannot be brought back. To delete several, press “Select” and choose them. A conversation that is still in progress is not deleted.
 
 ## What Alter can see, and your privacy
 
