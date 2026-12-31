@@ -80,7 +80,7 @@ const reportOf = (prior, content, request) => {
 export const renamedFrom = ({ title = "", content = "" } = {}, prior, request = "") => {
   if (!prior?.title || (title && squash(title) !== squash(prior.title))) return "";
   const report = reportOf(prior, content, request);
-  const first = String(content).trimStart().split("\n", 1)[0].match(/^#{1,2}[ \t]+(\D.*)$/)?.[1].replace(/[*_`]/g, "").trim();
+  const first = String(content).trimStart().split("\n", 1)[0].match(/^#{1,2}[ \t]+(?!\d+[.)\s])(.+)$/)?.[1].replace(/[*_`]/g, "").trim();
   if (!first || squash(first) === squash(prior.title) || squash(prior.content).includes(squash(first))) return report;
   const known = wordsOf(prior.title);
   return [...wordsOf(first)].some((word) => known.has(word)) ? first : report;
