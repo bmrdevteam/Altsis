@@ -791,8 +791,11 @@
       "grade": "채점"
     }
   },
+  "live": {
+    "thinking": "생각하는 중…",
+    "seconds": "{{n}}초"
+  },
   "steps": {
-    "earlier": "앞선 {{n}}단계",
     "thinking": "생각 과정 {{n}}단계",
     "thinkingOne": "생각 과정 {{n}}단계",
     "thinkingMany": "생각 과정 {{n}}단계"

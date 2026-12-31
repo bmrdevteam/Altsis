@@ -13,6 +13,7 @@ import words from "./serverWords.json";
 import { plainSetupWord, setupLineText, setupOptionValue } from "./setupWords";
 import { friendlyAlterError, takeSseEvents } from "./sse";
 import { stepLineParts, stepLineText, storedStepViews, toolStepView } from "./stepView";
+import LiveLine from "./LiveLine";
 import ThinkingLine, { foldStep, keptSteps, shownSteps, storedThinking, type TThinkingStep } from "./ThinkingLine";
 
 jest.mock("components/markdown", () => ({ MarkdownViewer: ({ content }: { content: string }) => <div>{content}</div> }));
@@ -325,14 +326,14 @@ describe("생각 과정 줄", () => {
     expect(document.body.textContent).not.toMatch(HANGUL);
   });
 
-  it("ThinkingLine은 화면용 정보가 있으면 그것으로, 없으면 저장된 줄로 그린다", async () => {
+  it("지금 하는 일은 화면용 정보가 있으면 그것으로, 없으면 일반 문구로 말한다", async () => {
     await i18n.changeLanguage("en");
     const items = fold(stream().slice(0, 2));
-    const { unmount } = render(<ThinkingLine steps={shownSteps(items)} views={items} live />);
-    expect(screen.getAllByRole("listitem").pop()).toHaveTextContent(`${i18n.t("owner:audit.tool.get_my_courses")}: working…`);
+    const { unmount } = render(<LiveLine steps={shownSteps(items)} views={items} since={0} />);
+    expect(screen.getByRole("button")).toHaveTextContent(`${i18n.t("owner:audit.tool.get_my_courses")}: working…`);
     unmount();
     // 화면용 정보가 없는 한국어 줄은 일반 문구로 보인다
-    render(<ThinkingLine steps={shownSteps(items)} live />);
+    render(<LiveLine steps={shownSteps(items)} since={0} />);
     expect(screen.getByText(i18n.t("alter:stepLine.working"))).toBeInTheDocument();
   });
 });

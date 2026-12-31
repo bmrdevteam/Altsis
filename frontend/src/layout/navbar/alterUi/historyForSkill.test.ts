@@ -227,3 +227,10 @@ test("에이전트에는 다른 스킬이 만든 초안이 두 번째 이어 쓴
   expect(rows).toHaveLength(5);
   expect(rows[1].content).toContain("- 세특: 방형구로 조사함");
 });
+
+it("쓰다가 멈춘 답은 쓴 데까지 기록에 남기고, 실패한 답과 그 질문은 뺀다", () => {
+  const ask = (id: string, content: string) => ({ id, role: "user" as const, content, skill: "chat" });
+  const cut = (userMsgId: string, stopped: boolean) => ({ role: "assistant" as const, content: "안내 글", skill: "chat", failure: { userMsgId, stopped, said: "첫째는 줄 세우기예요." } });
+  const rows = buildHistoryForSkill([ask("u1", "활동 추천"), cut("u1", true), ask("u2", "실패한 말"), cut("u2", false)], "chat");
+  expect(rows.map((row) => row.content)).toEqual(["활동 추천", "첫째는 줄 세우기예요.\n[사용자가 여기서 멈춤]"]);
+});
