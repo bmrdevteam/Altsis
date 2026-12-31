@@ -4,12 +4,21 @@ type TOrder = { by?: string; order?: string; priority?: string };
 
 const isBlank = (value: any) => value === undefined || value === null || value === "";
 
+const NUMBER_TEXT = /^-?(\d+|\d{1,3}(,\d{3})+)(\.\d+)?$/;
+
+/** 수이거나 수로 읽히는 글(평가 점수는 글로 저장된다)이면 그 수, 아니면 null */
+const numberOf = (value: any): number | null => {
+  if (typeof value === "number") return value;
+  const text = typeof value === "string" ? value.trim() : "";
+  return NUMBER_TEXT.test(text) ? Number(text.replace(/,/g, "")) : null;
+};
+
 /** 칸 하나의 비교 값. 모두 수면 수로, 아니면 글자로 견주고 빈칸은 가장 작게 본다 */
 const comparableOf = (rows: any[], by: string) => {
-  const numeric = rows.every((row) => isBlank(row?.[by]) || typeof row[by] === "number");
+  const numeric = rows.every((row) => isBlank(row?.[by]) || numberOf(row[by]) !== null);
   return (row: any) => {
     const value = row?.[by];
-    if (numeric) return isBlank(value) ? -Infinity : value;
+    if (numeric) return isBlank(value) ? -Infinity : numberOf(value);
     return isBlank(value) ? "" : String(value);
   };
 };

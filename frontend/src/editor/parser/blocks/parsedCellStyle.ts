@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
-import type { StyleProps } from "../../types";
+import { cellImageOf } from "../../functions/blockLook";
+import type { StyleProps, TableBlockData } from "../../types";
 
 /**
  * 브라우저는 인쇄할 때 바탕색을 빼므로, 양식이 스스로 정한 바탕만 그대로 찍는다.
@@ -25,8 +26,8 @@ const boxOf = (data: StyleProps | undefined): CSSProperties => ({
 export const parsedTableStyle = (data: StyleProps | undefined): CSSProperties => ({ ...boxOf(data), ...inkOf(data?.backgroundColor) });
 
 /** 문서에 그리는 표 칸의 모양 */
-export const parsedCellStyle = (cell: StyleProps | undefined): CSSProperties => {
-  const image = cell?.backgroundImage;
+export const parsedCellStyle = (cell: StyleProps | undefined, table?: Pick<TableBlockData, "cellsImage">): CSSProperties => {
+  const image = cellImageOf(cell, table);
   return {
     ...boxOf(cell),
     backgroundImage: image ? `url(${image})` : undefined,

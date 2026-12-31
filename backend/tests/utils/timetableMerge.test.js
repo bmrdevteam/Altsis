@@ -13,6 +13,8 @@ const periodId = "p1";
 const roomId = "r1";
 const nameId = "n1";
 
+afterEach(() => jest.useRealTimers());
+
 const fields = [
   { _id: dateId, label: "날짜", type: "multiDate" },
   {
@@ -98,6 +100,8 @@ describe("timetableSlots", () => {
     expect(row1.cells[2][0].row.data[nameId]).toBe("A");
   });
   test("expands Korean CSV-style multiDate strings (no respondent)", () => {
+    // 해가 없는 날짜는 학교 시간대의 올해로 읽는다. 서버와 학교의 해가 다른 새해 첫날에도 같게 본다.
+    jest.useFakeTimers().setSystemTime(new Date("2026-08-01T03:00:00Z"));
     const rows = [
       {
         data: {
@@ -118,7 +122,7 @@ describe("timetableSlots", () => {
     expect(error).toBeNull();
     // 2 dates × 2 periods
     expect(slots).toHaveLength(4);
-    expect(slots.every((s) => s.date.startsWith("2026-08-") || s.date.startsWith(`${new Date().getFullYear()}-08-`))).toBe(true);
+    expect([...new Set(slots.map((s) => s.date))].sort()).toEqual(["2026-08-12", "2026-08-19"]);
     expect(slots.map((s) => s.period).sort()).toEqual([
       "1교시",
       "1교시",
