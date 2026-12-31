@@ -1,8 +1,12 @@
 import { installCanvasKerning } from "ieum/apps/slides/src/renderer/canvas-kerning.ts";
 import Konva from "konva";
 import { saveEditSelection } from "ieum/apps/slides/src/renderer/TextEditOverlay.tsx";
+import { makeFrames, makeSoon } from "./frames";
 
-if (typeof window !== "undefined") installCanvasKerning();
+if (typeof window !== "undefined") {
+  installCanvasKerning();
+  Konva.Util.requestAnimFrame = makeFrames(document, (run) => window.requestAnimationFrame(run), makeSoon());
+}
 
 export { Deck, DECK_WIDTH } from "./session";
 export { DeckController } from "./controller";
