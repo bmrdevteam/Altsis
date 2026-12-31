@@ -52,7 +52,7 @@
     "backend/src/services/altApps.js": 643,
     "backend/src/services/altForms.js": 1322,
     "backend/src/services/alterAgentProtocol.js": 845,
-    "backend/src/services/alterConversations.js": 884,
+    "backend/src/services/alterConversations.js": 880,
     "backend/src/services/alterCorePrompt.js": 552,
     "backend/src/services/alterExternalMcp.js": 397,
     "backend/src/services/alterGoogleOAuth.js": 403,
