@@ -22,7 +22,7 @@ describe("chatbot web search", () => {
     expect(search).not.toHaveBeenCalled();
     expect(result.handled).toBe(true);
     expect(result.text).toContain("웹 검색이 꺼져 있습니다.");
-    expect(result.text).toContain("학원 소유자가 AI 설정에서 켤 수 있습니다.");
+    expect(result.text).toContain("아카데미 관리자가 「플랜」에서 켤 수 있습니다.");
   });
 
   test("a flag that is on searches and leaves the answer to the chat model", async () => {

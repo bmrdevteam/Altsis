@@ -267,6 +267,6 @@ describe("scripted demo: 학생 대화의 웹·이미지 문장", () => {
     });
     expect(picture.text).toBe(STUDENT_NO_WEB_IMAGE);
     const teacher = scriptedCapabilityTurn({ native: true, tools: [], userText: "오늘 서울 날씨를 웹에서 찾아 줘" });
-    expect(teacher.text).toContain("학원 소유자가 AI 설정에서 켤 수 있습니다");
+    expect(teacher.text).toContain("아카데미 관리자가 「플랜」에서 켤 수 있습니다");
   });
 });

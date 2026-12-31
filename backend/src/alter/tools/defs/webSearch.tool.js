@@ -117,7 +117,7 @@ export default defineTool({
   disabledHint: (deps = {}) =>
     deps.webSearchRequested === true && deps.mode === "event"
       ? EVENT_BLOCKED_HINT
-      : "웹, 뉴스, 날씨처럼 학교 밖 공개 정보를 물으면 search_school_data, search_product_guide를 포함해 어떤 도구도 호출하지 말고 \"웹 검색은 꺼져 있습니다. 학원 소유자가 AI 설정에서 켤 수 있습니다.\"라고 그대로 안내하세요.",
+      : "웹, 뉴스, 날씨처럼 학교 밖 공개 정보를 물으면 search_school_data, search_product_guide를 포함해 어떤 도구도 호출하지 말고 \"웹 검색은 꺼져 있습니다. 아카데미 관리자가 「플랜」에서 켤 수 있습니다.\"라고 그대로 안내하세요.",
   include: (deps = {}) => deps.webSearchEnabled === true,
   async handler(ctx, rawArgs = {}) {
     if (ctx?.mode === "event") return stopped(EVENT_BLOCKED, "FORBIDDEN");

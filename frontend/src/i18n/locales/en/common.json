@@ -163,7 +163,7 @@
     "pickSeason": "School and season to connect",
     "scope": "It reads with the permissions of {{who}}. Board posts and activities are only drafted and are saved when you confirm in Altsis. Board posts and comments written by students are also sent, with only the names hidden. Student records, evaluations and rosters are not sent. You can disconnect any time under Settings › AI app connections.",
     "toolsAria": "What it can do",
-    "disabled": "External AI connections are off for this academy. The academy owner must turn them on in AI settings before you can allow.",
+    "disabled": "External AI connections are off for this academy. An academy admin must turn them on in Plan before you can allow.",
     "deny": "Decline",
     "allow": "Allow"
   },

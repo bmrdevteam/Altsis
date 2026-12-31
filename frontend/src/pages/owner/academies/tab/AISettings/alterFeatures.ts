@@ -30,8 +30,6 @@ export type TAlterFeature = {
   ownerOnly?: boolean;
   /** 저장하지 않은 학원에서는 켜져 있다. */
   onAtFirst?: boolean;
-  /** 아카데미 관리자도 켤 수 있다(서버 services/academyAiFlags.js ADMIN_ON). 나머지는 끄기만 한다. */
-  adminOn?: boolean;
 };
 
 type TFeatureKey =
@@ -52,7 +50,7 @@ const feature = (
   field: TAlterFeatureField,
   key: TFeatureKey,
   icon: string,
-  extra: Pick<TAlterFeature, "ownerOnly" | "onAtFirst" | "adminOn"> = {},
+  extra: Pick<TAlterFeature, "ownerOnly" | "onAtFirst"> = {},
 ): TAlterFeature => ({
   field,
   icon,
@@ -72,9 +70,9 @@ const feature = (
 });
 
 export const ALTER_FEATURES: TAlterFeature[] = [
-  feature("alterAgentEnabled", "agent", "sparkle", { onAtFirst: true, adminOn: true }),
+  feature("alterAgentEnabled", "agent", "sparkle", { onAtFirst: true }),
   feature("alterSchedulesEnabled", "schedules", "time"),
-  feature("alterEventTriggersEnabled", "events", "notification", { adminOn: true }),
+  feature("alterEventTriggersEnabled", "events", "notification"),
   feature("alterMcpEnabled", "mcp", "link"),
   feature("alterStudentModeEnabled", "student", "user"),
   feature("alterDmEnabled", "dm", "send"),
@@ -82,7 +80,7 @@ export const ALTER_FEATURES: TAlterFeature[] = [
   feature("alterGoogleDriveEnabled", "gdrive", "file"),
   feature("alterExternalMcpEnabled", "externalMcp", "app", { ownerOnly: true }),
   feature("webSearchEnabled", "webSearch", "search"),
-  feature("imageGenEnabled", "imageGen", "image", { adminOn: true }),
+  feature("imageGenEnabled", "imageGen", "image"),
 ];
 
 /** 화면에 보일 기능. 외부 MCP 서버는 소유자 화면에서만. */
@@ -92,6 +90,3 @@ export const visibleAlterFeatures = (showOwnerOnly: boolean) =>
 /** 지금 켜져 있는가. */
 export const isFeatureOn = (academy: Partial<Record<TAlterFeatureField, unknown>>, feature: TAlterFeature): boolean =>
   feature.onAtFirst ? academy[feature.field] !== false : academy[feature.field] === true;
-
-/** 아카데미 관리자가 다시 켤 수 없는 기능인가. */
-export const needsOwnerToTurnOn = (feature: TAlterFeature, owner: boolean): boolean => !owner && !feature.adminOn;

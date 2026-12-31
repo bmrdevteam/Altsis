@@ -59,10 +59,10 @@ const FIELD_OF = {
 };
 /** 처음부터 켜져 있는 칸. 저장하지 않은 학원은 켜진 것이다 */
 const ON_AT_FIRST = "alterAgentEnabled";
-/** 아카데미 관리자도 켜는 스위치(services/academyAiFlags.js ADMIN_ON). 나머지는 끄기만 한다. */
-const ADMIN_ON = new Set(["alterAgentEnabled", "imageGenEnabled", "alterEventTriggersEnabled"]);
+/** 소유자 화면에만 있는 스위치(services/academyAiFlags.js OWNER_ONLY). */
+const OWNER_ONLY = "외부 MCP";
 const isOn = (academy, field) => (field === ON_AT_FIRST ? academy[field] !== false : academy[field] === true);
-const whoTurns = (names) => (names.every((name) => ADMIN_ON.has(FIELD_OF[name])) ? "아카데미 관리자가 「플랜」의 「Alter 기능」에서 켜고 끕니다." : "학원 소유자가 아카데미의 「AI」에 있는 「Alter 기능」에서 켜고 끕니다(끄기는 아카데미 관리자도 「플랜」에서 합니다).");
+const whoTurns = (names) => (names.includes(OWNER_ONLY) ? "학원 소유자가 아카데미의 「AI」에 있는 「Alter 기능」에서 켜고 끕니다." : "아카데미 관리자가 「플랜」의 「Alter 기능」에서 켜고 끕니다.");
 const stateOf = (academy, name) => (academy && FIELD_OF[name] ? `(지금 ${isOn(academy, FIELD_OF[name]) ? "켜짐" : "꺼짐"})` : "");
 
 /**

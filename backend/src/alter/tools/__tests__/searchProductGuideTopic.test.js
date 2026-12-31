@@ -40,7 +40,7 @@ test("한 글자로 시작하는 기능 이름이면 그 이름의 안내가 첫
   for (const auth of ["member", "admin", "owner"]) {
     const result = await ask("웹 검색 기능 켜는 방법", auth);
     expect(result.hits[0].title).toBe("Alter 1:1 메시지·웹 검색·이미지 생성");
-    expect(result.hits.map((hit) => hit.excerpt).join("\n")).toContain("소유자가 아카데미");
+    expect(result.hits.map((hit) => hit.excerpt).join("\n")).toContain("아카데미 관리자가 「플랜」");
   }
 });
 

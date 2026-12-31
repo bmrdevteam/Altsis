@@ -157,11 +157,9 @@ describe("academy schedule switch", () => {
     ).rejects.toMatchObject({ code: "EVENT_TRIGGERS_DISABLED", status: 403 });
   });
 
-  test("only the owner can turn scheduled runs on", () => {
+  test("an academy admin turns scheduled runs on without touching the whole AI switch", () => {
     const academy = { aiEnabled: true };
-    expect(applyAcademyAiFlags(academy, { alterSchedulesEnabled: true }).status).toBe(403);
-    expect(academy.alterSchedulesEnabled).toBeUndefined();
-    applyAcademyAiFlags(academy, { alterSchedulesEnabled: true }, { owner: true });
+    expect(applyAcademyAiFlags(academy, { alterSchedulesEnabled: true }).ok).toBe(true);
     expect(academy.alterSchedulesEnabled).toBe(true);
     expect(academy.aiEnabled).toBe(true);
   });

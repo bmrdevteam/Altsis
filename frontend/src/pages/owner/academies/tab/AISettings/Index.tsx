@@ -9,7 +9,6 @@ import { useEffect, useState } from "react";
 import Button from "components/button/Button";
 import Svg from "assets/svg/Svg";
 import Panel, { SwitchRow } from "components/panel/Panel";
-import { useAuth } from "contexts/authContext";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { notifyAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 import { PlanHint } from "../Plans/Index";
@@ -20,7 +19,6 @@ import {
   TAlterFeature,
   TAlterFeatureField,
   isFeatureOn,
-  needsOwnerToTurnOn,
   visibleAlterFeatures,
 } from "./alterFeatures";
 import style from "./Index.module.scss";
@@ -45,7 +43,6 @@ type TModelInfo = {
 
 const AISettings = (props: Props) => {
   const { AcademyAPI, AIAPI } = useAPIv2();
-  const owner = useAuth().currentUser?.auth === "owner";
   const [aiProvider, setAiProvider] = useState<TProvider>("openai");
   const [apiKey, setApiKey] = useState<string>("");
   const [aiModel, setAiModel] = useState<string>(
@@ -172,8 +169,7 @@ const AISettings = (props: Props) => {
 
   const onToggleFeature = async (feature: TAlterFeature) => {
     const next = !isFeatureOn(props.academyData, feature);
-    const off = needsOwnerToTurnOn(feature, owner) ? `${feature.confirmOff} ${i18n.t("owner:ai.ownerTurnsOn")}` : feature.confirmOff;
-    if (!window.confirm(next ? feature.confirmOn : off)) return;
+    if (!window.confirm(next ? feature.confirmOn : feature.confirmOff)) return;
     setSavingField(feature.field);
     try {
       const { academy } = await AcademyAPI.UAcademyAiEnabled({
@@ -420,8 +416,6 @@ const AISettings = (props: Props) => {
   const usedProvider = keySource === "academy" ? savedProvider : platformAi.provider;
   /** 테스트용 AI를 쓰는 동안 학생에게는 닫힌다(서버 services/aiCredentials.js isStudentAiClosed) */
   const studentClosed = !!usedProvider && PROVIDER_INFO[usedProvider].testOnly === true;
-  /** 관리자가 켤 수 없는 기능: 꺼져 있으면 누를 수 없고 까닭을 적는다. */
-  const isLocked = (feature: TAlterFeature) => needsOwnerToTurnOn(feature, owner) && !isFeatureOn(props.academyData, feature);
   const isClosed = (field: TAlterFeatureField) => field === "alterStudentModeEnabled" && studentClosed;
   const platformLabel = platformAi.available
     ? `${
@@ -455,9 +449,9 @@ const AISettings = (props: Props) => {
                   label={i18n.t("owner:ai.featureHint", { name: feature.label })}
                 />
               }
-              hint={isClosed(feature.field) ? i18n.t("owner:ai.testClosed") : isLocked(feature) ? i18n.t("owner:ai.ownerOnly") : undefined}
+              hint={isClosed(feature.field) ? i18n.t("owner:ai.testClosed") : undefined}
               checked={isFeatureOn(props.academyData, feature) && !isClosed(feature.field)}
-              disabled={savingField === feature.field || isClosed(feature.field) || isLocked(feature)}
+              disabled={savingField === feature.field || isClosed(feature.field)}
               onChange={() => onToggleFeature(feature)}
             />
           ))}
