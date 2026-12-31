@@ -10,6 +10,7 @@
  */
 import { heardText, lastAssistantText, saidText } from "../../agent/historyText.js";
 import { requestLanguage } from "../../core/docContracts.js";
+import { LETTER_VOICE } from "../../core/letterVoice.js";
 import { openCardOf } from "../../core/openCard.js";
 import { dataBlock } from "../../core/untrusted.js";
 import { dayKey, weekdayOf, zoneOf } from "../../core/time.js";
@@ -28,6 +29,8 @@ import { turnFactsFor } from "./turnFacts.js";
 
 const MAX_TOKENS = 6000;
 const TURNS = 6;
+/** 교사가 준 값을 놓친 답을 되돌리는 횟수 */
+const AIMS = 2;
 const TALK_CHARS = 8000;
 const OUTPUT_CHARS = 6000;
 /** 이보다 긴 파일은 앞부분만 보이고 코드로 찾는다. 호출마다 다시 실려, 못 다 읽을 글을 길게 실으면 값만 든다(of-file-doc 14 Alt). */
@@ -58,6 +61,7 @@ const SYSTEM = `당신은 교사가 준 자료(첨부 파일, 말에 적은 표�
 - 물은 것의 답을 첫 문장에 씁니다. 여러 사람이나 항목이면 표로 보입니다. 부탁한 것을 하나도 빠뜨리지 않습니다.
 - 수는 찍힌 값이나 준 자료의 값만 씁니다. 반올림했으면 자리를 맞추고 한 번 밝힙니다. 나누어떨어지는 값도 자리를 맞춥니다. 고칠 곳의 개수는 「4군데」처럼 숫자로 적습니다. 부탁하지 않은 비율·통계 칸은 넣지 않습니다.
 - 교사가 준 조건이 자료와 맞지 않거나, 빠진 값을 어떻게 셈했는지(미제출을 0점으로 등), 값이 특히 낮거나 높은 까닭이 자료에 보이면 짚습니다. 자료에 없는 까닭은 짐작하지 말고, 짐작하지 않는다는 말도 적지 않습니다.
+- 교사가 결과로 나와야 할 값을 정해 주었으면(번호, 합계, 답) 그 값에서 거꾸로 만들고, 다 만든 뒤 처음 보는 사람처럼 다시 풀어 그 값이 나오는지 맞춰 봅니다.
 - 규정을 근거로 답하면 조항 번호와 그 말을 함께 적습니다.
 - 셈을 여러 번 했어도 마지막 결과만 적습니다. 이번에 셈하면서 바로잡은 과정은 말하지 않습니다.
 - 할 일의 기한으로 말한 요일은 지난 날이 아니라 오늘 뒤에 처음 오는 그 요일입니다.
@@ -75,6 +79,7 @@ const TALK = `
 이번에는 셈할 자료가 없는 부탁도 맡습니다: 학부모나 학생에게 보낼 답장과 문구, 학생 글에 줄 피드백, 토론 질문이나 수업 아이디어, 자리·모둠 나누기, 앞 답을 더 짧게·부드럽게 고치기, 앞 대화의 내용이나 만든 문서를 두고 묻는 말. 준 말과 앞 대화, 교과 지식으로 쓸 수 있으면 셈 없이 바로 ANSWER로 답하고, 셈이나 조건 확인이 필요하면 CODE부터 씁니다.
 PASS에는 이것도 듭니다: 지금 학교의 수업·학생·일정·할 일·보드·양식을 보아야 하는 말, Altsis를 쓰는 법, 인터넷에서 찾을 것, 앞에 만든 문서나 카드를 실제로 고치라는 말, 앞 답이 권하거나 물은 것에 「네」·「그렇게 해」처럼 대답해 일을 시키는 말, 바로 할 일을 고르지 못할 만큼 뜻이 여럿인 말. 앞 문서를 두고 의견이나 방법만 물으면 PASS가 아니라 답합니다.
 - 보낼 글은 그대로 복사해 쓸 수 있게 글만 씁니다. 교사가 말하지 않은 약속·사과·사실·다음 할 일을 글에 넣지 않습니다. 상대가 속상해하면 그 마음을 먼저 받아 주고, 상대를 탓하지 않습니다. 고쳐 달라는 말이면 고친 글 전체만 다시 씁니다.
+- ${LETTER_VOICE}
 - 줄 수나 글자 수를 정해 주었으면 머리줄과 인사까지 세어 그 안에 맞춥니다. 회의나 문서를 줄여 보낼 때는 정한 것, 아직 정하지 않은 것, 읽는 사람이 할 일, 다음 모임을 하나도 빼지 않고 줄마다 묶습니다. 자리가 모자라면 그렇게 정한 까닭, 바뀌기 전 이야기, 셈한 과정부터 뺍니다. 메신저로 보낼 글은 표나 번호 없이 말하듯 씁니다. 교사가 보내는 글이니 교사 자신은 이름 대신 「제가」로 적습니다.
 - 앞 문서의 값이 이번 말로 바뀌었으면 보낼 글에는 새 값을 쓰고, 앞 문서에 아직 옛 값이 남아 있다는 것을 교사에게 한 문장으로 알립니다.
 - 상대가 말했을 뿐 교사가 몰랐거나 확인하지 못한 일은 답장에서 인정하지도 부정하지도 않습니다. 「혼자 하느라 애썼다」처럼 고마움이나 위로에 섞어 인정하지 말고, 「…라고 말씀해 주신 것」으로 받고 확인하겠다고 적습니다.
@@ -166,6 +171,21 @@ export const strayNumbers = (say, sources) => {
   return [...new Set(numbersIn(say))].filter((value) => !(Number.isInteger(value) && value <= SMALL) && !known.has(value) && !(value % 1 && near(value)) && !(Number.isInteger(value) && [...known].some((one) => one % 1 && Math.round(one) === value)));
 };
 
+/** 자물쇠 번호·총액처럼 자릿수가 많은 수만 본다. 작은 수는 자릿수가 같은 다른 수가 흔하다. */
+const TARGET = 1000;
+const digits = (value) => String(Math.trunc(value)).length;
+/**
+ * 교사가 준 큰 수가 답에는 없고, 자릿수가 같은 근거 없는 수가 대신 있는 것.
+ * 「2637이 되게」에 2634로 만들고, 근거 없는 수라고 한 번 되돌려도 그대로 냈다(2026-12-31 vsA5).
+ * @returns {Array<{ given: number, wrote: number }>}
+ */
+export const missedTargets = (say, message, stray) => {
+  const wrote = new Set(numbersIn(say));
+  return [...new Set(numbersIn(message))]
+    .filter((given) => Number.isInteger(given) && given >= TARGET && !wrote.has(given))
+    .flatMap((given) => stray.filter((one) => Number.isInteger(one) && digits(one) === digits(given)).slice(0, 1).map((one) => ({ given, wrote: one })));
+};
+
 const PLACES = "군데";
 const RULE = /^\s*\|[\s:|-]+\|\s*$/;
 /** 「4군데 있습니다」 아래 표가 다섯 줄이었다(2026-12-30 of-review-notice 두 번). 바로 뒤 표의 줄 수로 적는다. */
@@ -206,6 +226,7 @@ export const workOnData = async ({ prepared, skillGate, complete, data, write = 
   const outputs = [];
   let usage = null;
   let checked = false;
+  let aimed = 0;
   let reread = false;
   for (let turn = 0; turn < TURNS; turn += 1) {
     const reply = await complete({ system: data.talk ? SYSTEM + TALK : SYSTEM, messages: [...messages], maxTokens: MAX_TOKENS });
@@ -225,7 +246,14 @@ export const workOnData = async ({ prepared, skillGate, complete, data, write = 
       continue;
     }
     if (act !== "answer" || !(say || docs.length)) return { usage, why: replyWhy(act === "answer" ? "empty" : act, reply) };
-    const stray = checked ? [] : strayNumbers(say, [opening, ...data.files.map((file) => file.text), ...outputs].join("\n"));
+    const unsourced = strayNumbers(say, [opening, ...data.files.map((file) => file.text), ...outputs].join("\n"));
+    const missed = aimed < AIMS ? missedTargets(say, input.message, unsourced) : [];
+    if (missed.length) {
+      aimed += 1;
+      back(`${missed.map((one) => `교사가 말한 ${one.given}이 답에 없고 ${one.wrote}이 있습니다`).join(". ")}. 교사가 그 값이 나오게 해 달라고 했으면 그 값에서 거꾸로 만들어, 값이 나오는 곳마다 문제와 풀이를 고칩니다. 고친 문제를 처음부터 다시 풀어 그 값이 나오는지 확인하고 <<<ANSWER>>>부터 답 전체를 다시 쓰세요. 고친 과정은 적지 않습니다.`);
+      continue;
+    }
+    const stray = checked ? [] : unsourced;
     const crooked = checked ? [] : crookedRows(say);
     if (crooked.length) {
       checked = true;

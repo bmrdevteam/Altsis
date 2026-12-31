@@ -493,10 +493,10 @@ for (const m of plan.messages) {
     readBy: [{ user: from._id, readAt: m.sentAt }],
   });
   // 저장 시각이 실행 시각으로 찍히므로, 계획의 보낸 시각으로 되돌린다.
-  await ChatMessage(ACADEMY_ID).updateOne(
+  // createdAt은 mongoose가 바꾸지 못하게 막아 updateOne이 말없이 버린다. 드라이버로 바로 쓴다.
+  await ChatMessage(ACADEMY_ID).collection.updateOne(
     { _id: message._id },
     { $set: { createdAt: m.sentAt, updatedAt: m.sentAt } },
-    { timestamps: false },
   );
   await ChatRoom(ACADEMY_ID).updateOne(
     { _id: room._id },

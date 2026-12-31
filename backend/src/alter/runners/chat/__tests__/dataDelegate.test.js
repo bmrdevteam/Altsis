@@ -1,6 +1,6 @@
 /** 준 자료로 셈하는 스킬: 무엇을 맡는지는 코드가, 셈은 run_code가, 답은 짧은 호출이 한다. */
 import { jest } from "@jest/globals";
-import { findData, findTalk, readData, strayNumbers, workOnData } from "../dataDelegate.js";
+import { findData, findTalk, missedTargets, readData, strayNumbers, workOnData } from "../dataDelegate.js";
 import { delegableKind, editableDoc } from "../docDelegate.js";
 
 const TABLE = "이름,반,점수\n가온,1,78\n나루,1,92\n다솜,2,45\n라온,2,88";
@@ -152,4 +152,15 @@ test("문서라고 하지 않았는데 문서 이름을 붙이면 답을 그대�
   expect((await go("감독 배정해 줘")).text).toContain("나루는 2교시뿐");
   expect(write).not.toHaveBeenCalled();
   expect((await go("감독 배정해서 문서로 만들어 줘")).draft.title).toBe("감독 배정");
+});
+
+test("교사가 정해 준 번호와 다른 번호가 나온 답은 그 번호로 다시 받는다", async () => {
+  const { seen, complete } = says("<<<ANSWER>>>\n자물쇠 번호는 5183입니다.", "<<<ANSWER>>>\n자물쇠 번호는 5184입니다.", "<<<ANSWER>>>\n자물쇠 번호는 5186입니다.");
+  const out = await workOnData({ prepared: turn("퀴즈 넉 장을 풀면 번호가 5186이 되게 해 줘"), complete, data: { files: [], talk: true } });
+  expect(seen[1].messages.at(-1).content).toContain("5186이 답에 없고 5183이");
+  expect(out.text).toBe("자물쇠 번호는 5186입니다.");
+  // 셈해서 나온 수, 자릿수가 다른 수, 준 값도 함께 있는 답은 되돌리지 않는다
+  expect(missedTargets("남는 돈은 3200원", "예산 5000원, 쓴 돈 1800원", [])).toEqual([]);
+  expect(missedTargets("모두 12000원", "한 명에 1500원", [12000])).toEqual([]);
+  expect(missedTargets("5186과 5183", "5186이 되게", [5183])).toEqual([]);
 });
