@@ -172,7 +172,8 @@
     "이렇게 할까요?": "planQuestion",
     "진행": "planGo",
     "에이전트로 이어서 할까요?": "handoffQuestion",
-    "에이전트로": "handoffGo"
+    "에이전트로": "handoffGo",
+    "챗봇으로 답하기": "handoffStay"
   },
   "stepSummary": {
     "확인 카드 준비": "cardReady",
