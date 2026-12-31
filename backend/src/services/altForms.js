@@ -139,7 +139,7 @@ export const isFormStaff = (form, board, user) => {
 
 /**
  * 양식 접근(목록·열람). staff·작성 권한·멤버.
- * 제출·할 일은 {@link isFormRespondent}.
+ * 제출은 {@link isFormRespondent}, 할 일은 {@link owesForm}.
  * @param {{ allowed?: boolean, role?: string|null }|string|null} [schoolRole] 보드 판정 결과 또는 학교 역할(services/boardViewer.js)
  */
 export const isFormMember = (form, board, user, schoolRole = null) => {
@@ -156,7 +156,7 @@ export const isFormMember = (form, board, user, schoolRole = null) => {
 };
 
 /**
- * 제출·할 일·미제출 대상. staff·작성 권한 우회 없음.
+ * 낼 수 있는 사람. staff·작성 권한 우회 없음. 할 일·미제출은 {@link owesForm}.
  * 멤버 미지정이면 보드 역할이 있는 사람.
  * @param {{ allowed?: boolean, role?: string|null }|string|null} [schoolRole] 보드 판정 결과 또는 학교 역할(services/boardViewer.js)
  */
@@ -169,6 +169,17 @@ export const isFormRespondent = (form, board, user, schoolRole = null) => {
     schoolRole,
     board?.school || board?.schoolId
   );
+};
+
+/**
+ * 할 일·미제출·진행도에 올릴 사람. 낼 수 있는 사람({@link isFormRespondent}) 가운데, 응답자를 따로 정하지 않은
+ * 활동이면 그 활동을 만든 사람과 보드 운영자·작성자는 뺀다. 제출 현황(formRespondents.js)과 같은 기준이다.
+ * @param {{ allowed?: boolean, role?: string|null }|string|null} [schoolRole] 보드 판정 결과 또는 학교 역할(services/boardViewer.js)
+ */
+export const owesForm = (form, board, user, schoolRole = null) => {
+  if (!isFormRespondent(form, board, user, schoolRole)) return false;
+  if (isAccessListCustom(form?.members)) return true;
+  return !idsEqual(form?.creator, user._id) && getAltBoardRole(board, user, schoolRole) === "respondent";
 };
 
 /**
