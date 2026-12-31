@@ -2446,7 +2446,8 @@
       "openCourseDenied": "You don't have permission to open courses this term. Ask a school admin to turn on the syllabus permission in the term settings, and I can continue from there.",
       "openCoursePlain": "I opened the “Open a course” screen. Fill in the fields and save.",
       "openBoard": "Opening the board: “{{board}}”",
-      "nearestScreen": "I couldn't find a screen by that name in the guide. The closest one is “{{screen}}”."
+      "nearestScreen": "I couldn't find a screen by that name in the guide. The closest one is “{{screen}}”.",
+      "openScreen": "Opening the screen: “{{screen}}”"
     },
     "image": {
       "draw": "Draw this picture? One picture uses about {{n}} Alt.",
