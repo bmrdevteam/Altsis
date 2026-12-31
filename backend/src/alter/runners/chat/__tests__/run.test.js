@@ -354,3 +354,19 @@ describe("먼저 받은 스킬이 넘기면 에이전트보다 다음 스킬이 
     expect(out).toMatchObject({ text: "하린이는 26점입니다.", planMiss: "doc:pass@grading" });
   });
 });
+
+test.each(["공지 하나 써 줘. 내일 급식실 공사로 도시락을 가져와야 해.", "협의회 회의록 써 줘. 오늘 4시, 나랑 한 선생님 참석. 체육대회는 5월 7일로 정함."])("문서 화면이 아니면 「%s」도 문서 스킬이 먼저 받는다", async (message) => {
+  const spy = jest.spyOn(await import("../../../tools/lib/docTemplate.js"), "hasSchoolTemplate").mockResolvedValue(false);
+  const asked = [];
+  await runChatAgent({
+    ...teacher,
+    message,
+    planComplete: async ({ system }) => {
+      asked.push(system);
+      return { text: "{}", usage: usage(1) };
+    },
+    generate: async () => ({ text: "확인했습니다.", toolCalls: [], usage: usage(1) }),
+  });
+  expect(asked[0]).toContain(message.startsWith("공지") ? "「안내문」" : "「회의록」");
+  spy.mockRestore();
+});
