@@ -50,6 +50,8 @@ export type AlterSseHandlers = {
   /** item은 같은 단계를 한 줄로 묶는 정보(thinkingSteps.foldStep에 넘긴다). */
   onStep: (message: string, item: TThinkingStep) => void;
   onActivity?: () => void;
+  /** 쓰는 중인 답의 다음 글. 끝난 답은 done에 온전히 온다. */
+  onDelta?: (text: string) => void;
   /** 서버가 턴을 시작하며 대화 id를 알려 줄 때(새 대화라도 첫 단계 전에 온다). */
   onConversation?: (conversationId: string) => void;
 };
@@ -75,7 +77,9 @@ const toolStep = (data: {
 };
 
 export type ParsedSse = {
-  kind: "step" | "tool" | "error" | "done" | "conversation";
+  kind: "step" | "tool" | "error" | "done" | "conversation" | "delta";
+  /** 쓰는 중인 글 조각(delta) */
+  text?: string;
   step?: string;
   /** 생각 과정 줄 하나: 도구 줄은 같은 도구끼리 열쇠를 나누고, 진행 중이면 open */
   item?: TThinkingStep;
@@ -101,6 +105,7 @@ const parseBlock = (block: string): ParsedSse | null => {
       const view = messageStepView(data); // 서버가 덧붙인 종류와 값(다른 언어 화면용). 줄 글은 그대로 둔다.
       return { kind: "step", step, item: { text: step, ...(data.transient === true ? { transient: true } : {}), ...(view ? { view } : {}) } };
     }
+    if (eventType === "delta") return { kind: "delta", text: String(data.text || "") };
     if (eventType === "conversation") {
       return { kind: "conversation", conversationId: data.conversationId || null };
     }
@@ -203,6 +208,8 @@ export const readAlterSse = async (
     for (const event of parsed.events) {
       if (event.kind === "step" || event.kind === "tool") {
         if (event.step) handlers.onStep(event.step, event.item || { text: event.step });
+      } else if (event.kind === "delta") {
+        if (event.text) handlers.onDelta?.(event.text);
       } else if (event.kind === "conversation") {
         if (event.conversationId && event.conversationId !== conversationId) {
           conversationId = event.conversationId;

@@ -42,6 +42,10 @@ import OwnMessage from "./alterUi/OwnMessage";
 import { ToneEnd, toneClass } from "./alterUi/ToneCard";
 import tone from "./alterUi/ToneCard.module.scss";
 import WorkingCard from "./alterUi/WorkingCard";
+import LiveTurn from "./alterUi/LiveTurn";
+import { cutForDrawing } from "./alterUi/liveCut";
+import { createLiveTurn } from "./alterUi/liveTurn";
+import { useFollowScroll } from "./alterUi/useFollowScroll";
 import OriginalText, { WithOriginal } from "./alterUi/OriginalText";
 import AskCard from "./alterUi/AskCard";
 import { screenLabel } from "./alterUi/screenLabel";
@@ -95,7 +99,7 @@ import useOpenScreen from "./alterUi/useOpenScreen";
 import useWayBack from "./alterUi/useWayBack";
 import useRunningCard from "./alterUi/useRunningCard";
 import { aiTaskAnswerTaker, storedRowToMessage, type ChatMessage, type StoredAlterRow, type TAlterAttachment } from "./alterUi/chatMessage";
-import OutcomeLine from "./alterUi/OutcomeLine"; // 턴 결과 상태 줄(계획 2단계)
+import OutcomeLine, { outcomeLineText } from "./alterUi/OutcomeLine"; // 턴 결과 상태 줄(계획 2단계)
 import {
   TBoardLike,
   TPendingDraftApply,
@@ -427,6 +431,7 @@ const AlterPanel = ({ onClose }: Props) => {
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [conversationTitle, setConversationTitle] = useState("새 대화");
   const picksRef = useRef(conversationPicks());
+  const [liveTurn] = useState(createLiveTurn); // 쓰는 중인 답 글(alterUi/liveTurn). 턴에 하나라 다른 대화를 보고 돌아와도 이어진다.
   // 진행 중 턴과 화면의 대화를 떼어 놓는다. 턴이 도는 동안에도 다른 대화를 열어 볼 수 있다(alterUi/runView).
   const runViewRef = useRef(createRunView<ChatMessage, TThinkingStep, TAlterSkillId>());
   /** 턴이 도는 대화를 떠나 다른 대화를 보고 있으면 그 턴의 대화 id·제목. 붙어 있으면 null */
@@ -855,11 +860,16 @@ const AlterPanel = ({ onClose }: Props) => {
   const usageMeter = myUsage ? getUsageMeter(myUsage) : null;
   const usageLimitExceeded = !!usageMeter?.exceeded;
 
-  useEffect(() => {
-    const behavior = skipSmoothScrollRef.current ? "auto" : "smooth";
-    skipSmoothScrollRef.current = false;
-    endRef.current?.scrollIntoView({ behavior });
-  }, [messages.length, steps.length, viewWorking, showPrep, planText != null]); // 카드가 새로 생겨도 따라 내려간다(#2527)
+  // 카드가 새로 생겨도 따라 내려간다(#2527)
+  const { scrollerRef, follow } = useFollowScroll({
+    endRef,
+    jumpRef: skipSmoothScrollRef,
+    count: messages.length,
+    steps: steps.length,
+    working: viewWorking,
+    own: messages[messages.length - 1]?.role === "user",
+    card: `${showPrep ? selectedSkill : ""}${planText != null ? " plan" : ""}`,
+  });
 
   const evalCandidateStudents = useMemo(() => {
     if (pageContext?.pageType !== "evaluation") return [];
@@ -1807,8 +1817,9 @@ const AlterPanel = ({ onClose }: Props) => {
     response: Response,
     onStep: (m: string, item: TThinkingStep) => void,
     onActivity?: () => void,
-    onConversation?: (conversationId: string) => void
-  ) => readAlterSse(response, { onStep, onActivity, onConversation });
+    onConversation?: (conversationId: string) => void,
+    onDelta?: (text: string) => void
+  ) => readAlterSse(response, { onStep, onActivity, onConversation, onDelta });
 
   const combinedSourceText = (typed = draft) => { // 계획 카드의 「진행」은 보낸 말(planText)을 넘긴다: 입력란은 이미 비었다
     const parts = [
@@ -2176,6 +2187,7 @@ const AlterPanel = ({ onClose }: Props) => {
     };
 
     setIsWorking(true);
+    liveTurn.begin();
     showError("");
     showSteps(
       opts.resentAfterCut
@@ -2248,7 +2260,7 @@ const AlterPanel = ({ onClose }: Props) => {
           ? 90_000
           : 60_000;
     // 스트리밍 모드는 서버가 학기·권한 확인 뒤 바로 응답을 연다. 첫 응답이 30초 안에 없으면 끊는다.
-    // 챗봇(chat)은 답을 다 만든 뒤 한 번에 오므로 무응답 기준만 쓴다.
+    // 챗봇(chat)은 예전 서버가 답을 다 만든 뒤 한 번에 보내므로 무응답 기준만 쓴다.
     const firstResponseMs =
       skill === "chat" ? inactivityTimeoutMs : Math.min(FIRST_RESPONSE_TIMEOUT_MS, inactivityTimeoutMs);
     let activeTimeoutMs = firstResponseMs;
@@ -2269,7 +2281,8 @@ const AlterPanel = ({ onClose }: Props) => {
     };
     let resendAfterCut = false;
     /** 멈춘 자리는 대화 안에 남긴다. 위쪽 오류 줄은 긴 대화에서 보이지 않고 목록까지 따라갔다. */
-    const showStopped = () =>
+    const showStopped = () => {
+      const said = cutForDrawing(liveTurn.take().text); // 쓰던 데까지는 남긴다
       showMessages((prev) => [
         ...prev,
         {
@@ -2278,9 +2291,10 @@ const AlterPanel = ({ onClose }: Props) => {
           content: i18n.t("alter:panel.stopped"),
           skill,
           createdAt: new Date().toISOString(),
-          failure: { skill, text: userText, userMsgId: userMsg.id, files: pendingAttachments, stopped: true },
+          failure: { skill, text: userText, userMsgId: userMsg.id, files: pendingAttachments, stopped: true, said },
         },
       ]);
+    };
 
     /** 서버가 정리한 setup으로 요약 카드를 맞춘다 (응답에 없으면 화면 값 유지) */
     const syncUserSetup = (response: { setup?: TAlterSetup | null }) => {
@@ -2373,8 +2387,11 @@ const AlterPanel = ({ onClose }: Props) => {
             showSteps((prev) => foldStep(prev, item));
           },
           resetInactivityTimeout,
-          showConversation
+          showConversation,
+          liveTurn.append
         );
+        const { drawn } = liveTurn.take();
+        const arrived = onScreen() && isOpenRef.current ? { said: drawn, at: Date.now() } : undefined;
         if (result.conversationId) {
           showConversation(result.conversationId);
         }
@@ -2386,7 +2403,7 @@ const AlterPanel = ({ onClose }: Props) => {
             id: `a-${Date.now()}`,
             role: "assistant",
             ...(result.message ? { content: result.message } : noticeBubble(notice("generated"))),
-            thinking: keptSteps(thinking), stepViews: thinking,
+            thinking: keptSteps(thinking), stepViews: thinking, arrived,
             skill: result.skill || skill,
             draft: result.draft,
             review: result.review || null,
@@ -2499,6 +2516,7 @@ const AlterPanel = ({ onClose }: Props) => {
           return;
         }
         if (recovered.row) {
+          liveTurn.take();
           showMessages((prev) => [...prev, storedRowToMessage(recovered.row as unknown as StoredAlterRow)]);
           await settleFiles();
           if (!isOpenRef.current) setHasBackgroundResult(true);
@@ -2517,6 +2535,7 @@ const AlterPanel = ({ onClose }: Props) => {
         if (filesOnly) return;
       }
       // 실패는 대화창 말풍선으로 남긴다. 위쪽 오류 줄은 스크롤에 가려 보이지 않았다.
+      const said = cutForDrawing(liveTurn.take().text);
       showMessages((prev) => [
         ...prev,
         {
@@ -2529,11 +2548,12 @@ const AlterPanel = ({ onClose }: Props) => {
           }),
           skill,
           createdAt: new Date().toISOString(),
-          failure: { skill, text: userText, userMsgId: userMsg.id, files: pendingAttachments },
+          failure: { skill, text: userText, userMsgId: userMsg.id, files: pendingAttachments, said },
         },
       ]);
     } finally {
       window.clearTimeout(timeoutId);
+      liveTurn.take();
       setIsWorking(false);
       abortRef.current = null;
       cancelledByUserRef.current = false;
@@ -4596,7 +4616,7 @@ const AlterPanel = ({ onClose }: Props) => {
         closeTitle={i18n.t("alter:panel.closeWindow")}
       />
 
-      <div className={style.body} data-alter-scroll="">
+      <div ref={scrollerRef} className={style.body} data-alter-scroll="">
         {error && <div className={style.error}>{error}</div>}
 
         {messages.length === 0 && !inPrep && (
@@ -4623,7 +4643,9 @@ const AlterPanel = ({ onClose }: Props) => {
           return (
             <AnswerMessage
               key={msg.id}
-              content={msg.failure || msg.ask?.plan ? "" : asked.text}
+              content={msg.failure ? msg.failure.said || "" : msg.ask?.plan ? "" : asked.text}
+              arrived={msg.failure?.said ? { said: msg.failure.said, at: 0 } : msg.arrived}
+              onGrow={follow}
               time={time}
               onAgain={canAskAgain(msg, at) ? () => void runSkill((msg.skill || "agent") as TAlterSkillId, requestBefore(msg.id)) : undefined}
               mark={
@@ -4635,7 +4657,7 @@ const AlterPanel = ({ onClose }: Props) => {
                 ) : null
               }
               before={msg.thinking?.length ? <ThinkingLine steps={msg.thinking} views={msg.stepViews} /> : null}
-              after={!msg.failure && (resultOriginal(msg) || msg.outcome?.state === "unsaved") ? <><OriginalText text={resultOriginal(msg)} /><OutcomeLine outcome={msg.outcome} /></> : null}
+              after={!msg.failure && (resultOriginal(msg) || outcomeLineText(msg.outcome)) ? <><OriginalText text={resultOriginal(msg)} /><OutcomeLine outcome={msg.outcome} /></> : null}
             >
             {msg.failure ? (
               <div role={msg.failure.stopped ? "status" : "alert"}>
@@ -4743,10 +4765,9 @@ const AlterPanel = ({ onClose }: Props) => {
 
         {!viewWorking ? null : workingSkill ? (
           <WorkingCard look={skillLook(workingSkill)} title={setupCardTitle(prepKindFromSkill(true, workingSkill) || "search")} steps={shownSteps(steps)} views={steps} onStop={cancelWorking} />
-        ) : steps.length > 0 ? (
-          // 대화의 사고 과정은 회색 한 줄로(피클 방식). 누르면 지금까지 단계를 펼친다.
-          <ThinkingLine steps={shownSteps(steps)} views={steps} live />
-        ) : null}
+        ) : (
+          <LiveTurn turn={liveTurn} steps={shownSteps(steps)} views={steps} onDraw={follow} />
+        )}
         <div ref={endRef} />
       </div>
 

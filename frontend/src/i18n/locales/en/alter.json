@@ -791,8 +791,11 @@
       "grade": "Grade"
     }
   },
+  "live": {
+    "thinking": "Thinking…",
+    "seconds": "{{n}}s"
+  },
   "steps": {
-    "earlier": "Earlier steps · {{n}}",
     "thinking": "Thinking · {{n}} steps",
     "thinkingOne": "Thinking · {{n}} step",
     "thinkingMany": "Thinking · {{n}} steps"

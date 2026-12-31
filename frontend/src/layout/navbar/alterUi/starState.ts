@@ -1,5 +1,5 @@
-/** Alter 별 로고의 상태: 대기 / 작업 중 / 답변 직후 */
-export type AlterStarState = "idle" | "working" | "answer";
+/** Alter 별 로고의 상태: 대기 / 작업 중 / 답변 직후 / 대화 속 「지금 하는 일」 줄 */
+export type AlterStarState = "idle" | "working" | "answer" | "thinking";
 
 /** 작업 중이 가장 우선이고, 답변 직후면 answer, 그 외는 idle */
 export const alterStarState = ({

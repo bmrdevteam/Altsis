@@ -27,6 +27,9 @@ export const mapProviderError = (err) => {
   return AI_ERRORS.GENERATION_FAILED;
 };
 
+/** 받은 글자 수를 알리는 간격. 세는 줄은 잠깐 줄(transient)이라 쌓이지 않고 숫자만 오른다. */
+const COUNT_EVERY_MS = 700;
+
 export const runEvaluationGeneration = async ({
   provider,
   apiKey,
@@ -45,7 +48,7 @@ export const runEvaluationGeneration = async ({
   const line = (key, params, text) => (labelSay ? say(key, { labelSay, ...params }).text : text);
   const heartbeat = setInterval(() => {
     const seconds = Math.round((Date.now() - lastEmit) / 1000);
-    emit("step", { message: line("think.waiting", { seconds }, `${progressLabel} (대기 중… ${seconds}초)`) });
+    emit("step", { message: line("think.waiting", { seconds }, `${progressLabel} (대기 중… ${seconds}초)`), transient: true });
   }, 8000);
   try {
     const result = await generateTextStream(
@@ -61,8 +64,8 @@ export const runEvaluationGeneration = async ({
       (delta) => {
         chars += String(delta || "").length;
         const now = Date.now();
-        if (now - lastEmit >= 4000) {
-          emit("step", { message: line("think.received", { chars }, `${progressLabel} (${chars}자 수신)`) });
+        if (now - lastEmit >= COUNT_EVERY_MS) {
+          emit("step", { message: line("think.received", { chars }, `${progressLabel} (${chars}자 수신)`), transient: true });
           lastEmit = now;
         }
       }

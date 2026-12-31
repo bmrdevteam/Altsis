@@ -28,8 +28,9 @@ import { carriedFormDraft, carriedImageAttachments, carriedTextAttachments, carr
 import { loadTurnFiles } from "../services/alterTurnFiles.js";
 import { isTurnStopped, onTurnStop, runStoppable, stopTurn, throwIfStopped } from "../services/turnStop.js";
 
-/** 진행 단계를 SSE로 보내는 스킬(에이전트로 도는 턴도 SSE). */
+/** SSE로 답하는 스킬: 진행 단계를 보내고, 챗봇은 쓰는 중인 글(delta)도 보낸다(에이전트로 도는 턴도 SSE). */
 const SSE_SKILLS = new Set([
+  SKILL_IDS.CHAT,
   SKILL_IDS.SYLLABUS_DRAFT, SKILL_IDS.EVALUATION_DRAFT, SKILL_IDS.ARCHIVE_DRAFT, SKILL_IDS.DOCUMENT_DRAFT, SKILL_IDS.DOCUMENT_REVIEW,
   SKILL_IDS.FORM_RESPONSE_DRAFT, SKILL_IDS.ACTIVITY_DRAFT, SKILL_IDS.FORM_DRAFT, SKILL_IDS.DECK_DRAFT, SKILL_IDS.SHEET_DRAFT, SKILL_IDS.SITE_DRAFT, SKILL_IDS.ASSESSMENT_GRADE, SKILL_IDS.SEARCH,
 ]);
@@ -41,7 +42,7 @@ export const SSE_HEARTBEAT_MS = 15_000;
  * Alter 범용 턴 (Skill 라우팅)
  * @memberof APIs.AIAPI
  * @route POST /ai/alter
- * skill=syllabus-draft|evaluation-draft|archive-draft 이면 SSE, chat 이면 JSON
+ * SSE로 답한다. SSE_SKILLS에 없는 스킬만 JSON
  * conversationId가 있으면(또는 없으면 생성) 유저·AI 메시지를 저장한다.
  */
 const runTurn = async (req, res) => {
@@ -114,7 +115,9 @@ const runTurn = async (req, res) => {
   // 생각 과정: 보낸 단계 줄을 모아 답과 함께 저장한다. 다시 열어도 "생각 과정 n단계"가 남게.
   // 도구 줄 문구는 서버가 정해 text로 같이 보낸다(화면과 저장본이 같은 문구).
   const thinking = createThinkingLog();
+  let written = ""; // 쓰는 중에 보낸 글. 멈추면 화면에 남은 만큼을 대화에도 남긴다.
   const sendEvent = (event, raw) => {
+    if (event === "delta") written += raw.text;
     const data = withSaid(event, raw); // say로 만든 글이면 종류와 값을 붙인다(다른 언어 화면용, 글은 그대로)
     const text = thinking.record(event, data);
     if (!wantsSse || !res.headersSent) return;
@@ -193,7 +196,12 @@ const runTurn = async (req, res) => {
             .catch(() => {});
         }, WORKING_TOUCH_MS);
         lease.unref?.();
-        onTurnStop(() => setAlterConversationStatus({ ...leased, status: "idle" }).catch((err) => logger.error(`alter stop: ${err.message}`)));
+        onTurnStop(() =>
+          (written.trim()
+            ? appendAlterTurn({ ...leased, seasonId, userMessage: null, assistantMessage: written, skill, outcome: { state: "stopped" }, thinking: thinking.list(), thinkingItems: thinking.items(), markWorking: false })
+            : setAlterConversationStatus({ ...leased, status: "idle" })
+          ).catch((err) => logger.error(`alter stop: ${err.message}`))
+        );
       } catch (persistErr) {
         logger.error(`alter persist start: ${persistErr.message}`);
       }
@@ -248,6 +256,7 @@ const runTurn = async (req, res) => {
         chatAnswer(runAs, await filingFirst(eachDocument(runAlterSkill), { skill, runAs, history })(turnArgs), { message, pageContext: context }); // 넘김 카드에 이 화면 스킬 칩도 권한다
     if (quick.spent) result.tokenUsage = addUsage(result.tokenUsage, quick.spent);
     throwIfStopped(); // 멈춘 턴의 답과 확인 카드는 남기지 않는다
+    written = ""; // 여기부터는 끝난 답을 저장한다
     if (chipSkill && result && !result.aiTask && result.draft?.source !== "aiTask") result.skill = chipSkill;
     if (req._alterResume) {
       const plan = await finishResume({ academyId: req.user.academyId, resume: req._alterResume, ok: !!result }).catch((err) => logger.error(`alter resume finish: ${err.message}`));
