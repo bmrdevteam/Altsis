@@ -5,7 +5,7 @@
 import {
   getAltBoardRole,
   canViewAllRows,
-  isFormRespondent,
+  owesForm,
   shouldShowUnsubmittedTodo,
   isFormRequiredMode,
   getRequiredResponseCount,
@@ -201,7 +201,7 @@ export const assembleSchoolTodos = ({
         }
       }
 
-      if (!isFormRespondent(form, board, user, schoolRole)) continue;
+      if (!owesForm(form, board, user, schoolRole)) continue;
       if (!altRole) continue;
       if (!isFormRequiredMode(form)) continue;
       if (form.settings?.directInputMode) continue;

@@ -13,6 +13,11 @@ describe("활동 응답 대상(#1246: 제출 현황 화면과 Alter가 같은 �
     expect(await formRespondentIds("x", {}, board)).toEqual(["b", "c"]);
   });
 
+  test("멤버를 따로 정하지 않은 활동은 만든 사람과 보드 운영자가 빠진다", async () => {
+    const board = { members, creator: "c", altBoardRole: { a: "respondent", b: "respondent", c: "respondent" } };
+    expect(await formRespondentIds("x", { creator: "a" }, board)).toEqual(["b"]);
+  });
+
   test("멤버가 모두 작성자면 대상이 없다", async () => {
     const board = { members: { users: [{ user: "a" }] }, writers: { users: [{ user: "a" }] } };
     expect(await formRespondentIds("x", {}, board)).toEqual([]);

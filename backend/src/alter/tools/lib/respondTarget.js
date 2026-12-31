@@ -10,9 +10,11 @@
 import { AltForm, AltSheetRow, Board } from "../../../models/index.js";
 import { canRespondForm } from "../../../services/altForms.js";
 import { boardAccess } from "../../../services/boardAccess.js";
+import { boardViewer } from "../../../services/boardViewer.js";
 import { isExamForm } from "../../../services/quizExamRules.js";
 import { sentence } from "../../../messages/sentences.js";
 import { zoneOf } from "../../core/time.js";
+import { isAiForbidden } from "../../../utils/formAiUse.js";
 import { isWeekdayScheduleEnabled } from "../../../services/weekdaySchedule.js";
 import { submittedSheetRowFilter } from "../../../utils/sheetRowQuery.js";
 import { loadWorkflowCandidateMaps } from "../../../services/workflowCandidates.js";
@@ -21,6 +23,7 @@ import { quotedNames } from "../../core/quotedName.js";
 
 const ID_RE = /^[a-f0-9]{24}$/i;
 const NOT_MEMBER = "이 양식의 멤버가 아닙니다.";
+const AI_OFF = "선생님이 이 활동의 AI 사용을 「불허」로 정해 Alter가 응답을 쓰거나 낼 수 없습니다. 답을 대신 써 주지 말고, 활동의 응답 화면에서 직접 써서 내야 한다고 알리세요.";
 const NAME_SCAN = 300;
 const PEOPLE_TYPES = new Set(["approval", "circulation", "userSelect"]);
 const NO_PEOPLE = { approval: [], circulation: [] };
@@ -48,6 +51,14 @@ const repo = (ctx) => ({
         .lean()),
 });
 
+/** 화면에서는 낼 수 있어도 Alter로는 낼 수 없는 활동이면 그 판정. 아니면 null. */
+const closedToAlter = (form, viewer) => {
+  if (isExamForm(form)) return { allowed: false, ...sentence("examUseScreen") }; // 시험은 본인이 시험 화면에서 푼다
+  // 활동 챗봇(services/formAiChat.js)과 같은 기준: 「AI 불허」는 학생에게만 닫힌다
+  if (boardViewer(viewer).role === "student" && isAiForbidden(form)) return { allowed: false, message: AI_OFF };
+  return null;
+};
+
 /** 활동 하나와 그 보드, 내 응답 판정. 구성원이 아니면 null. */
 const withCheck = async (ctx, form) => {
   if (!form || form.isActive === false || form.kind === "app") return null;
@@ -57,7 +68,7 @@ const withCheck = async (ctx, form) => {
   const viewer = await db.viewer(board).catch(() => null);
   const now = ctx.now instanceof Date ? ctx.now : new Date();
   const allowed = canRespondForm(form, board, ctx.user, now, viewer, zoneOf(ctx));
-  const check = allowed.allowed && isExamForm(form) ? { allowed: false, ...sentence("examUseScreen") } : allowed; // 시험은 본인이 시험 화면에서 푼다
+  const check = (allowed.allowed && closedToAlter(form, viewer)) || allowed;
   if (!check.allowed && check.message === NOT_MEMBER) return null;
   return { form, board, check };
 };
@@ -149,5 +160,6 @@ export const closedReason = (check) => {
   if (check.message === "비공개 양식입니다.") {
     return "이 활동이 아직 비공개(게시 전)라 응답을 받지 않습니다. 비공개 활동에는 활동을 만든 사람도 응답을 낼 수 없습니다(권한 문제가 아님). 공개(게시)로 바꾸면 낼 수 있습니다.";
   }
+  if (check.message === AI_OFF) return AI_OFF;
   return `지금은 이 활동에 응답을 낼 수 없습니다: ${check.message}`;
 };

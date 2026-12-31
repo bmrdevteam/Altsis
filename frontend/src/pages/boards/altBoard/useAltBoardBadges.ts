@@ -9,7 +9,7 @@ import {
   schoolTodosCacheKey,
 } from "../schoolTodosCache";
 import { markAllBoardChatRoomsRead } from "utils/markAllBoardChatRoomsRead";
-import { getMyAltBoardRole, isFormRespondent } from "./formAccess";
+import { getMyAltBoardRole, owesForm } from "./formAccess";
 import { shouldShowUnsubmittedTodoForm } from "./weekdaySchedule";
 import { boardBadgeTotal, isQuietNewMessage } from "./boardChatWorkspace";
 import { BOARD_TAB, TBoardTab, boardTabOf } from "utils/boardTabs";
@@ -192,7 +192,7 @@ export const useAltBoardBadges = (
       : null;
     const unsubmitted = forms.filter((f) => {
       if (
-        !isFormRespondent(
+        !owesForm(
           f,
           currentUser,
           myRole,
