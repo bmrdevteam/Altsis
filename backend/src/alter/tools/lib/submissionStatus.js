@@ -13,6 +13,7 @@ import { boardAccessJudge } from "../../../services/boardAccess.js";
 import { tallySubmissions } from "../../../services/formRespondents.js";
 import { isSchoolManager } from "../../../utils/schoolManager.js";
 import { clip, compact } from "./compact.js";
+import { missingByClass } from "./missingByClass.js";
 import { nearForms, withNear } from "./nearForms.js";
 import { formChoiceOf, formChoiceText } from "./formChoice.js";
 import { outsideTargets, submissionCounts, targetFacts } from "./submissionTargets.js";
@@ -109,6 +110,7 @@ export const projectFormStatus = async (academyId, form, board, at) => {
     missingCount: missingIds.length,
     submittedNames,
     missingNames,
+    ...(await missingByClass(academyId, board, ids, missingIds, missingSource)),
     truncated: missingAll > missingNames.length, // 미제출 명단이 잘렸는가. 낸 사람 명단과 나누지 않으면 다 적은 명단에 「외」가 붙는다
     ...(submittedAll > submittedNames.length ? { submittedTruncated: true } : {}),
     ...outsideTargets(ids, others, cappedNames),

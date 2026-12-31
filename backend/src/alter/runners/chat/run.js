@@ -184,9 +184,9 @@ export const runChatAgent = (args = {}) =>
       if (onlyReads || !small || !paperAsked({ ...prepared.input, pageContext: prepared.ctx?.pageContext })) return { ...idleResult("", { usage: spent }), passed: true };
       // 이름을 말한 문서와 앞 문서를 고치는 말은 챗봇에서도 문서 스킬이 쓴다(chatPapers.js).
       prepared.onEvent?.("step", { message: PANEL_WORDS.stepMessage.writingDocument.ko });
-      const { made, usage, toAgent } = await writePaper({ prepared, skillGate: turned.skillGate, complete: small });
+      const { made, usage, toAgent, miss: planMiss } = await writePaper({ prepared, skillGate: turned.skillGate, complete: small });
       const all = addUsage(spent, usage);
-      return made ? withPlanUsage({ ...idleResult(made.text, { ...made, usage: made.tokenUsage, toolSteps: 1 }), model: String(prepared.provider?.model || "") }, all, "handoff") : { ...idleResult("", { usage: all }), passed: true, toAgent };
+      return made ? withPlanUsage({ ...idleResult(made.text, { ...made, usage: made.tokenUsage, toolSteps: 1 }), model: String(prepared.provider?.model || "") }, all, "handoff") : { ...idleResult("", { usage: all }), passed: true, toAgent, planMiss };
     }
     // 채점은 무엇을 채점할지 코드가 먼저 정하고 채점 스킬이 점수를 매긴다(gradeDelegate.js).
     const grading = small ? await findGrading({ prepared, skillGate: turned.skillGate }) : null;
