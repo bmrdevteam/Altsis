@@ -3,6 +3,7 @@
  */
 import { cleanSay, saidOf } from "../alter/core/say.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
+import { namedRecordItem } from "./schoolRecordItems.js";
 
 /** 안내 문서 키 → /guide?doc= 경로 */
 export const guideDocPath = (key) => {
@@ -236,8 +237,9 @@ export const buildAlterGuideLinks = (hits, ctx = {}) => {
     let pagePath = pagePathForKey(key, message);
     let pageTitle = spec.pageTitle;
     if (key === "user-guide/archive.md") {
-      pagePath = archivePagePath(registration);
-      pageTitle = "기록";
+      const item = registration?.role === "student" ? "" : namedRecordItem({ school, registration, manager: isSchoolManager(user, school?._id), message });
+      pagePath = item ? `/archive/${item}` : archivePagePath(registration);
+      pageTitle = item || "기록";
     }
     if (pagePath === "/courses/design") pageTitle = "수업 개설";
     if (pagePath === "/goals" && school?.goalsEnabled === false) {

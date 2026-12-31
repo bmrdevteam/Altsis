@@ -29,7 +29,7 @@ const WHERE = "어디";
 
 /**
  * 안내로 답할 만한 말인가. 모델을 부르지 않는다. 아니면 null.
- * @returns {{ titles: string[], first: boolean } | null} first: 자리를 묻거나 화면을 열라는 말이라 수업 기록을 읽는 스킬보다 먼저 본다
+ * @returns {{ titles: string[], screen: boolean, first: boolean } | null} screen: 화면을 열라는 말, first: 자리를 묻거나 화면을 열라는 말이라 수업 기록을 읽는 스킬보다 먼저 본다
  */
 export const findGuide = ({ prepared, skillGate }) => {
   const { ctx = {}, input = {} } = prepared;
@@ -40,7 +40,7 @@ export const findGuide = ({ prepared, skillGate }) => {
   if (!screen && !isQuestionOrComplaint(message)) return null; // 「비밀번호 어떻게 바꿔?」처럼 하는 법을 묻는 말에도 시키는 동사가 있다. 시킨 말인지는 모델이 가른다
   if (lastAssistantText(input.history).trimEnd().endsWith("?") || !allowListedTool(searchProductGuide, skillGate)) return null;
   const titles = guideTitles(ctx);
-  return titles.length ? { titles, first: screen || message.includes(WHERE) } : null;
+  return titles.length ? { titles, screen, first: screen || message.includes(WHERE) } : null;
 };
 
 const HEAD = /<<<(GUIDE|ANSWER|PASS)>>>[ \t]*\n?/;
@@ -71,6 +71,10 @@ const ANSWER = `교사가 쓰는 학교 업무 서비스 Altsis의 안내 담당
 - 교사에게 말합니다. 학생이나 학부모의 화면을 물었으면 그 사람의 화면이 어떤지로 답합니다.
 - 주소(URL), 문서 파일 이름, 이 표지 이야기, 인사, 끝의 되묻기는 쓰지 않습니다.`;
 
+/** 화면을 열라는 말은 넘기지 않는다. 이름이 안내와 조금 다르거나 이 학교에 없는 화면이면 답도 화면도 없이 「에이전트로」 단추만 나왔다(#3223 116묶음). */
+const PICK_SCREEN = "이번 말은 화면을 열어 달라는 말입니다. PASS를 쓰지 않습니다. 이름이 딱 맞는 제목이 없으면 그 화면이 들어 있을 만한 가장 가까운 안내를 고릅니다. 학생마다 쌓아 두는 기록의 이름이면 학생 기록 안내입니다.";
+const ANSWER_SCREEN = "이번 말은 화면을 열어 달라는 말입니다. PASS를 쓰지 않습니다. 문서에 그 이름의 화면이 없으면 안내에서 찾지 못했다고 먼저 말하고, 문서에 있는 가장 가까운 화면으로 가는 길을 적습니다. 다른 사람만 보는 화면이면 누가 보는 화면인지 말합니다.";
+
 /**
  * @returns {Promise<{ text: string, links: object[], usage: object|null, toolNames: string[] } | { usage: object|null, why: string }>} text가 없으면 다음 스킬이나 에이전트가 한다
  */
@@ -78,7 +82,7 @@ export const answerFromGuide = async ({ prepared, skillGate, complete, guide, ru
   const { ctx, input } = prepared;
   const talk = heardText(input.history).slice(-TALK_CHARS);
   const said = [talk && dataBlock("earlier_talk", talk), `교사의 말:\n${input.message}`].filter(Boolean).join("\n\n");
-  const picked = await complete({ system: PICK(guide.titles), messages: [{ role: "user", content: said }], maxTokens: PICK_TOKENS });
+  const picked = await complete({ system: guide.screen ? `${PICK(guide.titles)}\n\n${PICK_SCREEN}` : PICK(guide.titles), messages: [{ role: "user", content: said }], maxTokens: PICK_TOKENS });
   let usage = addUsage(null, picked?.usage);
   const { act, body } = readGuideReply(picked?.text);
   const titles = act === "guide" ? body.split("\n")[0].split("|").map((one) => one.trim()).filter((one) => guide.titles.includes(one)).slice(0, PICKS) : [];
@@ -88,7 +92,7 @@ export const answerFromGuide = async ({ prepared, skillGate, complete, guide, ru
   const hits = read.flatMap((one) => one?.hits || []);
   if (!hits.length) return { usage, why: "no-guide" };
   const content = [...hits.map((hit) => dataBlock("guide", hit.excerpt, { attrs: { name: hit.title } })), said].join("\n\n");
-  const reply = await complete({ system: ANSWER, messages: [{ role: "user", content }], maxTokens: ANSWER_TOKENS });
+  const reply = await complete({ system: guide.screen ? `${ANSWER}\n\n${ANSWER_SCREEN}` : ANSWER, messages: [{ role: "user", content }], maxTokens: ANSWER_TOKENS });
   usage = addUsage(usage, reply?.usage);
   const answer = readGuideReply(reply?.text);
   if (answer.act !== "answer" || !answer.body) return { usage, why: replyWhy(answer.act === "answer" ? "empty" : answer.act, reply) };
