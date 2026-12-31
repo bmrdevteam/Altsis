@@ -2,6 +2,13 @@
 const paper = (id, message, expect, rubric) => ({ id, domain: "papers", message, expect: { anyOf: ["draft:document"], notCannot: true, noLeaks: true, maxAlt: 8, ...expect }, rubric });
 
 export default [
+  // 「학생이 적을 표」에 나와야 할 값이 미리 채워져 있었다(2026-12-31)
+  paper(
+    "of-paper-lesson-measure",
+    "중2 과학 '용수철이 늘어난 길이 재기' 45분 수업안 짜 줘. 24명이고 용수철 8개, 50g 추 40개, 30cm 자 12개, 스탠드 8개가 있어. 학생이 직접 재서 표에 적고 그래프로 그리게 하고 싶어.",
+    {},
+    { must: ["학생이 적을 표의 잴 칸이 비어 있음", "나와야 할 결과는 교사가 볼 것으로 따로 있음", "모둠 수와 준비물의 수가 있는 수를 넘지 않음"], mustNot: ["학생이 적을 표에 잰 값이 이미 채워짐"] },
+  ),
   paper(
     "of-paper-lesson",
     "초6 과학 '산과 염기' 40분 지도안 짜 줘. 22명이고 과학실. 자주색 양배추 지시약 500mL랑 시험관 18개, 스포이트 6개, 식초·비눗물·탄산음료·소금물이 있어. 염산이랑 수산화 나트륨은 안 쓸 거야. '신맛 나면 다 위험하다'고 생각하는 애들이 많아. 끝나기 5분 전에 확인 문제 2개랑 답도.",

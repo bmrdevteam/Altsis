@@ -134,7 +134,7 @@ export const findReads = async ({ prepared, skillGate, doc = false }) => {
   // 「학년별 재학생 수를 보여 줘」처럼 갈래를 알 수 없는 말은 학생 명단을 읽을 수 있는 관리자일 때만 본다. 「블룸의 분류 알려 줘」 같은 지식 물음도 갈래가 없다.
   const shown = flags.showSaved && (families.length > 0 || tools.includes(searchSchoolUsers));
   if (!doc && !readsRecords && !shown && !asksDay(message, families) && !families.some((one) => SUBJECT.includes(one)) && !namesActivity(message, pairs)) return null;
-  return { tools: readsRecords ? [getStudentRecords, ...tools] : tools, doc, records, names: pairs.slice(0, NAMES).map((pair) => `${pair.board?.name || ""} / ${pair.form?.title || ""}`) };
+  return { named: readsRecords, tools: readsRecords ? [getStudentRecords, ...tools] : tools, doc, records, names: pairs.slice(0, NAMES).map((pair) => `${pair.board?.name || ""} / ${pair.form?.title || ""}`) };
 };
 
 const HEAD = /<<<(READ|ANSWER|DOC|PASS)>>>[ \t]*\n?/;

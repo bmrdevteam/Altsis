@@ -10,7 +10,7 @@ export const READ_PART_SAYINGS = {
   "read.todo.grade": { ko: "채점 양식 {{n}}개", en: "Forms to grade: {{n}}." },
   "read.todo.gradeSubs": { ko: "채점 양식 {{n}}개(제출 {{subs}}건)", en: "Forms to grade: {{n}} (submissions: {{subs}})." },
   "read.todo.approve": { ko: "결재 {{n}}건", en: "Approvals: {{n}}." },
-  "read.todo.unsubmitted": { ko: "보드 양식 미제출 {{n}}건", en: "Board forms not submitted: {{n}}." },
+  "read.todo.unsubmitted": { ko: "내가 아직 안 낸 활동 {{n}}건", en: "Activities you have not submitted: {{n}}." },
   "read.todo.courseApprove": { ko: "수업 수업 확인 {{n}}건", en: "Courses to confirm: {{n}}." },
   "read.todo.courseEval": { ko: "수업 평가 {{n}}건", en: "Course evaluations: {{n}}." },
   "read.todo.waitOutgoing": { ko: "내가 올린 결재 진행 중 {{n}}건", en: "Waiting on others, approvals you submitted: {{n}}." },

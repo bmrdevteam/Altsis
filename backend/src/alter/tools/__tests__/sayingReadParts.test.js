@@ -13,11 +13,11 @@ const shown = (data, tool) => withSaid("tool", { name: tool.name, status: "done"
 const keysOf = (said) => (said?.parts || (said ? [said] : [])).map((part) => part.key);
 
 describe("내 할 일의 종류별 건수 줄", () => {
-  const board = [{ kind: "grade", label: "채점", pending: 2 }, { kind: "grade", label: "채점", pending: 1 }, { kind: "approve", label: "결재" }, { kind: "outgoing", label: "진행 중 결재" }, { kind: "unsubmitted", label: "보드 양식 미제출" }];
+  const board = [{ kind: "grade", label: "채점", pending: 2 }, { kind: "grade", label: "채점", pending: 1 }, { kind: "approve", label: "결재" }, { kind: "outgoing", label: "진행 중 결재" }, { kind: "unsubmitted", label: "내가 아직 안 낸 활동" }];
   const course = [{ kind: "evaluation", label: "평가" }, { kind: "evaluation", label: "평가" }, { kind: "confirmPending", label: "다른 선생님 확인 대기" }, { kind: "approve", label: "수업 확인" }];
 
   test("조각은 한국어 줄(todoSummary)과 같은 차례·같은 수다", () => {
-    expect(todoSummary(board, course)).toBe("채점 양식 2개(제출 3건) · 결재 1건 · 보드 양식 미제출 1건 · 수업 평가 2건 · 수업 수업 확인 1건. 다른 사람을 기다리는 것(선생님 차례 아님): 내가 올린 결재 진행 중 1건, 담당 선생님 확인을 기다리는 수업 1개");
+    expect(todoSummary(board, course)).toBe("채점 양식 2개(제출 3건) · 결재 1건 · 내가 아직 안 낸 활동 1건 · 수업 평가 2건 · 수업 수업 확인 1건. 다른 사람을 기다리는 것(선생님 차례 아님): 내가 올린 결재 진행 중 1건, 담당 선생님 확인을 기다리는 수업 1개");
     expect(todoPieces(board, course, { total: 3, upcoming: 2 }, 11)).toEqual([
       ["read.todo.gradeSubs", { n: 2, subs: 3 }],
       ["read.todo.approve", { n: 1 }],
