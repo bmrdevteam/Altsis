@@ -9,10 +9,11 @@
 import { SENSITIVE_PATTERNS, particle } from "./aiSafety.js";
 import { findStudentNames } from "./studentNames.js";
 
-const NAME_NOTE = `글에 있는 [학생1] 같은 표시는 학생의 이름을 가린 것입니다. [학생1 이름]은 그 학생을 성 없이 부른 것입니다. 이름을 쓸 자리에는 대괄호까지 그대로 쓰고, 번호를 바꾸거나 새로 만들지 마세요.`;
-/** 별칭 바로 뒤에 홀로 붙은 조사. 모델은 「[학생1]」의 받침을 모르므로 되돌린 이름에 맞춘다. */
+const NAME_NOTE = `글에 있는 [학생1] 같은 표시는 학생의 이름을 가린 것입니다. [학생1 이름]은 그 학생을 성 없이 부른 것입니다. 이름을 쓸 자리에는 대괄호까지 그대로 쓰고, 번호를 바꾸거나 새로 만들지 마세요. 뒤에 붙는 조사는 「[학생1]은」처럼 하나만 쓰세요.`;
+/** 별칭 바로 뒤에 홀로 붙은 조사. 모델은 「[학생1]」의 받침을 모르므로 되돌린 이름에 맞춘다. 「[학생1]은/는」「[학생1]은(는)」처럼 둘을 다 적은 것도 하나로 읽는다. */
 const PAIRS = Object.fromEntries("은/는 이/가 을/를 과/와 으로/로".split(" ").flatMap((pair) => pair.split("/").map((one) => [one, pair])));
-const LABEL = new RegExp(`\\[[^\\][]{1,12}\\](?:(${Object.keys(PAIRS).join("|")})(?![\\uAC00-\\uD7A3]))?`, "g");
+const JOSA = Object.keys(PAIRS).join("|");
+const LABEL = new RegExp(`(\\[[^\\][]{1,12}\\])(?:(${JOSA})(?:/(?:${JOSA})|\\((?:${JOSA})\\))?(?![\\uAC00-\\uD7A3]))?`, "g");
 
 const mapStrings = (value, change) => {
   if (typeof value === "string") return change(value);
@@ -62,11 +63,10 @@ export const hidePersonal = ({ systemInstruction, messages, studentNames = [] })
     return found ? out.replace(found.pattern, labelOfStudent) : out;
   };
   const show = (text) =>
-    text.replace(LABEL, (whole, josa = "") => {
-      const label = josa ? whole.slice(0, -josa.length) : whole;
+    text.replace(LABEL, (whole, label, josa = "") => {
       const value = values.get(label);
       if (value === undefined) return whole;
-      return value + (josa && people.has(label) ? particle(value, PAIRS[josa]) : josa);
+      return value + (josa && people.has(label) ? particle(value, PAIRS[josa]) : whole.slice(label.length));
     });
 
   const hidden = {
