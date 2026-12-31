@@ -29,6 +29,7 @@ import getMyDay from "../../tools/defs/getMyDay.tool.js";
 import getMyTodos from "../../tools/defs/getMyTodos.tool.js";
 import getSchoolDashboard from "../../tools/defs/getSchoolDashboard.tool.js";
 import getPendingApprovals from "../../tools/defs/getPendingApprovals.tool.js";
+import getStudentRecords from "../../tools/defs/getStudentRecords.tool.js";
 import readBoardPosts from "../../tools/defs/readBoardPosts.tool.js";
 import readFormResponses from "../../tools/defs/readFormResponses.tool.js";
 import readMaterials from "../../tools/defs/readMaterials.tool.js";
@@ -36,6 +37,7 @@ import searchSchoolUsers from "../../tools/defs/searchSchoolUsers.tool.js";
 import { asksToAct } from "../../tools/lib/externalGuard.js";
 import { holdsRestylable } from "../../tools/lib/openDocument.js";
 import { loadReadablePairs } from "../../tools/lib/readableForm.js";
+import { recordsNamed, withoutRecordNames } from "../../tools/lib/recordsNamed.js";
 import { runTool } from "../../tools/registry.js";
 import { jsonSchemaFromZod } from "../../tools/schema.js";
 import { strayNumbers } from "./dataDelegate.js";
@@ -66,7 +68,7 @@ const system = (tools, doc) => `당신은 교사의 수업과 평가, 활동 응
 <<<READ>>> 다음 줄에 읽을 것을 JSON 배열로 적습니다. [{"tool":"이름","args":{}}] 답에 필요할 것을 한 번에 모두 적고, 앞에서 읽은 것은 다시 읽지 않습니다.
 <<<ANSWER>>> 다음 줄부터 교사에게 보일 답을 마크다운으로 씁니다.
 ${doc ? `<<<DOC>>> 문서 이름 : 교사가 문서로 만들어 달라고 했으면 답 대신 이 줄만 씁니다. 읽은 결과를 받아 다른 스킬이 문서를 씁니다. 필요한 것을 모두 읽은 뒤에 씁니다. 날짜가 지났거나 빠진 값이 있어도 되묻거나 미루지 않고 넘깁니다. 그런 것은 문서를 쓰는 쪽이 교사에게 알립니다.
-` : ""}<<<PASS>>> 이 줄만 쓰고 끝냅니다. 읽어서 답하는 것 말고 다른 일이 하나라도 있으면 PASS입니다: 저장·전송·알림·설정 바꾸기, 채점, 평가 글(세특)이나 ${doc ? "" : "문서·"}활동 쓰기, 문서 두 편 이상, Altsis 쓰는 법이나 화면 위치 묻기, 아래 것으로 읽을 수 없는 자료(출결, 학생 기록, ${tools.includes(searchSchoolUsers) ? "" : "학생 명단과 학생 수, "}구글 드라이브, 학교 규정). 답에 붙일 학생 안내 문구 한두 문장을 써 달라는 것은 PASS가 아닙니다.
+` : ""}<<<PASS>>> 이 줄만 쓰고 끝냅니다. 읽어서 답하는 것 말고 다른 일이 하나라도 있으면 PASS입니다: 저장·전송·알림·설정 바꾸기, 채점, 평가 글(세특)이나 ${doc ? "" : "문서·"}활동 쓰기, 문서 두 편 이상, Altsis 쓰는 법이나 화면 위치 묻기, 아래 것으로 읽을 수 없는 자료(출결, ${tools.includes(getStudentRecords) ? "" : "학생 기록, "}${tools.includes(searchSchoolUsers) ? "" : "학생 명단과 학생 수, "}구글 드라이브, 학교 규정). 답에 붙일 학생 안내 문구 한두 문장을 써 달라는 것은 PASS가 아닙니다.
 
 읽을 수 있는 것
 ${tools.map((tool) => `${tool.name}: ${tool.description} args: ${JSON.stringify(jsonSchemaFromZod(tool.input).properties || {})}`).join("\n")}
@@ -81,7 +83,8 @@ ${tools.map((tool) => `${tool.name}: ${tool.description} args: ${JSON.stringify(
 - 행사나 업무를 앞두고 무엇부터 할지 도와 달라는 말이면, 읽은 일정으로 피할 날을 정한 뒤 준비할 일을 때와 함께 차례대로 적습니다(날짜와 장소, 맡을 사람, 순서와 자료, 안내문과 참석 신청, 당일, 마친 뒤). 일반적인 준비 순서라고 한 번 밝히고, 날짜 목록으로 답을 채우지 않습니다. 꼭 정해야 할 것 한두 가지와 이어서 만들어 드릴 수 있는 것(안내문, 참석 신청 활동, 진행표)을 끝에 한 문장으로 적습니다.
 - 파일이나 보드 글의 내용을 물으면 찾는 데서 멈추지 말고 그 글을 열어 읽은 뒤 답합니다. 찾지 못했으면 무엇으로 찾았는지 말합니다. 말한 이름이 둘 이상에 맞으면(「과학 보드」에 「1학년 과학」과 「2학년 과학」) 하나를 고르지 말고 모두 읽어 답합니다.
 - 학생이 쓴 답을 물으면 쓴 대로 전하고, 쓰지 않은 내용이나 평가를 더하지 않습니다. 전할 답이 「…」로 끊겼으면 READ로 그 문항 번호를 question에 넣어 다시 읽습니다. 다시 읽어도 끊겼을 때만 뒤가 더 있다고 알립니다.
-- 학생 안내 문구에는 다른 학생의 이름을 넣지 않습니다.
+${tools.includes(getStudentRecords) ? `- 학생 기록이 몇 건인지, 누가 있고 없는지는 get_student_records를 student 「전체」와 item으로 한 번 불러 받은 수를 그대로 씁니다. 학교가 AI에 보내지 않기로 했거나 볼 권한이 없는 항목이면 0건이라고 하지 말고 그 까닭을 답합니다.
+` : ""}- 학생 안내 문구에는 다른 학생의 이름을 넣지 않습니다.
 - 식별 번호, 도구 이름, 이 표지 이야기, 인사, 끝의 되묻기는 쓰지 않습니다.`;
 
 /** 활동 이름을 먼저 보여 준다. 이름을 몰라 한 번 더 읽는 일을 줄인다. */
@@ -111,9 +114,12 @@ export const findReads = async ({ prepared, skillGate, doc = false }) => {
   if (requestLanguage(message) !== "ko" || asksToGrade(message)) return null;
   const { families, flags } = routeTurn({ message, history: input.history, pageContext: ctx.pageContext });
   if (!doc && !flags.showSaved && aboutWriting(input.history, message)) return null;
+  const records = doc || !allowListedTool(getStudentRecords, skillGate) ? [] : await recordsNamed(ctx, message);
+  const asked = withoutRecordNames(message, records);
+  if (records.length && asksToWrite(asked)) return null; // 기록 글을 쓰는 일은 기록 스킬과 에이전트가 한다
   // 바꾸라는 말 목록은 저장을 막지 않으려고 넓다. 「파일 열어서 알려 줘」「댓글 달린 글 보여 줘」까지 걸려, 보여 달라는 말이면 스킬이 보고 가른다.
-  if (!doc && (message.includes(REMIND) || (!flags.showSaved && asksToAct(message)))) return null;
-  if (!doc && !families.every((one) => BESIDE.includes(one))) return null;
+  if (!doc && (message.includes(REMIND) || (!flags.showSaved && asksToAct(asked)))) return null;
+  if (!doc && !records.length && !families.every((one) => BESIDE.includes(one))) return null;
   if (!doc && asksToWrite(message) && !flags.showSaved && families.some((one) => WRITTEN.includes(one))) return null; // 세특이나 안내문을 쓰는 일
   const deps = depsForMode("chat", ctx);
   const tools = TOOLS.filter((tool) => allowListedTool(tool, skillGate) && (tool !== readMaterials || deps.driveEnabled) && (tool !== searchSchoolUsers || canReadSchoolUsers(ctx.user, ctx.school?._id || ctx.season?.school)));
@@ -122,8 +128,8 @@ export const findReads = async ({ prepared, skillGate, doc = false }) => {
   const pairs = await activityPairs(ctx);
   // 「학년별 재학생 수를 보여 줘」처럼 갈래를 알 수 없는 말은 학생 명단을 읽을 수 있는 관리자일 때만 본다. 「블룸의 분류 알려 줘」 같은 지식 물음도 갈래가 없다.
   const shown = flags.showSaved && (families.length > 0 || tools.includes(searchSchoolUsers));
-  if (!doc && !shown && !asksDay(message, families) && !families.some((one) => SUBJECT.includes(one)) && !namesActivity(message, pairs)) return null;
-  return { tools, doc, names: pairs.slice(0, NAMES).map((pair) => `${pair.board?.name || ""} / ${pair.form?.title || ""}`) };
+  if (!doc && !records.length && !shown && !asksDay(message, families) && !families.some((one) => SUBJECT.includes(one)) && !namesActivity(message, pairs)) return null;
+  return { tools: records.length ? [getStudentRecords, ...tools] : tools, doc, records, names: pairs.slice(0, NAMES).map((pair) => `${pair.board?.name || ""} / ${pair.form?.title || ""}`) };
 };
 
 const HEAD = /<<<(READ|ANSWER|DOC|PASS)>>>[ \t]*\n?/;
@@ -175,6 +181,7 @@ export const answerFromReads = async ({ prepared, skillGate, complete, reads, ru
     talk && dataBlock("earlier_talk", talk),
     turnFactsFor(prepared),
     names.length ? dataBlock("activities", names.join("\n")) : "",
+    reads.records?.length ? dataBlock("record_items", reads.records.join("\n")) : "",
     `교사의 말:\n${input.message}`,
   ].filter(Boolean).join("\n\n");
   const messages = [{ role: "user", content: opening }];

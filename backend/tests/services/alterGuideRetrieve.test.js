@@ -1,5 +1,6 @@
 import { GUIDE_DOCS } from "../../src/data/guideDocs.generated.js";
 import {
+  readGuides,
   guideKeysForAuth,
   guideTermWeights,
   sectionForChunk,
@@ -136,4 +137,10 @@ test("강의계획서 승인은 담당 교사가 상태 칸에서 한다고 안�
   const text = retrieveAlterGuide({ query: "강의계획서 승인은 어디서 해요?", auth: "teacher" }).map((hit) => hit.content).join("\n");
   expect(text).toContain("담당 교사가 각자");
   expect(text).not.toContain("관리자가 강의계획서를 검토");
+});
+
+test("활동의 「AI 사용」을 물으면 그 절을 제목과 함께 읽힌다", () => {
+  const read = readGuides({ titles: ["활동"], query: "활동마다 AI 사용 범위를 정하려면 어떻게 해?", auth: "teacher" }).map((hit) => hit.content).join("\n");
+  expect(read).toContain("### AI 사용 범위 정하기");
+  expect(read).toContain("허용, 일부, 불허");
 });
