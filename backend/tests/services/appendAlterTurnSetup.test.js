@@ -35,6 +35,7 @@ jest.mock("../../src/models/AlterConversation.js", () => ({
 jest.mock("../../src/models/AlterMessage.js", () => ({
   AlterMessage: () => ({
     create: (...args) => mockMessageCreate(...args),
+    findOne: () => ({ sort: () => ({ lean: async () => null }) }), // 이어 쓸 줄 찾기(alterRepeatedAsk.js)
     find: () => ({
       sort: () => ({
         limit: () => ({
