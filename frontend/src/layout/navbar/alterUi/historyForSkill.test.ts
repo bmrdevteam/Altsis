@@ -133,6 +133,14 @@ describe("buildHistoryForSkill (AlterPanel에서 옮김)", () => {
     expect(rows[1].content.length).toBe("[이전 평가 결과] ".length + 200);
   });
 
+  it("챗봇에는 마지막 초안이 문서일 때만 그 본문을 싣는다", () => {
+    const doc = (title: string, content: string) => ({ role: "assistant" as const, content: "썼습니다", skill: "chat", draft: { kind: "document", title, content } as never });
+    const rows = buildHistoryForSkill([doc("첫 안내문", "첫 본문"), { role: "user", content: "시험지도" }, doc("쪽지시험", "둘째 본문")], "chat");
+    expect(rows[0].content).not.toContain("첫 본문");
+    expect(rows[2].content).toContain("[작성한 문서「쪽지시험」");
+    expect(rows[2].content).toContain("둘째 본문");
+  });
+
   it.each(ALL_SKILLS)(
     "%s: setup이 있어도 설정 문구가 들어가지 않고 키는 role·content뿐이다",
     (skill) => {
