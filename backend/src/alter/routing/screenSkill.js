@@ -19,6 +19,19 @@ export const asksForScreen = (message = "") => {
   return text.includes(TO_SCREEN) || text.includes(TO_TAB) || (at > 0 && text.slice(at + SCREEN.length).trim().startsWith(OPEN));
 };
 
+const BOARD = "보드";
+const MOVE = "로이동해";
+const BOARD_NAME_CHARS = 40;
+const OPEN_TAIL_CHARS = 10;
+/** 「가정통신문 보드 열어 줘」가 부른 보드 이름. 그 말뿐인 짧은 부탁만 본다. 아니면 "" */
+export const boardAsked = (message = "") => {
+  const text = String(message || "").trim();
+  const at = text.lastIndexOf(BOARD);
+  const tail = text.slice(at + BOARD.length).replace(/[^\p{L}]+/gu, "");
+  const name = at > 0 ? text.slice(0, at).trim() : "";
+  return name.length <= BOARD_NAME_CHARS && !/[\n.,]/.test(name) && tail.length <= OPEN_TAIL_CHARS && (tail.includes(OPEN) || tail.startsWith(MOVE)) ? name : "";
+};
+
 /** 요청 말고 다른 내용(수업 이름·주제)이 있는가. 있으면 그 말을 들고 가 바로 쓸 수 있다. */
 const restOf = (text, pattern) => text.replace(pattern, " ").replace(/[^\p{L}\p{N}]+/gu, "");
 
