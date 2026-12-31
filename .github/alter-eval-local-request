@@ -1,3 +1,3 @@
-/alter-eval set=newtools only=dm-unread,dm-find,dm-reply
-code=6dce7dc22faedab7d8681f96c3b22cdbdef04de1
-# 1:1 메시지 읽기 (2026-12-31T11:45:58Z)
+/alter-eval set=chat only=ch-c-today,ch-c-todo,ch-m-schedule,ch-m-todo,ch-g-email,ch-h-credits
+code=55974b89af2c1717da816006efacbe92fe3628a1
+# 캘린더 화면에서 묻기 (2026-12-31T12:01:18Z)
