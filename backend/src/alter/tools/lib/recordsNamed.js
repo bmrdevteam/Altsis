@@ -30,7 +30,7 @@ export const recordsNamed = async (ctx = {}, message = "") => {
   const schoolId = ctx.school?._id;
   if (!ctx.academyId || !schoolId || !message) return [];
   try {
-    return labelsIn(message, await (ctx.loadRecordItems || loadItems)({ academyId: ctx.academyId, schoolId }));
+    return labelsIn(message, await (ctx.loadRecordItems || ctx.deps?.loadRecordItems || loadItems)({ academyId: ctx.academyId, schoolId }));
   } catch {
     return [];
   }
