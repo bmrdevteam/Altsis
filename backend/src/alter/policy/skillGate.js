@@ -157,19 +157,18 @@ export const buildSkillGate = (ctx = {}, skill = null) => ({
     : null,
 });
 
-/** 학원 AI 설정이 아닌 곳에서 켜는 스위치. 어디서 켜는지 바로 말한다. */
+/** 「플랜」의 「Alter 기능」이 아닌 곳에서 켜는 스위치. 어디서 켜는지 바로 말한다. */
 const FLAG_MESSAGE = {
   boardUsable:
     "이 학교에서는 보드 기능을 쓸 수 없어(학원·학교의 보드 기능이 꺼져 있거나 요금제에 없음) 보드를 만들거나 고치지 않았습니다. 학원 소유자나 학교 관리자가 설정에서 보드 기능을 켤 수 있습니다.",
+  alterExternalMcpEnabled: "이 학원은 외부 MCP 서버가 꺼져 있습니다. 학원 소유자가 아카데미의 「AI」에서 켤 수 있습니다.",
 };
 
 const flagMessage = (meta, actor) => {
   const own = meta.requiredFlags.map((flag) => FLAG_MESSAGE[flag]).find(Boolean);
   if (own) return own;
   const label = flagLabel(meta.requiredFlags);
-  const off = `이 학원은 ${label}${particle(label, "이/가")} 꺼져 있습니다. 학원 소유자가 AI 설정에서 켤 수 있습니다.`;
-  if (actor?.role === "owner") return off;
-  return `${off} 플랫폼 관리자에게 활성화를 요청할 수 있습니다.`;
+  return `이 학원은 ${label}${particle(label, "이/가")} 꺼져 있습니다. 아카데미 관리자가 「플랜」에서 켤 수 있습니다.`;
 };
 
 const chipMessage = (chip) => {

@@ -78,7 +78,7 @@ export const scriptedCapabilityTurn = ({
     if (!listed.has("web_search")) {
       return finalTurn(
         native,
-        "웹 검색은 꺼져 있습니다. 학원 소유자가 AI 설정에서 켤 수 있습니다."
+        "웹 검색은 꺼져 있습니다. 아카데미 관리자가 「플랜」에서 켤 수 있습니다."
       );
     }
     if (calling) return callTurn(native, "web_search", { query: WEB_QUERY });
@@ -90,7 +90,7 @@ export const scriptedCapabilityTurn = ({
       native,
       blocked
         ? "예약과 이벤트에서는 이미지를 만들지 않습니다."
-        : "이미지 생성은 꺼져 있습니다. 학원 소유자가 AI 설정에서 켤 수 있습니다."
+        : "이미지 생성은 꺼져 있습니다. 아카데미 관리자가 「플랜」에서 켤 수 있습니다."
     );
   }
   if (calling) return callTurn(native, "generate_image", { prompt: IMAGE_PROMPT });
@@ -193,7 +193,7 @@ export const scriptedDirectMessageTurn = ({
   if (!namesOf(tools).has("send_direct_message")) {
     return finalTurn(
       native,
-      "1:1 메시지 보내기는 꺼져 있거나 이 계정에서 쓸 수 없습니다. 학원 소유자가 AI 설정에서 켤 수 있습니다."
+      "1:1 메시지 보내기는 꺼져 있거나 이 계정에서 쓸 수 없습니다. 아카데미 관리자가 「플랜」에서 켤 수 있습니다."
     );
   }
   if (!sawResult && toolChoice !== "none") {

@@ -200,7 +200,7 @@ const sendDirectMessage = defineTool({
   // 꺼진 학원의 프롬프트에는 도구 대신 못 보낸다는 안내만 넣는다.
   disabledHint: (deps = {}) =>
     deps.mode === "chat"
-      ? "1:1 메시지를 보내 달라고 하면 Alter는 보낼 수 없다고 말하고 채팅에서 직접 보내라고 안내하세요. 리마인더·일정 같은 다른 도구로 대신하지 마세요. 학원 소유자가 AI 설정에서 켤 수 있습니다."
+      ? "1:1 메시지를 보내 달라고 하면 Alter는 보낼 수 없다고 말하고 채팅에서 직접 보내라고 안내하세요. 리마인더·일정 같은 다른 도구로 대신하지 마세요. 아카데미 관리자가 「플랜」에서 켤 수 있습니다."
       : "",
   include: (deps = {}) => deps.alterDmEnabled === true && wantsBoardWork(deps, "board"),
   async propose(ctx, data) {

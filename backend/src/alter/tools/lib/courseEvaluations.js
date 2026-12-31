@@ -17,6 +17,7 @@ import {
 import { evaluationText } from "../../../utils/evaluationText.js";
 import { MAX_TOOL_RESULT_CHARS } from "../../core/limits.js";
 import { clip, compact } from "./compact.js";
+import { levelsOf } from "./levelCounts.js";
 import { coursesWithStudents, findCoursesInReach } from "./courseReach.js";
 
 /**
@@ -273,6 +274,12 @@ export const loadCourseEvaluations = async ({
     })
   );
   const partialRows = loaded.some((item) => item.partial);
+  const levels = loaded.flatMap(({ row, rows }) =>
+    shownLabels.flatMap((label) => {
+      const found = levelsOf(rows.map((item) => ({ name: clip(item.name, 30), value: item.evaluation[label] })));
+      return found ? [{ classTitle: clip(row.classTitle, 60), label: clip(label, 30), levels: found, left: rows.length - found.reduce((sum, one) => sum + one.n, 0) }] : [];
+    })
+  );
 
   // 학생 이름만 주면 그 학생이 듣는 내 수업들에서 그 학생 줄만 모은다("이번 쿼터 수업 활동" 질문).
   if (!detail && studentQuery) {
@@ -319,6 +326,7 @@ export const loadCourseEvaluations = async ({
     const fitted = fitBudget(summaries, BUDGET);
     return {
       emptyCourses: empty,
+      levels,
       courses: fitted,
       totalCourses: kept.length,
       partial: partialCourses || partialRows || fitted.length < summaries.length,
@@ -367,6 +375,8 @@ export const loadCourseEvaluations = async ({
   return {
     otherGrades: otherGradeStudents(wanted.map((item) => item.row)),
     courses: summaries,
+    // 한 학생을 물었으면 다른 학생의 값을 붙이지 않는다.
+    levels: studentQuery ? [] : levels,
     students: fitted,
     enrolled,
     matchedStudents: wanted.length,

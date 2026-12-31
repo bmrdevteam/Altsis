@@ -121,7 +121,7 @@ export default defineTool({
   disabledHint: (deps = {}) =>
     deps.imageGenRequested === true
       ? "예약과 이벤트에서는 이미지를 만들지 않습니다. 그림 요청은 거절하세요."
-      : "그림이나 차트를 만들어 달라면 다른 도구로 대신 찾지 마세요. 이미지 생성은 꺼져 있습니다. 학원 소유자가 AI 설정에서 켤 수 있습니다.",
+      : "그림·차트를 만들어 달라면 다른 도구로 대신 찾지 마세요. 이미지 생성은 꺼져 있습니다. 아카데미 관리자가 「플랜」에서 켤 수 있습니다.",
   include: (deps = {}) => deps.imageGenEnabled === true,
   async handler(ctx, rawArgs = {}) {
     if (ctx?.mode && ctx.mode !== "chat") return stopped(BLOCKED, "FORBIDDEN");
