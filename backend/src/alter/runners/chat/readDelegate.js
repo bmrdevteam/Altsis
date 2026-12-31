@@ -57,7 +57,7 @@ const BESIDE = [...SUBJECT, "schedule", "classroom", "adminSetup"];
  * 글을 쓰라는 말이 있다고 넘기면 에이전트가 처음부터 다시 읽어 27~33 Alt가 들었다(2026-12-31 vsA3). 실제로 보내거나 승인하라는 말은 모델이 PASS로 넘긴다.
  */
 const MIXED = [...BESIDE, "filing"];
-const MIXED_CHARS = 30;
+const MIXED_CHARS = 24;
 const readsAndWrites = (message, families) =>
   message.length >= MIXED_CHARS && asksToWrite(message) && families.some((one) => SUBJECT.includes(one)) && families.every((one) => MIXED.includes(one));
 const RECORD_FAMILY = "record";
