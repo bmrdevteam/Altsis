@@ -2576,7 +2576,7 @@
       "grade": "Forms to grade: {{n}}.",
       "gradeSubs": "Forms to grade: {{n}} (submissions: {{subs}}).",
       "approve": "Approvals: {{n}}.",
-      "unsubmitted": "Board forms not submitted: {{n}}.",
+      "unsubmitted": "Activities you have not submitted: {{n}}.",
       "courseApprove": "Courses to confirm: {{n}}.",
       "courseEval": "Course evaluations: {{n}}.",
       "waitOutgoing": "Waiting on others, approvals you submitted: {{n}}.",

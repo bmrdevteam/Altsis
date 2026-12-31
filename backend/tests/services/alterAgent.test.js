@@ -1066,7 +1066,7 @@ describe("course todo eval labels", () => {
     const result = await todos.execute(serverCtx, { scope: "all" });
     // 다른 선생님 확인을 기다리는 수업은 내 할 일 건수와 섞지 않는다(#561, 2026-12-11 하루 평가).
     expect(result.summary).toBe(
-      "보드 양식 미제출 1건 · 수업 평가 1건. 다른 사람을 기다리는 것(선생님 차례 아님): 담당 선생님 확인을 기다리는 수업 1개"
+      "내가 아직 안 낸 활동 1건 · 수업 평가 1건. 다른 사람을 기다리는 것(선생님 차례 아님): 담당 선생님 확인을 기다리는 수업 1개"
     );
     expect(result.boardCount).toBe(1);
     expect(result.courseCount).toBe(2);
@@ -1297,7 +1297,7 @@ describe("board todos are not evaluations", () => {
     ).toMatchObject({
       source: "board",
       kind: "unsubmitted",
-      label: "보드 양식 미제출",
+      label: "내가 아직 안 낸 활동",
       form: "[예시] 3쿼터 수업 운영 점검",
     });
     expect(projectSchoolTodo({ kind: "approve" }).label).toBe("결재");

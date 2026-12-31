@@ -2576,7 +2576,7 @@
       "grade": "채점 양식 {{n}}개",
       "gradeSubs": "채점 양식 {{n}}개(제출 {{subs}}건)",
       "approve": "결재 {{n}}건",
-      "unsubmitted": "보드 양식 미제출 {{n}}건",
+      "unsubmitted": "내가 아직 안 낸 활동 {{n}}건",
       "courseApprove": "수업 수업 확인 {{n}}건",
       "courseEval": "수업 평가 {{n}}건",
       "waitOutgoing": "내가 올린 결재 진행 중 {{n}}건",
