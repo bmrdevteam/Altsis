@@ -29,4 +29,13 @@ describe("보내는 학교를 넣고 알리는 단계", () => {
     const { text } = await run(envOf("기숙사 안내문 써 줘"), "기숙사 안내문", "취침은 23:00입니다.");
     expect(text).not.toContain("로그인한 계정");
   });
+  test("앞 문서가 「햇살중학교」라고 썼으면 고친 문서의 제목과 본문도 그대로 둔다(#3223 151묶음)", async () => {
+    const env = envOf("일시는 1월 5일 화요일 오후 3시, 장소는 교무실이야.");
+    env.input.history = [
+      { role: "user", content: "햇살중학교 회의록 써 줘." },
+      { role: "assistant", content: "회의록 초안을 만들었습니다.\n[작성한 문서「햇살중학교 회의록」]\n# 햇살중학교 회의록\n\n- 일시: (선생님이 채움)\n- 장소: (선생님이 채움)" },
+    ];
+    const { draft } = await run(env, "햇살중학교 회의록", "# 햇살중학교 회의록\n\n- 일시: 2027년 1월 5일(화) 오후 3시\n- 장소: 교무실");
+    expect([draft.title, draft.content.split("\n")[0]]).toEqual(["햇살중학교 회의록", "# 햇살중학교 회의록"]);
+  });
 });
