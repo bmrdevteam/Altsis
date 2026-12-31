@@ -24,3 +24,9 @@ export const asksGuideTask = (message = "") => {
   if (!action || !topic.length) return false;
   return headingWords().some((title) => title.some((word) => word.startsWith(action)) && title.some((word) => !word.startsWith(action) && names(topic, word)));
 };
+
+/** 공식 안내 조각 — 제품 질문만. URL은 시스템이 붙임 */
+export const ALTER_GUIDE_REF_POLICY = `「Altsis 공식 안내」가 있으면 제품 사용법·메뉴·절차 질문에 그 문서를 우선 근거로 답하세요. 「제품 경로」와 안내가 다르면 안내 본문을 따르세요.
+현재 페이지 데이터(학생·평가·목록 등) 질문에는 공식 안내를 쓰지 마세요.
+안내에 없는 학교 내부 규정은 추측하지 마세요.
+본문에 URL·경로를 쓰지 마세요. 바로가기는 시스템이 붙입니다.`;

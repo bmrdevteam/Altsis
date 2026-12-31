@@ -1,0 +1,70 @@
+/** 챗봇이 안내 제목을 골라 읽고 다시 답하는 길(services/alterChatGuide.js). 묻는 꼴이 아니라 고른 제목으로 찾는다. */
+import { answerWithGuides, askedGuides, chatGuideNote } from "../../src/services/alterChatGuide.js";
+import { guideMenu, readGuides } from "../../src/services/alterGuideRetrieve.js";
+import { buildAlterGuideLinks } from "../../src/services/alterGuideLinks.js";
+
+const teacher = { auth: "member", isSchoolManager: false };
+
+describe("안내 고르기", () => {
+  test("볼 수 있는 안내의 제목만 싣는다", () => {
+    expect(chatGuideNote(teacher)).toContain("학부모가 보는 화면");
+    expect(chatGuideNote(teacher)).not.toContain("아카데미 관리");
+    expect(chatGuideNote({ auth: "admin" })).toContain("아카데미 관리");
+    expect(guideMenu(teacher).some((one) => one.key.includes("README"))).toBe(false);
+  });
+
+  test("표시에서 제목을 둘까지 읽고, 표시가 없으면 null", () => {
+    expect(askedGuides("[[안내: 학부모가 보는 화면, 출석부, 평가]]")).toEqual(["학부모가 보는 화면", "출석부"]);
+    expect(askedGuides("[[안내:목표")).toEqual(["목표"]);
+    expect(askedGuides("평가는 수업 안에 있습니다.")).toBeNull();
+  });
+
+  test.each([
+    ["학부모가 자녀 출결도 확인할 수 있어?", ["학부모가 보는 화면"], "user-guide/parent.md", "출석과 낸 과제"],
+    ["학부모도 Alter 쓸 수 있어?", ["학부모가 보는 화면"], "user-guide/parent.md", "Alter"],
+    ["2학년 과학 출결은 어디에 적어?", ["출석부"], "user-guide/attendance.md", "담당 수업"],
+    ["졸업하려면 학점 몇 개 들어야 해?", ["목표"], "user-guide/goals.md", "총 학점"],
+    ["세특은 어디서 입력해?", ["평가"], "user-guide/evaluation.md", "담당 수업"],
+  ])("%s", (query, titles, key, text) => {
+    const hits = readGuides({ titles, query, ...teacher });
+    expect(new Set(hits.map((hit) => hit.key))).toEqual(new Set([key]));
+    expect(hits[0].index).toBe(0);
+    expect(hits.map((hit) => hit.content).join("\n")).toContain(text);
+  });
+
+  test("목록에 없는 제목이면 전체에서 찾고, 못 보는 안내는 주지 않는다", () => {
+    const hits = readGuides({ titles: ["아카데미 관리"], query: "출석부는 어디 있어?", ...teacher });
+    expect(hits.length).toBeGreaterThan(0);
+    expect(hits.every((hit) => hit.key.startsWith("user-guide/") || hit.key === "INDEX.md")).toBe(true);
+  });
+});
+
+describe("다시 답하기", () => {
+  const turn = (texts) => {
+    const systems = [];
+    const ask = async (system) => { systems.push(system); return { text: texts[systems.length - 1] }; };
+    return { systems, args: { ask, systemInstruction: "처음", query: "학부모도 Alter 쓸 수 있어?", who: teacher, withGuides: (hits) => hits.map((hit) => hit.content).join("\n") } };
+  };
+
+  test("표시가 오면 고른 안내를 실어 한 번 더 부른다", async () => {
+    const { systems, args } = turn(["[[안내: 학부모가 보는 화면]]", "학부모 화면에는 없습니다."]);
+    const out = await answerWithGuides(args);
+    expect(out.text).toBe("학부모 화면에는 없습니다.");
+    expect(systems).toHaveLength(2);
+    expect(systems[1]).toContain("Alter");
+    expect(out.hits[0].key).toBe("user-guide/parent.md");
+  });
+
+  test("표시가 없으면 한 번으로 끝나고, 또 표시만 적으면 보이지 않는다", async () => {
+    const plain = turn(["안녕하세요."]);
+    expect(await answerWithGuides(plain.args)).toEqual({ text: "안녕하세요.", hits: [] });
+    expect(plain.systems).toHaveLength(1);
+    expect((await answerWithGuides(turn(["[[안내: 평가]]", "[[안내: 평가]]"]).args)).text).toBe("");
+  });
+});
+
+test("챗봇 바로가기: 화면은 첫 안내의 것만, 안내는 둘까지", () => {
+  const hits = ["user-guide/evaluation.md", "admin-guide/form-management.md", "user-guide/goals.md"].map((key) => ({ key }));
+  const links = buildAlterGuideLinks(hits, { user: { auth: "admin" }, registration: { role: "teacher" }, closest: true });
+  expect(links.map((link) => link.title)).toEqual(["수업", "안내: 평가", "안내: 양식 관리"]);
+});

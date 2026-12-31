@@ -5,9 +5,11 @@
  * 자료로 오므로, 쓰는 중에 보이면 글이 통째로 바뀐다.
  */
 import { generateText, generateTextStream } from "./aiProvider.js";
-import { CHAT_HANDOFF_MARK } from "./alterChatBoundary.js";
 import { createLiveText } from "../alter/core/liveText.js";
 import { maskSensitiveText } from "../alter/core/safety.js";
+
+/** 넘김·안내 찾기 표시(alterChatBoundary.js)의 앞머리. 표시는 답 글이 아니라 보이지 않는다. */
+const MARK_START = "[[";
 
 /** 나눠 받기만 거절하는 모델이 있다(확인하지 않은 조직의 OpenAI 추론 모델은 400). 그때는 한 번에 받는다. */
 const REFUSES_STREAM = new Set([400, 404]);
@@ -22,7 +24,7 @@ export const writeLive = async (request, onEvent) => {
   const live = createLiveText({
     send: (text) => onEvent("delta", { text }),
     clean: (text) => maskSensitiveText(restore(text)).text,
-    stopAt: CHAT_HANDOFF_MARK,
+    stopAt: MARK_START,
   });
   try {
     return await generateTextStream(request, (chunk, show) => {

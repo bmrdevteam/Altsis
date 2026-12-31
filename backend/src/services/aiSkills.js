@@ -79,7 +79,7 @@ import {
   withAlterSafety,
   buildAlterChatPageContext,
   buildAlterChatPageData,
-  retrieveAlterGuide,
+  answerWithGuides, chatGuideNote, retrieveAlterGuide,
   buildAlterGuideLinks, askFirstReply, asksFirst, firstRules, passesToAgent, readAskFirst, missingDocFacts, reworksDoc, reviewFindingsBlock, reviewTarget, syllabusRevision, topicAsk, topicAskRule, createNextAsk, fixStrayScript, writeLive, KNOWLEDGE_RULE,
 } from "./aiAlterPublic.js";
 import {
@@ -961,7 +961,8 @@ const buildAlterChatSystem = (
   boardTitle,
   message = "",
   guideReferences = [],
-  audience = "student"
+  audience = "student",
+  guideNote = ""
 ) => {
   const howtoMode = detectAlterHowtoIntent(message);
   const coach = howtoMode
@@ -978,6 +979,7 @@ const buildAlterChatSystem = (
     examplePromptsText: coach.examplePromptsText,
     guideReferences,
     audience,
+    guideNote,
   });
 };
 
@@ -5638,34 +5640,22 @@ export const runAlterSkill = async ({
       logger.error(`chat library retrieve: ${retrieveErr.message}`);
     }
   }
-  const howtoMode = detectAlterHowtoIntent(message);
-  const guideHits = howtoMode
-    ? retrieveAlterGuide({
-        query: message,
-        auth: user?.auth,
-        isSchoolManager: isSchoolManager(user, school?._id),
-      })
-    : [];
-  const guideReferences = guideHits.map((h) => ({
-    title: h.title,
-    content: h.content,
-  }));
-  const links = howtoMode
-    ? buildAlterGuideLinks(guideHits, {
-        user,
-        school,
-        registration,
-        message,
-      })
-    : [];
-  let systemInstruction = buildAlterChatSystem(
-    { ...chatPromptPack, references: chatReferences },
-    context,
-    boardTitle,
-    message,
-    guideReferences,
-    chatIsTeacher ? "staff" : "student"
-  );
+  const guideReader = { auth: user?.auth, isSchoolManager: isSchoolManager(user, school?._id) };
+  const linksOf = (hits) => buildAlterGuideLinks(hits, { user, school, registration, message, closest: true });
+  const systemWith = (hits, picked = true) => // picked: 챗봇이 고른 안내를 실은 지시. 다시 고르라는 목록은 뺀다
+    buildAlterChatSystem(
+      { ...chatPromptPack, references: chatReferences },
+      context,
+      boardTitle,
+      message,
+      hits.map((h) => ({ title: h.title, content: h.content })),
+      chatIsTeacher ? "staff" : "student",
+      picked ? "" : chatGuideNote(guideReader)
+    );
+  const guideHits = detectAlterHowtoIntent(message) ? retrieveAlterGuide({ query: message, ...guideReader }) : [];
+  let links = linksOf(guideHits);
+  const systemInstruction = systemWith(guideHits, false);
+  let webNote = "";
 
   const attachments = Array.isArray(context?.attachments)
     ? context.attachments
@@ -5725,7 +5715,7 @@ export const runAlterSkill = async ({
       };
     }
     if (web?.preface) {
-      systemInstruction = `${systemInstruction}\n\n${web.preface}`;
+      webNote = `\n\n${web.preface}`;
     }
     if (Array.isArray(web?.links) && web.links.length) links.push(...web.links);
   }
@@ -5741,7 +5731,12 @@ export const runAlterSkill = async ({
     };
     const write = writeWith(generateText);
     const nextAsk = createNextAsk({ ctx: { academyId, academy, user, pageContext: context }, input: { message, history } }); // 입력 칸 추천 글: 답과 함께 받는다
-    const { text } = await nextAsk.wrap(writeWith((request) => writeLive(request, onEvent)))({ systemInstruction: `${systemInstruction}\n\n${nextAsk.note}`, messages: chatMessages });
+    const generate = nextAsk.wrap(writeWith((request) => writeLive(request, onEvent)));
+    const { text, hits } = await answerWithGuides({
+      ask: (system) => generate({ systemInstruction: `${system}${webNote}\n\n${nextAsk.note}`, messages: chatMessages }),
+      systemInstruction, query: message, who: guideReader, withGuides: systemWith,
+    });
+    if (hits.length) links = [...linksOf(hits), ...links.filter((link) => link.kind === "web")]; // 챗봇이 고른 안내로 바꾼다
     // 섞인 다른 문자 낱말(「단元」)은 에이전트 답과 같은 손질로 고친다. 섞이지 않은 답은 모델을 다시 부르지 않는다.
     const safeText = maskSensitiveText(await fixStrayScript({ text: text || "", message, generate: write })).text;
     logAIUsage(academyId, {
