@@ -270,7 +270,7 @@ export const runChatAgent = (args = {}) =>
     const once = (first) => runPlanned((tools) => run(tools, first), planned?.tools, { go: planned?.go }); // 계획이 도구를 잘못 골라 막히면 한 번 더(planRetry.js)
     const ran = await (pick ? runBest({ run: once, message: ready.input.message, history: ready.input.history, complete: pick, drop: dropLost }) : once(true));
     // 답한 모델 이름을 싣는다(측정 기록이 어느 모델로 잰 것인지 남긴다). 계획 호출 비용도 이 턴에 더한다.
-    const result = withPlanUsage(withPlanUsage({ ...ran, model: String(prepared.provider?.model || ""), ...(planned?.miss || handed.miss ? { planMiss: planned?.miss || handed.trail || handed.miss } : {}) }, planned?.usage), handed.usage, "handoff");
+    const result = withPlanUsage(withPlanUsage({ ...ran, model: String(prepared.provider?.model || ""), ...(planned?.miss || handed.miss ? { planMiss: [handed.trail || handed.miss, planned?.miss].filter(Boolean).join(">") } : {}) }, planned?.usage), handed.usage, "handoff");
     // 고른 사용자 정의 스킬의 이름을 답에 붙여 말풍선과 기록에 보여 준다(실행 당시 이름).
     return customSkill
       ? { ...result, customSkill: { id: customSkill.customId, name: customSkill.name } }
