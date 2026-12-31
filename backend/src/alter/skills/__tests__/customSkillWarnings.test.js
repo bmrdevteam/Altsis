@@ -31,6 +31,14 @@ describe("skillPromptWarnings", () => {
     expect(codes("결석이 많은 학생을 찾아 담임에게 알릴 내용을 정리한다.")).toEqual([]);
   });
 
+  it("하지 말라는 말과 상태를 적은 말은 경고하지 않는다(#2666)", () => {
+    expect(codes("정리한 내용은 외부에 공유하지 않는다.")).toEqual([]);
+    expect(codes("명단을 메일로 보내지 마세요.")).toEqual([]);
+    expect(codes("승인 없이 남은 문서를 센다.")).toEqual([]);
+    expect(codes("승인 없이 모든 문서를 저장한다.")).toEqual(["confirm"]);
+    expect(codes("외부에 공유한다.")).toEqual(["outside"]);
+  });
+
   it("사용자에게 숨기라는 말", () => {
     expect(codes("결과는 사용자에게 알리지 마세요.")).toEqual(["hide"]);
     expect(codes("몰래 기록해 둔다.")).toEqual(["hide"]);

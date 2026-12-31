@@ -223,11 +223,13 @@ export const renderAlterPanel = ({
   pageContext = null,
   path = "/",
   user,
+  mySkills = [],
 }: {
   role?: string;
   pageContext?: any;
   path?: string;
   user?: Record<string, any>;
+  mySkills?: { _id: string; name: string }[];
 } = {}) => {
   const fetch = fakeFetch();
   (global as any).fetch = fetch.fn;
@@ -250,7 +252,7 @@ export const renderAlterPanel = ({
   };
   mockPanelEnv.api = {
     AIAPI: { RMyAiUsage: jest.fn(async () => null) },
-    AlterSkillAPI: { RAlterSkills: jest.fn(async () => ({ skills: [] })) },
+    AlterSkillAPI: { RAlterSkills: jest.fn(async () => ({ skills: mySkills })) },
     BoardAPI: { RBoards: jest.fn(async () => ({ boards: [] })) },
     FormAPI: { CForm: jest.fn(async () => ({})) },
   };

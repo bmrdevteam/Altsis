@@ -203,6 +203,7 @@ import {
   customSkillLabel,
   customSkillRequestFields,
   keepPickedSkill,
+  skillToRun,
 } from "./alterUi/customSkillPick";
 import { TScheduleProposal, scheduleConfirmBody } from "./alterUi/scheduleProposal";
 import ScheduleProposalCard from "./alterUi/ScheduleProposalCard";
@@ -3986,7 +3987,12 @@ const AlterPanel = ({ onClose }: Props) => {
   const prepHasResult = hasPrepResult(prepKind, messages);
   const prepExpanded = prepOpen ?? (planText !== null || messages.length === 0);
   const composerNext = composerAction({ ...startGate, hasResult: prepHasResult });
-  const canSend = composerNext !== "none" || (!!askPick && askPick.id === messages[messages.length - 1]?.id && !isWorking && !attachUploading && !usageLimitExceeded);
+  /** 쓴 말 없이 고른 내 스킬만으로 보낼 수 있는가 */
+  const loneSkill =
+    selectedSkill === "agent" && composerNext === "none" && !draft.trim() && !isWorking && !attachUploading && !usageLimitExceeded
+      ? skillToRun(pickedCustomSkill, customSkills, messages[messages.length - 1])
+      : undefined;
+  const canSend = composerNext !== "none" || !!loneSkill || (!!askPick && askPick.id === messages[messages.length - 1]?.id && !isWorking && !attachUploading && !usageLimitExceeded);
   /** 빈 입력 칸의 추천 글. 보낼 수 없거나 첨부가 있으면 보이지 않는다. */
   const suggestion =
     isWorking || attachUploading || usageLimitExceeded || sourceAttachments.length > 0
@@ -4010,6 +4016,7 @@ const AlterPanel = ({ onClose }: Props) => {
     } else if (composerNext === "startPrep") startSuggested();
     else if (composerNext === "askChat" || composerNext === "refineResult") sendFollowUp();
     else if (composerNext === "send") sendDraft();
+    else if (loneSkill) void runSkill("agent", i18n.t("alter:panel.runMySkill", { name: loneSkill.name }));
   };
 
   const attachDisabled =
