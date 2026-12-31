@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-2e20368a83573eb3 -->
+<!-- guide-source-ko: sha256-921259ee6179b65e -->
 # Settings
 
 Make Altsis yours: your photo and contact details, your password, the display language, and the colors on the screen. What you change here applies only to your own account. Features for the whole school are turned on and off in [School management](../admin-guide/school-management.md).
@@ -18,7 +18,7 @@ Press the gear at the bottom of the left menu to open “Settings”. Choose fro
 | Alter | Memory, skills, scheduled runs, Google, AI apps. Teachers and school admins see it. |
 | Theme | The look and colors of the screen |
 | Install app | An icon on your Home Screen ([User guide](README.md)) |
-| Altsis guide | Introduction, lessons, guides |
+| Altsis guide | The guides. Press “Altsis pages” at the top to open the introduction, lessons, and news in a new window. |
 
 “My info”, which opens when you press your name, is not part of Settings. It is the screen for your own schedule and timetable this season.
 

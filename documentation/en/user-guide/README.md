@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-dfacf762f7e37143 -->
+<!-- guide-source-ko: sha256-624b6b9230c19fa2 -->
 # User guide
 
 This guide covers the screens that teachers, students, and parents use every day. If you are new, start with “A look around the screen” below. If you have something to do, choose it from the contents. If all you need is the name of a menu, the [Quick guide to menus](where-to-find.md) is faster.
@@ -215,7 +215,7 @@ The pictures here are drawn in the “Classic” style. If you choose “New des
 
 ### Where do I open this guide again?
 
-Press **Settings › Altsis guide**. Before you sign in, press the Altsis picture at the bottom of the sign-in screen.
+Press **Settings › Altsis guide**. Before you sign in, press the Altsis picture at the bottom of the sign-in screen, and then choose “Guides”.
 
 ## See also
 
