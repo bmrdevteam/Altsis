@@ -629,6 +629,7 @@ export default function useAPIv2() {
     };
     data: {
       aiEnabled?: boolean;
+      alterAgentEnabled?: boolean;
       alterSchedulesEnabled?: boolean;
       alterEventTriggersEnabled?: boolean;
       webSearchEnabled?: boolean;

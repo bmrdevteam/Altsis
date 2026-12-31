@@ -349,6 +349,7 @@ export const find = async (req, res) => {
             // 시간대를 저장한 학원만 싣는다. 없으면 화면은 지금처럼 브라우저 시각이다.
             ...timeZoneField(academy),
             emailNotifyEnabled: academy.emailNotifyEnabled === true,
+            alterAgentEnabled: academy.alterAgentEnabled !== false,
             alterSchedulesEnabled: academy.alterSchedulesEnabled === true,
             alterEventTriggersEnabled: academy.alterEventTriggersEnabled === true,
             alterMcpEnabled: academy.alterMcpEnabled === true,

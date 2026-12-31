@@ -7,7 +7,7 @@ import { ALTER_GUIDE_REF_POLICY, asksGuideTask } from "./alterGuideAsk.js";
 import { normalizeGuidelines, PROMPT_LIMITS, truncateText } from "./aiPromptPolicy.js";
 import { maskSensitiveText } from "../alter/core/safety.js";
 import { ALTER_SAFETY_ETHICS } from "../alter/core/studentSafety.js";
-import { CHAT_DATA_BOUNDARY } from "./alterChatBoundary.js";
+import { chatBoundary } from "./alterChatBoundary.js";
 
 /** 학생과 이야기하는 AI의 안전·윤리(alter/core/studentSafety.js) */
 export { ALTER_SAFETY_ETHICS };
@@ -522,7 +522,7 @@ export const buildAlterChatSystemPrompt = ({
 ${audienceLine ? `${audienceLine}\n` : ""}사용자가 질문한 언어로 친절하고 구체적으로 답하세요(한국어로 물으면 한국어).
 ${alterSafetyFor(audience)}
 ${steerOrCoach}
-${CHAT_DATA_BOUNDARY}
+${chatBoundary(pageContext)}
 ${guideNote ? `${guideNote}\n` : ""}${schoolBlock}${officialSection}
 ${buildAlterChatPageContext(pageContext)}${pageDataSection}`.trim();
 };

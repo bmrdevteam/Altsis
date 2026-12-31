@@ -35,6 +35,7 @@ const goes = (text, noun) => {
 
 const BOARD = "보드";
 const MOVE = "로이동해";
+const NEW = "새 ";
 const NAME_CHARS = 40;
 const OPEN_TAIL_CHARS = 10;
 /** 「수강 현황 화면 열어 줘」가 부른 화면 이름. 그 말뿐인 짧은 부탁만 본다. 아니면 "" */
@@ -56,10 +57,16 @@ const boardCall = (message) => {
   const tail = text.slice(at + BOARD.length).replace(/[^\p{L}]+/gu, "");
   const name = at > 0 ? text.slice(0, at).trim() : "";
   const asked = at >= 0 && name.length <= NAME_CHARS && !/[\n.,]/.test(name) && tail.length <= OPEN_TAIL_CHARS && (tail.includes(OPEN) || tail.startsWith(MOVE) || tail.startsWith(GO));
-  return asked ? { name, direct: tail.indexOf(OPEN) <= OBJECT.length } : null;
+  return asked ? { name, direct: tail.indexOf(OPEN) <= OBJECT.length, goes: !tail.includes(OPEN) } : null;
 };
 /** 「가정통신문 보드 열어 줘」가 부른 보드 이름. 그 말뿐인 짧은 부탁만 본다. 아니면 "" */
 export const boardAsked = (message = "") => boardCall(message)?.name || "";
+/** 있는 보드를 찾는 말인가. 「○○ 보드로 이동해 줘」는 늘 그렇고, 「새 토론 보드 열어 줘」는 만들어 달라는 말일 수 있다. */
+export const findsBoard = (message = "") => {
+  const call = boardCall(message);
+  return Boolean(call?.name) && (call.goes || !call.name.startsWith(NEW));
+};
+export const goesToBoard = (message = "") => Boolean(boardCall(message)?.goes);
 /** 어느 보드인지 말하지 않은 「보드 열어 줘」. 보드 화면을 연다. */
 export const boardsAsked = (message = "") => {
   const call = boardCall(message);

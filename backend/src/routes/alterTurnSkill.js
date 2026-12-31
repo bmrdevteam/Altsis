@@ -3,7 +3,7 @@
  * HTTP 처리 없이 값만 정해 단위 테스트로 본다.
  */
 import { logger } from "../log/logger.js";
-import { HANDOFF_QUESTION } from "../alter/core/handoffWords.js";
+import { HANDOFF_QUESTION, HANDOFF_STAY } from "../alter/core/handoffWords.js";
 import { quickAsk } from "../alter/routing/quickAsk.js";
 import { pickedWith, withMore } from "../alter/core/cardAnswer.js";
 import { chipSkillId, getSkill } from "../alter/skills/registry.js";
@@ -93,11 +93,14 @@ export const screenSkillOffer = ({ message = "", pageContext = null, routeSkill 
   return pick ? { id: pick.id, title: pick.title } : null;
 };
 
-/** 넘김 카드의 보기: 이 화면 스킬 칩(있으면)과 「에이전트로」. 점검 칩이 쓰기 말을 넘길 때도 쓴다(policy/chipScope.js). */
-export const handoffAsk = (offer = null) => ({
+/**
+ * 넘김 카드의 보기: 이 화면 스킬 칩(있으면)과 「에이전트로」. 챗봇이 묻는 카드에는 「챗봇으로 답하기」도 둔다(stay).
+ * 점검 칩이 쓰기 말을 넘길 때도 쓴다(policy/chipScope.js). agent: 학원이 에이전트를 껐으면 false이고, 권할 칩이 없으면 카드도 없다.
+ */
+export const handoffAsk = (offer = null, { stay = false, agent = true } = {}) => (!agent && !offer ? null : {
   id: `handoff-${Date.now()}`,
   question: HANDOFF_QUESTION,
-  options: [...(offer ? [{ label: offer.title, skill: offer.id }] : []), { label: HANDOFF_LABEL }],
+  options: [...(offer ? [{ label: offer.title, skill: offer.id }] : []), ...(agent ? [{ label: HANDOFF_LABEL }] : []), ...(stay ? [{ label: HANDOFF_STAY }] : [])],
   multiple: false,
   allowText: false,
   decideForMe: false,
@@ -112,7 +115,7 @@ const handoffResult = (tokenUsage = null, offer = null) => ({
   tokenUsage,
   links: [],
   confirmation: null,
-  ask: handoffAsk(offer),
+  ask: handoffAsk(offer, { stay: true }),
 });
 
 /**
@@ -122,8 +125,8 @@ const handoffResult = (tokenUsage = null, offer = null) => ({
  * 이 사람 자료가 있어야 답하는 말이면 챗봇이 표시를 적어 chatAnswer가 넘긴다(services/alterChatBoundary.js).
  * @returns {null | object} 턴 결과(모델 호출 없음, Alt 0)
  */
-export const chatHandoff = ({ runAs, message = "", aiTaskMode = null, pageContext = null } = {}) => {
-  if (runAs !== SKILL_IDS.CHAT || aiTaskMode) return null;
+export const chatHandoff = ({ runAs, message = "", aiTaskMode = null, pageContext = null, stop = "" } = {}) => {
+  if (runAs !== SKILL_IDS.CHAT || aiTaskMode || stop) return null; // stop: 에이전트를 쓰지 않는 턴(alterTurnAgentSwitch.js)
   if (asksForScreen(message)) return null; // 화면을 열라는 말은 quickFirst가 안내 스킬에 맡긴다
   const route = routeTurn({ message, pageContext });
   const doesWork = route.families.length > 0 && asksForWork(message); // 글만 써 달라는 말·묻는 말은 챗봇이 받는다
@@ -193,8 +196,8 @@ const ASKED_PAGE = "asked";
  * 되묻거나 카드·초안을 낸 답은 옮기지 않는다.
  */
 export const openAsked = (result, message) => {
-  const [first] = result.links || [];
-  if (result.open || result.ask || result.confirmation || result.draft || first?.kind !== "page" || !(asksForScreen(message) || opensBoard(message, first.path))) return result;
+  const [first, second] = result.links || [];
+  if (result.open || result.ask || result.confirmation || result.draft || first?.kind !== "page" || (second && boardAsked(message)) || !(asksForScreen(message) || opensBoard(message, first.path))) return result;
   return { ...result, open: { path: first.path, pageType: ASKED_PAGE, skill: "", ask: "" } };
 };
 

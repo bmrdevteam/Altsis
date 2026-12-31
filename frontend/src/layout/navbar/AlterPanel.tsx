@@ -65,7 +65,7 @@ import OpenTasksChip, { tasksRefreshKey } from "./alterUi/OpenTasksChip";
 import { takeCarriedAsk } from "./alterUi/carriedAsk";
 import { gradingContextForAgent } from "./alterUi/gradingContext";
 import GeneratedImageCard from "./alterUi/GeneratedImageCard";
-import { askAnswerShown, askAnswerText, askCardOf, askedBefore, listPreviewShown, splitAskQuestion, withoutAskHistory } from "./alterUi/askCard";
+import { askAnswerShown, askAnswerText, askCardOf, askedBefore, listPreviewShown, splitAskQuestion, staysInChat, withoutAskHistory } from "./alterUi/askCard";
 import { formApplyPlan } from "./alterUi/formApply";
 import { formDraftSendBlock } from "./alterUi/formDraftSend";
 import {
@@ -264,6 +264,8 @@ const AlterPanel = ({ onClose }: Props) => {
     user: currentUser,
     schoolId: currentSchool?._id,
   });
+  /** 학원이 에이전트를 껐다(플랜 화면). 챗봇과 화면 스킬만 쓴다. */
+  const agentOff = !studentMode && currentSchool?.academyFeatures?.alterAgentEnabled === false;
   const suggested = useMemo(
     () =>
       studentMode
@@ -758,6 +760,10 @@ const AlterPanel = ({ onClose }: Props) => {
     setSelectedSkill("agent");
     setShowPrep(false);
   }, [studentMode, selectedSkill]);
+
+  useEffect(() => {
+    if (agentOff && selectedSkill === "agent") setSelectedSkill("chat");
+  }, [agentOff, selectedSkill]);
 
   // pageType이 바뀌면 이전 대화 맥락과 분리 (작업 중이 아닐 때)
   const prevPageTypeRef = useRef<string | undefined>(undefined);
@@ -1381,7 +1387,7 @@ const AlterPanel = ({ onClose }: Props) => {
     if (prep) setPrepOpen(null);
   };
 
-  const canPickCustomSkill = canUseSchoolWorkChips(currentUser?.auth, currentRegistration?.role);
+  const canPickCustomSkill = !agentOff && canUseSchoolWorkChips(currentUser?.auth, currentRegistration?.role);
   const customSkillSeason = currentSeason?._id || "";
 
   /** 내 스킬 목록을 다시 읽는다. 설정에서 새로 만든 스킬도 고를 때 보이게 한다. */
@@ -1847,6 +1853,7 @@ const AlterPanel = ({ onClose }: Props) => {
     userText: string,
     opts: { resentAfterCut?: boolean; resumeCardId?: string; aiTask?: TAiTaskMode | null; notice?: TAlterNotice; files?: TAlterAttachment[] } = {}
   ): Promise<void> => {
+    if (agentOff && skill === "agent" && !opts.resumeCardId) return runSkill("chat", userText, opts); // 허락한 카드의 남은 단계만 에이전트가 끝낸다
     const files = opts.files || sourceAttachments; // 다시 시도는 처음 보낸 첨부를 그대로 쓴다
     const taskMode = opts.aiTask !== undefined ? opts.aiTask : planAiTask.current || aiTaskMode;
     planAiTask.current = null;
@@ -2608,7 +2615,7 @@ const AlterPanel = ({ onClose }: Props) => {
   const answerAsk = (text: string, asked?: ChatMessage) => {
     if (isWorking || !text.trim()) return;
     setAskPick(null);
-    void runSkill(askingSkill(asked) || "agent", text.trim());
+    void runSkill(staysInChat(asked?.ask, text.trim()) ? "chat" : askingSkill(asked) || "agent", text.trim());
   };
 
   useHandoff({ last: messages[messages.length - 1], isWorking, run: answerAsk });
@@ -3799,6 +3806,7 @@ const AlterPanel = ({ onClose }: Props) => {
     suggested,
     selected: conversationId ? selectedSkill : undefined,
     images: currentSchool?.academyFeatures?.imageGenEnabled === true,
+    agentOff,
   });
   const pageSkills = skillChips.filter((s) => s !== "chat" && s !== "agent");
   /** 지금 도는 턴이 스킬이면 그 스킬(작업 중 카드를 보인다). 대화면 없다. */

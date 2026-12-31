@@ -55,8 +55,26 @@ test.each([
   expect(openAsked(out, message).open).toMatchObject({ path: `/boards/${id}`, skill: "" });
 });
 
-test.each(["새 보드 열어 줘", "과학 보드 열어 줘", "체육 보드 열어 줘"])("하나로 정해지지 않으면 넘긴다: %s", async (message) => {
+test.each(["새 보드 열어 줘", "새 과학 보드 열어 줘", "체육 보드 열어 줘"])("하나로 정해지지 않으면 넘긴다: %s", async (message) => {
   expect((await ask(message)).out.passed).toBe(true);
+});
+
+test.each([
+  ["진로 수업 활동 보드로 이동해줘", ["b3"]],
+  ["2학년 심화 과학 보드로 가 줘", ["b2"]],
+  ["과학 보드 열어 줘", ["b1", "b2"]],
+])("이름이 꼭 같지 않으면 비슷한 보드를 열거나 고르게 한다: %s", async (message, ids) => {
+  const { out, generate } = await ask(message);
+  expect(generate).not.toHaveBeenCalled();
+  expect(out.links.map((link) => link.path)).toEqual(ids.map((id) => `/boards/${id}`));
+  expect(Boolean(openAsked(out, message).open)).toBe(ids.length === 1);
+});
+
+test("비슷한 보드도 없으면 에이전트로 넘기지 않고 보드 화면을 권한다", async () => {
+  const { out, generate } = await ask("체육 보드로 이동해 줘");
+  expect(generate).not.toHaveBeenCalled();
+  expect(out).toMatchObject({ links: [{ path: "/boards" }], usage: null });
+  expect(openAsked(out, "체육 보드로 이동해 줘").open).toBeUndefined();
 });
 
 test("챗봇은 보드를 여는 말을 먼저 돌려 보고, 다른 화면 바로가기로는 옮기지 않는다", async () => {

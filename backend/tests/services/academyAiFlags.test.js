@@ -18,7 +18,7 @@ describe("academy AI flags", () => {
 
     const events = { aiEnabled: true, alterEventTriggersEnabled: false, webSearchEnabled: false };
     const applied = applyAcademyAiFlags(events, { alterEventTriggersEnabled: true }, { owner: false });
-    expect(applied.eventOnly).toBe(true);
+    expect(applied.flagsOnly).toBe(true);
     expect(events.alterEventTriggersEnabled).toBe(true);
     expect(events.webSearchEnabled).toBe(false);
 
@@ -26,11 +26,6 @@ describe("academy AI flags", () => {
     applyAcademyAiFlags(ownerImage, { imageGenEnabled: true }, { owner: true });
     expect(ownerImage.imageGenEnabled).toBe(true);
     expect(ownerImage.aiEnabled).toBe(true);
-
-    const adminImage = { aiEnabled: true, imageGenEnabled: false, alterEventTriggersEnabled: false };
-    const imageDenied = applyAcademyAiFlags(adminImage, { imageGenEnabled: true }, { owner: false });
-    expect(imageDenied.status).toBe(403);
-    expect(adminImage.imageGenEnabled).toBe(false);
 
     const both = { aiEnabled: true, webSearchEnabled: false, imageGenEnabled: true, alterEventTriggersEnabled: false };
     const bundled = applyAcademyAiFlags(
@@ -51,6 +46,33 @@ describe("academy AI flags", () => {
     const pair = { aiEnabled: false, webSearchEnabled: false, imageGenEnabled: false };
     applyAcademyAiFlags(pair, { webSearchEnabled: true, imageGenEnabled: false }, { owner: true });
     expect(pair).toMatchObject({ aiEnabled: false, webSearchEnabled: true, imageGenEnabled: false });
+  });
+
+  test("아카데미 관리자는 에이전트와 이미지 생성을 켜고 끈다", () => {
+    const academy = { aiEnabled: true, imageGenEnabled: true };
+    ["imageGenEnabled", "alterAgentEnabled"].forEach((key) => {
+      expect(applyAcademyAiFlags(academy, { [key]: false })).toEqual({ ok: true, flagsOnly: true });
+      expect(academy[key]).toBe(false);
+      applyAcademyAiFlags(academy, { [key]: true });
+      expect(academy[key]).toBe(true);
+    });
+    expect(academy.aiEnabled).toBe(true);
+  });
+
+  test("아카데미 관리자는 나머지 기능도 끌 수 있지만 다시 켜지는 못한다", () => {
+    ["alterSchedulesEnabled", "webSearchEnabled", "alterMcpEnabled", "alterStudentModeEnabled", "alterDmEnabled", "alterGoogleCalendarEnabled", "alterExternalMcpEnabled", "alterGoogleDriveEnabled"].forEach((key) => {
+      const academy = { aiEnabled: true, [key]: true };
+      expect(applyAcademyAiFlags(academy, { [key]: false }).ok).toBe(true);
+      expect(academy[key]).toBe(false);
+      expect(applyAcademyAiFlags(academy, { [key]: true }).status).toBe(403);
+      expect(academy[key]).toBe(false);
+    });
+  });
+
+  test("아카데미 관리자는 AI 전체를 바꾸거나 빈 요청·틀린 값을 보낼 수 없다", () => {
+    const academy = { aiEnabled: true, imageGenEnabled: true };
+    [{}, { aiEnabled: false }, { aiEnabled: false, imageGenEnabled: false }, { imageGenEnabled: "false" }].forEach((body) => expect(applyAcademyAiFlags(academy, body).status).toBe(403));
+    expect(academy).toEqual({ aiEnabled: true, imageGenEnabled: true });
   });
 
   test("only an owner turns the MCP server on, and that body does not flip AI", () => {
