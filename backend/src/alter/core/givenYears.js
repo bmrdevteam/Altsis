@@ -43,13 +43,11 @@ const givenYears = (request, today) => {
   const years = new Map();
   const text = String(request || "");
   const recorded = recordedDays(text);
-  const unsure = unsureDays(text, today);
   for (const form of [...WITH_DAY, ...NO_DAY, SHORT_NO_DAY]) {
     for (const m of text.matchAll(form.re)) {
       const p = form.parts(m);
       if (p.year || yearBefore(text, m.index) || (form.skip?.(m) && !form.dated?.([...m, m.index, text], text))) continue;
       const key = `${p.month}-${p.day}`;
-      if (unsure.has(key)) continue;
       const weekday = WITH_DAY.includes(form) ? m[6] : "";
       if (!weekday && years.has(key)) continue; // 요일과 함께 적은 곳에서 정한 해를 따른다
       const said = yearSaidFor([text], p.month, p.day) || (!weekday && recorded.has(key) && lastYearOf(p, today)) || plannedYear({ text, said: "", ...p, weekday }, today);
@@ -168,6 +166,7 @@ export const quotedWrongDays = (request, now = new Date(), zone = undefined) =>
 export const restateGivenYears = (text, request, now = new Date(), zone = undefined, { proven = false, heard = "", told = heard } = {}) => {
   const today = kstToday(now, zone);
   const years = (proven ? provenYears : givenYears)(request, today);
+  for (const key of unsureDays(request, today).keys()) years.delete(key); // 글이 고른 해를 둔다
   // 앞 턴에 준 장부·기록의 날짜도 지난 해다(「이걸로 학부모 안내도 써 줘」).
   for (const key of recordedDays(told)) if (!years.has(key)) years.set(key, lastYearOf({ month: Number(key.split("-")[0]), day: Number(key.split("-")[1]) }, today));
   let changed = 0;
