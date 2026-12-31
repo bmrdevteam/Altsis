@@ -65,6 +65,15 @@ test("보낼 글을 쓰는 일을 넘기면 한 번 되묻고, 그래도 넘기�
   expect((await answerFromReads({ prepared, complete, reads, run })).text).toBe("모두 냈습니다.");
   expect(seen[1].messages.at(-1).content).toContain("보낼 글을 쓰는 것은 보내는 일이 아닙니다");
   expect((await answerFromReads({ prepared, complete: says("<<<PASS>>>", "<<<PASS>>>").complete, reads, run })).why).toBe("pass");
+  // 교사의 말에 없는 것을 까닭으로 적으면 되묻는다
+  const invented = says("<<<PASS>>> 「문자를 보내 줘」", "<<<PASS>>>");
+  await answerFromReads({ prepared, complete: invented.complete, reads, run });
+  expect(invented.seen).toHaveLength(2);
+  // 실제로 시킨 말을 옮겼으면 바로 넘긴다
+  const both = turn(`${MIXED} 그리고 류나무 신청은 반려해 줘.`);
+  const told = says("<<<PASS>>> 「류나무 신청은 반려해 줘」");
+  expect((await answerFromReads({ prepared: both, complete: told.complete, reads, run })).why).toBe("pass");
+  expect(told.seen).toHaveLength(1);
 });
 
 test("읽기만 묻는 말의 지시에는 글 쓰는 법과 규정 찾기를 넣지 않는다", async () => {

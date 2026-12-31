@@ -118,16 +118,17 @@ export const findData = ({ prepared, skillGate }) => {
 const PLAIN_FAMILIES = ["schedule", "classroom", "board"];
 /**
  * 다른 스킬이 맡지 않은 말 가운데 준 말만으로 대화에 답할 만한 것. 모델을 부르지 않는다. 할 수 없는 일이면 모델이 PASS로 넘긴다.
+ * given: 수를 다섯 개 넘게 적어 준 말이다. 그 속의 「발표」·「보고서」는 학교의 활동이 아니라 준 자료이니 갈래로 막지 않는다.
  * @returns {{ files: [], talk: true } | null}
  */
-export const findTalk = ({ prepared, skillGate }) => {
+export const findTalk = ({ prepared, skillGate, given = false }) => {
   const { ctx = {}, input = {} } = prepared;
   const message = String(input.message || "").trim();
   if (!message || input.files?.length || input.attachments?.length || input.carriedAttachments?.length) return null;
   if (input.writeTurn || ctx.docDesign || ctx.decideForMe || openCardOf(ctx) || holdsRestylable(ctx) || String(ctx.pageContext?.pageType || "") === "document") return null;
   if (requestLanguage(message) !== "ko" || !allowListedTool(runCode, skillGate)) return null;
   const { families } = routeTurn({ message, history: input.history });
-  if (!families.every((family) => PLAIN_FAMILIES.includes(family))) return null;
+  if (!given && !families.every((family) => PLAIN_FAMILIES.includes(family))) return null;
   if (asksToWrite(message)) return { files: [], talk: true };
   const before = lastAssistantText(input.history).trimEnd();
   if (before.endsWith("?")) return null; // 앞 물음에 답한 말은 묻던 쪽이 잇는다
