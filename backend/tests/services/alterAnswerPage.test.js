@@ -1,5 +1,5 @@
 /** 답이 말한 메뉴 길과 화면 바로가기가 같은 곳을 가리킨다(services/alterAnswerPage.js). */
-import { answerPage, linksForAnswer } from "../../src/services/alterAnswerPage.js";
+import { pageNamed, answerPage, linksForAnswer } from "../../src/services/alterAnswerPage.js";
 
 const teacher = { user: { auth: "member" }, registration: { role: "teacher" }, school: {} };
 const guide = { kind: "guide", title: "안내: 목표", path: "/guide?doc=user-guide/goals" };
@@ -37,4 +37,10 @@ test.each([
   ["보드 안의 「문서」 탭입니다.", "/boards", teacher, "/boards"],
 ])("안내가 정한 화면에서 답이 말한 탭을 연다: %s", (text, path, who, to) => {
   expect(linksForAnswer(text, [{ kind: "page", title: "화면", path }, guide], who)[0].path).toBe(to);
+});
+
+test("양식의 출력 탭은 양식을 볼 수 있는 사람에게만 연다", () => {
+  const manager = { ...teacher, user: { ...teacher.user, auth: "admin" } };
+  expect(pageNamed("출력 양식", manager)?.path).toBe("/forms#출력");
+  expect(pageNamed("출력 양식", { user: { auth: "member" }, registration: { role: "student" } })).toBeNull();
 });
