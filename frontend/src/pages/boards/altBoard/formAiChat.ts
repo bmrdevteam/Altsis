@@ -22,6 +22,23 @@ export const parseAiChatSummary = (value: unknown): TFormAiChatSummary | null =>
   };
 };
 
+/** 챗봇이 닫힌 학생이 낸 답. 교사가 「대화 없음」과 가려 볼 수 있게 적어 둔다. */
+const WITHOUT_AI = { withoutAi: true } as const;
+
+export const isWithoutAiAnswer = (value: unknown) =>
+  !!value && typeof value === "object" && (value as Record<string, unknown>).withoutAi === true;
+
+/** 낼 답: 챗봇이 닫혀 있고 나눈 대화가 없으면 「AI 없이 함」으로 적는다. */
+export const markWithoutAi = (
+  fields: { _id: string; type: string; permission?: string }[],
+  data: Record<string, any>
+) => {
+  const closed = fields.filter(
+    (field) => isAiChatFieldType(field.type) && field.permission === "respondent" && !parseAiChatSummary(data[field._id])
+  );
+  return closed.length ? { ...data, ...Object.fromEntries(closed.map((field) => [field._id, WITHOUT_AI])) } : data;
+};
+
 export const isAiChatRequiredMet = (value: unknown) => {
   const summary = parseAiChatSummary(value);
   return Number(summary?.studentMessageCount || 0) >= 1;
@@ -38,6 +55,7 @@ export const isAssessmentGradeChatPayload = (
 };
 
 export const formatAiChatCell = (value: unknown) => {
+  if (isWithoutAiAnswer(value)) return i18n.t("forms:aiChat.withoutAi");
   const summary = parseAiChatSummary(value);
   if (!summary) return "";
   const n = summary.studentMessageCount || 0;
