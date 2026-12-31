@@ -1329,6 +1329,9 @@
     "preview": {
       "failed": "Could not load the preview. Download it to view.",
       "download": "Download",
+      "full": "Full view",
+      "exitFull": "Exit full view",
+      "close": "Close",
       "loading": "Loading…",
       "unsupported": "This file cannot be shown in the browser. Download it."
     },
