@@ -26,7 +26,7 @@ type Args = {
   userId: string;
   start: TEditStart;
   editor: RefObject<TFileHandle>;
-  onSaved: (item: TDriveItem) => void;
+  onSaved: (item: TDriveItem, content: TContent) => void;
   /** 작은 그림이 바뀌었다 */
   onThumb: () => void;
 };
@@ -130,7 +130,7 @@ const useFileSave = ({ item, mode, userId, start, editor, onSaved, onThumb }: Ar
       lost.current = [];
       if (edits.current === at) await forget();
       setSavedAt(new Date(next.modifiedAt));
-      onSaved(next);
+      onSaved(next, content);
       sendContentThumb(next, mode, content).then(onThumb);
       return !dirty.current;
     } catch (err) {

@@ -408,3 +408,47 @@ describe("보기와 버전 기록", () => {
     expect(screen.getByText("이 파일을 열 수 없습니다")).toBeTruthy();
   });
 });
+
+describe("이름을 짓지 않은 파일", () => {
+  const fresh = { name: "새 문서 (2).txt" };
+  const titleBox = () => screen.getByRole("textbox", { name: "제목" }) as HTMLInputElement;
+  beforeEach(() => {
+    api.RItem.mockResolvedValue(stored(fresh));
+    api.UName.mockImplementation(async (_id: string, name: string) => ({ item: item({ name }) }));
+  });
+  it("저장하면 내용의 제목이 이름이 되고, 다음 저장에서는 바꾸지 않는다", async () => {
+    await show("edit");
+    type("# 바다 여행: 안내\n글");
+    await click("저장");
+    expect(api.UName.mock.calls).toEqual([["i1", "바다 여행 안내.txt", { keepBoth: true }]]);
+    expect(titleBox().value).toBe("바다 여행 안내");
+    type("# 산 여행");
+    await click("저장");
+    expect(api.UName).toHaveBeenCalledTimes(1);
+  });
+  it("이름을 못 바꿔도 저장은 저장이다", async () => {
+    api.UName.mockImplementation(() => refuse("DRIVE_DENIED"));
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    await show("edit");
+    type("바다 여행");
+    await click("저장");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(titleBox().value).toBe("새 문서 (2)");
+    warn.mockRestore();
+  });
+  it("직접 지은 이름은 덮지 않는다", async () => {
+    await show("edit");
+    type("바다 여행");
+    fireEvent.change(titleBox(), { target: { value: "내 이름" } });
+    fireEvent.blur(titleBox());
+    await click("저장");
+    expect(api.UName.mock.calls.map(([, name]) => name)).toEqual(["내 이름.txt"]);
+  });
+  it("이름이 있는 파일은 그대로다", async () => {
+    api.RItem.mockResolvedValue(stored());
+    await show("edit");
+    type("바다 여행");
+    await click("저장");
+    expect(api.UName).not.toHaveBeenCalled();
+  });
+});

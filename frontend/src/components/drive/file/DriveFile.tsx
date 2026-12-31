@@ -16,6 +16,7 @@ import { DraftDialog, LossDialog } from "./fileDialogs";
 import FileFrame from "./FileFrame";
 import ReadScreen from "./ReadScreen";
 import { touch } from "./untouched";
+import type { TRename } from "./useAutoName";
 import useEditStart, { acceptLoss } from "./useEditStart";
 import useFileContent from "./useFileContent";
 import style from "./driveFile.module.scss";
@@ -44,9 +45,9 @@ const Opened = ({ first, as, onGo, onChanged, hasMine }: Omit<Props, "id"> & { f
     onChanged();
   };
   // 이름만 옮긴다. 그사이 다른 사람이 저장했어도 보고 있는 내용과 버전은 그대로다.
-  const rename = async (name: string) => {
+  const rename: TRename = async (name, ...options) => {
     touch(item.id);
-    const { item: next } = await DriveAPI.UName(item.id, name);
+    const { item: next } = await DriveAPI.UName(item.id, name, ...options);
     setItem((now) => ({ ...now, name: next.name, ext: next.ext, fileType: next.fileType }));
     onChanged();
   };
