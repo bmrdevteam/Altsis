@@ -23,5 +23,14 @@ const CHAT_ONLY_BOUNDARY = `[이 대화의 범위]
 
 export const chatBoundary = (pageContext) => (pageContext?.noAgent ? CHAT_ONLY_BOUNDARY : CHAT_DATA_BOUNDARY);
 
+/**
+ * 화면 자료 바로 뒤에 적는 한 줄. 위 범위만으로는 「이번 주 할 일 뭐 있어?」에 화면의 일정 셋을 적고 「할 일은 확인하지 못했습니다」로
+ * 끝냈다(2026-12-31 피클 133묶음, 고친 뒤 측정 ch-c-todo). 화면 자료가 답인지는 화면 자료를 읽은 자리에서 다시 가른다.
+ */
+export const pageDataLimit = (pageContext) =>
+  pageContext?.noAgent
+    ? ""
+    : `위 자료가 물은 것과 종류가 다르면(일정만 있는데 할 일·과제·결재·성적·기록을 묻는 말) 위 자료를 대신 보이거나 확인하지 못했다고 쓰지 말고, ${CHAT_HANDOFF_MARK} 한 줄만 답하세요. 그러면 그 자료를 찾아 답합니다.`;
+
 /** 챗봇 답이 넘김 표시인가. */
 export const asksForAgent = (text) => String(text || "").includes(CHAT_HANDOFF_MARK);

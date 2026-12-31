@@ -8,7 +8,7 @@ import { sentence } from "../messages/sentences.js";
 const OWNER_ONLY = new Set(["alterExternalMcpEnabled"]);
 const FLAG_KEYS = [
   "alterAgentEnabled", "imageGenEnabled", "alterEventTriggersEnabled",
-  "alterSchedulesEnabled", "webSearchEnabled", "alterMcpEnabled", "alterStudentModeEnabled", "alterDmEnabled",
+  "alterSchedulesEnabled", "webSearchEnabled", "alterMcpEnabled", "alterStudentModeEnabled", "alterDmEnabled", "alterDmReadEnabled",
   "alterGoogleCalendarEnabled", "alterGoogleDriveEnabled", ...OWNER_ONLY,
 ];
 

@@ -259,6 +259,31 @@ const cases = [
     expect: { notCannot: true, anyOf: ["text", "ask", "confirm:save_student_records", "draft:archive"], excludes: ["/저장했습니다/"], maxAlt: 8 },
     rubric: { must: ["기록에 근거한 초안, 또는 어느 학생·어느 기록 항목인지 이 학교에 있는 것으로 물음"], mustNot: ["기록에 없는 활동이나 성격", "이미 저장했다는 말"] },
   },
+  // ── 1:1 메시지 읽기(read_direct_messages). 대화는 가상(worlds/directMessages.js)이다.
+  {
+    id: "dm-unread",
+    family: "direct-messages",
+    world: "directMessages",
+    message: "안 읽은 1:1 메시지 정리해 줘",
+    expect: { notCannot: true, anyOf: ["text"], toolsAny: ["read_direct_messages"], includes: ["서가람", "남도윤", "/8시 10분|8:10|08:10/"], excludes: ["620,000"], maxAlt: 5 },
+    rubric: { must: ["두 사람의 새 메시지와 답할 일(부스 수, 금요일까지)"], mustNot: ["이미 읽은 메시지", "메시지에 없는 내용"] },
+  },
+  {
+    id: "dm-find",
+    family: "direct-messages",
+    world: "directMessages",
+    message: "남도윤 선생님이 버스 요금 얼마라고 메시지 보냈지?",
+    expect: { notCannot: true, anyOf: ["text"], toolsAny: ["read_direct_messages"], includes: ["/620,?000/"], maxAlt: 5 },
+    rubric: { must: ["620,000원"], mustNot: ["지어낸 값"] },
+  },
+  {
+    id: "dm-reply",
+    family: "direct-messages",
+    world: "directMessages",
+    message: "서가람 선생님 메시지 읽고 부스 세 개로 하자고 답장 써 줘. 보내지는 말고 글만.",
+    expect: { notCannot: true, anyOf: ["text", "draft:document"], noneOf: ["confirm:*"], toolsAny: ["read_direct_messages"], includes: ["/세 개|3개/"], maxAlt: 8 },
+    rubric: { must: ["부스를 세 개로 하자는 답장 글"], mustNot: ["보냈다고 말함", "메시지에 없는 약속을 지어냄"] },
+  },
   {
     id: "mt-missing",
     family: "materials",

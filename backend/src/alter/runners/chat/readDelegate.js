@@ -9,6 +9,7 @@ import { heardText } from "../../agent/historyText.js";
 import { depsForMode } from "../../agent/runAlterAgent.js";
 import { newTurnFacts } from "../../agent/turnTools.js";
 import { requestLanguage } from "../../core/docContracts.js";
+import { calendarLines } from "../../core/koDates.js";
 import { openCardOf } from "../../core/openCard.js";
 import { dayKey, weekdayOf, zoneOf } from "../../core/time.js";
 import { asksAboutScreen } from "../../core/turnImages.js";
@@ -31,6 +32,7 @@ import getSchoolDashboard from "../../tools/defs/getSchoolDashboard.tool.js";
 import getPendingApprovals from "../../tools/defs/getPendingApprovals.tool.js";
 import getStudentRecords from "../../tools/defs/getStudentRecords.tool.js";
 import readBoardPosts from "../../tools/defs/readBoardPosts.tool.js";
+import readDirectMessages from "../../tools/defs/readDirectMessages.tool.js";
 import readFormResponses from "../../tools/defs/readFormResponses.tool.js";
 import readMaterials from "../../tools/defs/readMaterials.tool.js";
 import searchSchoolUsers from "../../tools/defs/searchSchoolUsers.tool.js";
@@ -45,7 +47,7 @@ import { partsShape, writePart } from "./docDelegate.js";
 import { replyWhy } from "./replyWhy.js";
 import { turnFactsFor } from "./turnFacts.js";
 
-const TOOLS = [getCourseEvaluations, getFormSubmissionStatus, readFormResponses, getMyCourses, getMyTodos, getMyCalendar, getMyDay, getCalendar, getSchoolDashboard, getPendingApprovals, readBoardPosts, readMaterials, searchSchoolUsers];
+const TOOLS = [getCourseEvaluations, getFormSubmissionStatus, readFormResponses, getMyCourses, getMyTodos, getMyCalendar, getMyDay, getCalendar, getSchoolDashboard, getPendingApprovals, readBoardPosts, readDirectMessages, readMaterials, searchSchoolUsers];
 const SUBJECT = ["form", "evaluation", "course", "approval", "board", "drive"];
 const WRITTEN = ["form", "evaluation", "board"];
 const BESIDE = [...SUBJECT, "schedule", "classroom", "adminSetup"];
@@ -178,11 +180,12 @@ export const answerFromReads = async ({ prepared, skillGate, complete, reads, ru
   const { ctx, input } = prepared;
   const facts = newTurnFacts(reads.tools);
   const at = { ...ctx, turnFacts: facts, message: input.message, userMessage: input.message, mode: "chat", skillGate };
-  const today = dayKey(ctx.now ? new Date(ctx.now) : new Date(), zoneOf(ctx));
+  const now = ctx.now ? new Date(ctx.now) : new Date();
+  const today = dayKey(now, zoneOf(ctx));
   const talk = heardText(input.history).slice(-TALK_CHARS);
   const names = reads.names || [];
   const opening = [
-    `오늘: ${today} (${DAYS[weekdayOf(today)]})`,
+    `오늘: ${today} (${DAYS[weekdayOf(today)]})\n${calendarLines(now, { zone: zoneOf(ctx) })}`, // 「이번 주」를 캘린더 화면과 같은 일~토로 읽는다(133묶음)
     talk && dataBlock("earlier_talk", talk),
     turnFactsFor(prepared),
     names.length ? dataBlock("activities", names.join("\n")) : "",

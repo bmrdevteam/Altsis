@@ -121,6 +121,7 @@ describe("alter tool contract", () => {
       "delete_my_calendar_event",
       "remember",
       "send_direct_message",
+      "read_direct_messages",
       "get_google_calendar",
       "create_google_calendar_event",
       "call_external_tool",

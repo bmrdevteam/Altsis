@@ -140,7 +140,7 @@ describe("챗봇 측정 묶음(cases/chat.js)", () => {
     expect(new Set(ids).size).toBe(ids.length);
     expect(chat.cases.every((one) => one.skill === "chat")).toBe(true);
     for (const one of chat.cases.filter((c) => c.family === "chat-mydata")) expect(one.expect.includes).toEqual([HANDOFF_QUESTION]);
-    for (const one of chat.cases.filter((c) => c.family !== "chat-mydata")) expect(one.expect.excludes).toEqual([CHAT_HANDOFF_MARK, HANDOFF_QUESTION]);
+    for (const one of chat.cases.filter((c) => c.family !== "chat-mydata")) expect(one.expect.excludes).toEqual(expect.arrayContaining([CHAT_HANDOFF_MARK, HANDOFF_QUESTION]));
   });
 });
 
