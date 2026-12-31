@@ -6,6 +6,7 @@
  */
 jest.mock("../../src/services/notifications.js", () => ({
   sendAutoNotification: jest.fn(async () => []),
+  notifyNotificationsChecked: jest.fn(),
 }));
 
 import mongoose from "mongoose";
@@ -17,6 +18,7 @@ import {
   DocRequest,
   Enrollment,
   Form,
+  Notification,
   Registration,
   School,
   Season,
@@ -29,6 +31,7 @@ import { removeSign } from "../../src/services/docSigns.js";
 import {
   actOnDocRequest,
   cancelDocRequest,
+  isDocRequestParty,
   loadDocApprovalCandidates,
   submitDocRequest,
 } from "../../src/services/docRequests.js";
@@ -206,10 +209,28 @@ describe("신청과 결재선", () => {
 
   test("신청자만 결재 시작 전에 취소한다", async () => {
     const { request } = await submit();
+    const notice = (user, over = {}) =>
+      Notification(academyId).create({ type: "received", user: user._id, userId: user.userId, userName: user.userName, title: "t", notificationType: "altFormApprovalRequest", relatedEntity: { type: "docRequest", id: request._id }, checked: false, ...over });
+    const [asked, read, other] = [
+      await notice(ctx.homeroom),
+      await notice(ctx.homeroom, { checked: true }),
+      await notice(ctx.homeroom, { relatedEntity: { type: "docRequest", id: new mongoose.Types.ObjectId() } }),
+    ];
     expect(await cancelDocRequest({ academyId, request: request.toObject(), user: person(ctx.homeroom) })).toMatchObject({ ok: false, status: 403 });
+    expect(await Notification(academyId).countDocuments({ _id: asked._id })).toBe(1);
     const done = await cancelDocRequest({ academyId, request: request.toObject(), user: person(ctx.student) });
     expect(done.ok).toBe(true);
     expect(done.request.status).toBe("cancelled");
+    // 읽지 않은 그 신청의 요청 알림만 거둔다(#2368)
+    const left = await Notification(academyId).find({ _id: { $in: [asked._id, read._id, other._id] } }).select("_id").lean();
+    expect(left.map((n) => String(n._id)).sort()).toEqual([String(read._id), String(other._id)].sort());
+  });
+
+  test("신청의 당사자만 그 신청을 읽는다", async () => {
+    const { request } = await submit();
+    const plain = request.toObject();
+    for (const user of [ctx.student, ctx.homeroom, ctx.boss]) expect(isDocRequestParty(plain, person(user))).toBe(true);
+    expect(isDocRequestParty(plain, person(ctx.outsider))).toBe(false);
   });
 });
 

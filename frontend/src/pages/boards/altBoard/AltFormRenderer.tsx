@@ -1532,7 +1532,8 @@ const AltFormRenderer = ({
         const mAllowedDays: number[] | undefined = mv.allowedDays;
         const mHasWindow = hasDateWindow(mv);
 
-        const selected: string[] = Array.isArray(value) ? value : [];
+        // 사전 등록 자리에는 날짜가 하나씩 글자로 저장된다(#2662)
+        const selected: string[] = Array.isArray(value) ? value : value ? [String(value)] : [];
         const daySeats = seats.seatsOf(field);
 
         // 시간 윈도우 선택 가능 날짜 계산 (date case와 동일 로직)

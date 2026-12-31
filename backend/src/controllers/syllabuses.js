@@ -1502,8 +1502,8 @@ export const linkAltBoard = async (req, res) => {
       return fail(res, 400, "boardCourseSchoolMismatch");
     }
     if (
-      board.syllabus &&
-      board.syllabus.toString() !== syllabus._id.toString()
+      board.syllabus && board.syllabus.toString() !== syllabus._id.toString() &&
+      (await Syllabus(req.user.academyId).exists({ _id: board.syllabus })) // 지운 수업을 가리킨 채 남은 보드는 다시 연결할 수 있다(#2755)
     ) {
       return res.status(409).send({ message: CONNECTED_ALREADY("syllabus") });
     }

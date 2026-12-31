@@ -1,5 +1,6 @@
 import i18n from "i18n";
 import { useEffect, useRef } from "react";
+import { useKeepInView } from "./hooks/useKeepInView";
 import style from "./markdown.module.scss";
 
 const PRESET_COLORS = [
@@ -26,6 +27,7 @@ type Props = {
 
 const ColorDropdown = ({ onSelect, onClose, currentColor, hint }: Props) => {
   const ref = useRef<HTMLDivElement>(null);
+  useKeepInView(ref);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {

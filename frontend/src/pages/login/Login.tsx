@@ -45,6 +45,7 @@ import Loading from "components/loading/Loading";
 
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { GoogleLoginBtn } from "hooks/useGoogleLogin";
+import { pathAfterLogin } from "utils/loginReturn";
 
 /**
  *
@@ -153,7 +154,7 @@ const Login = () => {
           password: passwordRef.current,
         },
       });
-      window.location.replace("/");
+      window.location.replace(pathAfterLogin(academyId));
     } catch (err: any) {
       ALERT_ERROR(err);
       switch (err.response?.data?.message) {

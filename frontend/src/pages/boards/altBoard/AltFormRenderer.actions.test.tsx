@@ -177,6 +177,24 @@ describe.each(Object.entries(bars))("%s", (_name, bar) => {
   });
 });
 
+test("쓰던 답을 지우면 「이 브라우저에 저장됨」도 사라진다(#2516)", async () => {
+  await open();
+  write("쓰던 글");
+  expect(await screen.findByText(/이 브라우저에 저장됨/)).toBeInTheDocument();
+  const at = words(bars.rail).indexOf("새로 작성");
+  await clickAt(bars.rail, at);
+  await clickAt(bars.rail, at);
+  await act(async () => { await new Promise((done) => setTimeout(done, 2500)); }); // 임시 저장이 되살리지 않는지
+  expect(screen.queryByText(/이 브라우저에 저장됨/)).toBeNull();
+});
+
+test("사전 등록으로 하나씩 저장된 「복수 날짜」도 「내 응답」에 보인다(#2662)", async () => {
+  mockForm = { ...form(), fields: [...form().fields, { _id: "d1", label: "날짜", type: "multiDate", permission: "respondent" }] };
+  mockRows = [row({ isDraft: false, data: { q1: "저장본", d1: "2026-12-30" } })];
+  await open({ initialViewMode: "review" });
+  expect(document.body.textContent).toMatch(/12월 30일|2026-12-30|12\. 30/);
+});
+
 test("퀴즈 정답은 낸 뒤에 서버에서 다시 받아 보인다", async () => {
   mockForm = form({ quizMode: true, quizSettings: { scoreReveal: "immediately", answerReveal: "immediately", showWrongMarks: true } });
   mockSubmit.mockImplementation(async () => {

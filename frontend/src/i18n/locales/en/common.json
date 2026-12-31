@@ -631,6 +631,7 @@
     "SEASON_FORM_HAS_DATA": "This form cannot be changed because data has been entered.",
     "FORM_LABEL_DUPLICATED": "The form has duplicate items.",
     "REGISTRATION_IN_USE": "Already registered.",
+    "CLASSROOMS_INVALID": "A classroom name is empty or used twice.",
     "CLASSROOM_IN_USE": "The classroom is in use at that time.",
     "SYLLABUS_CONFIRMED_ALREADY": "An approved syllabus cannot be edited.",
     "SYLLABUS_ENROLLED_ALREADY": "A syllabus with enrolled students (or its classroom, time and approval status) cannot be edited or deleted.",

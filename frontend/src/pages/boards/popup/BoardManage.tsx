@@ -840,7 +840,9 @@ const BoardManagePopup = ({
                 ? board.seasonYear && board.seasonTerm
                   ? t("manage.scopeSeasonOf", { year: board.seasonYear, term: board.seasonTerm })
                   : t("manage.scopeSeason")
-                : t("manage.scopeAll")}
+                : board.syllabusMeta?.year && board.syllabusMeta?.term // 수업에 연결한 보드는 목록과 같게 그 수업의 학기(#2652)
+                  ? t("manage.scopeSeasonOf", { year: board.syllabusMeta.year, term: board.syllabusMeta.term })
+                  : t("manage.scopeAll")}
             </p>
             <p
               style={{
