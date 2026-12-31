@@ -85,7 +85,7 @@ import {
   buildAlterChatPageContext,
   buildAlterChatPageData,
   answerWithGuides, chatGuideNote, chatNowNote, retrieveAlterGuide, tellBlanks,
-  buildAlterGuideLinks, ASK_FIRST_RULE, askFirstReply, asksFirst, asksNothing, firstRules, passesToAgent, readAskFirst, missingDocFacts, reworksDoc, reviewFindingsBlock, reviewTarget, syllabusRevision, topicAsk, topicAskRule, createNextAsk, fixStrayScript, writeLive, KNOWLEDGE_RULE, LETTER_VOICE,
+  buildAlterGuideLinks, ASK_FIRST_RULE, askFirstReply, asksFirst, asksNothing, firstRules, passesToAgent, readAskFirst, missingDocFacts, reworksDoc, reviewFindingsBlock, reviewTarget, syllabusRevision, topicAsk, topicAskRule, createNextAsk, fixStrayScript, writeLive, closeUnanswered, KNOWLEDGE_RULE, LETTER_VOICE,
 } from "./aiAlterPublic.js";
 import {
   isFormResponseWritableType,
@@ -5694,8 +5694,7 @@ export const runAlterSkill = async ({
     : [];
   const attachmentTextBlock = attachmentsToSourceText(attachments);
   const chatMessages = [];
-  for (const m of (history || []).slice(-16)) {
-    if (!m?.content) continue;
+  for (const m of closeUnanswered(history).slice(-16)) {
     const role = m.role === "assistant" ? "assistant" : "user";
     chatMessages.push({
       role,

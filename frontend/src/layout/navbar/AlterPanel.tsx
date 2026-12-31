@@ -1816,7 +1816,7 @@ const AlterPanel = ({ onClose }: Props) => {
     onStep: (m: string, item: TThinkingStep) => void,
     onActivity?: () => void,
     onConversation?: (conversationId: string) => void,
-    onDelta?: (text: string) => void
+    onDelta?: (text: string, reset?: boolean) => void
   ) => readAlterSse(response, { onStep, onActivity, onConversation, onDelta });
 
   const combinedSourceText = (typed = draft) => { // 계획 카드의 「진행」은 보낸 말(planText)을 넘긴다: 입력란은 이미 비었다

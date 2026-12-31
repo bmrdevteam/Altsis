@@ -118,7 +118,7 @@ const runTurn = async (req, res) => {
   const thinking = createThinkingLog();
   let written = ""; // 쓰는 중에 보낸 글. 멈추면 화면에 남은 만큼을 대화에도 남긴다.
   const sendEvent = (event, raw) => {
-    if (event === "delta") written += raw.text;
+    if (event === "delta") written = raw.reset ? "" : written + raw.text;
     const data = withSaid(event, raw); // say로 만든 글이면 종류와 값을 붙인다(다른 언어 화면용, 글은 그대로)
     const text = thinking.record(event, data);
     if (!wantsSse || !res.headersSent) return;
