@@ -26,6 +26,7 @@ import {
   FALLBACK_GUIDELINES_TEMPLATE,
 } from "../services/aiPromptPolicy.js";
 import { maskSensitiveText } from "../services/aiSafety.js";
+import { withStudentNamesHidden } from "../services/studentNameScope.js";
 import { logAIUsage } from "../services/aiUsage.js";
 import {
   SKILL_IDS,
@@ -103,16 +104,18 @@ export const reviewSyllabusContent = async (req, res) => {
       seasonId
     );
 
-    const { draft, text } = await executeSyllabusDraftSkill({
-      academyId: req.user.academyId,
-      user: req.user,
-      academy,
-      season,
-      school,
-      context,
-      message,
-      onEvent: sendEvent,
-    });
+    const { draft, text } = await withStudentNamesHidden(req.user.academyId, () =>
+      executeSyllabusDraftSkill({
+        academyId: req.user.academyId,
+        user: req.user,
+        academy,
+        season,
+        school,
+        context,
+        message,
+        onEvent: sendEvent,
+      })
+    );
 
     sendEvent("done", {
       draft,

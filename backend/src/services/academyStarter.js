@@ -18,7 +18,7 @@ import { FIELD_INVALID, FIELD_REQUIRED, __NOT_FOUND } from "../messages/index.js
 import { School, Season } from "../models/index.js";
 import { PACK, TEMPLATE_FORMAT_VERSION } from "../constants/templates.js";
 import { validate } from "../utils/validate.js";
-import { schoolAiSwitch } from "./schoolAi.js";
+import { newSchoolAi } from "./schoolAi.js";
 import { refusalOfConverterError } from "./boardActivityTransfer.js";
 import { importFromTransfer } from "./templateConverter/index.js";
 import { applyPack } from "./templatePack.js";
@@ -93,7 +93,7 @@ export const runStarter = async ({ academyId, admin, starter, school: made }) =>
   const report = { template: { _id: String(template._id), title: template.title }, school: null, season: null };
   let step = "school";
   try {
-    const school = made || (await School(academyId).create({ ...starter.school, ...schoolAiSwitch(false) }));
+    const school = made || (await School(academyId).create({ ...starter.school, ...newSchoolAi() }));
     report.school = { _id: String(school._id), schoolId: school.schoolId, schoolName: school.schoolName };
     step = "season";
     const season = await Season(academyId).create({ school: school._id, schoolId: school.schoolId, schoolName: school.schoolName, ...starter.season });

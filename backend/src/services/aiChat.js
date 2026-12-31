@@ -9,6 +9,7 @@ import {
   resolveProvider,
   resolveModel,
 } from "./aiProvider.js";
+import { withStudentNamesHidden } from "./studentNameScope.js";
 import { FEATURE_PROFILES, AI_ERRORS } from "./aiPromptPolicy.js";
 import { maskSensitiveText } from "./aiSafety.js";
 import { logAIUsage } from "./aiUsage.js";
@@ -104,15 +105,17 @@ export const callAI = async (academyId, academy, systemInstruction, messages, us
   const profile = FEATURE_PROFILES.chat;
 
   try {
-    const { text, tokenUsage } = await generateText({
-      provider,
-      apiKey: academy.aiApiKey,
-      model: modelName,
-      systemInstruction,
-      messages,
-      temperature: profile.temperature,
-      maxTokens: profile.maxTokens,
-    });
+    const { text, tokenUsage } = await withStudentNamesHidden(academyId, () =>
+      generateText({
+        provider,
+        apiKey: academy.aiApiKey,
+        model: modelName,
+        systemInstruction,
+        messages,
+        temperature: profile.temperature,
+        maxTokens: profile.maxTokens,
+      })
+    );
 
     const safeText = maskSensitiveText(text || "").text;
 

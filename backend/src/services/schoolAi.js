@@ -57,6 +57,9 @@ export const isSchoolAiOn = async (academyId, school, deps = {}) =>
 /** 학교 스위치를 저장할 때 함께 쓰는 값. 한 번 누르면 그 뒤로는 학기 값을 보지 않는다. */
 export const schoolAiSwitch = (enabled) => ({ aiEnabled: enabled === true, aiBySchool: true });
 
+/** 새로 만드는 학교의 AI: 학교 AI 탭에서 켤 때까지 학교도, 학생의 활동 챗봇도 쓰지 않는다. */
+export const newSchoolAi = () => ({ ...schoolAiSwitch(false), aiConfig: { permission: { formChat: false } } });
+
 /**
  * 학기를 켜고 끄거나 지우기 직전에 부른다. 켜져 있던 학교는 켜짐을 학교 값으로 굳혀, 학기만 바꿨는데 AI가 저절로 꺼지지 않게 한다.
  * 꺼진 학교는 적지 않는다: 같은 DB를 쓰는 옛 서버에서 학기 스위치로 켤 수 없게 된다(scripts/moveSeasonAiToSchool.js).
