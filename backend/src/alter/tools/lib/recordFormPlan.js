@@ -71,6 +71,8 @@ const cleanItem = (item = {}) => ({
   // Alter는 학부모 권한을 고치지 않는다. 다른 권한을 고칠 때 지워지지 않게 그대로 둔다.
   authParent: item.authParent === "view" ? "view" : "undefined",
   authManager: MANAGER.includes(item.authManager) ? item.authManager : "undefined",
+  // 「AI에 보내지 않기」도 Alter는 고치지 않는다. 다른 것을 고칠 때 풀리지 않게 그대로 둔다.
+  ...(item.keepFromAi === true ? { keepFromAi: true } : {}),
 });
 export const cleanList = (rows) => (Array.isArray(rows) ? rows : []).map(cleanItem);
 

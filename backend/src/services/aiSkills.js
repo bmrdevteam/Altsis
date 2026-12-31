@@ -22,6 +22,7 @@ import {
 } from "../models/index.js";
 import { canManageForm } from "./altForms.js";
 import { archiveTeacherPath } from "./archiveAuthority.js";
+import { isKeptFromAi, keptFromAiText, withoutKeptRecords } from "../utils/archiveKeptFromAi.js";
 import { withRecordItems } from "./schoolRecordItems.js";
 import { examplesSection, loadOwnResponseExamples } from "./formResponseExamples.js";
 import { generateText, resolveProvider, resolveModel } from "./aiProvider.js";
@@ -1955,6 +1956,7 @@ export const executeArchiveDraftSkill = async ({
     err.code = __NOT_FOUND("formArchive_Item");
     throw err;
   }
+  if (isKeptFromAi(formItem)) throw Object.assign(new Error(keptFromAiText(archiveLabel)), { status: 403, code: AI_ERRORS.NEEDS_INPUT });
 
   const isManager =
     isSchoolManager(user, school?._id) &&
@@ -5509,6 +5511,7 @@ export const runAlterSkill = async ({
     seasonId,
     entryOf({ skill, customSkillId })
   );
+  context = withoutKeptRecords(context, school);
 
   const draftSkill = getDraftSkill(skill);
   if (draftSkill) {

@@ -33,6 +33,8 @@ export type TSchoolFormArchiveItem = {
   authStudent: TAuthStudent;
   authParent?: TAuthParent;
   authManager: TAuthManager;
+  /** AI에 보내지 않는 항목. 값이 없으면 보낸다 */
+  keepFromAi?: boolean;
 };
 
 export type TSchoolFormArchive = TSchoolFormArchiveItem[];

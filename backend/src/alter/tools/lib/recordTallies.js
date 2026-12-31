@@ -1,4 +1,5 @@
 import { withoutRowIds } from "../../../services/archiveMerge.js";
+import { isKeptFromAi } from "../../../utils/archiveKeptFromAi.js";
 
 const filled = (value) => {
   if (value == null) return false;
@@ -36,7 +37,8 @@ const tallyText = (items, tallies) =>
     .join(", ")}. 학생별 수는 get_student_records(student 「전체」, item 항목 이름).`;
 
 /** 목록에 붙일 기록 수 문장. 세지 못하면 빈 문장(목록은 그대로 낸다). */
-export const recordsLine = async (ctx, schoolId, items) => {
+export const recordsLine = async (ctx, schoolId, all) => {
+  const items = all.filter((item) => !isKeptFromAi(item)); // AI에 보내지 않는 항목은 몇 명인지도 세지 않는다
   if (!items.length) return "";
   try {
     return tallyText(items, await tallyItems(ctx, schoolId, items));

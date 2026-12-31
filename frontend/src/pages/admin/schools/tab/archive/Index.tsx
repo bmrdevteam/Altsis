@@ -30,6 +30,7 @@ type parsedItem = {
   authStudent: string;
   authParent?: string;
   authManager: string;
+  sendToAi: boolean;
 };
 
 type parsedDeletedItem = parsedItem & {
@@ -79,6 +80,7 @@ function Archive(props: Props) {
           authStudent: authValueOf(AUTH_STUDENT_VALUES, parsedItem.authStudent),
           authParent: authValueOf(AUTH_PARENT_VALUES, parsedItem.authParent),
           authManager: authValueOf(AUTH_MANAGER_VALUES, parsedItem.authManager),
+          keepFromAi: parsedItem.sendToAi === false,
           fields: parsedItem.fields ?? [],
         });
       }
@@ -172,6 +174,7 @@ function Archive(props: Props) {
             authStudent: authValueOf(AUTH_STUDENT_VALUES, formArchiveItem.authStudent),
             authParent: authValueOf(AUTH_PARENT_VALUES, formArchiveItem.authParent),
             authManager: authValueOf(AUTH_MANAGER_VALUES, formArchiveItem.authManager),
+            sendToAi: !formArchiveItem.keepFromAi,
           };
         })
       );
@@ -184,6 +187,7 @@ function Archive(props: Props) {
         deletedFormArchive.map((item) => {
           return {
             ...item,
+            sendToAi: !item.keepFromAi,
             deletedAt: formatDateWith(item.deletedAt),
           };
         })
@@ -251,6 +255,16 @@ function Archive(props: Props) {
               width: "120px",
               type: "select",
               option: authOptions(AUTH_MANAGER_VALUES),
+            },
+            {
+              text: i18n.t("admin:schools.archive.sendToAi"),
+              key: "sendToAi",
+              fontSize: "12px",
+              fontWeight: "600",
+              textAlign: "center",
+              width: "100px",
+              type: "toggle",
+              defaultOn: true,
             },
             {
               text: i18n.t("admin:schools.archive.dataType"),

@@ -21,6 +21,7 @@ import { readOpenDesign } from "../alter/tools/lib/openDesign.js";
 import { openDocumentOf } from "../alter/tools/lib/openDocument.js";
 import { noticeRefOf } from "../alter/tools/lib/noticeFacts.js";
 import { schoolTimeZone } from "../utils/schoolTime.js";
+import { withoutKeptRecords } from "../utils/archiveKeptFromAi.js";
 
 const PAGE_SOURCE_CHARS = 2000;
 
@@ -77,7 +78,7 @@ export const prepareAlterAgentCall = ({
   season,
   school,
   registration,
-  context = {},
+  context: sent = {},
   message = "",
   history = [],
   guidelines = "",
@@ -88,6 +89,7 @@ export const prepareAlterAgentCall = ({
   generate: generateOverride,
   mode,
 }) => {
+  const context = withoutKeptRecords(sent, school);
   const profile = FEATURE_PROFILES.agent;
   const resolvedProvider = resolveProvider(academy?.aiProvider);
   const modelName = resolveModel(resolvedProvider, academy?.aiModel);
