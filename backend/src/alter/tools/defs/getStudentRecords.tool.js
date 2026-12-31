@@ -33,7 +33,7 @@ export const hiddenFact = ({ hiddenItems = 0, hiddenLabels = [] } = {}) => {
 };
 
 /** 학생 이름 자리에 들어온 "전체", "모든 학생" 같은 말. */
-const NOT_A_NAME = /^(?:전체|모두|모든|전원|학생|학생들|전체\s*학생|모든\s*학생|전교생|우리\s*반|반\s*전체|all)(?:\s*학생)?$/i;
+export const NOT_A_NAME = /^(?:전체|모두|모든|전원|학생|학생들|전체\s*학생|모든\s*학생|전교생|우리\s*반|반\s*전체|all)(?:\s*학생)?$/i;
 export const isNotAName = (text) => NOT_A_NAME.test(String(text || "").trim());
 export const ONE_STUDENT_ONLY =
   "학생 기록 내용은 학생 한 명씩만 봅니다. 볼 학생의 이름을 받아 student에 넣어 부르세요. 한 기록 항목에 학생별로 몇 건 있는지, 기록이 없는 학생이 누구인지는 student 「전체」와 item(항목 이름)으로 부르면 코드가 셉니다(학년·반은 grade·group, 기간은 period).";

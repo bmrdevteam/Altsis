@@ -123,10 +123,33 @@ describe("준 말만으로 답이 되는 일(findTalk)", () => {
     ["「진행」 턴", turn("답장 써 줘", { input: { writeTurn: true } })],
   ])("맡지 않는다: %s", (_name, prepared) => expect(findTalk({ prepared })).toBeNull());
 
+  test("수를 다 적어 준 상담 부탁은 「발표」·「보고서」라는 말이 있어도 맡는다", () => {
+    const prepared = turn("모둠 발표가 18점, 보고서가 12점이야. 발표는 다섯 명 모두 15점, 보고서는 각자 채점해서 하린이 11점, 다른 애들은 6, 7점. 하면 안 되는 말이 뭔지 정리해 줘.");
+    expect(findTalk({ prepared })).toBeNull();
+    expect(findTalk({ prepared, given: true })).toEqual({ files: [], talk: true });
+  });
+
   test("셈 스킬의 지시문에 말로 답하는 법을 더해 부른다", async () => {
     const { seen, complete } = says("<<<ANSWER>>>\n어머님, 많이 속상하셨겠습니다.");
     const out = await workOnData({ prepared: turn("답장 써 줘"), complete, data: { files: [], talk: true } });
     expect(out.text).toBe("어머님, 많이 속상하셨겠습니다.");
     expect(seen[0].system).toContain("[이번 부탁]");
   });
+});
+
+test("칸이 밀린 표는 한 번 다시 받고, 답 끝에 끊긴 꼬리표는 지운다", async () => {
+  const head = "<<<ANSWER>>>\n| 이름 | 점수 | 등급 |\n|---|---|---|\n";
+  const { seen, complete } = says(`${head}| 가온 | 78 |`, `${head}| 가온 | 78 | C |\n</`);
+  const out = await workOnData({ prepared: turn("등급 매겨 줘", { input: attached }), complete, data: { files: [file] } });
+  expect(seen[1].messages.at(-1).content).toContain("「가온」");
+  expect(out.text.endsWith("| C |")).toBe(true);
+});
+
+test("문서라고 하지 않았는데 문서 이름을 붙이면 답을 그대로 보인다", async () => {
+  const say = `나루는 2교시뿐이라 먼저 넣었습니다. ${"까닭을 차례로 적습니다. ".repeat(30)}`;
+  const write = jest.fn(async () => ({ text: "문서를 썼습니다.", draft: { kind: "document", title: "감독 배정", content: "표" }, usage: null }));
+  const go = (message) => workOnData({ prepared: turn(message, { input: attached }), complete: says(`<<<ANSWER>>>\n${say}\n<<<DOC>>> 감독 배정`).complete, data: { files: [file] }, write });
+  expect((await go("감독 배정해 줘")).text).toContain("나루는 2교시뿐");
+  expect(write).not.toHaveBeenCalled();
+  expect((await go("감독 배정해서 문서로 만들어 줘")).draft.title).toBe("감독 배정");
 });

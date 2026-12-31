@@ -318,3 +318,72 @@ describe("챗봇이 받은 「화면 열어 줘」(quickOnly)", () => {
     });
   });
 });
+
+test("챗봇: 학부모에게 보낼 문자를 문서 스킬이 넘기면 읽기 스킬이 읽고 쓴다", async () => {
+  const say = (text) => ({ text, usage: { promptTokens: 1, candidatesTokens: 1, totalTokens: 2 } });
+  let read = 0;
+  const planComplete = async ({ system }) =>
+    system.includes("<<<READ>>>") ? say((read += 1) === 1 ? '<<<READ>>>\n[{"tool":"get_my_courses","args":{}}]' : "<<<ANSWER>>>\n안 낸 학생은 없습니다.") : say(JSON.stringify({ documents: ["문자"], activity: "", other: false, needs_lookup: true }));
+  const out = await runChatAgent({
+    ...teacher,
+    message: "미제출 학생을 찾고 학부모에게 보낼 문자를 써 줘. 혼내지는 말고.",
+    context: { quickOnly: true, evalDeps: { readableFormPairs: async () => ({ visible: [] }) } },
+    planComplete,
+    generate: async () => { throw new Error("에이전트가 돌면 안 된다"); },
+  });
+  expect(out.passed).toBeUndefined();
+  expect(out.text).toBe("안 낸 학생은 없습니다.");
+  expect(read).toBe(2);
+});
+
+describe("먼저 받은 스킬이 넘기면 에이전트보다 다음 스킬이 먼저 본다", () => {
+  const say = (text) => ({ text, usage: { promptTokens: 1, candidatesTokens: 1, totalTokens: 2 } });
+  const ask = (message, planComplete) =>
+    runChatAgent({ ...teacher, message, context: { evalDeps: { readableFormPairs: async () => ({ visible: [] }) } }, planComplete, generate: async () => { throw new Error("에이전트가 돌면 안 된다"); } });
+  const NOBODY = "실험실 안전 서약 아직 안 낸 애들 알려 주고, 걔네한테 보낼 문자도 하나 써 줘. 보내지는 말고.";
+  const reader = () => {
+    let read = 0;
+    return async ({ system }) => {
+      if (!system.includes("<<<READ>>>")) return say("<<<PASS>>>");
+      read += 1;
+      return say(read === 1 ? '<<<READ>>>\n[{"tool":"get_form_submission_status","args":{"query":"안전 서약"}}]' : "<<<ANSWER>>>\n모두 냈습니다.");
+    };
+  };
+
+  test("활동 스킬이 넘긴 말을 읽기 스킬이 읽고 답한다", async () => expect((await ask(NOBODY, reader())).text).toBe("모두 냈습니다."));
+
+  test("읽을 것이 없는 답장 부탁은 대화 스킬이 답한다", async () => {
+    const message = "학부모한테 문자가 왔어. 과제를 우리 애만 혼자 했다고, 다른 애들이랑 활동 점수가 왜 같냐고 하셔. 점수는 사실 달라. 답장 써 줘.";
+    const out = await ask(message, async ({ system }) => (system.includes("이번에는 셈할 자료가 없는") ? say("<<<ANSWER>>>\n확인해 보겠습니다.") : say(system.includes("<<<TOLD>>>") ? "<<<TOLD>>>" : "<<<PASS>>>")));
+    expect(out.text).toBe("확인해 보겠습니다.");
+  });
+
+  test("양식 내기가 넘긴 말도 읽기 스킬이 본다", async () => {
+    const spy = jest.spyOn(await import("../filingDelegate.js"), "findFiling").mockResolvedValue({ message: NOBODY, sheet: "1. 이름" });
+    const out = await ask(NOBODY, reader());
+    spy.mockRestore();
+    expect(out).toMatchObject({ text: "모두 냈습니다.", planMiss: "doc:pass@filing" });
+  });
+
+  test("채점이 넘긴, 점수를 다 적어 준 상담 부탁은 대화 스킬이 답한다", async () => {
+    const message = "30점 중에 발표가 18점, 보고서가 12점이야. 발표는 다섯 명이 똑같이 15점, 보고서는 각자 채점해서 하린이 11점, 다른 애들은 6, 7, 9, 10점. 내일 전화해서 뭐라고 말할지 정리해 줘.";
+    const out = await ask(message, async ({ system }) => (system.includes("[이번 부탁]") ? say("<<<ANSWER>>>\n하린이는 26점입니다.") : say("<<<PASS>>>")));
+    expect(out).toMatchObject({ text: "하린이는 26점입니다.", planMiss: "doc:pass@grading" });
+  });
+});
+
+test.each(["공지 하나 써 줘. 내일 급식실 공사로 도시락을 가져와야 해.", "협의회 회의록 써 줘. 오늘 4시, 나랑 한 선생님 참석. 체육대회는 5월 7일로 정함."])("문서 화면이 아니면 「%s」도 문서 스킬이 먼저 받는다", async (message) => {
+  const spy = jest.spyOn(await import("../../../tools/lib/docTemplate.js"), "hasSchoolTemplate").mockResolvedValue(false);
+  const asked = [];
+  await runChatAgent({
+    ...teacher,
+    message,
+    planComplete: async ({ system }) => {
+      asked.push(system);
+      return { text: "{}", usage: usage(1) };
+    },
+    generate: async () => ({ text: "확인했습니다.", toolCalls: [], usage: usage(1) }),
+  });
+  expect(asked[0]).toContain(message.startsWith("공지") ? "「안내문」" : "「회의록」");
+  spy.mockRestore();
+});

@@ -12,7 +12,7 @@ import { defineTool } from "../defineTool.js";
 import { chatOnly } from "../lib/chatOnly.js";
 import { onlyAsks, postsToBoard } from "../../routing/rules/intent.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
-import { requestLanguage, writtenIn } from "../../core/docContracts.js";
+import { contractFor, requestLanguage, writtenIn } from "../../core/docContracts.js";
 import { loadDocTemplate } from "../lib/docTemplate.js";
 import { filingFirst } from "../lib/filingGuard.js";
 import { pageRecordFirst } from "../lib/pageRecordGuard.js";
@@ -76,6 +76,9 @@ const boardPostInstead = (ctx, args) =>
   ctx.pageContext?.pageType !== "document" &&
   wantsBoardWork(ctx.deps || {}, "board") &&
   postsToBoard(ctx.userMessage ?? ctx.message ?? "");
+
+/** 고치기 스킬이 앞 문서를 고친 글인가. 말투로 다시 짐작하지 않는다: 제목의 시간이 함께 바뀌면 새 문서로 보아 앞 판이 접히지 않았다(#3223 145묶음). 다른 종류의 글이 됐으면 새 문서다. */
+const editsPrior = (ctx, title) => ctx.editing === true && contractFor({ title })?.id === contractFor({ title: ctx.priorDoc.title })?.id;
 
 /** 여러 차시 수업안을 부탁했는데 어느 차시의 계획이 없으면 돌려보낸다(#2895). 두 번까지: 첫 되돌림에 개요 표만 더해 온 일이 있다. */
 const LESSON_TRIES = 2;
@@ -251,7 +254,9 @@ export default defineTool({
     // 앞 턴 기록 머리 줄("[작성한 웹 문서「…」…]")을 흉내 낸 제목·본문은 그 줄을 떼고 받는다.
     const { content: said, marked } = keepMarks(ctx, splitNextAsk(rawArgs.content).text); // 디자인 번호([[3]])는 떼어 두고 끝에서 입힌다
     const unmarked = unmarkDoc({ title: rawArgs.title, content: said });
-    const named = (ownTitleOf(unmarked, openDocOf(ctx)) || renamedFrom(unmarked, openDocOf(ctx), ctx.userMessage ?? ctx.message) || unmarked.title || titleFor(unmarked.content, openDocOf(ctx))).slice(0, TITLE_MAX);
+    // 확인에 걸려 다시 쓰는 중이면 방금 쓴 글이 아니라 앞 문서와 견준다. 방금 쓴 글에는 새 제목이 이미 있어 카드 이름만 「(50분)」으로 남았다(#3223 144묶음).
+    const base = sameName(openDocOf(ctx)?.title, ctx.priorDoc?.title) ? ctx.priorDoc : openDocOf(ctx);
+    const named = (ownTitleOf(unmarked, openDocOf(ctx)) || renamedFrom(unmarked, base, ctx.userMessage ?? ctx.message) || unmarked.title || titleFor(unmarked.content, openDocOf(ctx))).slice(0, TITLE_MAX);
     // 앞 수업안의 「2차시」로 새 활동지의 이름을 고치면 안 된다. 같은 이름으로 넘긴 고친 문서만 본다.
     const title = sameName(named, openDocOf(ctx)?.title) ? recountedTitle(named, { request: ctx.userMessage ?? ctx.message, content: unmarked.content, prior: openDocOf(ctx).content }) : named;
     // 마지막 줄에 홀로 남은 따옴표는 인자를 닫으려다 본문에 섞인 것이다(2026-12-26 teacher 측정 성적 분석).
@@ -293,7 +298,7 @@ export default defineTool({
     }
     const again = marksFirst(ctx, content, marked) || intoPriorFirst(ctx, request, title, content) || sumsFirst(ctx, request, content) || planDaysFirst(ctx, title, content) || blanksFirst(ctx, content) || partsFirst(ctx, request, content) || optionsFirst(ctx, request, content) || lengthFirst(ctx, request, content, title) || shorterFirst(ctx, request, content) || (!ctx.priorDoc && lessonsFirst(ctx, request, content));
     if (again) return again;
-    if (ctx.priorDoc && isDocEdit(request, ctx.priorDoc, title, content)) {
+    if (ctx.priorDoc && (isDocEdit(request, ctx.priorDoc, title, content) || editsPrior(ctx, title))) {
       const { changes, problems } = editCheck({ prior: ctx.priorDoc, content, request });
       // 전체를 줄여 달라는 턴에 빠진 항목은 부탁한 변화다. 되살려 다시 쓰라는 말은 부탁과 어긋난다(2026-12-27 fix3150: 받아들인 글을 세 번 모두 한 번 더 썼다). 단계 시간이 바뀐 것은 줄이는 말이어도 본다.
       const recheck = problems.length > 0 && !ctx.turnFacts?.editRetried && !(asksShorter(request) && !changes.length);
