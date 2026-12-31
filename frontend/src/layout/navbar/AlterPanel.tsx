@@ -15,7 +15,7 @@ import { useLocation } from "react-router-dom";
 import { useAuth } from "contexts/authContext";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import { evalDraftPath, stashEvalDraft } from "utils/alterPendingEvalDraft";
-import { TAlterSkillId, useAlter } from "contexts/alterContext";
+import { TAlterReviewDocument, TAlterSkillId, useAlter } from "contexts/alterContext";
 import {
   ConversationOpenResult,
   conversationPicks,
@@ -1196,7 +1196,7 @@ const AlterPanel = ({ onClose }: Props) => {
     if (skill === "image-draft") return { ...imagePrep.context(pageContext, drawAgain.current), attachments };
     if (isSourceSkill(skill)) return { ...sourcePreps[skill].context(pageContext), sourceText: attachmentText, attachments };
     if (skill === "document-review") {
-      const reviewDoc =
+      const reviewDoc: TAlterReviewDocument =
         pageContext?.getReviewDocument?.() ||
         (() => {
           const doc = pageContext?.getDocument?.();
@@ -1218,6 +1218,7 @@ const AlterPanel = ({ onClose }: Props) => {
         documentTitle: reviewDoc.title || "",
         documentText: reviewDoc.content || "",
         fieldNames: reviewDoc.fieldNames || [],
+        archiveLabels: reviewDoc.archiveLabels,
         sourceText: attachmentText,
         attachments,
       };

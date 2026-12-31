@@ -21,6 +21,7 @@ import { useBoardChatEdit } from "./useBoardChatEdit";
 import { TThreadReplyEvent } from "./useBoardChatThreads";
 import ws from "./boardChatWorkspace.module.scss";
 import th from "./boardChatThread.module.scss";
+import { openChatAttachment } from "utils/chatAttachmentLink";
 
 type Props = {
   boardId: string;
@@ -217,8 +218,8 @@ const BoardChatThreadPanel = ({
               <ChatMessageContent
                 message={msg}
                 tone="other"
-                onImageClick={(url) => window.open(url, "_blank")}
-                onFileDownload={(m) => m.attachment?.url && window.open(m.attachment.url, "_blank")}
+                onImageClick={openChatAttachment}
+                onFileDownload={(m) => openChatAttachment(m.attachment?.url)}
               />
             )}
           </div>
