@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import GeneratedImageCard from "./GeneratedImageCard";
 import { imageFileName } from "./generatedImageFile";
+import { setStorageAccount } from "utils/accountStorage";
 
 let mockDrive = false;
 const mockGet = jest.fn();
@@ -64,6 +65,19 @@ describe("만든 그림 카드", () => {
     await screen.findByRole("button", { name: "저장했어요 · 열기" });
     expect(mockFolder).toHaveBeenCalledWith({ space: "me", parent: null }, "Alter 그림", true);
     expect(mockSave.mock.calls[0][0]).toEqual({ space: "me", parent: "folder" });
+    mockDrive = false;
+  });
+
+  test("저장한 그림은 카드를 다시 그려도 저장한 것으로 남는다", async () => {
+    mockDrive = true;
+    setStorageAccount("u1");
+    const { unmount } = render(<GeneratedImageCard {...picture} />);
+    fireEvent.click(screen.getByRole("button", { name: "드라이브에 저장" }));
+    await screen.findByRole("button", { name: "저장했어요 · 열기" });
+    unmount();
+    render(<GeneratedImageCard {...picture} />);
+    expect(screen.queryByRole("button", { name: "드라이브에 저장" })).toBeNull();
+    setStorageAccount("");
     mockDrive = false;
   });
 
