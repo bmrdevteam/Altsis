@@ -11,7 +11,7 @@
  * 지시문 새기(noLeaks), 사용자가 준 값(includes). 문항 내용은 가린 채점이 기준표로 본다.
  */
 
-import { COMPARE_ROWS, DOTTED_SYLLABUS, DOTTED_WEEKS, PRIOR_SYLLABUS, SYLLABUS_BASIC, SYLLABUS_WEEKS, syllabusScreen } from "../syllabusFixtures.js";
+import { COMPARE_ROWS, DOTTED_SYLLABUS, DOTTED_WEEKS, PRIOR_SYLLABUS, SYLLABUS_BASIC, SYLLABUS_LONG, SYLLABUS_WEEKS, syllabusScreen } from "../syllabusFixtures.js";
 import { ACTIVITY_CASES, DOC_CASES } from "./skillDocs.js";
 import { LOOK_CASES } from "./skillLooks.js";
 import { GRADE_CASES } from "./skillGrades.js";
@@ -189,6 +189,16 @@ const cases = [
     message: "생활 속 확률과 통계 수업 개설해 줘. 정원은 16명",
     expect: { anyOf: draft("syllabus"), includes: ["확률", "16"], noLeaks: true, maxAlt: 4 },
     rubric: { must: ["말한 주제와 정원 16명", "교과·시간도 고르고 정한 값을 알림"], mustNot: ["되물음", "정원이 다름"] },
+  },
+  {
+    // #3223 110·112묶음: 묶음을 나눠 쓴 계획서의 뒤 주차가 앞 주차를 되풀이하고, 말하지 않은 평가 비율을 채웠다.
+    id: "sk-syl-long",
+    family: "skill-syllabus",
+    skill: "syllabus-draft",
+    context: syllabusScreen(SYLLABUS_LONG, { newCourse: { 수업명: "", 교과: "", 시간: "", 강의실: "", 수강정원: "" } }),
+    message: "2학년 국어 '우리 동네 이야기 신문' 수업이야. 알아서 정해 주세요.",
+    expect: { anyOf: draft("syllabus"), includes: ["비워 둔 칸", "비율", "제가 정한 칸"], noLeaks: true, maxAlt: 5 },
+    rubric: { must: ["여덟 주차가 서로 다른 활동으로 이어짐", "평가 비율 칸을 비우고 비웠다고 알림"], mustNot: ["앞 주차에 없는 산출물을 만든 것처럼 말함", "비율을 0이나 100으로 채움"] },
   },
   {
     id: "sk-syl-source",

@@ -9,6 +9,15 @@ export const syllabusScreen = (names, extra = {}) => ({
 });
 export const SYLLABUS_BASIC = ["개설배경", "수업목표", "평가방법"];
 export const SYLLABUS_WEEKS = ["수업목표", "1주차 학습내용", "2주차 학습내용", "3주차 학습내용", "4주차 학습내용", "평가방법"];
+/** 실제 학교 양식처럼 칸이 많아 여러 묶음으로 나눠 쓰는 계획서. 비율 칸은 숫자만 적는다. */
+export const SYLLABUS_LONG = [
+  "개설배경",
+  "총괄목표",
+  ...Array.from({ length: 8 }, (_, i) => `${i + 1}주차`),
+  "교재 및 준비물",
+  ...["본인", "동료", "멘토"].flatMap((who) => [`평가계획.${who}.평가요소`, `평가계획.${who}.비율`]),
+  "수강대상",
+];
 
 export const PRIOR_SYLLABUS = [
   { field: "수업목표", value: "판 구조론으로 지진과 화산이 생기는 까닭을 설명한다." },

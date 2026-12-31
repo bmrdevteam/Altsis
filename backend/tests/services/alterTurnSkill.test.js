@@ -212,6 +212,12 @@ describe("quickFirst: 챗봇의 일정·설정 말은 묻지 않고 바로 카�
     expect(seen).toHaveLength(2);
   });
 
+  test("화면을 열라는 말은 안내 스킬에 맡긴다", async () => {
+    const { run, seen } = ran({ skill: "agent", text: "가는 길", links: [] });
+    expect((await quickFirst(run, { ...turn, message: "평가 입력 화면 열어 줘" })).result).toMatchObject({ skill: "chat", text: "가는 길" });
+    expect(seen[0].context.quickOnly).toBe(true);
+  });
+
   test("에이전트 턴·다른 말·첨부는 돌려 보지 않는다", async () => {
     const { run, seen } = ran({ passed: true });
     await quickFirst(run, { ...turn, runAs: "agent" });
