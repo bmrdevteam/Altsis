@@ -1012,6 +1012,7 @@
     "turnsMany": "대화 {{n}}턴",
     "noTurns": "아직 대화가 없습니다.",
     "withoutAi": "AI 없이 함",
+    "expired": "보관 기간이 지나 지운 대화",
     "withoutAiTitle": "AI 없이 하기",
     "withoutAiEmpty": "이 활동은 AI 없이 합니다.",
     "skillAria": "스킬",

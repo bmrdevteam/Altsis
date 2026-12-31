@@ -71,6 +71,20 @@ describe("formAiChat", () => {
   });
 });
 
+describe("보관 기간이 지나 지운 대화", () => {
+  const expired = { expiredAt: "2026-12-31T00:00:00.000Z", studentMessageCount: 3 };
+
+  test("필수여도 다시 낼 수 있고, 챗봇이 닫혀도 「AI 없이 함」으로 바꾸지 않는다", () => {
+    expect(isAiChatRequiredMet(expired)).toBe(true);
+    const data = { q1: expired };
+    expect(markWithoutAi([{ _id: "q1", type: "aiChat", permission: "respondent" }], data)).toEqual(data);
+  });
+
+  test("기록에는 지운 대화라고 보인다", () => {
+    expect(formatAiChatCell(expired)).toBe("보관 기간이 지나 지운 대화");
+  });
+});
+
 describe("formAiPermission", () => {
   test("canUseFormAiChat: 값이 없으면 열림, 끄면 학생만 닫힘, 예외가 먼저", () => {
     const school = (permission: any, rest = {}) => ({ aiConfig: { permission }, ...rest }) as any;
