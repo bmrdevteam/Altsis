@@ -351,3 +351,13 @@ test("찾아볼 것이 있다고 해도 쓸 글의 이름만 댔거나 말에 �
   expect(await judge("작년 인수인계서 보고 방송반 인수인계서 써 줘.", "작년 인수인계서")).toBe(false);
   expect(await judge("방송반 인수인계서 초안 써 줘.", undefined)).toBe(false);
 });
+
+test("글의 종류만 말한 짧은 부탁은 되묻지 않고 채워 쓸 꼴을 쓰게 한다(#3223 149묶음)", async () => {
+  const seen = [];
+  const dispatch = async (req) => { seen.push(req.ctx.pageContext); return { text: "썼습니다.", draft: { kind: "document", title: "공지", content: "# 공지\n\n- 일시: (선생님이 채움)" }, usage: null }; };
+  await writeDelegated({ prepared: turn("공지 하나 써 줘."), dispatch });
+  await writeDelegated({ prepared: turn("1월 7일 목요일은 급식실 배관 공사라 급식이 없고 전교생이 도시락을 가져와야 한다는 공지 하나 써 줘."), dispatch });
+  expect(seen[0].askAnswered).toBe(true);
+  expect(seen[0].sourceText).toContain("지어내지 않습니다");
+  expect(seen[1]?.askAnswered).toBeUndefined();
+});

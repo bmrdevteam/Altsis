@@ -296,6 +296,13 @@ export const delegatesDoc = async ({ prepared, complete } = {}) => {
   return { yes, usage, ...(parts ? { parts } : {}), ...(activity ? { activity } : {}) };
 };
 
+/**
+ * 「공지 하나 써 줘」에 문서 스킬은 무엇에 관한 것인지 물었고, 초안이 없어 그 물음이 버려진 채 에이전트로 넘어갔다(149묶음).
+ * 글의 종류는 말했으니 묻지 않고 채워 쓸 꼴을 낸다.
+ */
+const BARE_CHARS = 40;
+const BARE_NOTE = "[내용을 말하지 않은 부탁]\n무엇에 관한 글인지 말하지 않았으면 주제나 사정을 지어내지 않습니다. 그 종류의 글이 갖출 꼴(제목, 여는 문장, 칸 이름, 맺음)을 쓰고, 정해야 하는 것은 「(선생님이 채움)」으로 비웁니다. 무엇에 관한 것인지 말했으면 이 말은 없는 것으로 봅니다.";
+
 /** 문서 스킬로 한 번 쓴다. 초안이 나오지 않았으면 null(부른 쪽이 에이전트로 한다). */
 const writeOne = async ({
   prepared,
@@ -314,8 +321,10 @@ const writeOne = async ({
   const planned = card ? `[이번 글의 자료: 행사 전에 만든 기안]\n이 기안을 다시 쓰는 것이 아닙니다. 이번에 쓸 것은 교사가 지금 부탁한 결과 보고서이고, 계획했던 때·곳·인원·예산은 여기 값을 써서 실제 결과와 견줍니다.\n${card.items.map((one) => dataBlock("prior_card", JSON.stringify(one.input).slice(0, CARD_CHARS))).join("\n")}` : "";
   // 회의록의 「참석은 나랑 오세영」에서 「나」를 비워 두었다(mixB5).
   const self = paperKindOf(message) === MINUTES && prepared.ctx.user?.userName ? `[부탁한 교사]\n${prepared.ctx.user.userName}. 교사가 「나」라고 한 사람은 이 이름으로 적습니다. 말에 「나」가 없으면 이 이름을 넣지 않습니다.` : "";
-  const talk = [official, self, given, planned, turnFactsFor(prepared), talkOf(prepared.input), reader && `[읽는 사람에 맞게 쓰는 법]\n${reader}`].filter(Boolean).join("\n\n");
-  const ctx = withConversation(SKILL, prepared.ctx, talk);
+  const bare = !part && message.length <= BARE_CHARS && paperKindOf(message) ? BARE_NOTE : "";
+  const talk = [official, self, bare, given, planned, turnFactsFor(prepared), talkOf(prepared.input), reader && `[읽는 사람에 맞게 쓰는 법]\n${reader}`].filter(Boolean).join("\n\n");
+  const told = withConversation(SKILL, prepared.ctx, talk);
+  const ctx = bare ? { ...told, pageContext: { ...told.pageContext, askAnswered: true } } : told;
   try {
     const out = await dispatch({
       skillId: SKILL,
