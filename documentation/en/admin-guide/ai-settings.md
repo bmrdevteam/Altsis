@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-c800e24447901b28 -->
+<!-- guide-source-ko: sha256-67657a91dc8be2f3 -->
 # AI and usage
 
 This is where you turn on Alter, the AI assistant in Altsis, and decide who uses it and how much in a day. Deciding comes before turning it on. Write down your school's agreement at the same time: who uses it, what you leave out, and who is responsible when it is wrong.
@@ -150,7 +150,7 @@ The same list shows in the academy admin's “Plan”, but the only one an admin
 
 ![Where your data goes when you ask Alter](/guide-images/en/2-14-5.webp)
 
-When you ask for a draft evaluation, the student's name and the evaluations already written go along. The name is not hidden. Mobile phone numbers, email addresses, and numbers that look like national ID numbers are always hidden before they are sent, in chats and in drafts. Home phone numbers, addresses, and writing inside photos cannot be hidden. Do not count on a machine to hide things for you. Agree from the start to leave out contact lists and health surveys.
+When you ask for a draft evaluation, the evaluations already written go along. Student names are replaced with a label before they are sent, and put back when the answer arrives. This applies to every draft, such as evaluations, records, grading and documents, and to the activity chatbot and AI chat on boards. In a conversation with Alter, names are sent as they are, because Alter has to find students by name. Mobile phone numbers, email addresses, and numbers that look like national ID numbers are always hidden before they are sent, in chats and in drafts. Home phone numbers, addresses, nicknames, and writing inside photos cannot be hidden. Do not count on a machine to hide things for you. Agree from the start to leave out contact lists and health surveys.
 
 How long a company keeps what it receives, and whether it uses it for anything else, differs from company to company. Read the parts about schools and minors in the terms of the AI company you chose, and write down what you find. That is what you show to parents.
 

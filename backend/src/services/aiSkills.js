@@ -23,6 +23,7 @@ import { canManageForm } from "./altForms.js";
 import { archiveTeacherPath } from "./archiveAuthority.js";
 import { examplesSection, loadOwnResponseExamples } from "./formResponseExamples.js";
 import { generateText, resolveProvider, resolveModel } from "./aiProvider.js";
+import { withStudentNamesHidden } from "./studentNameScope.js"; // 초안 스킬이 부르는 모델에게 학생 이름을 가린다
 import {
   AI_ERRORS,
   PROMPT_LIMITS,
@@ -5452,16 +5453,18 @@ export const executeDispatchSkill = async ({
     throw err;
   }
   const loaded = await assertSeasonAiAccess(academyId, user, seasonId, { ...entryOf({ skill: skillId }), allowStudent: false });
-  return entry.execute({
-    academyId,
-    user,
-    academy: loaded.academy,
-    season: loaded.season,
-    school: loaded.school,
-    registration: loaded.registration,
-    context: context || {},
-    message,
-  });
+  return withStudentNamesHidden(academyId, () =>
+    entry.execute({
+      academyId,
+      user,
+      academy: loaded.academy,
+      season: loaded.season,
+      school: loaded.school,
+      registration: loaded.registration,
+      context: context || {},
+      message,
+    })
+  );
 };
 
 /**
@@ -5493,18 +5496,20 @@ export const runAlterSkill = async ({
 
   const draftSkill = getDraftSkill(skill);
   if (draftSkill) {
-    const result = await runDraftSkill(draftSkill.execute, {
-      academyId,
-      user,
-      academy,
-      season,
-      school,
-      registration,
-      context,
-      message,
-      onEvent,
+    return withStudentNamesHidden(academyId, async () => {
+      const result = await runDraftSkill(draftSkill.execute, {
+        academyId,
+        user,
+        academy,
+        season,
+        school,
+        registration,
+        context,
+        message,
+        onEvent,
+      });
+      return (await import("./aiAlterPublic.js")).checkSkillDraft({ academyId, academy, user, school, context, message, onEvent }, toSkillTurnResult(skill, draftSkill, result)); // 공통 검사 층
     });
-    return (await import("./aiAlterPublic.js")).checkSkillDraft({ academyId, academy, user, school, context, message, onEvent }, toSkillTurnResult(skill, draftSkill, result)); // 공통 검사 층
   }
 
   if (skill === SKILL_IDS.AGENT) {
