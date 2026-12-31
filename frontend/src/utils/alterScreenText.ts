@@ -245,14 +245,14 @@ export const readScreenSnapshot = (
       }
       if (node.nodeType !== 1) continue;
       const child = node as Element;
-      if (child.matches(SKIP)) continue;
-      if (child.matches("table")) {
-        const text = tableText(child);
-        if (text) parts.push(text);
+      if (child.matches(SKIP)) {
+        // 값이 있으면 뺀 까닭이다(utils/archiveKeptFromAi.ts). JSX의 값 없는 속성은 "true"가 된다.
+        const why = child.getAttribute("data-alter-skip");
+        if (why && why !== "true") parts.push(why);
         continue;
       }
-      if (child.matches("[role='img']")) {
-        const text = chartText(child);
+      if (child.matches(STRUCTURED)) {
+        const text = child.matches("table") ? tableText(child) : chartText(child);
         if (text) parts.push(text);
         continue;
       }

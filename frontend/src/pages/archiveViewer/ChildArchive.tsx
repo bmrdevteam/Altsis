@@ -6,6 +6,7 @@ import i18n from "i18n";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useAuth } from "contexts/authContext";
+import { skipForAlter } from "utils/archiveKeptFromAi";
 import style from "style/pages/archive.module.scss";
 import pickerStyle from "pages/admin/schools/tab/seasons/tab/registrations/parentPicker.module.scss";
 import ArrayView from "./tab/ArrayView";
@@ -43,7 +44,7 @@ const ChildArchive = () => {
   }
 
   return (
-    <div className={style.section}>
+    <div className={style.section} {...skipForAlter(form.keepFromAi === true)}>
       <div className={style.title}>{label}</div>
       {children.length > 1 && (
         <div className={pickerStyle.views} role="group" aria-label={i18n.t("pages:archiveViewer.children")}>

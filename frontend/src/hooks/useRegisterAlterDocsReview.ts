@@ -8,7 +8,14 @@ import {
   ALTER_CHAT_SNAPSHOT_LIMITS,
   clipText,
   finalizeChatSnapshot,
+  TAlterChatSnapshot,
 } from "utils/alterChatSnapshot";
+
+/** 값을 실은 기록 항목의 이름을 함께 보낸다. 서버(utils/archiveKeptFromAi.js)가 막은 항목인지 다시 본다. */
+const withArchiveLabels = (
+  snapshot: TAlterChatSnapshot,
+  archiveLabels: string[]
+): TAlterChatSnapshot & { archiveLabels: string[] } => ({ ...snapshot, archiveLabels });
 
 type Params = {
   enabled?: boolean;
@@ -18,6 +25,8 @@ type Params = {
   /** 현재 선택된 인쇄 양식 템플릿 (화면 표시 필드 기준 직렬화에 필요) */
   getFormData?: () => any;
   getDbData: () => any;
+  /** 학교가 「AI에 보내기」를 끈 기록 항목 */
+  keptLabels?: string[];
   /** 학생을 고르기 전 화면에서 고를 수 있는 학생 수 */
   studentCount?: number;
 };
@@ -32,6 +41,8 @@ const useRegisterAlterDocsReview = (params: Params) => {
   const getDbDataRef = useRef(params.getDbData);
   getFormDataRef.current = params.getFormData ?? (() => undefined);
   getDbDataRef.current = params.getDbData;
+  const keptLabelsRef = useRef(params.keptLabels);
+  keptLabelsRef.current = params.keptLabels;
 
   useEffect(() => {
     if (params.enabled === false) return;
@@ -43,7 +54,7 @@ const useRegisterAlterDocsReview = (params: Params) => {
         // 학생을 고르기 전에도 문서 화면임을 알린다. 없으면 Alter가 '일반' 화면으로 본다(이슈 #708).
         if (!getDbDataRef.current()) {
           const count = params.studentCount || 0;
-          return finalizeChatSnapshot(
+          const waiting = finalizeChatSnapshot(
             {
               summary: `문서함 — ${params.formTitle || "문서"}. 학생을 아직 고르지 않아 이 화면에 문서 내용이 없습니다${
                 count ? `(고를 수 있는 학생 ${count}명)` : ""
@@ -53,18 +64,20 @@ const useRegisterAlterDocsReview = (params: Params) => {
             },
             { dataExpand: opts?.dataExpand }
           );
+          return withArchiveLabels(waiting, []);
         }
         const doc = serializeDocsForReview({
           formTitle: params.formTitle,
           studentLabel: params.studentLabel,
           formData: getFormDataRef.current(),
           dbData: getDbDataRef.current(),
+          keptLabels: keptLabelsRef.current,
         });
         const content = clipText(
           doc.content,
           ALTER_CHAT_SNAPSHOT_LIMITS.DOCUMENT_CHARS
         );
-        return finalizeChatSnapshot(
+        const snapshot = finalizeChatSnapshot(
           {
             summary: `문서함 — ${doc.title || params.formTitle || "문서"}${
               params.studentLabel ? ` · ${params.studentLabel}` : ""
@@ -82,6 +95,7 @@ const useRegisterAlterDocsReview = (params: Params) => {
           },
           { dataExpand: opts?.dataExpand }
         );
+        return withArchiveLabels(snapshot, doc.archiveLabels);
       },
       getReviewDocument: (): TDocsReviewSnapshot =>
         serializeDocsForReview({
@@ -89,6 +103,7 @@ const useRegisterAlterDocsReview = (params: Params) => {
           studentLabel: params.studentLabel,
           formData: getFormDataRef.current(),
           dbData: getDbDataRef.current(),
+          keptLabels: keptLabelsRef.current,
         }),
       suggestedSkills: ["document-review", "chat"],
     });
