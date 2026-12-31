@@ -166,6 +166,8 @@ const academy = await Academy.create({
   aiProvider: ai.provider,
   aiModel: ai.model,
   aiApiKey: ai.apiKey,
+  aiImageProvider: "openai", // 그림은 확인 카드까지만 잰다(「진행」을 누르지 않는다). 진짜 키가 아니다
+  aiImageApiKey: "eval-no-image-key",
   plans: {
     alt: { enabled: true },
     shift: { enabled: true },
