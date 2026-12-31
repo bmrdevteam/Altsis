@@ -37,7 +37,8 @@ const talk = async (school, lastMessageAt, more = {}) => {
 const chat = async (school, lastMessageAt) => {
   const board = oid();
   const field = String(oid());
-  const row = mongoose.Types.ObjectId.createFromTime(Math.floor(ago(500).getTime() / 1000));
+  // 500일 전에 낸 응답. 같은 초에 만들어도 id가 겹치지 않게 뒤쪽은 새 id에서 가져온다.
+  const row = new mongoose.Types.ObjectId(Math.floor(ago(500).getTime() / 1000).toString(16).padStart(8, "0") + oid().toString().slice(8));
   const _id = oid();
   const form = oid();
   const key = `${HOME}/alter/${_id}.png`;
