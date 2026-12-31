@@ -95,6 +95,8 @@ export type TAcademyFeatures = {
   boardEnabled: boolean;
   aiEnabled: boolean;
   emailNotifyEnabled?: boolean;
+  /** 에이전트 모드. 저장하지 않은 학원은 켜져 있다 (소유자·아카데미 관리자 스위치) */
+  alterAgentEnabled?: boolean;
   alterSchedulesEnabled?: boolean;
   alterEventTriggersEnabled?: boolean;
   alterMcpEnabled?: boolean;

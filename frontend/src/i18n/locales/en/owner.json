@@ -294,6 +294,12 @@
   "loading": "Loading...",
   "ai": {
     "feature": {
+      "agent": {
+        "label": "Agent",
+        "hint": "Looks through school data and does multi-step work for you. It uses a lot of Alt. When it is off, only Chatbot and the skills on each screen (documents, activities, responses, and so on) work. Student mode, scheduled runs, and external AI connections follow their own switches.",
+        "confirmOn": "Turn on Agent? People can then choose “Agent” in the Alter panel.",
+        "confirmOff": "Turn off Agent? The Alter panel will have only Chatbot and the skills on each screen, and custom skills will not work."
+      },
       "schedules": {
         "label": "Scheduled runs",
         "hint": "Runs Alter schedules made by teachers at the set times and on events. Event schedules need both this and \"Event schedules\" turned on. Off by default.",
@@ -437,6 +443,8 @@
     "providerGuide": "Choose the AI provider. Because students use this service, OpenAI or Anthropic is recommended for production.",
     "testTag": "Testing",
     "testClosed": "Testing-only AI",
+    "ownerOnly": "Only the owner can turn this on",
+    "ownerTurnsOn": "Only the owner can turn it back on.",
     "keyGuideLabel": "About the API key",
     "keyHintMasked": "Only part of the registered key is shown. For security, the full key cannot be viewed again.",
     "key": "API key",
