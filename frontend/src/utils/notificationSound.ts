@@ -6,6 +6,9 @@ import audioURL from "assets/audio/notification-a.mp3";
  * <audio>(new Audio)를 쓰지 않는다: 안드로이드 Chrome은 <audio> 재생을 음악처럼 다뤄
  * 알림 창에 내용 없이 앱 이름만 있는 재생 알림을 띄울 수 있다.
  * Web Audio 소리에는 안드로이드 Chrome이 재생 알림을 만들지 않는다.
+ *
+ * 펼치면 「탭하여 이 앱의 URL 복사하기」가 나오는 「Altsis Next」 알림은 소리와 관계없다.
+ * 설치한 웹앱을 여는 동안 Chrome이 스스로 띄우는 것이다(documentation/user-guide/notifications.md).
  */
 
 /** 이 시간 안에 소리를 켤 수 없으면(자동 재생 막힘) 내지 않는다. 한참 뒤에 뒤늦게 울리지 않게. */
