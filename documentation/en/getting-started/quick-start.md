@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-c385f9c826351e36 -->
+<!-- guide-source-ko: sha256-7426018072cfa447 -->
 # Quick start guide
 
 This is a short guide to getting Altsis running on your own computer in **10 minutes**. For the details of a step, see its own document.
@@ -6,7 +6,7 @@ This is a short guide to getting Altsis running on your own computer in **10 min
 > [!IMPORTANT]
 > Have these ready before you begin.
 >
-> - Node.js (LTS), Yarn, and Git, installed
+> - Node.js 24 LTS, Yarn 1.22, and Git, installed
 > - A connection URI for a MongoDB Atlas cluster
 > - A connection URI for Redis Cloud
 > - Two AWS S3 buckets and their credentials

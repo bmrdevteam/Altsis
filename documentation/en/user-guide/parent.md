@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-86f7c0c4b3284abd -->
+<!-- guide-source-ko: sha256-25bca2a0dba87c66 -->
 # What parents see
 
 With a parent account, you can see the school schedule, read your child's records and report cards, and hand in forms. You do not see everything. You see what the school has opened to you. This guide covers both what you can do and what you cannot.
@@ -106,7 +106,7 @@ Here, in one place, is what the parent screen shows and what it does not.
 
 ![What the parent screen shows and does not show](/guide-images/en/1-21-6.webp)
 
-If you wonder how your child's day looks, press your child's name in the search at the top of the screen. Your child's schedule opens. If the school has opened courses to parents, you also see “Timetable” and “Enrollment status”. Attendance and the work your child handed in do not show, so ask the school about those.
+If you wonder how your child's day looks, press your child's name in the search at the top of the screen. Your child's schedule opens. If the school has opened courses to parents, you also see “Timetable” and “Enrollment status”. Press a cell in the timetable to open the syllabus of that course. Attendance and the work your child handed in do not show, so ask the school about those.
 
 One thing to keep in mind. What you cannot see is what your child can tell you. Read the syllabus first and then ask, and the questions at the dinner table change. “How was today?” becomes “How far along is the chair?”
 

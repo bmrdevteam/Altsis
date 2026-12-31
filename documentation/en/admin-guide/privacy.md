@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-84a9759be4b5efd4 -->
+<!-- guide-source-ko: sha256-551c8eedcd7cc723 -->
 # Privacy and security
 
 What is in Altsis was entrusted to the school by students and their families. An admin does not own it. An admin looks after it. This document gathers in one place who sees what, where it can leak out, and what to do first when something happens.
@@ -46,7 +46,7 @@ Not all of them are bad. To send a notice to parents you need to share outside, 
 | Photos in posts | Anyone who knows the photo's address can see it without signing in. | Keep faces and rosters out of posts and put them in Drive. |
 | Downloaded files | Permissions no longer apply the moment a roster, attendance register, or backup is downloaded. | Take only the columns you need, and set a date to delete it. |
 | Printouts | They get left on the copier. | Decide who will pick them up before you print, and shred misprints. |
-| AI | What you ask and what it reads goes to the AI company. | Decide who uses it, and turn it off for schools that do not ([AI and usage](ai-settings.md)). |
+| AI | What you ask and what it reads goes to the AI company. | Decide who uses it and how long chats are kept, and turn it off for schools that do not use it ([AI and usage](ai-settings.md)). For record items such as counseling, turn off “Send to AI” ([Student record forms](record-forms.md)). |
 | AI apps | Board posts by students can go out too, with only the names hidden. | An academy admin turns it off, or each person disconnects. |
 | Google | Alter reads the Google files and events people pick. | An academy admin turns it off, or each person disconnects. |
 | Notifications | Titles show in inboxes and on lock screens. | Send fewer types by email, and keep sensitive words out of activity names. |
