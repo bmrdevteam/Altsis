@@ -343,7 +343,11 @@
       "file": "File",
       "folder": "Folder",
       "newFolder": "New folder",
-      "moveTo": "Move to"
+      "moveTo": "Move to",
+      "imageBrief": "Picture description",
+      "imageStyle": "Art style",
+      "imageRatio": "Shape",
+      "imageUse": "Used for"
     },
     "title": {
       "confirmCourse": "Approve course",
@@ -507,7 +511,15 @@
   "image": {
     "generated": "Generated image",
     "enlargeNamed": "Enlarge {{alt}}",
-    "enlarge": "Enlarge"
+    "enlarge": "Enlarge",
+    "style": "Art style",
+    "ratio": "Shape",
+    "use": "Used for",
+    "insert": "Add to slides",
+    "notInserted": "Couldn't add this to the slides. Once the slides have fully opened, try again.",
+    "again": "Draw again",
+    "againAsk": "Draw it again from the same description.",
+    "folder": "Alter pictures"
   },
   "guide": {
     "shortcuts": "Shortcuts",
@@ -775,7 +787,20 @@
       "mustWeekday": "By weekday",
       "mustShare": "Shared results",
       "mustSeats": "Limited places",
-      "mustShowWhen": "Conditional questions"
+      "mustShowWhen": "Conditional questions",
+      "titleImage": "Image",
+      "imageStyle": "Art style",
+      "imageStylePhoto": "Photo-like",
+      "imageStyleIllust": "Illustration",
+      "imageStyleWater": "Watercolor",
+      "imageStyleIcon": "Icon",
+      "imageRatio": "Shape",
+      "imageRatioWide": "Landscape",
+      "imageRatioTall": "Portrait",
+      "imageRatioSquare": "Square",
+      "imageUse": "Used for",
+      "imageUseNotice": "Notice",
+      "imageUseLesson": "Lesson material"
     },
     "count": {
       "itemCount": "Items: {{n}}",
@@ -912,7 +937,8 @@
     "agent": "Agent",
     "class-review": "Course review",
     "student-support": "Student support",
-    "admin-brief": "Admin brief"
+    "admin-brief": "Admin brief",
+    "image-draft": "Image"
   },
   "send": {
     "openFormFirst": "Open the form to refine first. To make a new form, choose “Write new”.",
@@ -977,7 +1003,8 @@
     "agent": "Looks up your to-dos and product guides to answer",
     "class-review": "Reviews evaluation progress and schedule for mentored courses and suggests improvements",
     "student-support": "Reviews one student's records and evaluations and suggests support",
-    "admin-brief": "Gathers pending approvals, submissions, schedule, and to-dos into a list"
+    "admin-brief": "Gathers pending approvals, submissions, schedule, and to-dos into a list",
+    "image-draft": "Draws one picture in the art style and shape you pick"
   },
   "reviewLevel": {
     "good": "Met",
@@ -1072,7 +1099,8 @@
     "form-response": "Response draft",
     "activity": "Activity draft",
     "form": "Form draft",
-    "assessment-grade": "Grading draft"
+    "assessment-grade": "Grading draft",
+    "image": "Image"
   },
   "error": {
     "AI_NOT_ENABLED": "AI isn't enabled.",
@@ -2416,6 +2444,27 @@
       "openCourseAsk": "I opened the “Open a course” screen. Press “Write” on the card below and I'll fill in the title, subject, times, capacity, and syllabus from what you said.",
       "openCourseDenied": "You don't have permission to open courses this term. Ask a school admin to turn on the syllabus permission in the term settings, and I can continue from there.",
       "openCoursePlain": "I opened the “Open a course” screen. Fill in the fields and save."
+    },
+    "image": {
+      "draw": "Draw this picture? One picture uses about {{n}} Alt.",
+      "drawPlain": "Draw this picture?",
+      "style": {
+        "photo": "Photo-like",
+        "illust": "Illustration",
+        "water": "Watercolor",
+        "icon": "Icon"
+      },
+      "ratio": {
+        "wide": "Landscape",
+        "tall": "Portrait",
+        "square": "Square"
+      },
+      "use": {
+        "deck": "Slides",
+        "notice": "Notice",
+        "poster": "Poster",
+        "lesson": "Lesson material"
+      }
     }
   },
   "original": {

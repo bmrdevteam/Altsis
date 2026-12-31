@@ -80,7 +80,11 @@
     "파일": "file",
     "폴더": "folder",
     "새 폴더": "newFolder",
-    "옮길 곳": "moveTo"
+    "옮길 곳": "moveTo",
+    "그림 설명": "imageBrief",
+    "그림체": "imageStyle",
+    "비율": "imageRatio",
+    "쓸 곳": "imageUse"
   },
   "confirmTitle": {
     "수업 승인": "confirmCourse",
@@ -385,7 +389,20 @@
     "요일마다": "mustWeekday",
     "결과 공유": "mustShare",
     "선착순·예약": "mustSeats",
-    "조건부 표시": "mustShowWhen"
+    "조건부 표시": "mustShowWhen",
+    "이미지": "titleImage",
+    "그림체": "imageStyle",
+    "사진풍": "imageStylePhoto",
+    "삽화": "imageStyleIllust",
+    "수채화": "imageStyleWater",
+    "아이콘": "imageStyleIcon",
+    "비율": "imageRatio",
+    "가로": "imageRatioWide",
+    "세로": "imageRatioTall",
+    "정사각형": "imageRatioSquare",
+    "쓸 곳": "imageUse",
+    "안내문": "imageUseNotice",
+    "수업 자료": "imageUseLesson"
   },
   "shapes": {
     "document": [

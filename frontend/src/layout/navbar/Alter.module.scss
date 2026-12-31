@@ -1474,6 +1474,13 @@
   gap: 6px;
 }
 
+.imageCardActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
 .imageCardPreview {
   display: block;
   width: 100%;
