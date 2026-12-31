@@ -14,6 +14,7 @@ const WordButton = ({ editor, title }: Props) => {
   const [error, setError] = useState("");
 
   const save = async () => {
+    if (editor.isEmpty) return setError(i18n.t("editor:word.empty")); // 빈 파일을 말없이 내려받던 것(#2448)
     setBusy(true);
     setError("");
     try {

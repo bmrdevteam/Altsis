@@ -17,10 +17,13 @@ type Props = {
   /** 신청 방식에 묶인 문항이면 보기마다의 자리. 마감된 보기는 새로 고를 수 없다. */
   seats?: Record<string, TSeat>;
   disabled?: boolean;
-  /** 보기만 펼쳐 보인다(퀴즈): 접기·찾기·전체 선택 없이 */
+  /** 보기만 펼쳐 보인다(퀴즈): 접기·찾기·전체 선택 없이. 보기가 적으면 늘 이렇게 보인다. */
   plain?: boolean;
   onChange: (next: string[]) => void;
 };
+
+/** 보기가 이만큼 이하면 접지 않고 다 펼쳐 보인다(#2651) */
+const FEW_OPTIONS = 5;
 
 const CHECK_FILTERS: TCheckFilter[] = ["all", "checked", "unchecked"];
 
@@ -40,9 +43,10 @@ const MultiSelectField = ({
   selected,
   seats = {},
   disabled = false,
-  plain = false,
+  plain: alwaysPlain = false,
   onChange,
 }: Props) => {
+  const plain = alwaysPlain || options.length <= FEW_OPTIONS;
   const [query, setQuery] = useState("");
   const [folded, setFolded] = useState(true);
   const collapsed = folded && !plain;

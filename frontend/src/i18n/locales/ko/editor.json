@@ -232,7 +232,8 @@
     "title": "Word 문서(.docx)로 받기",
     "busy": "만드는 중…",
     "unreachable": "서버에 닿지 못해 파일을 만들지 못했어요.",
-    "defaultName": "문서"
+    "defaultName": "문서",
+    "empty": "받을 내용이 없어요. 글을 쓴 뒤 눌러 주세요."
   },
   "yt": {
     "invalid": "유효한 YouTube URL이 아닙니다.",

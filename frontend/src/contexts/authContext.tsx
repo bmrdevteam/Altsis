@@ -26,6 +26,7 @@ import {
   isSessionAuthFailure,
   loginPathForAcademy,
 } from "utils/sessionAuth";
+import { loginPathWithReturn } from "utils/loginReturn";
 import { installTabResumeListener } from "utils/tabResume";
 import { dropOwnerlessItems, setStorageAccount } from "utils/accountStorage";
 import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
@@ -205,7 +206,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           typeof window !== "undefined" &&
           !window.location.pathname.includes("/login")
         ) {
-          window.location.replace(loginPath);
+          window.location.replace(loginPathWithReturn(loginPath, academyId ?? "", window.location));
         }
       } finally {
         resumeCheckInFlightRef.current = false;

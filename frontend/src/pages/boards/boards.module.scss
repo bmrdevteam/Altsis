@@ -821,3 +821,10 @@
     color: color-mix(in srgb, var(--board-color) 65%, var(--accent-1));
   }
 }
+
+/* 목록을 인쇄할 때 찾기·거르기는 빼고 목록만 남긴다(#727) */
+@media print {
+  .activityFilterBlock {
+    display: none;
+  }
+}
