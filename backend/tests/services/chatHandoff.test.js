@@ -29,6 +29,7 @@ describe("챗봇 넘김", () => {
       "오늘 내 일정 알려줘",
       "결재 대기 있어?",
       "강의실 사용 신청서는 어디서 써?",
+      "교사 권한 바꾸는 화면 열어 줘",
     ];
     for (const message of asks) {
       expect(chatHandoff({ runAs: "chat", message, pageContext: { pageType: "calendar" } })).toBeNull();

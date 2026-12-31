@@ -8,7 +8,7 @@ import { labelLike } from "./draftLabels.js";
 import { answeringGaps, askForNotes, calledName, currentTextLines, describeUnwrittenStudents, evaluationStyle, evaluationWritingRules, recordSample, saysAbout, tellsMore, withoutEvidenceTalk } from "./evaluationDraftText.js";
 import { wholeDraftFromBase } from "./formDraftApply.js";
 import { baseCourseDraft, loadBaseCourse } from "./syllabusBaseCourse.js";
-import { UNDECIDED_RULE, neighborBlock, undecidedFields, undecidedNote } from "./syllabusChunks.js";
+import { UNDECIDED_RULE, neighborBlock, undecidedFields, undecidedNote, wholeSummary } from "./syllabusChunks.js";
 import { assumedNote, leavesItToMe, loadNewCourse, newCourseBlock, newCourseFields, newCourseValues, askedOpenFields, missedOpenFields, newCourseRefill } from "./syllabusNewCourse.js";
 import {
   AiLibraryItem,
@@ -664,7 +664,7 @@ export const executeSyllabusDraftSkill = async ({
           : "AI가 강의계획서 초안을 작성하고 있습니다...",
     });
 
-    const writesSummary = revision ? i === 0 : i === fieldChunks.length - 1; // 요약은 앞 묶음의 글까지 본 마지막 묶음이 쓴다
+    const writesSummary = fieldChunks.length === 1; // 나눠 쓰면 묶음마다 제 칸만 말한다. 요약은 코드가 쓴다(wholeSummary)
     const prompt = buildSyllabusDraftPrompt(
       { ...draftContext, writesSummary, newCourseBlock: i === 0 ? newCourseBlock(newCourse, openFields) : "", openNames: i === 0 ? askedOpenFields(openFields) : [], neighborBlock: neighborBlock({ written: draftChunks.flatMap((one) => one?.items || []), later: revision ? [] : allFieldNames.slice((i + 1) * chunkSize) }) },
       draftPromptPack,
@@ -784,6 +784,7 @@ export const executeSyllabusDraftSkill = async ({
 
   if (revision) merged = revision.apply(merged, fieldChunks.length);
   const opened = newCourseValues(newCourse, draftChunks[0]?.items, message);
+  if (!revision && fieldChunks.length > 1) merged.summary = wholeSummary(draftContext.classTitle || opened.values.수업명, merged.items);
   const items = [...merged.items, ...choice.items, ...opened.items];
   const basics = syllabusDraftBasics({ requestedTitle, base, formSyllabus: context?.formSyllabus, items });
   items.push(...basics.choices);

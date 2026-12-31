@@ -71,15 +71,15 @@ describe("① 정상", () => {
 
 describe("묶음 사이와 비워 둔 칸(#3223 112묶음)", () => {
   test("뒤 묶음은 앞 묶음이 쓴 글을 보고, 앞 묶음은 뒤에 쓸 칸을 안다", async () => {
-    fakeProvider.reply(answer(MANY.slice(0, 8), (n) => `${n} 관찰 목록 만들기`)).reply(answer(MANY.slice(8)).replace("요약", "열 주 모두 썼습니다"));
-    expect((await run(MANY)).draft.summary).toBe("열 주 모두 썼습니다");
+    fakeProvider.reply(answer(MANY.slice(0, 8), (n) => `${n} 관찰 목록 만들기`)).reply(answer(MANY.slice(8)));
+    expect((await run(MANY)).draft.summary).toBe("강의계획서의 글 칸 10개를 썼습니다.");
     expect(fakeProvider.userText(0)).toContain("이어서 따로 쓸 항목");
     expect(fakeProvider.userText(0)).toContain('"10주차 학습내용"');
     expect(fakeProvider.userText(1)).toContain("먼저 쓴 항목");
     expect(fakeProvider.userText(1)).toContain("3주차 학습내용 관찰 목록 만들기");
-    // 요약은 모두 본 마지막 묶음이 쓴다. 첫 묶음이 쓰면 「1~6주차까지 썼다」고 말한다.
+    // 묶음마다 제 칸만 말하므로 요약은 코드가 쓴다
     expect(fakeProvider.userText(0)).toContain('"summary": ""');
-    expect(fakeProvider.userText(1)).toContain('"summary": "선생님에게');
+    expect(fakeProvider.userText(1)).toContain('"summary": ""');
   });
 
   test("선생님이 정할 비율 칸은 다시 채우지 않고 무엇을 비웠는지 알린다", async () => {

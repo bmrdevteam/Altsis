@@ -30,6 +30,7 @@ import { addUsage } from "../../core/usage.js";
 import { PANEL_WORDS } from "../../core/panelWords.js";
 import { defaultComplete, planTurn } from "./planTurn.js";
 import { findRecord, writeRecord } from "./recordDelegate.js";
+import { answerFromGuide, findGuide } from "./guideDelegate.js";
 import { answerFromReads, findReads } from "./readDelegate.js";
 import { findQuick, makeQuickCard } from "./quickDelegate.js";
 import { runPlanned } from "./planRetry.js";
@@ -151,9 +152,21 @@ export const runChatAgent = (args = {}) =>
     const open = small && !grading && !record ? editableDoc(prepared) : null;
     // 낼 양식이 정해진 기안·신청서는 채워 내기 스킬이 칸을 쓰고 확인 카드까지 낸다(filingDelegate.js).
     const filing = small && !open && !grading && !record ? await findFiling({ prepared, skillGate: turned.skillGate }) : null;
+    // 쓰는 법과 화면 자리를 묻는 말은 안내를 읽고 답한다(guideDelegate.js). 자리를 물으면 먼저, 다른 물음은 다른 스킬이 맡지 않았을 때 본다.
+    const guide = small && !open && !filing && !grading && !record ? findGuide({ prepared, skillGate: turned.skillGate }) : null;
+    let guideUsage = quickly?.usage || null;
+    const byGuide = async () => {
+      prepared.onEvent?.("step", { message: PANEL_WORDS.stepMessage.writingAnswer.ko });
+      const out = await answerFromGuide({ prepared, skillGate: turned.skillGate, complete: small, guide }).catch(() => null);
+      if (out?.text) return { ...idleResult(out.text, { ...out, toolSteps: 1 }), model: String(prepared.provider?.model || "") };
+      guideUsage = addUsage(guideUsage, out?.usage);
+      return null;
+    };
+    const shown = guide?.first ? await byGuide() : null;
+    if (shown) return withPlanUsage(shown, quickly?.usage, "handoff");
     // 활동 하나를 만들라는 말은 활동 스킬이 문항을 쓰고 확인 카드까지 낸다(activityDelegate.js).
     const handed = open || filing || grading || record || !small ? { yes: false, usage: null } : await delegatesDoc({ prepared, complete: small }); // 문서와 활동을 함께 부탁한 말인지 먼저 본다
-    if (quickly) handed.usage = addUsage(handed.usage, quickly.usage);
+    if (guideUsage) handed.usage = addUsage(handed.usage, guideUsage);
     // 새 웹 앱을 만들거나 이 대화의 앱을 고치는 말은 앱 스킬이 HTML을 쓴다(appDelegate.js).
     const app = small && !open && !filing && !grading && !record && !handed.yes ? findApp({ prepared, skillGate: turned.skillGate, made: handed.miss === APP_MISS }) : null;
     const activity = small && !open && !filing && !grading && !record && !handed.yes && !app ? findActivity({ prepared, skillGate: turned.skillGate, made: handed.miss === ACTIVITY_MISS }) : null;
@@ -186,6 +199,12 @@ export const runChatAgent = (args = {}) =>
       const { made, usage, miss } = await byDocSkill(() => (app ? writeApp({ ...common, app }) : reads ? answerFromReads({ ...common, reads }) : data ? workOnData({ ...common, data }) : grading ? gradeNow({ ...common, grading }) : record ? writeRecord({ ...common, record }) : filing ? writeFiling({ ...common, filing }) : open ? workOnPriorDoc({ ...common, doc: open }) : activity ? makeActivity({ ...common, prior: activity.prior }) : withActivity({ ...common, name: handed.activity, write: () => writeDelegated({ ...common, parts: handed.parts, activity: handed.activity }) })));
       if (made) return withPlanUsage(dispatched?.byDoc && made.draft ? { ...made, text: `${dispatched.byDoc}\n\n${made.text}` } : made, handed.usage, "handoff");
       Object.assign(handed, { usage: addUsage(handed.usage, usage), miss });
+    }
+    if (guide && !guide.first && (!handed.miss || TALK_AFTER.has(handed.miss))) {
+      guideUsage = null;
+      const told = await byGuide();
+      if (told) return withPlanUsage(told, handed.usage, "handoff");
+      handed.usage = addUsage(handed.usage, guideUsage);
     }
     // 아무 스킬도 맡지 않은 말 가운데 준 말만으로 답이 되는 것(답장·피드백·질문·앞 답을 두고 묻는 말). 스킬이 하다 만 일과 찾아 읽어야 하는 일은 에이전트가 한다.
     const talk = small && !data && (!handed.miss || TALK_AFTER.has(handed.miss)) ? findTalk({ prepared, skillGate: turned.skillGate }) : null;

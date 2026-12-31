@@ -3,7 +3,15 @@
  * 낱말로만 찾으면 「출결」로 물은 말이 「출석」이라 적은 학부모 안내를 놓치고, 맞는 안내를 찾아도 발췌에 답이 든 절이 빠졌다.
  * 에이전트가 두 번 찾고도 「안내에서 확인하지 못했다」고 답했다(2026-12-31 피클 112묶음). 찾은 결과에 제목 목록을 함께 주고, 고른 안내는 통째로 읽힌다.
  */
+import { guideMenu } from "../../../services/alterGuideRetrieve.js";
+
 const MARK = ":";
+
+/** 이 사람이 볼 수 있는 안내의 제목 */
+export const guideTitles = (ctx = {}) => guideMenu({ auth: ctx.user?.auth, isSchoolManager: !!ctx.isSchoolManager }).map((one) => one.title);
+
+/** 제목으로 고른 안내를 읽는 검색말 */
+export const guideQuery = (title, ask) => `${title}${MARK} ${ask}`;
 
 /**
  * 「제목: 찾는 말」이면 고른 안내, 아니면 null. 제목에도 「:」가 있어 목록의 제목으로 견준다.

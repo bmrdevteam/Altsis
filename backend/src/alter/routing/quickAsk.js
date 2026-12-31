@@ -11,7 +11,7 @@ import { matchSettings } from "../tools/lib/settingsCatalog.js";
 import { asksOnly, isQuestionOrComplaint } from "./rules/intent.js";
 import { taskRequest } from "./rules/taskRequest.js";
 import { routeTurn } from "./routeTurn.js";
-import { screenSkillFor } from "./screenSkill.js";
+import { asksForScreen, screenSkillFor } from "./screenSkill.js";
 
 /** 붙여 준 자료나 여러 가지를 시킨 긴 말은 받지 않는다. */
 const MAX_CHARS = 240;
@@ -38,7 +38,7 @@ export const namesCalendar = (message) => [CALENDAR, NOTIFY, ALERT, REMINDER].so
 /** @returns {{ message: string, calendar: boolean, settings: boolean } | null} message: 되묻기에 답한 말이면 처음 부탁과 합친 말 */
 export const quickAsk = ({ message: said = "", history = [], pageContext = null } = {}) => {
   const message = taskRequest(said, history);
-  if (!message || message.length > MAX_CHARS || (asksOnly(message) && !message.includes(REMIND)) || screenSkillFor({ message, pageContext })) return null;
+  if (!message || message.length > MAX_CHARS || (asksOnly(message) && !message.includes(REMIND)) || asksForScreen(message) || screenSkillFor({ message, pageContext })) return null;
   const { families } = routeTurn({ message });
   if (families.some((one) => OWN_TOOLS.includes(one)) || namesDocument(message)) return null;
   const acts = asksToAct(message);

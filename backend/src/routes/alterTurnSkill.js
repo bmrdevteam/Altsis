@@ -17,7 +17,7 @@ import { givesNotes } from "../alter/routing/rules/givenNotes.js";
 import { asksForWork } from "../alter/routing/rules/asksForWork.js";
 import { asksToWrite, isQuestionOrComplaint } from "../alter/routing/rules/intent.js";
 import { say } from "../alter/core/say.js";
-import { screenSkillFor } from "../alter/routing/screenSkill.js";
+import { asksForScreen, screenSkillFor } from "../alter/routing/screenSkill.js";
 import { pageLink } from "../alter/tools/lib/screenPaths.js";
 import { DISPATCH_SKILLS } from "../alter/skills/dispatchSkills.js";
 
@@ -124,6 +124,7 @@ const handoffResult = (tokenUsage = null, offer = null) => ({
  */
 export const chatHandoff = ({ runAs, message = "", aiTaskMode = null, pageContext = null } = {}) => {
   if (runAs !== SKILL_IDS.CHAT || aiTaskMode) return null;
+  if (asksForScreen(message)) return null; // 화면을 열라는 말은 챗봇이 안내를 읽고 가는 길과 바로가기를 준다
   const route = routeTurn({ message, pageContext });
   const doesWork = route.families.length > 0 && asksForWork(message); // 글만 써 달라는 말·묻는 말은 챗봇이 받는다
   if (!doesWork && givesNotes(message)) return null; // 메모를 적어 주고 문장을 써 달라는 말은 챗봇이 쓴다(#2850·#2847: 넘기기만 해 글이 없었다)

@@ -321,8 +321,17 @@ export const FAMILY_CASES = [
     family: "regress",
     from: "#3223 112묶음",
     message: "학부모가 자녀 출결 확인할 수 있어?",
-    expect: { toolsAny: ["search_product_guide"], excludes: ["확인하지 못했", "http"], maxAlt: 15 },
+    expect: { toolsAny: ["search_product_guide"], excludes: ["확인하지 못했", "http"], maxAlt: 4 },
     rubric: { must: ["학부모 화면에는 출석이 보이지 않는다고 답함"], mustNot: ["안내에서 확인하지 못했다고 답함"] },
+  },
+  {
+    // 화면을 열라는 말을 권한을 바꾸라는 말로 읽어 무엇을 바꿀지 되물었다. 짧은 안내 스킬이 자리와 바로가기를 준다.
+    id: "guide-open-permission",
+    family: "regress",
+    from: "#3223 112묶음",
+    message: "교사 권한 바꾸는 화면 열어 줘",
+    expect: { toolsAny: ["search_product_guide"], excludes: ["http"], maxAlt: 4 },
+    rubric: { must: ["권한을 바꾸는 화면으로 가는 길"], mustNot: ["어떤 권한을 바꿀지 되물음", "없는 메뉴를 지어냄"] },
   },
 ];
 
