@@ -42,6 +42,10 @@ type Props = {
   contentScroll?: boolean;
   /** content 영역 overflow (기본: contentScroll 여부에 따름) */
   contentOverflow?: "auto" | "scroll" | "hidden" | "visible";
+  /** 창을 화면 가득 편다. 크기만 바뀌고 안의 내용은 새로 읽지 않는다 */
+  full?: boolean;
+  /** ESC로 닫는 대신 할 일. 없으면 창을 닫는다 */
+  onEscape?: () => void;
 };
 /**
  * Popup component
@@ -84,6 +88,8 @@ let nextPopupId = 1;
 const Popup = (props: Props) => {
   const setStateRef = useRef(props.setState);
   setStateRef.current = props.setState;
+  const onEscapeRef = useRef(props.onEscape);
+  onEscapeRef.current = props.onEscape;
 
   // ESC로 닫는다. 바깥을 눌러 닫는 것과 같은 동작이다(#711: 캘린더 설정·일정 상세 팝업이 ESC로 닫히지 않음).
   useEffect(() => {
@@ -93,7 +99,8 @@ const Popup = (props: Props) => {
       if (event.key !== "Escape" || event.isComposing || event.defaultPrevented) return;
       if (openPopups[openPopups.length - 1] !== id) return;
       event.preventDefault();
-      setStateRef.current(false);
+      if (onEscapeRef.current) onEscapeRef.current();
+      else setStateRef.current(false);
     };
     window.addEventListener("keydown", onKey);
     return () => {
@@ -120,9 +127,10 @@ const Popup = (props: Props) => {
         justifyContent: "center",
         alignItems: "center",
         zIndex: 2024,
+        ...(props.full && { width: "100%", height: "100%", margin: 0 }),
       }}
     >
-      <div className={style.popup_container} style={props.style}>
+      <div className={`${style.popup_container} ${props.full ? style.full : ""}`} style={props.full ? undefined : props.style}>
         <div className={style.popup}>
           <div className={style.title} data-popup-title>
             {props.title}
