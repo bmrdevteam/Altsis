@@ -257,7 +257,7 @@ const runTurn = async (req, res) => {
       : quick.result || codeOnlyTurn({ skill, chipSkill, customSkillId, registration: access?.registration, history, runAs, message, aiTaskMode, pageContext: context, stop }) || // 재료 없는 응답 초안 되묻기·챗봇 「에이전트로」 단추(Alt 0)
         (await aiTaskTurn({ academyId: req.user.academyId, user: req.user, seasonId, conversationId, mode: aiTaskMode, message, history, context: { ...context, attachments: storedAttachments } })) ||
         await chatOrRead(runAlterSkill, { runAs, message, pageContext: context }, turnArgs, withoutMark(await filingFirst(eachDocument(runAlterSkill), { skill, runAs, history })(turnArgs), stop)); // 넘김 카드에 이 화면 스킬 칩도 권한다
-    if (quick.spent) result.tokenUsage = addUsage(result.tokenUsage, quick.spent);
+    if (quick.spent) Object.assign(result, { tokenUsage: addUsage(result.tokenUsage, quick.spent), ...(quick.planMiss ? { planMiss: quick.planMiss } : {}) });
     throwIfStopped(); // 멈춘 턴의 답과 확인 카드는 남기지 않는다
     written = ""; // 여기부터는 끝난 답을 저장한다
     if (chipSkill && result && !result.aiTask && result.draft?.source !== "aiTask") result.skill = chipSkill;
