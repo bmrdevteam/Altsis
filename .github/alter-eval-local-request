@@ -1,3 +1,3 @@
-/alter-eval set=chat only=ch-m-schedule,ch-m-todo,ch-q-assessment,ch-a-rubric
-code=515cd917d1c427abbd101466fe550305973cd39b
-# 할 일 이름과 지식 물음 (2026-12-31T10:19:22Z)
+/alter-eval set=chat only=ch-p-exam,ch-p-handover,ch-p-plan,ch-p-edit,ch-a-letter
+code=965492251f80fb801e91b172182f97679cb7d2d0
+# 챗봇이 문서 스킬에 맡기기 (2026-12-31T10:34:12Z)
