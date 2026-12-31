@@ -70,7 +70,7 @@ export default defineTool({
     // 한 항목의 학생별 기록 수(#1484): 모델이 한 학생만 읽고 나머지를 0건으로 짐작해 대화마다 수가 달랐다. 코드가 모두 센다.
     // 학년·반·기간을 넣으면 그 안에서 세고 기록 없는 학생(학년·반·담임)도 코드가 적는다(#1735: 학생마다 읽다 단계 한도).
     if (isNotAName(rawArgs.student) && String(rawArgs.item || "").trim()) {
-      const count = ctx.loadItemRecordCounts || loadItemRecordCounts;
+      const count = ctx.loadItemRecordCounts || ctx.deps?.loadItemRecordCounts || loadItemRecordCounts;
       const found = await count({
         academyId: ctx.academyId,
         schoolId,
@@ -86,7 +86,7 @@ export default defineTool({
     }
     if (isNotAName(rawArgs.student)) return empty(ONE_STUDENT_ONLY);
     try {
-      const load = ctx.loadStudentRecords || loadStudentRecords;
+      const load = ctx.loadStudentRecords || ctx.deps?.loadStudentRecords || loadStudentRecords;
       const found = await load({
         academyId: ctx.academyId,
         schoolId,

@@ -25,6 +25,22 @@ test.each([
   expect(await findReads({ prepared })).toBeNull();
 });
 
+const recordItems = async () => [{ label: "[시험] 독서 이력" }, { label: "상담" }, { label: "휴대전화" }];
+test.each([
+  ["「[시험] 독서 이력」 기록이 몇 건이나 있어?", ["[시험] 독서 이력"]],
+  ["사랑02 학생의 독서 이력 기록 보여 줘", []],
+  ["사랑02 학생의 「[시험] 독서이력」 보여 줘", ["[시험] 독서 이력"]],
+  ["상담 기록이 몇 명이나 적혀 있어?", ["상담"]],
+])("학교가 이름 지은 기록 항목을 말하면 학생 기록도 읽는다: %s", async (message, records) => {
+  const reads = await findReads({ prepared: turn(message, { ctx: { academyId: "a", school: { _id: "s" }, loadRecordItems: recordItems } }) });
+  expect(reads?.records || []).toEqual(records);
+  expect(Boolean(reads?.tools.some((tool) => tool.name === "get_student_records"))).toBe(records.length > 0);
+});
+
+test("기록 글을 써 달라는 말은 맡지 않는다", async () => {
+  expect(await findReads({ prepared: turn("하늘이 상담 기록 초안 써 줘", { ctx: { academyId: "a", school: { _id: "s" }, loadRecordItems: recordItems } }) })).toBeNull();
+});
+
 test("부탁한 것을 한꺼번에 읽고 읽은 값으로 답한다", async () => {
   const prepared = turn("평가랑 과제 어디까지 됐어?");
   const reads = await findReads({ prepared });
