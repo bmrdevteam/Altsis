@@ -136,3 +136,11 @@ describe("준 말만으로 답이 되는 일(findTalk)", () => {
     expect(seen[0].system).toContain("[이번 부탁]");
   });
 });
+
+test("칸이 밀린 표는 한 번 다시 받고, 답 끝에 끊긴 꼬리표는 지운다", async () => {
+  const head = "<<<ANSWER>>>\n| 이름 | 점수 | 등급 |\n|---|---|---|\n";
+  const { seen, complete } = says(`${head}| 가온 | 78 |`, `${head}| 가온 | 78 | C |\n</`);
+  const out = await workOnData({ prepared: turn("등급 매겨 줘", { input: attached }), complete, data: { files: [file] } });
+  expect(seen[1].messages.at(-1).content).toContain("「가온」");
+  expect(out.text.endsWith("| C |")).toBe(true);
+});

@@ -19,6 +19,7 @@ import { allowListedTool } from "../../policy/skillGate.js";
 import { asksToWrite, isQuestionOrComplaint } from "../../routing/rules/intent.js";
 import { routeTurn } from "../../routing/routeTurn.js";
 import runCode from "../../tools/defs/runCode.tool.js";
+import { crookedRows } from "../../core/tableSums.js";
 import { holdsRestylable } from "../../tools/lib/openDocument.js";
 import { partsOf, partsShape, writePart } from "./docDelegate.js";
 import { replyWhy } from "./replyWhy.js";
@@ -138,7 +139,7 @@ export const findTalk = ({ prepared, skillGate, given = false }) => {
 const HEAD = /<<<(CODE|ANSWER|PASS)>>>[ \t]*\n?/;
 const DOC = /<<<DOC>>>[ \t]*([^\n]*)/g;
 /** 답 뒤에 다른 표지나 닫는 태그를 덧붙이면 거기서 끝난 것으로 본다. */
-const TAIL = /<\/?<{1,2}\/?[A-Z]+>[\s\S]*$|(?:\s*<\/?[a-z]+\s*\/?>)+\s*$/;
+const TAIL = /<\/?<{1,2}\/?[A-Z]+>[\s\S]*$|(?:\s*<\/?[a-z]+\s*\/?>)+\s*$|\s*<\/?$/;
 const FENCE = /^```[a-z]*\n|\n```\s*$/g;
 export const readData = (text) => {
   const raw = String(text || "");
@@ -218,6 +219,12 @@ export const workOnData = async ({ prepared, skillGate, complete, data, write = 
     }
     if (act !== "answer" || !(say || docs.length)) return { usage, why: replyWhy(act === "answer" ? "empty" : act, reply) };
     const stray = checked ? [] : strayNumbers(say, [opening, ...data.files.map((file) => file.text), ...outputs].join("\n"));
+    const crooked = checked ? [] : crookedRows(say);
+    if (crooked.length) {
+      checked = true;
+      back(`표의 머리줄과 칸 수가 다른 줄이 있어 값이 밀립니다: ${crooked.slice(0, 8).map((one) => `「${one}」`).join(", ")}. 머리줄과 모든 줄의 칸 수를 맞추어 <<<ANSWER>>>부터 답 전체를 다시 쓰세요. 고친 과정은 적지 않습니다.${stray.length ? ` 준 자료에도 찍힌 값에도 없는 수(${stray.slice(0, 8).join(", ")})는 셈해서 적거나 빼세요.` : ""}`);
+      continue;
+    }
     if (stray.length) {
       checked = true;
       back(`답에 적은 수 가운데 준 자료에도 찍힌 값에도 없는 것: ${stray.slice(0, 8).join(", ")}. 필요한 값이면 <<<CODE>>>로 셈하고, 아니면 빼고 <<<ANSWER>>>부터 다시 쓰세요. 고친 과정은 적지 않습니다.`);
