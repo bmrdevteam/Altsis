@@ -23,6 +23,12 @@ jest.mock("hooks/useAPIv2", () => ({
   default: () => ({ PostAPI: {}, EnrollmentAPI: {}, AltSheetRowAPI: {} }),
 }));
 
+const mockRequest = jest.fn();
+jest.mock("hooks/useDocIssueAPI", () => ({
+  __esModule: true,
+  default: () => ({ RDocRequest: mockRequest }),
+}));
+
 jest.mock("contexts/alterContext", () => ({
   useAlter: () => ({ openAlterConversation: mockOpenAlterConversation }),
 }));
@@ -74,6 +80,21 @@ describe("useNotificationNavigation", () => {
     });
     expect(mockOpenAlterConversation).toHaveBeenCalledWith("c1");
     expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  test("문서 결과 알림은 그 양식과 학생의 발급본으로 간다(#2368)", async () => {
+    mockRequest.mockResolvedValueOnce({ form: "f1", target: { user: "u1" } });
+    await act(async () => {
+      await go(notificationOf({ type: "docRequest", id: "q1" }));
+    });
+    expect(mockRequest).toHaveBeenCalledWith("q1");
+    expect(mockNavigate).toHaveBeenLastCalledWith("/docs", { state: { docTab: "issued", docForm: "f1", docStudent: "u1" } });
+
+    mockRequest.mockRejectedValueOnce(new Error("없음"));
+    await act(async () => {
+      await go(notificationOf({ type: "docRequest", id: "q2" }));
+    });
+    expect(mockNavigate).toHaveBeenLastCalledWith("/docs", { state: { docTab: "issued" } });
   });
 
   test("보드 알림은 그 보드로 가고 Alter를 열지 않는다", async () => {

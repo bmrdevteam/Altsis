@@ -17,7 +17,7 @@ import FormIssuePopup from "pages/admin/forms/FormIssuePopup";
 import DocNumberPopup from "./DocNumberPopup";
 import DocFormPick from "./DocFormPick";
 import DocFormSelector from "./DocFormSelector";
-import { docTabAsked, docTabsFor, TDocTab } from "./docTabs";
+import { docAsked, docTabAsked, docTabsFor, TDocTab } from "./docTabs";
 import DocsSettingsMenu from "./DocsSettingsMenu";
 import docStyle from "./docIssue.module.scss";
 import IssueList from "./IssueList";
@@ -51,12 +51,14 @@ function Docs() {
   const [selectorPopupActive, setSelectorPopupActive] = useState<boolean>(false);
   const [selectedFormIds, setSelectedFormIds] = useState<string[]>([]);
   /** 고른 학생(사람). 등록은 학기마다 다르므로 등록 대신 사람을 들고, 지금 학기의 등록은 아래에서 찾는다. */
-  const [pickedUid, setPickedUid] = useState("");
+  const [pickedUid, setPickedUid] = useState(() => docAsked(location).student || "");
   const [tab, setTab] = useState<TDocTab>(() => docTabAsked(location) || "live");
   // 문서 화면을 보고 있을 때 알림이나 바로가기를 눌러도 그 탭으로 바뀐다.
   useEffect(() => {
     const asked = docTabAsked(location);
     if (asked) setTab(asked);
+    const { student } = docAsked(location);
+    if (student) setPickedUid(student);
   }, [location]);
   const [approvalCount, setApprovalCount] = useState(0);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -163,6 +165,17 @@ function Docs() {
       .then(({ form }) => setFormData(form))
       .catch(ALERT_ERROR);
   };
+
+  // 결과 알림을 누르면 그 양식을 연다(#2368). 목록에서 뺐거나 보관한 양식이면 그 학생의 발급본이 와야 고를 수 있다.
+  const openedFor = useRef<unknown>(null);
+  useEffect(() => {
+    const { form } = docAsked(location);
+    if (loading || !form || openedFor.current === location) return;
+    if (![...printForms, ...keptForms].some((f: any) => f._id === form)) return;
+    openedFor.current = location;
+    if (formData?._id !== form) loadForm(form);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location, loading, keptForms]);
 
   // 학생이 바뀌어 보관한 양식의 발급본이 없으면 쓰는 양식으로 돌아오고, 쓰는 양식이 하나도 없으면 남은 발급본을 연다.
   useEffect(() => {

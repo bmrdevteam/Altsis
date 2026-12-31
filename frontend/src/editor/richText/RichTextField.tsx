@@ -130,7 +130,7 @@ const TiptapField = ({
     editor.commands.setContent(prepareRichHtml(html), { emitUpdate: false });
   }, [editor, html, externalRevision]);
 
-  return <EditorContent editor={editor} style={wrapperStyle} />;
+  return <EditorContent editor={editor} style={{ fontFamily: "inherit", ...wrapperStyle }} />;
 };
 
 /**

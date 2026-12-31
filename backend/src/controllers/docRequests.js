@@ -4,6 +4,7 @@
  *
  * GET  /doc-requests/candidates?school          결재·회람자로 고를 수 있는 사람
  * GET  /doc-requests?view=mine|todo|registration 내 신청 / 내가 결재할 신청 / 학생 한 명의 신청(교직원)
+ * GET  /doc-requests/:_id                       신청 하나(당사자와 학교 관리자). 알림에서 그 문서를 열 때 쓴다
  * POST /doc-requests                            신청 { form, registration, purpose, approval, filled }
  * PUT  /doc-requests/:_id/approval              승인·반려 { status, reason } → 마지막 승인이면 발급
  * PUT  /doc-requests/:_id/cancel                신청자가 결재 시작 전 취소
@@ -19,6 +20,7 @@ import { isId, isStaff, loadPrintForm, loadStudentReg } from "../services/docAcc
 import {
   actOnDocRequest,
   cancelDocRequest,
+  isDocRequestParty,
   issueApprovedRequest,
   issueBlockedBy,
   loadDocApprovalCandidates,
@@ -137,6 +139,18 @@ const loadRequest = async (req, res) => {
     return null;
   }
   return request;
+};
+
+/** @memberof APIs.DocRequestAPI @function RDocRequest API */
+export const findOne = async (req, res) => {
+  try {
+    const request = await loadRequest(req, res);
+    if (!request) return undefined;
+    if (!isDocRequestParty(request, req.user) && !isSchoolManager(req.user, request.school)) return deny(res);
+    return res.status(200).send({ request: requestSummary(request) });
+  } catch (err) {
+    return serverFail(res, err);
+  }
 };
 
 /** 결재·발급에 쓰는 양식(data 포함)과 학생 등록. */
