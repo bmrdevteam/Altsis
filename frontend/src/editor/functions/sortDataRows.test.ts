@@ -39,3 +39,10 @@ test("조건이 없으면 그대로, 줄이 아니면 빈 목록", () => {
   expect(sortDataRows(rows, [])).toEqual(rows);
   expect(sortDataRows(undefined, [{ by: "교과" }])).toEqual([]);
 });
+
+test("글로 저장된 점수도 수로 견준다", () => {
+  const order = [{ by: "학년", order: "asc" }];
+  expect(shown(sortDataRows([row("", "100"), row("", "9"), row("", ""), row("", "95.5")], order))).toEqual(["", "9", "95.5", "100"]);
+  expect(shown(sortDataRows([row("", "1,200"), row("", "900")], order))).toEqual(["900", "1,200"]);
+  expect(shown(sortDataRows([row("", "100"), row("", "9"), row("", "P")], order))).toEqual(["100", "9", "P"]);
+});

@@ -2,6 +2,7 @@ import { fillSubjectItems } from "editor/functions/subjectItemFallback";
 import { parseIssueLocation } from "editor/functions/issueFields";
 import _ from "lodash";
 import { matchesDataFilter } from "editor/functions/dataConnFilters";
+import { addPointTotals } from "editor/functions/rowTotals";
 import { sortDataRows } from "editor/functions/sortDataRows";
 
 export type TDocsReviewSnapshot = {
@@ -112,21 +113,7 @@ const shapeRepeatRows = (tableData: any, rawRows: unknown): any[] => {
     return true;
   });
 
-  // evaluation 단위수 합산 (화면 렌더와 동일)
-  const trackList: Record<string, number> = {};
-  for (const row of filtered) {
-    for (const k of Object.keys(row || {})) {
-      if (!k.includes("단위수") || k.includes("[합산]")) continue;
-      const n = parseFloat(row[k]);
-      if (!Number.isFinite(n)) continue;
-      trackList[`${k}[합산]`] = (trackList[`${k}[합산]`] || 0) + n;
-    }
-  }
-  for (const row of filtered) {
-    for (const k of Object.keys(trackList)) {
-      row[k] = trackList[k];
-    }
-  }
+  addPointTotals(filtered); // 화면과 같은 단위수 합산
 
   const max = tableData?.dataRepeat?.max;
   if (typeof max === "number" && max > 0) {

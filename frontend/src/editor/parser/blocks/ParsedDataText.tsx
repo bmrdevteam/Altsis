@@ -45,7 +45,7 @@ const ParsedDataText = ({ dataText, dbData, repeatRow }: Props) => (
       if (isArchiveFileValue(value)) {
         return <ArchiveImage key={index} file={value} location={piece.location} dbData={dbData} />;
       }
-      return <React.Fragment key={index}>{repeatRow ? value : `${value}`}</React.Fragment>;
+      return <React.Fragment key={index}>{repeatRow ? value : `${value ?? ""}`}</React.Fragment>;
     })}
   </>
 );

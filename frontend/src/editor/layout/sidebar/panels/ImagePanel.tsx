@@ -135,6 +135,7 @@ const ImagePanel = () => {
                     onClick={() => {
                       updateBlockData(blockId, {
                         alignment: a,
+                        placed: true,
                       } as Partial<ImageBlockData>);
                     }}
                   >

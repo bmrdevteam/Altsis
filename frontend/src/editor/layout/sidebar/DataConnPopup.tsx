@@ -4,6 +4,7 @@ import { repeatRowIndex } from "editor/parser/tableRepeat";
 import Button from "components/button/Button";
 import Popup from "components/popup/Popup";
 import Tree, { TreeItem } from "components/tree/Tree";
+import { dataTagBeside, readDataPieces } from "editor/functions/editableText";
 import { useEditorCompat } from "editor/functions/useEditorCompat";
 import {
   FILTER_OPERATOR_OPTIONS,
@@ -285,46 +286,8 @@ const DataConnPopup = (props: Props) => {
           footer={
             <Button
               onClick={() => {
-                let result: any[] = [];
-                
-                // contentEditable div의 내용을 파싱
-                const parseNodes = (nodes: NodeList) => {
-                  nodes.forEach((node: any) => {
-                    if (node.nodeType === 3) { // Text node
-                      const text = node.textContent;
-                      if (text && text !== "") {
-                        result.push(text);
-                      }
-                    } else if (node.nodeType === 1) { // Element node
-                      if (node.nodeName === "DATA") {
-                        result.push({
-                          tag: "DATA",
-                          location: node.dataset.location,
-                        });
-                      } else if (node.nodeName === "BR") {
-                        result.push({ tag: "BR" });
-                      } else if (node.nodeName === "SPAN" && node.innerHTML === "&nbsp;") {
-                        // &nbsp; 처리
-                        result.push(" ");
-                      } else if (node.childNodes.length > 0) {
-                        // 중첩된 노드가 있으면 재귀적으로 처리
-                        parseNodes(node.childNodes);
-                      }
-                    }
-                  });
-                };
-
-                if (textareaRef.current) {
-                  parseNodes(textareaRef.current.childNodes);
-                }
-
-                // 빈 배열이면 초기화
-                if (result.length === 0) {
-                  result = [];
-                }
-
                 changeCurrentCell({
-                  dataText: result,
+                  dataText: textareaRef.current ? readDataPieces(textareaRef.current) : [],
                 });
                 changeCurrentBlockData({
                   dataRepeat: repeat.current,
@@ -558,48 +521,14 @@ const DataConnPopup = (props: Props) => {
                           textareaRef.current.innerHTML = "";
                           return;
                         }
-
-                        // data 태그 앞에서 backspace를 누르면 data 태그 삭제
-                        if (selection && selection.rangeCount > 0) {
-                          const range = selection.getRangeAt(0);
-                          const node = range.startContainer;
-                          
-                          // 커서가 data 태그 바로 앞에 있는 경우
-                          if (node.nodeType === 3 && range.startOffset === node.textContent?.length) {
-                            const nextSibling = node.nextSibling;
-                            if (nextSibling && nextSibling.nodeName === "DATA") {
-                              e.preventDefault();
-                              nextSibling.remove();
-                              return;
-                            }
-                          }
-                          
-                          // 커서가 data 태그 직후에 있는 경우
-                          if (node.nodeType === 3 && range.startOffset === 0) {
-                            const prevSibling = node.previousSibling;
-                            if (prevSibling && prevSibling.nodeName === "DATA") {
-                              e.preventDefault();
-                              prevSibling.remove();
-                              return;
-                            }
-                          }
-                        }
                       }
 
-                      if (e.key === "Delete") {
-                        // data 태그 뒤에서 delete를 누르면 data 태그 삭제
-                        if (selection && selection.rangeCount > 0) {
-                          const range = selection.getRangeAt(0);
-                          const node = range.startContainer;
-                          
-                          if (node.nodeType === 3 && range.startOffset === 0) {
-                            const prevSibling = node.previousSibling;
-                            if (prevSibling && prevSibling.nodeName === "DATA") {
-                              e.preventDefault();
-                              prevSibling.remove();
-                              return;
-                            }
-                          }
+                      // 데이터 표시는 한 덩어리로 지운다. Backspace는 커서 바로 앞, Delete는 바로 뒤의 것만.
+                      if ((e.key === "Backspace" || e.key === "Delete") && selection && selection.rangeCount > 0) {
+                        const tag = dataTagBeside(selection.getRangeAt(0), e.key === "Backspace" ? "back" : "forward");
+                        if (tag) {
+                          e.preventDefault();
+                          tag.remove();
                         }
                       }
                     }}

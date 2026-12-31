@@ -34,6 +34,8 @@ export function handleEditorKeyDown(e: KeyboardEvent, FormAPI: any) {
   const target = (e.target as Element | null) ?? document.activeElement;
 
   // ----- Form-wide shortcuts -----
+  // 창이 떠 있으면 그 뒤의 양식을 되돌리지 않는다. 창 안의 입력 칸은 브라우저가 되돌린다.
+  if (mod && key === "z" && store.isModalOpen) return;
   if (mod && key === "z" && e.shiftKey) {
     if (store.future.length === 0) return;
     e.preventDefault();
