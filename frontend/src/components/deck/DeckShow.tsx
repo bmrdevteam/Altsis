@@ -27,6 +27,8 @@ const DeckShow = ({ engine, deck, start, onClose }: Props) => {
   const [presenter, setPresenter] = useState<Window | null>(null);
   const latest = useRef({ page, onClose, presenter });
   latest.current = { page, onClose, presenter };
+  /** 발표자 화면을 여느라 온 화면을 푸는 중 */
+  const opening = useRef(false);
 
   const goTo = useCallback(
     (next: number) => {
@@ -67,7 +69,7 @@ const DeckShow = ({ engine, deck, start, onClose }: Props) => {
     // 온 화면을 브라우저의 방법(Esc·F11)으로 끝내면 발표도 끝낸다. 발표자 화면을 띄우면 브라우저가 스스로 온 화면을 푼다.
     const onFullscreen = () => {
       setWide(!!document.fullscreenElement);
-      if (!document.fullscreenElement && !latest.current.presenter) latest.current.onClose(latest.current.page);
+      if (!document.fullscreenElement && !latest.current.presenter && !opening.current) latest.current.onClose(latest.current.page);
     };
     window.addEventListener("keydown", onKey, true);
     window.addEventListener("resize", onResize);
@@ -83,6 +85,18 @@ const DeckShow = ({ engine, deck, start, onClose }: Props) => {
     };
   }, [onKey]);
 
+  /** 온 화면에서 열면 맥의 크롬이 새 창을 탭으로 붙여 발표를 가린다. 온 화면을 먼저 풀고 연다. */
+  const present = async () => {
+    if (opening.current) return;
+    opening.current = true;
+    if (document.fullscreenElement) await document.exitFullscreen().catch(() => undefined);
+    opening.current = false;
+    if (!root.current) return;
+    const opened = openPresenter(t("slides.presenter"));
+    latest.current.presenter = opened;
+    setPresenter(opened);
+    if (!opened) void fill();
+  };
   const follow = (goal: TGoal) => {
     if ("page" in goal) goTo(goal.page);
     else window.open(goal.url, "_blank", "noopener");
@@ -133,11 +147,7 @@ const DeckShow = ({ engine, deck, start, onClose }: Props) => {
           <button
             type="button"
             className={style.presenting}
-            onClick={() => {
-              const opened = openPresenter(t("slides.presenter"));
-              latest.current.presenter = opened;
-              setPresenter(opened);
-            }}
+            onClick={() => void present()}
           >
             {t("slides.presenter")}
           </button>
