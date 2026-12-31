@@ -1,0 +1,44 @@
+/**
+ * 답이 말한 메뉴 길과 붙는 화면 바로가기를 맞춘다.
+ *
+ * 바로가기는 읽은 안내 문서마다 하나로 정해져 있어, 「보드 › 할 일」로 가라고 답하면서 목표 화면을 열고(목표 안내를 읽어서),
+ * 「수업 › 담당 수업」이라 답하면서 시간표 탭을 열었다(2026-12-31 피클 118묶음). 답에 처음 나온 길이 아는 화면이면 그 화면으로 바꾼다.
+ * 모르는 길이면 안내가 정한 바로가기를 그대로 둔다. 이름은 안내 문서가 쓰는 메뉴·탭 이름이다.
+ */
+import { canSeePage, DRIVE_PATH } from "./alterGuideLinks.js";
+
+const STEP = "›";
+const SCREENS = {
+  "수업›시간표": { path: "/courses#timetable" },
+  "수업›수강 현황": { path: "/courses#enrolled" },
+  "수업›개설 수업": { path: "/courses#created" },
+  "수업›담당 수업": { path: "/courses#mentoring", open: ({ registration }) => registration?.role === "teacher" },
+  "수업›수강 신청": { path: "/courses/enroll", open: ({ registration }) => Boolean(registration?.permissionEnrollmentV2) },
+  "수업›전체 목록": { path: "/courses/list" },
+  "수업›수업 개설": { path: "/courses/design" },
+  "수업›강의실 현황": { path: "/courses/classrooms" },
+  "보드›할 일": { path: "/boards#todos" },
+  "보드›드라이브": { path: DRIVE_PATH },
+  "설정›사용자 정보": { path: "/settings" },
+  "설정›알림": { path: "/settings?tab=notification" },
+  "설정›테마": { path: "/settings?tab=theme" },
+  "설정›앱 설치": { path: "/settings?tab=app" },
+};
+
+/** 답에 처음 나온 메뉴 길(「**수업 › 담당 수업 › 평가**」)이 가리키는 화면. 모르는 길이거나 이 사람이 열 수 없으면 null */
+export const answerPage = (text, who = {}) => {
+  const plain = String(text || "").replace(/[*「」]/g, "").replace(/\s*›\s*/g, STEP);
+  const at = plain.indexOf(STEP);
+  if (at < 0) return null;
+  const said = Object.keys(SCREENS).find((name) => plain.startsWith(name, at - name.indexOf(STEP)));
+  const screen = said && SCREENS[said];
+  if (!screen || (screen.open && !screen.open(who))) return null;
+  const page = screen.path === DRIVE_PATH ? screen.path : screen.path.split(/[#?]/)[0];
+  return canSeePage(page, who) ? { kind: "page", title: said.slice(said.indexOf(STEP) + 1), path: screen.path } : null;
+};
+
+/** 안내를 읽고 쓴 답의 바로가기. 안내를 읽지 않은 답에는 붙이지 않는다. */
+export const linksForAnswer = (text, links = [], who = {}) => {
+  const page = links.some((link) => link.kind === "guide") ? answerPage(text, who) : null;
+  return page ? [page, ...links.filter((link) => link.kind !== "page")] : links;
+};
