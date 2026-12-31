@@ -52,6 +52,7 @@ import sendDirectMessage from "./defs/sendDirectMessage.tool.js";
 import getGoogleCalendar from "./defs/getGoogleCalendar.tool.js";
 import createGoogleCalendarEvent from "./defs/createGoogleCalendarEvent.tool.js";
 import callExternalTool from "./defs/callExternalTool.tool.js";
+import readDirectMessages from "./defs/readDirectMessages.tool.js";
 import getGoogleDrive from "./defs/getGoogleDrive.tool.js";
 import readMaterials from "./defs/readMaterials.tool.js";
 import findMyForm from "./defs/findMyForm.tool.js";
@@ -173,6 +174,7 @@ const TOOLS = [
   deleteMyCalendarEvent,
   remember,
   sendDirectMessage,
+  readDirectMessages,
   getGoogleCalendar,
   createGoogleCalendarEvent,
   callExternalTool,

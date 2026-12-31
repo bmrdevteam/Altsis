@@ -31,6 +31,7 @@ import getSchoolDashboard from "../../tools/defs/getSchoolDashboard.tool.js";
 import getPendingApprovals from "../../tools/defs/getPendingApprovals.tool.js";
 import getStudentRecords from "../../tools/defs/getStudentRecords.tool.js";
 import readBoardPosts from "../../tools/defs/readBoardPosts.tool.js";
+import readDirectMessages from "../../tools/defs/readDirectMessages.tool.js";
 import readFormResponses from "../../tools/defs/readFormResponses.tool.js";
 import readMaterials from "../../tools/defs/readMaterials.tool.js";
 import searchSchoolUsers from "../../tools/defs/searchSchoolUsers.tool.js";
@@ -45,7 +46,7 @@ import { partsShape, writePart } from "./docDelegate.js";
 import { replyWhy } from "./replyWhy.js";
 import { turnFactsFor } from "./turnFacts.js";
 
-const TOOLS = [getCourseEvaluations, getFormSubmissionStatus, readFormResponses, getMyCourses, getMyTodos, getMyCalendar, getMyDay, getCalendar, getSchoolDashboard, getPendingApprovals, readBoardPosts, readMaterials, searchSchoolUsers];
+const TOOLS = [getCourseEvaluations, getFormSubmissionStatus, readFormResponses, getMyCourses, getMyTodos, getMyCalendar, getMyDay, getCalendar, getSchoolDashboard, getPendingApprovals, readBoardPosts, readDirectMessages, readMaterials, searchSchoolUsers];
 const SUBJECT = ["form", "evaluation", "course", "approval", "board", "drive"];
 const WRITTEN = ["form", "evaluation", "board"];
 const BESIDE = [...SUBJECT, "schedule", "classroom", "adminSetup"];

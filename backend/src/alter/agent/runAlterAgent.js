@@ -7,7 +7,7 @@
 import { decidesForMe } from "../core/decideForMe.js";
 import { maskSensitiveText } from "../core/safety.js";
 import { createTurnCost, withNestedCost } from "./turnCost.js";
-import { allowListedTool, directMessageUsable, driveUsable, guardToolExecute } from "../policy/skillGate.js";
+import { allowListedTool, directMessageFlags, driveUsable, guardToolExecute } from "../policy/skillGate.js";
 import { canChangeSchoolLevel, canReadSchoolUsers } from "../policy/schoolUserAccess.js";
 import { buildTurnTools, createWorkOpener, newTurnFacts, spareToolOpener } from "./turnTools.js";
 import { requiredReads } from "./requiredReads.js";
@@ -78,7 +78,7 @@ export const depsForMode = (mode, ctx = {}) => {
     webSearchRequested: ctx.academy?.webSearchEnabled === true,
     imageGenEnabled,
     imageGenRequested: imageFlag,
-    alterDmEnabled: directMessageUsable(ctx.academy, ctx.school),
+    ...directMessageFlags(ctx.academy, ctx.school),
     alterGoogleCalendarEnabled: ctx.academy?.alterGoogleCalendarEnabled === true,
     alterExternalMcpEnabled: ctx.academy?.alterExternalMcpEnabled === true,
     alterGoogleDriveEnabled: ctx.academy?.alterGoogleDriveEnabled === true,

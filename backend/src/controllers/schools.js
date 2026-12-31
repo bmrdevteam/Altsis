@@ -356,6 +356,7 @@ export const find = async (req, res) => {
             alterStudentModeEnabled: academy.alterStudentModeEnabled === true,
             studentAiClosed: isStudentAiClosed(academy, await getPlatformSettings()),
             alterDmEnabled: academy.alterDmEnabled === true,
+            alterDmReadEnabled: academy.alterDmReadEnabled === true,
             alterGoogleCalendarEnabled: academy.alterGoogleCalendarEnabled === true,
             alterExternalMcpEnabled: academy.alterExternalMcpEnabled === true,
             alterGoogleDriveEnabled: academy.alterGoogleDriveEnabled === true,

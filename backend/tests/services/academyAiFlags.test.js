@@ -39,7 +39,7 @@ describe("academy AI flags", () => {
 
   test.each([
     "alterAgentEnabled", "imageGenEnabled", "alterEventTriggersEnabled", "alterSchedulesEnabled", "webSearchEnabled",
-    "alterMcpEnabled", "alterStudentModeEnabled", "alterDmEnabled", "alterGoogleCalendarEnabled", "alterGoogleDriveEnabled",
+    "alterMcpEnabled", "alterStudentModeEnabled", "alterDmEnabled", "alterDmReadEnabled", "alterGoogleCalendarEnabled", "alterGoogleDriveEnabled",
   ])("아카데미 관리자는 %s를 켜고 끈다", (key) => {
     const academy = { aiEnabled: true };
     [true, false, true].forEach((value) => {

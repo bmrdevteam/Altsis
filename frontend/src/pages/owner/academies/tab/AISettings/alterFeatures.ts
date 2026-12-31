@@ -11,6 +11,7 @@ export type TAlterFeatureField =
   | "alterMcpEnabled"
   | "alterStudentModeEnabled"
   | "alterDmEnabled"
+  | "alterDmReadEnabled"
   | "alterGoogleCalendarEnabled"
   | "alterGoogleDriveEnabled"
   | "alterExternalMcpEnabled"
@@ -39,6 +40,7 @@ type TFeatureKey =
   | "mcp"
   | "student"
   | "dm"
+  | "dmRead"
   | "gcal"
   | "gdrive"
   | "externalMcp"
@@ -76,6 +78,7 @@ export const ALTER_FEATURES: TAlterFeature[] = [
   feature("alterMcpEnabled", "mcp", "link"),
   feature("alterStudentModeEnabled", "student", "user"),
   feature("alterDmEnabled", "dm", "send"),
+  feature("alterDmReadEnabled", "dmRead", "chat"),
   feature("alterGoogleCalendarEnabled", "gcal", "calender"),
   feature("alterGoogleDriveEnabled", "gdrive", "file"),
   feature("alterExternalMcpEnabled", "externalMcp", "app", { ownerOnly: true }),

@@ -1,11 +1,11 @@
-<!-- guide-source-ko: sha256-20fd4fc86a6436b7 -->
+<!-- guide-source-ko: sha256-17d8ab666e2f6f89 -->
 # Alter direct messages, web search, and image generation
 
-Alter can send a message for you, look things up outside the school, and draw a picture. All three are off at first, and each academy turns them on one by one.
+Alter can send a message for you, read the messages you received, look things up outside the school, and draw a picture. All four are off at first, and each academy turns them on one by one.
 
 - **Who**: Teachers and school admins. Students do not use them
 - **Where**: The star button at the top of the screen › Agent
-- **First**: An academy admin turns on “Direct messages”, “Web search”, and “Image generation” under “Alter features”, in “Plan” ([AI and usage](../admin-guide/ai-settings.md))
+- **First**: An academy admin turns on “Direct messages”, “Read direct messages”, “Web search”, and “Image generation” under “Alter features”, in “Plan” ([AI and usage](../admin-guide/ai-settings.md))
 
 ## Send a direct message with Alter
 
@@ -27,6 +27,22 @@ The meeting time has changed, and someone needs to know. Leave that one line to 
 > Look at the recipient first. It may be someone else with a similar name. Do not leave grades or counseling matters to Alter. Talk in person, or write with care in chat yourself.
 
 You can remind people who have not submitted an activity even when this feature is off. Ask “Remind the students who have not sent in the sign-up form”, and they get a notification, not a message.
+
+## Read the direct messages you received
+
+Messages piled up while you were away for a few days. Ask Alter instead of opening them one by one.
+
+- “Sum up my unread direct messages”
+- “When did Eunho Lee mention the meeting room?”
+- “Read Eunho Lee's message and write a reply”
+
+Alter reads only your own one-to-one chats. It does not read group chats or board chats. For attached files it sees only the name. It reads up to the latest 40 messages at a time and tells you how many are left. The other person does not see the message as read when Alter reads it. Alter writes the reply as text, and if you ask it to send, it checks with you on a card.
+
+> [!WARNING]
+> **What the other person wrote also goes to the AI company**
+> They sent the message only to you. Do not ask Alter about chats on counseling or health. Read those yourself.
+
+Scheduled runs do not use this feature. To have messages summed up as they come in, set up an event schedule separately ([Scheduled runs](alter-schedule.md)).
 
 ## Web search
 
@@ -67,6 +83,10 @@ Letters and numbers inside a picture easily come out wrong. Leave dates and plac
 
 Either the academy has not turned on “Direct messages”, or chat is off. If it is urgent, send it yourself in chat ([Chat](chat.md)).
 
+### It says it cannot read my messages.
+
+“Read direct messages” is a separate switch from “Direct messages”. An academy admin turns it on under “Alter features”, in “Plan”.
+
 ### It answers that web search is off.
 
 It has to be turned on under “Alter features”, in “Plan”. Ask an academy admin.
@@ -84,4 +104,4 @@ See who wrote it and when. Before you copy a number or a date into a notice, che
 - [Talk to Alter](alter.md): confirmation cards and undoing
 - [Chat](chat.md): direct messages you write yourself, person to person
 - [Alter skills](alter-skills.md): drafts of notices and slides
-- [AI and usage](../admin-guide/ai-settings.md): turn the three features on and off
+- [AI and usage](../admin-guide/ai-settings.md): Turn the four features on and off
