@@ -120,6 +120,16 @@ button.on {
   }
 }
 
+// 선생님이 만든 스킬(내 스킬). 위에 기본 스킬이 있으면 금으로 가른다.
+.group {
+  display: flex;
+  flex-direction: column;
+
+  &:not(:first-child) {
+    border-top: 1px solid var(--border-default-color);
+  }
+}
+
 .glyph {
   display: inline-flex;
   flex: none;
