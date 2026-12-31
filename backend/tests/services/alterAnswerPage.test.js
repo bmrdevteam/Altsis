@@ -1,5 +1,5 @@
 /** 답이 말한 메뉴 길과 화면 바로가기가 같은 곳을 가리킨다(services/alterAnswerPage.js). */
-import { pageNamed, answerPage, linksForAnswer } from "../../src/services/alterAnswerPage.js";
+import { answerPage, closedPlace, pageNamed, linksForAnswer } from "../../src/services/alterAnswerPage.js";
 
 const teacher = { user: { auth: "member" }, registration: { role: "teacher" }, school: {} };
 const guide = { kind: "guide", title: "안내: 목표", path: "/guide?doc=user-guide/goals" };
@@ -43,4 +43,31 @@ test("양식의 출력 탭은 양식을 볼 수 있는 사람에게만 연다", 
   const manager = { ...teacher, user: { ...teacher.user, auth: "admin" } };
   expect(pageNamed("출력 양식", manager)?.path).toBe("/forms#출력");
   expect(pageNamed("출력 양식", { user: { auth: "member" }, registration: { role: "student" } })).toBeNull();
+});
+
+describe("두 곳에 있거나 닫힌 이름", () => {
+  const manager = { ...teacher, user: { auth: "admin" } };
+  test("시간표는 내 시간표가 먼저이고, 학기에 등록되지 않은 관리자에게는 양식의 탭이다", () => {
+    expect(pageNamed("시간표", manager).path).toBe("/courses#timetable");
+    expect(pageNamed("시간표", { user: { auth: "admin" }, school: {} }).path).toBe("/forms#시간표");
+    expect(pageNamed("양식 시간표", manager).path).toBe("/forms#시간표");
+  });
+  test("강의계획서 탭은 양식 관리자에게 열고, 교사에게는 있는 자리만 알려 준다", () => {
+    expect(pageNamed("강의계획서", manager).path).toBe("/forms#강의계획서");
+    expect(pageNamed("강의계획서", teacher)).toBeNull();
+    expect(closedPlace("강의계획서", teacher)).toBe("양식 › 강의계획서");
+  });
+  test("결재는 탭이라고 부를 때만 문서의 탭이다. 보드의 결재는 할 일에 모인다", () => {
+    expect(pageNamed("결재", teacher, { tab: true }).path).toBe("/docs#approvals");
+    expect(pageNamed("결재", teacher)).toBeNull();
+    expect(pageNamed("문서 결재", teacher).path).toBe("/docs#approvals");
+    expect(pageNamed("결재", { ...teacher, registration: { role: "student" } }, { tab: true })).toBeNull();
+    expect(answerPage("**문서 › 결재**에서 승인합니다.", teacher).path).toBe("/docs#approvals");
+  });
+  test("신청 권한이 닫힌 사람에게는 수강 신청이 있다는 것만 알린다", () => {
+    expect(closedPlace("수강 신청", teacher)).toBe("수업 › 수강 신청");
+    expect(closedPlace("수강 신청", { ...teacher, registration: { role: "teacher", permissionEnrollmentV2: true } })).toBe("");
+    expect(closedPlace("없는 화면", teacher)).toBe("");
+    expect(closedPlace("", teacher)).toBe("");
+  });
 });
