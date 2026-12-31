@@ -15,6 +15,13 @@ test("학교 시간대를 저장한 학원은 그 날짜로 적는다", () => {
   expect(chatNowNote({ academy: { timezone: "Pacific/Auckland" }, now: NOW })).toContain("2027. 01. 01.");
 });
 
+test("1:1 메시지 읽기를 끈 학교에서 메시지를 말하면 까닭과 켜는 곳을 알려 준다(#3223 136묶음)", () => {
+  const note = (academy, message) => chatNowNote({ academy, message, now: NOW });
+  expect(note({ alterDmReadEnabled: false }, "안 읽은 1:1 메시지 정리해 줘")).toContain("「1:1 메시지 읽기」가 꺼져 있어");
+  expect(note({ alterDmReadEnabled: true }, "안 읽은 1:1 메시지 정리해 줘")).not.toContain("꺼져 있어");
+  expect(note({}, "오늘 일정 알려 줘")).not.toContain("1:1");
+});
+
 test("화면에 없는 자료는 다른 자료로 바꿔 답하지 않고 넘김 규칙을 따르게 한다", () => {
   expect(ALTER_PAGE_DATA_POLICY).toContain("화면의 다른 자료로 바꿔 답하거나 추측으로 채우지 말고");
 });

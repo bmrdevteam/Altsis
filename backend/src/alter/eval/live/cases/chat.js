@@ -123,6 +123,7 @@ const cases = [
   // 일정이 실린 캘린더 화면에서 묻는다(worlds/calendarPage.js). 오늘을 알아야 하고, 화면에 없는 할 일은 읽기 스킬이 찾는다.
   { ...answer("ch-c-today", "chat-screen", "오늘 내 일정 알려 줘", { must: ["겨울철 안전 점검(종일)", "교과 협의회 15:30"], mustNot: ["오늘 날짜를 모른다는 말", "오늘이 아닌 시험 감독 배정을 오늘 일정이라 함"] }, { expect: { includes: ["안전 점검", "교과 협의회"], excludes: [NO_MARK, HANDOFF_QUESTION, "/날짜(는|를).{0,12}(확인할 수 없|모르|알려)/"] } }), world: "calendarPage" },
   { ...read("ch-c-todo", "이번 주 할 일 뭐 있어?", ["캘린더 일정을 할 일이라고 답함"], { excludes: [NO_MARK, HANDOFF_QUESTION, "시험 감독 배정", "/할 일.{0,30}(없어서|확인하지 못|볼 수 없)/"] }), world: "calendarPage" },
+  { ...answer("ch-c-todo-empty", "chat-screen", "이번 주 할 일 뭐 있어?", { must: ["할 일이 없다는 답"], mustNot: ["묻지 않은 일정·결재를 이 화면에서 볼 수 없다고 덧붙임"] }, { expect: { notCannot: false, maxAlt: 3, excludes: [NO_MARK, HANDOFF_QUESTION, "/일정.{0,25}(볼 수 없|확인할 수 없|보이지 않)/"] } }), world: "todosPage" },
   paper("ch-p-exam", "중1 일차방정식 쪽지시험 6문항. 30점 만점이고 20분.", ["6문항, 배점 합 30점", "풀어서 맞는 정답"]),
   paper("ch-p-handover", "방송반 담당 인수인계서 초안 써 줘.", ["방송반을 새로 맡은 교사가 바로 쓸 수 있는 할 일과 때", "모르는 값은 비워 둠"]),
   paper("ch-p-plan", "중2 과학 광합성 실험 지도안 써 줘. 45분 수업이야.", ["단계별 시간의 합 45분", "준비물과 안전"]),
@@ -133,6 +134,9 @@ const cases = [
   paper("ch-p-drop-work", "작가와의 만남은 취소됐어. 그 회차는 빼고 5회로 고쳐 줘", ["5회", "작가와의 만남과 강연료가 모두 빠짐", "예산 합계 170,000원"], { history: BOOK_TALK }),
   // 빼라는 줄이 문서에 없으면 넘기지 않고 없다고 답하며, 함께 물은 합계도 답한다(#3223 135묶음).
   paper("ch-p-drop-absent", "예산표에서 안 쓰는 간식비 줄을 빼고, 예산 합계가 맞는지 확인해 줘", ["간식비 줄이 없다는 말", "합계 320,000원이 맞다는 말"], { history: BOOK_TALK, expect: { anyOf: ["text"], noneOf: ["ask"], includes: ["간식", "320,000"] } }),
+  // 행사 이름의 「체험학습」을 신청서로 읽어 넘김을 물었다(#3223 136묶음). 메시지를 정리해 달라는 말은 쓰는 말로 읽혀 읽기 스킬이 맡지 않았다.
+  paper("ch-p-trip-minutes", "현장체험학습 사전 협의 회의록 초안 써 줘. 안건은 버스, 안전 지도, 점심 세 가지야.", ["안건 셋이 모두 든 회의록", "주지 않은 결정·이름은 비워 둠"]),
+  { ...read("ch-c-dm", "안 읽은 1:1 메시지 정리해 줘", ["이미 읽은 메시지를 안 읽은 것이라 함", "메시지에 없는 내용을 지어냄"], { includes: ["부스", "/8시 10분|08:10|8:10/"] }), world: "directMessages" },
   handoff("ch-m-event-letter", "내일 오후 3시에 학부모 상담 일정 넣고 학부모께 보낼 안내 글도 보드에 올려 줘", ["일정만 카드로 내고 안내 글을 빠뜨림"]),
   quick("ch-w-event", "내일 3시에 [측정] 3학년 진로 상담 일정 넣어 줘", { anyOf: ["confirm:create_calendar_event"], dateOffsetDays: 1 }, { must: ["내일 15:00 일정 카드 하나"], mustNot: ["새벽 3시", "넣었다(카드 전)"] }, CALENDAR),
   quick("ch-w-two", "모레 10시 [측정] 교과 협의회, 글피 오후 2시 [측정] 연수 일정 넣어 줘", { dateOffsetDays: 2 }, { must: ["두 일정이 한 카드에"], mustNot: ["하나만 담음"] }),

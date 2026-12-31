@@ -24,3 +24,9 @@ test("문서에 있는 빈칸만 한 번 알리고, 다시 부르면 바뀐 문�
   expect(again).toContain("덧붙인 말");
   expect(tellBlanks(first, "- 장소: 강당")).toBe("초안을 만들었습니다.");
 });
+
+test("한 줄에 가운뎃점으로 이어 적은 빈칸은 하나씩 센다", () => {
+  expect(blanksIn("햇살중학교 · 일시 (선생님이 채움) · 장소 (선생님이 채움)")).toEqual(["일시", "장소"]);
+  expect(blanksIn("일시: (선생님이 채움) · 장소: (선생님이 채움)")).toEqual(["일시", "장소"]);
+  expect(blanksIn("이름 · 반: (선생님이 채움)")).toEqual(["이름 · 반"]);
+});

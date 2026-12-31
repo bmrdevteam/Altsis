@@ -38,6 +38,14 @@ test.each([
   expect(Boolean(reads?.tools.some((tool) => tool.name === "get_student_records"))).toBe(true);
 });
 
+test("1:1 메시지를 정리해 달라는 말은 읽기를 켠 학교에서 맡고, 끈 학교와 보내는 말은 맡지 않는다(#3223 136묶음)", async () => {
+  const gate = (alterDmReadEnabled) => ({ actor: { auth: "member", registrationRole: "teacher", role: "teacher", student: false }, flags: { alterDmReadEnabled, seasonActive: true }, chip: null });
+  const asked = async (message, on) => findReads({ prepared: turn(message), skillGate: gate(on) });
+  expect((await asked("안 읽은 1:1 메시지 정리해 줘", true)).tools.map((tool) => tool.name)).toContain("read_direct_messages");
+  expect(await asked("안 읽은 1:1 메시지 정리해 줘", false)).toBeNull();
+  expect(await asked("하늘 선생님께 1:1 메시지 보내 줘", true)).toBeNull();
+});
+
 test("기록 글을 써 달라는 말은 맡지 않는다", async () => {
   expect(await findReads({ prepared: turn("하늘이 상담 기록 초안 써 줘", { ctx: { academyId: "a", school: { _id: "s" }, loadRecordItems: recordItems } }) })).toBeNull();
 });
