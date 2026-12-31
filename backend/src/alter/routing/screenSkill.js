@@ -10,11 +10,13 @@ import { routeTurn } from "./routeTurn.js";
 
 const SCREEN = "화면";
 const OPEN = "열어";
-/** 「교사 권한 바꾸는 화면 열어 줘」처럼 화면을 열라는 말. 그 안의 「바꾸는」을 시키는 말로 읽어 무엇을 바꿀지 되물었다(#3223 112묶음). */
+const TO_SCREEN = "화면으로 이동해";
+const TO_TAB = "탭으로 이동해";
+/** 「교사 권한 바꾸는 화면 열어 줘」「평가 탭으로 이동해 줘」처럼 화면을 열라는 말. 그 안의 「바꾸는」을 시키는 말로 읽어 무엇을 바꿀지 되물었다(#3223 112묶음). */
 export const asksForScreen = (message = "") => {
   const text = String(message);
   const at = text.lastIndexOf(SCREEN);
-  return at > 0 && text.slice(at + SCREEN.length).trim().startsWith(OPEN);
+  return text.includes(TO_SCREEN) || text.includes(TO_TAB) || (at > 0 && text.slice(at + SCREEN.length).trim().startsWith(OPEN));
 };
 
 /** 요청 말고 다른 내용(수업 이름·주제)이 있는가. 있으면 그 말을 들고 가 바로 쓸 수 있다. */
