@@ -31,7 +31,7 @@ export const chatBoundary = (pageContext) => (pageContext?.noAgent ? CHAT_ONLY_B
 export const pageDataLimit = (pageContext) =>
   pageContext?.noAgent
     ? ""
-    : `위 자료가 물은 것과 종류가 다르면(일정만 있는데 할 일·과제·결재·성적·기록을 묻는 말) 위 자료를 대신 보이거나 확인하지 못했다고 쓰지 말고, ${CHAT_HANDOFF_MARK} 한 줄만 답하세요. 그러면 그 자료를 찾아 답합니다.`;
+    : `위 자료가 물은 것과 종류가 다르면(일정만 있는데 할 일·과제·결재·성적·기록을 묻는 말) 위 자료를 대신 보이거나 확인하지 못했다고 쓰지 말고, ${CHAT_HANDOFF_MARK} 한 줄만 답하세요. 그러면 그 자료를 찾아 답합니다. 묻지 않은 자료를 이 화면에서 볼 수 없다고 덧붙이지 마세요.`;
 
 /** 챗봇 답이 넘김 표시인가. */
 export const asksForAgent = (text) => String(text || "").includes(CHAT_HANDOFF_MARK);

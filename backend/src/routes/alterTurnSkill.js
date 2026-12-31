@@ -19,7 +19,7 @@ import { givesNotes } from "../alter/routing/rules/givenNotes.js";
 import { asksForWork } from "../alter/routing/rules/asksForWork.js";
 import { asksToWrite, isQuestionOrComplaint } from "../alter/routing/rules/intent.js";
 import { say } from "../alter/core/say.js";
-import { asksForScreen, boardAsked, boardsAsked, screenSkillFor } from "../alter/routing/screenSkill.js";
+import { asksForScreen, boardAsked, boardsAsked, guideContentsAsked, screenSkillFor } from "../alter/routing/screenSkill.js";
 import { boardListPath, boardPath, pageLink } from "../alter/tools/lib/screenPaths.js";
 import { DISPATCH_SKILLS } from "../alter/skills/dispatchSkills.js";
 
@@ -199,7 +199,7 @@ const ASKED_PAGE = "asked";
  */
 export const openAsked = (result, message) => {
   const [first, second] = result.links || [];
-  if (result.open || result.ask || result.confirmation || result.draft || first?.kind !== "page" || (second && boardAsked(message)) || !(asksForScreen(message) || opensBoard(message, first.path))) return result;
+  if (result.open || result.ask || result.confirmation || result.draft || first?.kind !== "page" || (second && boardAsked(message)) || !(asksForScreen(message) || guideContentsAsked(message) || opensBoard(message, first.path))) return result;
   return { ...result, open: { path: first.path, pageType: ASKED_PAGE, skill: "", ask: "" } };
 };
 
@@ -229,7 +229,7 @@ export const quickFirst = async (run, { runAs, aiTaskMode = null, message = "", 
   const chat = runAs === SKILL_IDS.CHAT;
   if (!(refusal ? refusal.blocked === IMAGE_SKILL : chat) || aiTaskMode || page.filesOnly || page.attachments?.length) return { result: null, spent: null };
   const image = Boolean(refusal) || routeTurn({ message }).skill === IMAGE_SKILL;
-  if (!image && !openCard && !asksForRecord(message) && !paperAsked({ message, history, pageContext: page }) && !asksForScreen(message) && !boardAsked(message) && !boardsAsked(message) && !quickAsk({ message, history, pageContext: page })) return { result: null, spent: null };
+  if (!image && !openCard && !asksForRecord(message) && !paperAsked({ message, history, pageContext: page }) && !asksForScreen(message) && !guideContentsAsked(message) && !boardAsked(message) && !boardsAsked(message) && !quickAsk({ message, history, pageContext: page })) return { result: null, spent: null };
   const out = await run({ ...args, skill: SKILL_IDS.AGENT, skillId: undefined, context: { ...page, quickOnly: true } }).catch((err) => {
     logger.warn(`alter quick skill: ${err?.message}`);
     return null;

@@ -100,8 +100,14 @@ const ANY_DOC_NAME = "보이거나 나눠 주거나 보낼 글(읽기 자료, �
 /** 글에 날짜나 교실이 나오기만 해도 잡히는 갈래. 일정을 넣거나 보드에 올리라는 말은 판단하는 호출이 가린다. */
 const WORDS_ONLY = ["schedule", "classroom", "board"];
 
+const TRIP = "체험학습";
 /** 결석한 사람 수를 적은 「결과 보고서」는 결석계가 아니다. 보고서라고 말했으면 낼 양식이 아니라 문서다. */
-const filesPaper = (message) => isFilingRequest(message) && paperKindOf(message) !== "report";
+const filesPaper = (message) => {
+  const kind = paperKindOf(message);
+  if (!isFilingRequest(message) || kind === "report") return false;
+  // 「현장체험학습 준비 회의록」의 체험학습은 신청이 아니라 행사 이름이다. 그 말을 빼고도 낼 양식을 말한 것인지 본다(#3223 136묶음).
+  return !kind || FILED.includes(kind) || isFilingRequest(message.split(TRIP).join(""));
+};
 
 const inKorean = (message) => requestLanguage(message) === "ko";
 

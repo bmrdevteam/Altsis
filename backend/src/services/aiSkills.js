@@ -5672,7 +5672,7 @@ export const runAlterSkill = async ({
   }
   const guideReader = { auth: user?.auth, isSchoolManager: isSchoolManager(user, school?._id) };
   const linksOf = (hits) => buildAlterGuideLinks(hits, { user, school, registration, message, closest: true });
-  const nowNote = chatNowNote({ academy });
+  const nowNote = chatNowNote({ academy, message });
   const systemWith = (hits, picked = true) => // picked: 챗봇이 고른 안내를 실은 지시. 다시 고르라는 목록은 뺀다
     `${buildAlterChatSystem(
       { ...chatPromptPack, references: chatReferences },

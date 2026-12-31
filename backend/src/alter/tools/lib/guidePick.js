@@ -5,7 +5,7 @@
  */
 import { guideMenu } from "../../../services/alterGuideRetrieve.js";
 
-export { closedPlace, linksForAnswer, pageNamed } from "../../../services/alterAnswerPage.js";
+export { closedPlace, guideContentsPage, linksForAnswer, pageNamed } from "../../../services/alterAnswerPage.js";
 
 const MARK = ":";
 

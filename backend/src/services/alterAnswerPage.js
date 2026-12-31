@@ -5,7 +5,7 @@
  * 「수업 › 담당 수업」이라 답하면서 시간표 탭을 열었다(2026-12-31 피클 118묶음). 답에 처음 나온 길이 아는 화면이면 그 화면으로 바꾼다.
  * 모르는 길이면 안내가 정한 바로가기를 그대로 둔다. 이름은 안내 문서가 쓰는 메뉴·탭 이름이다.
  */
-import { canSeePage, DRIVE_PATH, GUIDE_LINK_MAP } from "./alterGuideLinks.js";
+import { canSeePage, DRIVE_PATH, guideDocPath, GUIDE_LINK_MAP } from "./alterGuideLinks.js";
 
 const STEP = "›";
 /**
@@ -13,10 +13,16 @@ const STEP = "›";
  * 「기록 화면 열어 줘」는 관리의 탭이 아니라 기록 메뉴라, 「관리」까지 말했을 때만 가리킨다(menuSaid).
  */
 const ADMIN_TABS = { 학기: "학기", 기록: "기록", 사용자: "사용자", 링크: "링크", 로고: "로고", "켜고 끄기": "기능", 보드: "보드", AI: "AI", 목표: "목표", 알림: "알림", 대시보드: "대시보드" };
+/** 학원 설정이나 권한에 따라 보이는 탭(frontend/src/pages/admin/schools/Pid.tsx). 바로가기가 빠져 「관리 › 삭제 화면 열어 줘」에 넘김을 물었다(#3223 136묶음). */
+const HIDDEN_ADMIN_TABS = {
+  "드라이브 용량": { hash: "자료", open: ({ school }) => school?.academyFeatures?.driveEnabled !== false },
+  삭제: { hash: "삭제", open: ({ user }) => user?.auth === "admin" },
+};
+const always = () => true;
 const adminScreens = Object.fromEntries(
-  Object.entries(ADMIN_TABS).map(([name, hash]) => [
+  [...Object.entries(ADMIN_TABS).map(([name, hash]) => [name, { hash, open: always }]), ...Object.entries(HIDDEN_ADMIN_TABS)].map(([name, { hash, open }]) => [
     `관리${STEP}${name}`,
-    { path: ({ school }) => `/admin/schools/${school._id}#${hash}`, open: ({ school }) => Boolean(school?._id), menuSaid: true },
+    { path: ({ school }) => `/admin/schools/${school._id}#${hash}`, open: (who) => Boolean(who.school?._id) && open(who), menuSaid: true },
   ]),
 );
 const SCREENS = {
@@ -83,6 +89,9 @@ export const pageNamed = (name, who = {}, { tab = false } = {}) => {
   const menu = Object.values(GUIDE_LINK_MAP).find((page) => page.pagePath && squash(page.pageTitle) === wanted);
   return menu && canSeePage(menu.pagePath, who) ? { kind: "page", title: menu.pageTitle, path: menu.pagePath } : null;
 };
+
+/** 안내의 전체 목차. 메뉴에 없는 화면이라 안내 스킬도 에이전트도 찾지 못했다(#3223 137묶음). */
+export const guideContentsPage = () => ({ kind: "page", title: `안내 ${STEP} 전체 목차`, path: guideDocPath("INDEX.md") });
 
 /** 그 이름의 화면이 있는데 이 사람에게는 닫혀 있으면 그 길(「수업 › 수강 신청」). 안내 하나만 읽은 답이 「그런 화면은 없다」고 하지 않게 알려 준다(#3223 123묶음). */
 export const closedPlace = (name, who = {}) => {
