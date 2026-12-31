@@ -291,7 +291,6 @@ const CourseAdd = (props: Props) => {
                 appearence="flat"
                 label={i18n.t("courses:meta.classroom")}
                 defaultValue={courseClassroom}
-                required={true}
                 disabled
               />
               <Input

@@ -10,6 +10,7 @@ import Popup from "components/popup/Popup";
 import Button from "components/button/Button";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { clearAuthClientCookies } from "utils/authCookies";
+import { loginPathForAcademy } from "utils/sessionAuth";
 import { useCookies } from "react-cookie";
 
 const Nav = ({
@@ -198,6 +199,9 @@ const NavProfile = ({ onNavigate }: { onNavigate?: () => void }) => {
   const { UserAPI } = useAPIv2();
   const [, , removeCookie] = useCookies();
 
+  // 보던 화면을 다시 읽으면 그 주소가 다음에 로그인하는 사람에게 넘어간다
+  const signedOutPath = currentUser?.auth === "owner" ? "/login" : loginPathForAcademy(currentUser?.academyId);
+
   const goToMyInfo = () => {
     if (currentUser?._id) {
       navigate(`/search/${currentUser._id}`);
@@ -285,13 +289,13 @@ const NavProfile = ({ onNavigate }: { onNavigate?: () => void }) => {
                 UserAPI.Logout()
                   .then(() => {
                     clearAuthClientCookies(removeCookie);
-                    window.location.reload();
+                    window.location.replace(signedOutPath);
                     setLogoutPopupActive(false);
                   })
                   .catch((err: any) => {
                     ALERT_ERROR(err);
                     clearAuthClientCookies(removeCookie);
-                    window.location.reload();
+                    window.location.replace(signedOutPath);
                   });
               }}
             >
