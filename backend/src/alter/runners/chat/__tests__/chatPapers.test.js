@@ -40,9 +40,9 @@ describe("챗봇이 문서 스킬에 맡기는 말(#2847 130묶음)", () => {
     const prepared = { input: { message: "중2 이차방정식 쪽지시험 5문항. 20점 만점이고 15분.", history: [] }, ctx: { pageContext: calendar } };
     const templates = jest.spyOn(await import("../../../tools/lib/docTemplate.js"), "hasSchoolTemplate").mockResolvedValue(false);
     const complete = async () => ({ text: '{"documents":["쪽지시험"],"other":true,"needs_lookup":false}', usage });
-    expect(await writePaper({ prepared, skillGate: {}, complete })).toEqual({ made: null, usage, toAgent: false });
+    expect(await writePaper({ prepared, skillGate: {}, complete })).toEqual({ made: null, usage, toAgent: false, miss: "doc:judge-other" });
     const lookup = async () => ({ text: '{"documents":["쪽지시험"],"needs_lookup":true}', usage });
-    expect(await writePaper({ prepared, skillGate: {}, complete: lookup })).toEqual({ made: null, usage, toAgent: true });
+    expect(await writePaper({ prepared, skillGate: {}, complete: lookup })).toEqual({ made: null, usage, toAgent: true, miss: "doc:judge-lookup" });
     templates.mockRestore();
   });
 });

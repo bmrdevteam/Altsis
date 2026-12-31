@@ -28,7 +28,7 @@ const NEEDS_AGENT = ["doc:template", "doc:judge-lookup"];
 export const writePaper = async ({ prepared, skillGate, complete }) => {
   const doc = editableDoc(prepared);
   const judged = doc || !namesPaper(prepared) ? null : await delegatesDoc({ prepared, complete });
-  if (judged?.activity || !(doc || judged?.yes)) return { made: null, usage: judged?.usage || null, toAgent: Boolean(judged?.activity) || NEEDS_AGENT.includes(judged?.miss) }; // 활동도 함께면 확인 카드까지 내는 에이전트의 일이다
+  if (judged?.activity || !(doc || judged?.yes)) return { made: null, usage: judged?.usage || null, toAgent: Boolean(judged?.activity) || NEEDS_AGENT.includes(judged?.miss), miss: judged?.miss }; // 활동도 함께면 확인 카드까지 내는 에이전트의 일이다
   let spent = judged?.usage || null;
   const run = async () => {
     const out = await (doc ? workOnPriorDoc({ prepared, doc, complete, skillGate }) : writeDelegated({ prepared, skillGate, complete, parts: judged.parts }));
