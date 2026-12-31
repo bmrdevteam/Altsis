@@ -178,3 +178,25 @@ describe("한 답에 만든 문서 둘을 두고 한 말", () => {
     expect((await go("<<<PASS>>>", "<<<PASS>>>").out()).draft).toBeUndefined();
   });
 });
+
+describe("제목에 든 시간을 바꾸는 고치기(#3223 144·145묶음)", () => {
+  const LESSON = {
+    title: "기체의 성질 탐구 (50분)",
+    content: "# 기체의 성질 탐구 (50분)\n\n중1 과학 · 50분\n\n준비물은 주사기와 풍선입니다. 모둠마다 주사기를 눌러 보고 부피가 어떻게 달라지는지 적습니다.\n\n| 준비물 | 금액 |\n| --- | --- |\n| 주사기 | 20,000원 |\n| 풍선 | 5,000원 |\n| 합계 | 25,000원 |",
+  };
+  const NAME = [["# 기체의 성질 탐구 (50분)", "# 기체의 성질 탐구 (40분)"], ["중1 과학 · 50분", "중1 과학 · 40분"]];
+  const lesson = turn("전체 40분으로 시간만 다시 맞춰 줘", { input: { history: [{ role: "user", content: "지도안 써 줘" }, { role: "assistant", content: `만들었습니다.\n[작성한 문서「${LESSON.title}」]\n${LESSON.content}` }] } });
+  const card = { title: "기체의 성질 탐구 (40분)", writeMode: "refine", revises: LESSON.title };
+
+  test("카드 이름을 새 시간으로 바꾸고 앞 판으로 접는다", async () => {
+    const { complete } = plays(edit(NAME));
+    expect((await editPriorDoc({ prepared: lesson, doc: LESSON, complete })).draft).toMatchObject(card);
+  });
+
+  test("확인에 걸려 한 번 더 고쳐도 카드 이름이 옛 시간으로 남지 않는다", async () => {
+    const { complete, seen } = plays(edit([...NAME, ["| 풍선 | 5,000원 |", "| 풍선 | 7,000원 |"]]), edit([["| 합계 | 25,000원 |", "| 합계 | 27,000원 |"]]));
+    const out = await editPriorDoc({ prepared: lesson, doc: LESSON, complete });
+    expect(seen).toHaveLength(2);
+    expect(out.draft).toMatchObject(card);
+  });
+});

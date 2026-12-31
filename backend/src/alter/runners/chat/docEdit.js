@@ -52,6 +52,7 @@ FIND와 TO는 바꿀 곳마다 되풀이합니다. 문서 맨 끝에 붙일 글�
 
 지킬 것
 - 부탁한 것을 모두 하고, 부탁하지 않은 곳은 글자 그대로 둡니다. 빼거나 바꾸라는 것이 문서에 없으면 ANSWER에 없다고 말합니다.
+- 수업 시간·인원·예산 같은 값을 줄이라는 말은 그 값만 줄이는 것입니다. 표·칸·안내를 빼거나 글을 짧게 하지 않습니다.
 - 바꾼 값이 다른 줄(개요, 표, 합계, 준비물, 정답과 해설, 채점 기준)에도 있으면 그 줄도 바꿉니다. 뺀 것을 가리키는 말도 지웁니다.
 - 날짜·회차·차시를 뺄 때는 까닭을 먼저 봅니다. 그날을 못 쓰는 것(휴일, 다른 행사, 장소 문제)이거나 그저 횟수를 줄이는 것이면 그날의 일은 취소된 것이 아닙니다. 초청·실습·대여처럼 예산이나 준비물이 딸린 일은 예산과 준비물을 그대로 두고, 남은 날 가운데 알맞은 날의 일과 합쳐 적은 뒤 딸린 날짜(대여·반납)를 맞추고, 어디로 옮겼는지 ANSWER에 말합니다. 그 일 자체가 취소됐다는 말일 때만 예산과 준비물에서도 빼고 합계를 다시 셈합니다.
 - 더하는 글은 문서의 꼴(제목 단계, 표, 번호)을 따르고 알맞은 자리에 넣습니다.
@@ -171,7 +172,7 @@ const refine = async ({ ctx, complete, message, history, doc, start = null }) =>
  */
 export const editPriorDoc = async ({ prepared, doc, complete }) => {
   const { message, history } = prepared.input;
-  const ctx = toolCtx({ ctx: prepared.ctx, message, history, priorDoc: doc });
+  const ctx = { ...toolCtx({ ctx: prepared.ctx, message, history, priorDoc: doc }), editing: true };
   const { act, why, names, out, answer, usage } = await refine({ ctx, complete, message, history, doc });
   // 바꿀 것이 없다는 답도 이 부탁의 답이다. 초안이 없다고 버렸더니 챗봇이 「문서 카드를 고칠 수 없다」고 했다(2026-12-31 135묶음).
   if (act === "none") return { act, usage, why: NOT_MINE, told: true, text: answer };
