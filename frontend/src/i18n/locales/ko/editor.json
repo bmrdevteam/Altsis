@@ -1075,5 +1075,12 @@
     "day": "일",
     "signOf": "서명: {{name}}",
     "signBroken": "서명을 불러오지 못했습니다: {{name}}"
+  },
+  "conflict": {
+    "title": "{{name}} 님이 먼저 저장했어요",
+    "titleUnknown": "다른 사람이 먼저 저장했어요",
+    "cancel": "취소",
+    "overwrite": "덮어쓰기",
+    "copy": "사본으로 저장"
   }
 }

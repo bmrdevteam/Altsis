@@ -1075,5 +1075,12 @@
     "day": "Day",
     "signOf": "Signature: {{name}}",
     "signBroken": "Could not load the signature: {{name}}"
+  },
+  "conflict": {
+    "title": "{{name}} saved first",
+    "titleUnknown": "Someone else saved first",
+    "cancel": "Cancel",
+    "overwrite": "Overwrite",
+    "copy": "Save a copy"
   }
 }
