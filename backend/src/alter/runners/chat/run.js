@@ -30,7 +30,7 @@ import { addUsage } from "../../core/usage.js";
 import { PANEL_WORDS } from "../../core/panelWords.js";
 import { defaultComplete, planTurn } from "./planTurn.js";
 import { findRecord, writeRecord } from "./recordDelegate.js";
-import { openBoard } from "./boardOpen.js";
+import { openBoard, openScreen } from "./boardOpen.js";
 import { answerFromGuide, findGuide } from "./guideDelegate.js";
 import { answerFromReads, findReads } from "./readDelegate.js";
 import { findQuick, makeQuickCard } from "./quickDelegate.js";
@@ -91,8 +91,8 @@ export const runChatAgent = (args = {}) =>
     });
     // 화면 칩이나 사용자 정의 스킬을 고른 턴은 초안 스킬로 넘기지 않는다.
     const drawing = turned.prepared.ctx?.pageContext?.pickedSkill === IMAGE_CHIP; // 이미지 스킬을 고른 턴은 무슨 말이든 그림 카드
-    // 보드를 이름으로 불러 열어 달라는 말은 모델 없이 그 보드로 간다(boardOpen.js). 보드 이름의 「가정통신문」을 문서 부탁으로 읽기 전에 본다.
-    const board = args.skillId || customSkill || drawing ? null : await openBoard(turned).catch(() => null);
+    // 보드나 화면을 이름으로 불러 열어 달라는 말은 모델 없이 그리로 간다(boardOpen.js). 보드 이름의 「가정통신문」을 문서 부탁으로 읽기 전에 본다.
+    const board = args.skillId || customSkill || drawing ? null : (await openBoard(turned).catch(() => null)) || openScreen(turned);
     if (board) return idleResult(board.text, board);
     const matched = args.skillId || customSkill ? null : drawing ? "generate_image" : routeTurn({ message, chip: turned.skillGate.chip }).skill;
     const ruled = matched ? screenDraftSkill({ skillId: matched }, turned.prepared.ctx?.pageContext, message).skillId : null;
