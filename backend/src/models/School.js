@@ -14,6 +14,7 @@ import mongoose from "mongoose";
 import { conn } from "../_database/mongodb/index.js";
 import _ from "lodash";
 import { validate } from "../utils/validate.js";
+import { RETENTION_MONTHS } from "../utils/aiChatRetention.js";
 import { RECORD_DATA_TYPES, RECORD_FIELD_TYPES } from "../constants/schoolForms.js";
 import {
   ARCHIVE_MANAGER_LEVELS,
@@ -208,8 +209,16 @@ const aiPermissionSchema = mongoose.Schema(
   { _id: false }
 );
 
+/** AI 대화 보관 기간 한 가지(utils/aiChatRetention.js) */
+const aiRetentionRuleSchema = mongoose.Schema({ months: { type: Number, enum: [...RETENTION_MONTHS] }, since: Date }, { _id: false });
+
 const aiConfigSchema = mongoose.Schema(
   {
+    // 값이 없으면 대화를 기한 없이 둔다.
+    retention: {
+      type: mongoose.Schema({ alter: aiRetentionRuleSchema, formChat: aiRetentionRuleSchema }, { _id: false }),
+      default: undefined,
+    },
     permission: {
       type: aiPermissionSchema,
       default: () => ({ teacher: false, student: false }),

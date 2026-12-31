@@ -12,6 +12,7 @@ import { SKILL_IDS, assertSeasonAiAccess, resolveSkillPrepSettings, resolveSkill
 import { entryOf } from "../services/aiEntry.js";
 import { requestTimeZone } from "../services/academyTimeZone.js";
 import { isStaffAuth } from "../services/aiLibraryAcl.js";
+import { withExpiry } from "../services/aiChatRetention.js";
 import {
   listAlterConversations as listAlterConversationsSvc,
   createAlterConversation as createAlterConversationSvc,
@@ -139,7 +140,7 @@ export const listAlterConversations = async (req, res) => {
       beforeId: req.query.beforeId,
       q: req.query.q,
     });
-    return res.status(200).send({ conversations, hasMore });
+    return res.status(200).send({ conversations: await withExpiry(req.user.academyId, conversations[0]?.school, "alter", conversations), hasMore });
   } catch (err) {
     return sendAlterError(res, err);
   }

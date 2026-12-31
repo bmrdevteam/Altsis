@@ -7,48 +7,17 @@
 import cron from "node-cron";
 import { conn } from "../_database/mongodb/index.js";
 import { client } from "../_database/redis/index.js";
-import { deleteDriveFiles, storedSize } from "../_s3/driveFiles.js";
 import { logger } from "../log/logger.js";
-import { AIChatMessage } from "../models/AIChatMessage.js";
 import { AlterConfirmation } from "../models/AlterConfirmation.js";
 import { AlterConversation } from "../models/AlterConversation.js";
 import { AlterMessage } from "../models/AlterMessage.js";
-import { incrementStorageUsage } from "./academyStorage.js";
+import { deleteFiles, isOwnKey, keysInUse } from "./aiChatFiles.js";
 
 const LOCK_SECONDS = 6 * 60 * 60;
 /** 한 번에 읽는 대화 수 */
 const BATCH = 200;
 
 const dueFilter = (now) => ({ isDeleted: true, purgeAt: { $lte: now } });
-
-/**
- * 이 대화의 첨부로 지워도 되는 키인가. 메시지의 키는 화면이 보낸 값이라 그대로 믿지 않는다:
- * 이 학원의 Alter 첨부 자리여야 하고, 만든 그림이면 대화 주인의 자리여야 한다.
- */
-const isOwnKey = (academyId, userId, key) => {
-  const prefix = `${academyId}/alter/`;
-  if (!key.startsWith(prefix) || key.includes("..")) return false;
-  const rest = key.slice(prefix.length);
-  return !rest.startsWith("generated/") || rest.startsWith(`generated/${userId}/`);
-};
-
-/** 지우지 않을 다른 대화나 활동 챗봇이 함께 쓰는 키. */
-const keysInUse = async (academyId, keys, conversationIds) => {
-  if (!keys.length) return new Set();
-  const used = { "attachments.key": { $in: keys } };
-  const found = await Promise.all([
-    AlterMessage(academyId).distinct("attachments.key", { ...used, conversation: { $nin: conversationIds } }),
-    AIChatMessage(academyId).distinct("attachments.key", used),
-  ]);
-  return new Set(found.flat());
-};
-
-const deleteFiles = async (academyId, keys) => {
-  if (!keys.length) return;
-  const sizes = await Promise.all(keys.map((key) => storedSize(key)));
-  await deleteDriveFiles(keys);
-  await incrementStorageUsage(academyId, -sizes.reduce((sum, size) => sum + (size || 0), 0));
-};
 
 /** 대화마다 첨부 키와 확인 카드 id를 모은다. */
 const contentsOf = async (academyId, conversations) => {
@@ -94,7 +63,7 @@ export const purgeDeletedConversations = async (academyId, now = new Date()) => 
     after = batch[batch.length - 1]._id;
     const contents = await contentsOf(academyId, batch);
     const allKeys = [...contents.values()].flatMap(({ keys }) => [...keys]);
-    const inUse = await keysInUse(academyId, allKeys, batch.map((row) => row._id));
+    const inUse = await keysInUse(academyId, allKeys, { conversations: batch.map((row) => row._id) });
     for (const conversation of batch) {
       const { keys, cards } = contents.get(String(conversation._id));
       const own = [...keys].filter((key) => isOwnKey(academyId, String(conversation.user), key) && !inUse.has(key));
