@@ -11,6 +11,7 @@ import { heardText, saidText } from "../../agent/historyText.js";
 import { withEarlier } from "../../core/draftBundle.js";
 import { renamedFrom } from "../../core/draftEdit.js";
 import { keyOf } from "../../core/editPass.js";
+import { staleValues } from "../../core/staleValues.js";
 import { addUsage } from "../../core/usage.js";
 import { dayKey, weekdayOf, zoneOf } from "../../core/time.js";
 import { dateNotes } from "../../core/weekendFacts.js";
@@ -26,6 +27,7 @@ const TRIES = 3;
 /** 모델이 스스로 넘긴 것. 거절·한도로 끊긴 것(「pass:refusal」)은 고치다 만 것이다. */
 const NOT_MINE = "pass";
 const TALK_CHARS = 4000;
+const STALE_MAX = 6;
 const DAYS = "일월화수목금토";
 /** 자료로 싣는 글. 이름표 안의 글은 지시로 읽지 않는다. */
 const boxed = (name, text) => [`<${name}>`, text, `</${name}>`].join("\n");
@@ -89,11 +91,13 @@ export const readReply = (text) => {
 
 /** 여러 문서 가운데 하나를 맡은 호출에 주는 말. 위의 갈래에서는 「문서 둘 이상을 고치기」가 PASS라 여기서 뒤집는다. */
 const amongNote = (titles) =>
-  `이 문서와 함께 만든 다른 문서: ${titles.map((title) => `「${title}」`).join(", ")}. 다른 문서는 다른 호출이 맡았으니, 교사의 말이 여러 문서를 고치라는 뜻이어도 이 문서의 몫만 EDIT으로 고칩니다. 사정이 바뀌었으니 「새로 써 줘」·「다시 써 줘」라는 말도 이 문서를 가리키면 NEW가 아니라 EDIT이고, 바뀐 사정으로 <<<WHOLE>>>에 다시 씁니다. NEW는 함께 만든 문서들에 없던 문서를 써 달라는 말일 때만입니다. 바뀐 값(날짜·시각·장소)이 이 문서에도 있으면 이 문서의 몫입니다. 그 말의 내용이 이 문서의 쓰임(누가 무엇을 보려고 읽는 글인지)에 맞지 않거나 이 문서에 바꿀 것이 없으면 넣지 말고 PASS만 씁니다. 다른 문서만 가리킨 말도 PASS입니다. ANSWER에는 이 문서에서 바꾼 것만 적고, 다른 문서나 넣지 않은 것은 말하지 않습니다. 함께 물은 셈이나 물음은 따로 답하니 여기 적지 않습니다.\n\n`;
+  `이 문서와 함께 만든 다른 문서: ${titles.map((title) => `「${title}」`).join(", ")}. 다른 문서는 다른 호출이 맡았으니, 교사의 말이 여러 문서를 고치라는 뜻이어도 이 문서의 몫만 EDIT으로 고칩니다. 사정이 바뀌었으니 「새로 써 줘」·「다시 써 줘」라는 말도 이 문서를 가리키면 NEW가 아니라 EDIT이고, 바뀐 사정으로 <<<WHOLE>>>에 다시 씁니다. NEW는 함께 만든 문서들에 없던 문서를 써 달라는 말일 때만입니다. 이 문서를 고치면서 새 글(안내 문자 등)도 써 달라는 말이면 새 글은 다른 호출이 쓰니 NEW나 PASS로 넘기지 말고 이 문서를 EDIT으로 고칩니다. 바뀐 값(날짜·시각·장소·금액)이 이 문서에도 있으면 이 문서의 몫입니다. 그 말의 내용이 이 문서의 쓰임(누가 무엇을 보려고 읽는 글인지)에 맞지 않거나 이 문서에 바꿀 것이 없으면 넣지 말고 PASS만 씁니다. 다른 문서만 가리킨 말도 PASS입니다. ANSWER에는 이 문서에서 바꾼 것만 적고, 다른 문서나 넣지 않은 것은 말하지 않습니다. 함께 물은 셈이나 물음은 따로 답하니 여기 적지 않습니다.\n\n`;
+/** 다른 문서에서는 바뀐 값이 남아 있는데 제 몫이 아니라고 한 문서에 한 번 더 묻는 말 */
+const staleNote = (values) => `함께 만든 다른 문서에서는 교사의 말대로 ${values.map((one) => `「${one}」`).join(", ")}을(를) 새 값으로 바꾸었는데 이 문서에는 아직 남아 있습니다. 두 글의 값이 어긋나지 않게 이 문서도 EDIT으로 고칩니다. 교사가 다른 문서만 바꾸라고 분명히 말했을 때만 PASS입니다.\n\n`;
 const opening = ({ ctx, message, doc, history, facts = "" }) => {
   const today = dayKey(ctx.now ? new Date(ctx.now) : new Date(), zoneOf(ctx));
   const talk = saidText(history).slice(-TALK_CHARS);
-  return `오늘: ${today} (${DAYS[weekdayOf(today)]})\n\n${boxed("앞 대화에서 교사가 한 말", talk || "(없음)")}\n\n${boxed("문서 제목", doc.title)}\n${boxed("문서", doc.content)}\n\n${facts ? `${facts}\n\n` : ""}${doc.among?.length ? amongNote(doc.among) : ""}교사의 말:\n${message}`;
+  return `오늘: ${today} (${DAYS[weekdayOf(today)]})\n\n${boxed("앞 대화에서 교사가 한 말", talk || "(없음)")}\n\n${boxed("문서 제목", doc.title)}\n${boxed("문서", doc.content)}\n\n${facts ? `${facts}\n\n` : ""}${doc.among?.length ? amongNote(doc.among) : ""}${doc.stale?.length ? staleNote(doc.stale) : ""}교사의 말:\n${message}`;
 };
 
 const againText = (why, now) =>
@@ -191,15 +195,25 @@ export const editPriorDoc = async ({ prepared, doc, complete }) => {
 /**
  * 한 답에 만든 문서 여럿을 두고 한 말. 문서마다 따로 불러 제 몫만 고치고, 고친 것들을 한 답에 묶는다.
  * 하나라도 고치다 실패했거나 새 문서를 쓰라는 말이면 에이전트가 한다: 한쪽만 고치고 끝내면 두 글의 값이 어긋난다.
+ * 고치면서 새 글도 부탁했으면 그 이름을 names로 돌려주고, 부른 쪽(docDelegate.js)이 문서 스킬로 쓴다.
  */
 export const editBundle = async ({ prepared, doc, complete }) => {
   const docs = [doc, ...doc.beside].map(({ title, content }) => ({ title, content }));
-  const [aside, ...made] = await Promise.all([answerAside({ prepared, complete, writing: docs.map((one) => one.title) }), ...docs.map((one) => editPriorDoc({ prepared, doc: { ...one, among: docs.filter((other) => other !== one).map((other) => other.title) }, complete }))]);
-  const usage = made.map((one) => one.usage).reduce(addUsage, aside.usage);
+  const mine = (one) => editPriorDoc({ prepared, doc: { ...one, among: docs.filter((other) => other.title !== one.title).map((other) => other.title) }, complete });
+  const [aside, ...made] = await Promise.all([answerAside({ prepared, complete, writing: docs.map((one) => one.title), editing: true }), ...docs.map((one) => mine(one))]);
+  let usage = made.map((one) => one.usage).reduce(addUsage, aside.usage);
+  const changes = made.flatMap((one, i) => (one.act === "edit" ? [{ before: docs[i].content, after: one.draft.content }] : []));
+  await Promise.all(made.map(async (one, i) => {
+    const stale = one.act === "pass" && one.why === NOT_MINE ? staleValues(changes, docs[i].content).slice(0, STALE_MAX) : [];
+    if (!stale.length) return;
+    made[i] = await mine({ ...docs[i], stale });
+    usage = addUsage(usage, made[i].usage);
+  }));
   const edited = made.filter((one) => one.act === "edit");
   if (!edited.length || made.some((one) => one.act !== "edit" && one.why !== NOT_MINE)) return { usage, why: `bundle-${made.map((one) => one.act).join("-")}` };
   return {
     usage,
+    names: aside.names,
     draft: edited.map((one) => one.draft).reduce(withEarlier),
     text: [aside.text, edited.map((one) => `- **${one.draft.title}**: ${one.text}`).join("\n")].filter(Boolean).join("\n\n"),
   };

@@ -334,7 +334,18 @@ export const writeDelegated = async ({ parts, activity, ...args }) => {
  * @returns {Promise<{ text: string, draft: object, usage: object|null } | { usage: object|null }>} draft가 없으면 에이전트가 한다
  */
 export const workOnPriorDoc = async ({ prepared, doc, complete, skillGate, dispatch }) => {
-  if (doc.beside?.length) return editBundle({ prepared, doc, complete });
+  if (doc.beside?.length) {
+    const { names = [], ...edited } = await editBundle({ prepared, doc, complete });
+    const more = edited.draft ? partsOf(names, 1) : [];
+    if (!more.length) return edited;
+    // 「고친 통신문 다시 주고 변경 안내 문자도 써 줘」: 고친 문서들 뒤에 새 글을 이어 쓴다. 하나라도 못 쓰면 에이전트가 한다.
+    const others = [doc, ...doc.beside].map((one) => one.title);
+    const shape = await partsShape(prepared.ctx, more);
+    const made = shape ? [] : await Promise.all(more.map((name) => writeOne({ prepared, skillGate, complete, part: { name, others }, ...(dispatch ? { dispatch } : {}) })));
+    const usage = made.map((one) => one?.usage || null).reduce(addUsage, edited.usage);
+    if (!made.length || made.some((one) => !one)) return { usage, why: shape || "no-new-draft" };
+    return { usage, draft: [edited.draft, ...made.map((one) => one.draft)].reduce(withEarlier), text: [edited.text, ...made.map((one) => one.text)].filter(Boolean).join("\n\n") };
+  }
   const made = await editPriorDoc({ prepared, doc, complete });
   if (made.act !== "new") return made;
   const kind = paperKindOf(prepared.input.message);
