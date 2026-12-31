@@ -173,6 +173,14 @@ export const dropDraftEcho = (answer, draftText) => {
 const BLANK_RUN = /\n(?:[ \t]*\n){3,}/g;
 
 const END = "끝.";
+/** 고쳐 쓰면서 맺는 문단을 한 번 더 붙인 글은 하나만 남긴다(2026-12-31 「많은 참여 부탁드립니다. 감사합니다.」 두 번). 표와 쓰는 칸은 그대로 둔다. */
+const LAST_MIN = 8;
+const closeOnce = (text) => {
+  const parts = text.trimEnd().split(/\n{2,}/);
+  const last = parts.at(-1).trim();
+  return parts.length > 2 && last.length >= LAST_MIN && !/[|_]/.test(last) && parts.at(-2).trim() === last ? parts.slice(0, -1).join("\n\n") : text;
+};
+
 /** 글 맨 끝의 「끝. 끝.」을 하나로. 고쳐 쓸 때 끝 표시를 한 번 더 붙인 기안이 되풀이됐다(#3223). */
 const endOnce = (text) => {
   let body = text.trimEnd();
@@ -205,7 +213,7 @@ export const polishDraft = (draft, { now = new Date(), zone = undefined, labels,
         withActionTable(recordDates(grounded, now, zone).text)
       : yearOnOtherYearDates(grounded, now, zone, request).text;
   // 문서도 화면에서 마크다운으로 그려지므로 한글에 붙은 굵게 표시가 닫히게 한다.
-  const shown = endOnce(clearDeadline(amountWords(fixCjkEmphasis(rightRounding(evenTableRules(draft.kind === "activity" ? dropFalseMarks(text) : spaceItems(dropFalseMarks(text)))))).replace(BLANK_RUN, "\n\n")));
+  const shown = closeOnce(endOnce(clearDeadline(amountWords(fixCjkEmphasis(rightRounding(evenTableRules(draft.kind === "activity" ? dropFalseMarks(text) : spaceItems(dropFalseMarks(text)))))).replace(BLANK_RUN, "\n\n"))));
   return shown === draft[field] ? draft : { ...draft, [field]: shown };
 };
 

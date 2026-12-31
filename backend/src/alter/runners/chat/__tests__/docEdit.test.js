@@ -132,10 +132,11 @@ describe("한 답에 만든 문서 둘을 두고 한 말", () => {
   const TABLE = "# 역할표\n\n- 도착: 12시 30분\n- 인솔: 가온";
   const both = turn("돗자리도 가져오라고 해 줘. 도착은 12시 50분으로 바꾸고.", { input: { history: [history[0], { role: "assistant", content: `${history[1].content}\n\n[작성한 문서「역할표」]\n${TABLE}` }] } });
   const NOTICE = edit([["- 도착: 12시 30분", "- 도착: 12시 50분"], ["물, 모자", "물, 모자, 돗자리"]], "돗자리를 더하고 도착을 12시 50분으로 바꿨습니다.");
-  const go = (notice, table) => {
+  const go = (notice, table, aside = "<<<NONE>>>") => {
     const seen = [];
     const complete = async (req) => {
       const first = req.messages[0].content;
+      if (first.includes("<교사의 말>")) return { text: aside, usage: { totalTokens: 1 } }; // 글과 함께 물은 것(sideAnswer.js)
       seen.push(first);
       return { text: first.includes("다른 문서: 「역할표」") ? notice : table, usage: { totalTokens: 1 } };
     };
@@ -151,6 +152,22 @@ describe("한 답에 만든 문서 둘을 두고 한 말", () => {
     expect(docs.every((one) => one.content.includes("12시 50분"))).toBe(true);
     expect(docs.find((one) => one.title === "역할표").content).not.toContain("돗자리");
     expect(made.text).toContain("**역할표**");
+    expect(made.text).not.toContain("NONE");
+  });
+
+  test("앞 초안에 Alter가 쓴 「오늘」에는 고치는 날짜를 붙이지 않고, 겹친 맺음말은 하나만 남긴다", async () => {
+    const CLOSE = "많은 참여 부탁드립니다. 감사합니다.";
+    const talk = [history[0], { role: "assistant", content: `만들었습니다.\n\n[작성한 문서「모임 안내」]\n# 모임 안내\n\n- 시작: 19시\n\n오늘이 첫 모임입니다.\n\n${CLOSE}` }];
+    const one = turn("시작을 18시 30분으로 바꿔 줘", { input: { history: talk } });
+    const out = await workOnPriorDoc({ prepared: one, doc: editableDoc(one), complete: async () => ({ text: edit([["- 시작: 19시", "- 시작: 18시 30분"], [CLOSE, `${CLOSE}\n\n${CLOSE}`]], "18시 30분으로 바꿨습니다."), usage: null }) });
+    expect(out.draft.content).toContain("오늘이 첫 모임입니다.");
+    expect(out.draft.content.split(CLOSE)).toHaveLength(2);
+  });
+
+  test("고치면서 함께 물은 셈은 고친 곳보다 먼저 답한다", async () => {
+    const made = await go(NOTICE, "<<<PASS>>>", "한 사람당 5,000원이고 11,000원이 남습니다.").out();
+    expect(made.text.indexOf("5,000원")).toBeLessThan(made.text.indexOf("**봄 산책 안내**"));
+    expect(made.draft.content).not.toContain("5,000원");
   });
 
   test("바꿀 것이 없는 문서는 두고, 하나라도 실패하거나 모두 넘기면 에이전트가 한다", async () => {

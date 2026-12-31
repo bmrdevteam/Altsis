@@ -13,13 +13,14 @@ import { requestLanguage } from "../../core/docContracts.js";
 import { openCardOf } from "../../core/openCard.js";
 import { dataBlock } from "../../core/untrusted.js";
 import { dayKey, weekdayOf, zoneOf } from "../../core/time.js";
+import { withEarlier } from "../../core/draftBundle.js";
 import { addUsage } from "../../core/usage.js";
 import { allowListedTool } from "../../policy/skillGate.js";
 import { asksToWrite, isQuestionOrComplaint } from "../../routing/rules/intent.js";
 import { routeTurn } from "../../routing/routeTurn.js";
 import runCode from "../../tools/defs/runCode.tool.js";
 import { holdsRestylable } from "../../tools/lib/openDocument.js";
-import { partsShape, writePart } from "./docDelegate.js";
+import { partsOf, partsShape, writePart } from "./docDelegate.js";
 import { replyWhy } from "./replyWhy.js";
 import { turnFactsFor } from "./turnFacts.js";
 
@@ -49,7 +50,7 @@ const SYSTEM = `당신은 교사가 준 자료(첨부 파일, 말에 적은 표�
 <<<ANSWER>>> 필요한 값을 모두 받았을 때. 다음 줄부터 교사에게 보일 답을 마크다운으로 씁니다.
 <<<PASS>>> 준 자료만으로 할 수 없는 일. 이 줄만 쓰고 끝냅니다. 학교 기록·수업·보드·일정을 찾아야 하는 일, 저장·전송·게시·일정 등록, 활동·시트·발표·홈페이지·그림 만들기, 평가 글(세특)이나 상담 글 쓰기, 학생 답안 채점, 문서만 새로 쓰거나 고치는 일이 여기에 듭니다.
 
-교사가 「문서」·「보고서」나 어디에 낼 글이라고 말했을 때만 ANSWER의 맨 끝에 <<<DOC>>> 문서 이름을 한 줄 적습니다(「학년 협의회 성적 분석」처럼). 앞 답의 값을 문서로만 내 달라는 말이면 ANSWER 아래에 DOC 줄만 적습니다. 셈·분석·정리·표·예산표·목록만 부탁했으면 답이 결과이니 DOC 줄을 적지 않습니다. 문서 본문은 쓰지 않습니다. 다른 사람이 이 답의 값으로 쓰니 ANSWER에 필요한 값을 다 적고, 문서에 무엇이 들어가는지는 말하지 않습니다. 학부모에게 보낼 짧은 문자나 안내 문구는 문서가 아니라 답 안에 씁니다.
+교사가 「문서」·「보고서」나 어디에 낼 글이라고 말했을 때만 ANSWER의 맨 끝에 <<<DOC>>> 문서 이름을 한 줄 적습니다(「학년 협의회 성적 분석」처럼). 앞 답의 값을 문서로만 내 달라는 말이면 ANSWER 아래에 DOC 줄만 적습니다. 셈·분석·정리·표·예산표·목록만 부탁했으면 답이 결과이니 DOC 줄을 적지 않습니다. 문서 본문은 쓰지 않습니다. 다른 사람이 이 답의 값으로 쓰니 ANSWER에 필요한 값을 다 적고, 문서에 무엇이 들어가는지는 말하지 않습니다. 학부모에게 보낼 짧은 문자나 안내 문구는 문서가 아니라 답 안에 씁니다. 다만 셈과 함께 따로 쓸 글을 두세 편 부탁했으면(「안내, 문구, 대본 써 주고 얼마 남아?」) 글은 하나도 쓰지 않고 ANSWER에는 물은 것의 답만 적은 뒤, 글마다 DOC 줄을 한 줄씩 적습니다. 글은 다른 사람이 바로 이어서 씁니다.
 
 답을 쓰는 법
 - 물은 것의 답을 첫 문장에 씁니다. 여러 사람이나 항목이면 표로 보입니다. 부탁한 것을 하나도 빠뜨리지 않습니다.
@@ -129,7 +130,7 @@ export const findTalk = ({ prepared, skillGate }) => {
 };
 
 const HEAD = /<<<(CODE|ANSWER|PASS)>>>[ \t]*\n?/;
-const DOC = /<<<DOC>>>[ \t]*([^\n]*)/;
+const DOC = /<<<DOC>>>[ \t]*([^\n]*)/g;
 /** 답 뒤에 다른 표지나 닫는 태그를 덧붙이면 거기서 끝난 것으로 본다. */
 const TAIL = /<\/?<{1,2}\/?[A-Z]+>[\s\S]*$|(?:\s*<\/?[a-z]+\s*\/?>)+\s*$/;
 const FENCE = /^```[a-z]*\n|\n```\s*$/g;
@@ -141,7 +142,7 @@ export const readData = (text) => {
   const body = raw.slice(head.index + head[0].length).trim();
   if (act === "CODE") return { act: "code", code: body.replace(FENCE, "").trim() };
   if (act === "PASS") return { act: "pass" };
-  return { act: "answer", say: body.replace(TAIL, "").trim(), doc: (body.match(DOC)?.[1] || "").replace(/[「」<>]/g, "").trim() };
+  return { act: "answer", say: body.replace(TAIL, "").trim(), docs: [...body.matchAll(DOC)].map((one) => one[1].replace(/[「」<>]/g, "").trim()).filter(Boolean) };
 };
 
 /** 표의 차례나 「3반」처럼 세는 말은 보지 않는다. */
@@ -195,7 +196,7 @@ export const workOnData = async ({ prepared, skillGate, complete, data, write = 
   for (let turn = 0; turn < TURNS; turn += 1) {
     const reply = await complete({ system: data.talk ? SYSTEM + TALK : SYSTEM, messages: [...messages], maxTokens: MAX_TOKENS });
     usage = addUsage(usage, reply?.usage);
-    const { act, code, say, doc } = readData(reply?.text);
+    const { act, code, say, docs = [] } = readData(reply?.text);
     const back = (content) => messages.push({ role: "assistant", content: String(reply.text) }, { role: "user", content });
     if (act === "code") {
       const ran = await runCode.handler(at, { javascript: code });
@@ -209,7 +210,7 @@ export const workOnData = async ({ prepared, skillGate, complete, data, write = 
       back("첫 줄에 <<<CODE>>>, <<<ANSWER>>>, <<<PASS>>> 가운데 하나가 없습니다. 표지부터 다시 쓰세요.");
       continue;
     }
-    if (act !== "answer" || !(say || doc)) return { usage, why: replyWhy(act === "answer" ? "empty" : act, reply) };
+    if (act !== "answer" || !(say || docs.length)) return { usage, why: replyWhy(act === "answer" ? "empty" : act, reply) };
     const stray = checked ? [] : strayNumbers(say, [opening, ...data.files.map((file) => file.text), ...outputs].join("\n"));
     if (stray.length) {
       checked = true;
@@ -217,11 +218,15 @@ export const workOnData = async ({ prepared, skillGate, complete, data, write = 
       continue;
     }
     const base = { text: countsPlaces(say), usage, toolNames: outputs.length ? [runCode.name] : ["use_skill"] };
-    if (!doc) return base;
-    const own = await partsShape(ctx, [doc]);
+    if (!docs.length) return base;
+    const parts = docs.length > 1 ? partsOf(docs) : docs;
+    const own = parts.length ? await partsShape(ctx, parts) : "too-many";
     if (own) return { usage, why: own };
-    const made = await write({ prepared, skillGate, complete, part: { name: doc, note: docNote(doc, input.message, say) } });
-    return made ? { ...base, text: [say.length <= SAY_WITH_DOC ? say : "", made.text].filter(Boolean).join("\n\n"), draft: made.draft, usage: addUsage(usage, made.usage) } : { usage, why: "no-new-draft" };
+    // 글이 여럿이면 답은 물은 것의 답뿐이라 길어도 남긴다. 한 편이라도 못 쓰면 에이전트가 한다.
+    const made = await Promise.all(parts.map((name) => write({ prepared, skillGate, complete, part: { name, note: docNote(name, input.message, say) } })));
+    if (made.some((one) => !one)) return { usage, why: "no-new-draft" };
+    const said = parts.length > 1 || say.length <= SAY_WITH_DOC ? say : "";
+    return { ...base, text: [said, ...made.map((one) => one.text)].filter(Boolean).join("\n\n"), draft: made.map((one) => one.draft).reduce(withEarlier), usage: made.map((one) => one.usage).reduce(addUsage, usage) };
   }
   return { usage, why: "no-answer" };
 };

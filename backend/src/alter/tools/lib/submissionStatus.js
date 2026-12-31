@@ -13,6 +13,7 @@ import { boardAccessJudge } from "../../../services/boardAccess.js";
 import { tallySubmissions } from "../../../services/formRespondents.js";
 import { isSchoolManager } from "../../../utils/schoolManager.js";
 import { clip, compact } from "./compact.js";
+import { nearForms, withNear } from "./nearForms.js";
 import { formChoiceOf, formChoiceText } from "./formChoice.js";
 import { outsideTargets, submissionCounts, targetFacts } from "./submissionTargets.js";
 
@@ -305,7 +306,8 @@ const statusForQuery = async ({ academyId, user, schoolId, query, judge }) => {
   if (picked.kind === "one" || picked.kind === "board") return projectPairs(academyId, picked.pairs);
   if (picked.kind === "many") return ambiguous(picked.pairs, query);
   if (pickSubmissionMatches(hiddenClass, query).kind !== "none") return classDenied();
-  return draftOnly(await readableFormPairs({ academyId, user, schoolId, includeDrafts: true, judge }), query);
+  const drafts = draftOnly(await readableFormPairs({ academyId, user, schoolId, includeDrafts: true, judge }), query);
+  return drafts.error ? withNear(drafts, nearForms(visible, queryWords(query), fold), clip) : drafts;
 };
 
 /**

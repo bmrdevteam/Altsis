@@ -46,7 +46,8 @@ export const NOTICE_LOCALES = {
       "document": "문서",
       "schedule": "일정",
       "reminder": "리마인더",
-      "altUsage": "AI 사용량"
+      "altUsage": "AI 사용량",
+      "serviceKey": "키 관리"
     },
     "class": {
       "invited": {
@@ -154,6 +155,12 @@ export const NOTICE_LOCALES = {
         "title": "이번 달 Alt를 80% 넘게 썼습니다",
         "description": "{{limit}} Alt 중 {{used}} Alt를 썼습니다. 다 쓰면 다음 달 1일까지 Alter가 멈춥니다."
       }
+    },
+    "serviceKey": {
+      "due": {
+        "title": "{{name}} 키를 바꿀 때입니다",
+        "description": "바꿀 날: {{changeOn}}"
+      }
     }
   },
   "en": {
@@ -202,7 +209,8 @@ export const NOTICE_LOCALES = {
       "document": "Document",
       "schedule": "Schedule",
       "reminder": "Reminder",
-      "altUsage": "AI usage"
+      "altUsage": "AI usage",
+      "serviceKey": "Keys"
     },
     "class": {
       "invited": {
@@ -309,6 +317,12 @@ export const NOTICE_LOCALES = {
       "usageWarning": {
         "title": "Over 80% of this month's Alt is used",
         "description": "{{used}} of {{limit}} Alt is used. When it runs out, Alter stops until the 1st of next month."
+      }
+    },
+    "serviceKey": {
+      "due": {
+        "title": "Time to change the {{name}} key",
+        "description": "Change on: {{changeOn}}"
       }
     }
   }
