@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-22b69f1bb07f21b0 -->
+<!-- guide-source-ko: sha256-ac1ca60695c7dbea -->
 # Student record forms
 
 Your school decides what to keep for each student, such as counseling, volunteering, reading, and personal details, and which fields each record has. This document covers the admin's part: making the places to write. For how teachers write records, see [Student records](../user-guide/archive.md).
@@ -96,6 +96,12 @@ You cannot open the fields inside one item differently. If text for students and
 > [!WARNING]
 > **Opening an item shows past writing too**
 > When you open an item to students or parents, they do not see only what is written from today. Every row from past years opens with it. Before you open an item, tell the teachers first and read through what is already there.
+
+### Send to AI: keep counseling and health records out
+
+Turn off “Send to AI” on the **Records** screen and Alter does not read that item. It does not answer questions about it, does not count how many students have an entry, and does not draft or save entries for you. Teachers still view and write the records on the records screen as before.
+
+Turn it off for items that must not leave the school for an AI company, such as counseling, health, or family circumstances. Every item starts turned on, so look through the list once before you open Alter to teachers. It cannot stop what a teacher types into the chat.
 
 ## The “my students” permission and homeroom teachers
 

@@ -289,7 +289,18 @@ export type TAltFormSettings = {
   shareResponses?: boolean;
   showOwnerFields?: boolean;
   showOwnResponse?: boolean;
+  /** 이 활동의 AI 사용 범위. 정하지 않았으면 없다(저장할 때 null이면 지운다) */
+  aiUse?: TAiUse | null;
 };
+
+export type TAiUse = {
+  level: "free" | "part" | "none";
+  /** 「일부」: 써도 되는 곳 */
+  can?: TAiUsePlace[];
+  /** 「일부」: 스스로 해야 하는 곳 */
+  own?: string;
+};
+export type TAiUsePlace = "search" | "ideas" | "spelling" | "translate";
 
 export type TAltForm = {
   _id: string;

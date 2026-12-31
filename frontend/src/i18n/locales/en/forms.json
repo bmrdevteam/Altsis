@@ -953,6 +953,32 @@
     },
     "storageNote": "This app's private storage. Put the file id in the screen instead of an address; previews open with a short signed address."
   },
+  "aiUse": {
+    "title": "AI use",
+    "hint": "Shown in students' activity list and response screen. If not allowed, Alter and the AI chatbot stay closed for students while they work on this activity.",
+    "level": {
+      "free": "Allowed",
+      "part": "Partly",
+      "none": "Not allowed"
+    },
+    "tag": {
+      "free": "AI allowed",
+      "part": "AI partly allowed",
+      "none": "AI not allowed"
+    },
+    "can": "Where AI is OK",
+    "place": {
+      "search": "Finding sources",
+      "ideas": "Brainstorming",
+      "spelling": "Spelling",
+      "translate": "Translation"
+    },
+    "own": "Where AI is not OK",
+    "canLine": "AI is OK for: {{places}}",
+    "ownLine": "Do it yourself: {{text}}",
+    "report": "Ask where AI was used",
+    "reportField": "Where and how I used AI"
+  },
   "aiChat": {
     "uploadingName": "{{name}} (uploading…)",
     "removeAria": "Remove {{name}}",
@@ -1327,7 +1353,6 @@
       "parenOne": " ({{n}} pt)",
       "parenMany": " ({{n}} pts)",
       "levelsAria": "{{title}} levels",
-      "score": "Score: {{score}}",
       "overall": "Overall"
     },
     "preview": {
