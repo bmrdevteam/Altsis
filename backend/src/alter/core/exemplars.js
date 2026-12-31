@@ -4,7 +4,7 @@
  * 학교에 저장된 같은 종류의 템플릿이 있으면 그것이 먼저다. 갈래와 견본의 기준: docs/plans/2026-12-30-school-document-dictionary.md
  */
 import { readFileSync } from "node:fs";
-import { docKindOf, readerNoteOf } from "./docSkeletons.js";
+import { paperKindOf, readerNoteOf } from "./docSkeletons.js";
 
 const KINDS = ["report", "parent-letter", "lesson-plan", "minutes", "worksheet", "event-plan", "proposal", "approval", "assessment-plan", "exam", "task", "official-letter", "incident", "settlement", "agenda", "reading", "project-plan", "notice", "manual"];
 const read = (kind) =>
@@ -54,7 +54,7 @@ export const exemplarText = (kind) => {
 
 /** 이 부탁에 보여 줄 견본의 종류. 없으면 "". 한 보호자에게 보내는 글은 가정통신문과 꼴이 달라 뺀다. */
 export const exemplarKind = (request) => {
-  const kind = docKindOf(request);
+  const kind = paperKindOf(request);
   return EXEMPLARS[kind] && !readerNoteOf(request) ? kind : "";
 };
 
@@ -74,7 +74,7 @@ const SHAPE_KINDS = Object.freeze({
 });
 const shapeExemplar = (shape, request) => {
   const kinds = SHAPE_KINDS[shape];
-  const said = docKindOf(request);
+  const said = paperKindOf(request);
   return kinds.includes(said) ? said : kinds[0];
 };
 
@@ -98,7 +98,7 @@ const BUYING = "구입";
 const FILED_KINDS = ["proposal", "approval", "official-letter"];
 const LETTER = "공문";
 const filedKind = (request) => {
-  const said = docKindOf(request);
+  const said = paperKindOf(request);
   // 「공문 기안해 줘」는 기안이라는 말이 먼저 걸리지만 쓰는 글은 밖으로 보내는 공문이다
   const kind = said === "approval" && String(request).includes(LETTER) ? "official-letter" : said;
   if (FILED_KINDS.includes(kind)) return kind;
