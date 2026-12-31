@@ -4,6 +4,7 @@ import style from "../editor.module.scss";
 import useEditorStore from "../store/useEditorStore";
 import { ImageBlockData } from "../types";
 import Svg from "../../assets/svg/Svg";
+import { pickFormImage } from "../functions/formImage";
 
 type Props = { blockId: string; index: number };
 
@@ -19,18 +20,8 @@ const ImageBlock = (props: Props) => {
 
   const data = block.data as ImageBlockData;
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = () => {
-      updateBlockData(props.blockId, {
-        src: reader.result as string,
-      } as Partial<ImageBlockData>);
-    };
-    reader.readAsDataURL(file);
-  };
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) =>
+    pickFormImage(e.currentTarget, (src) => updateBlockData(props.blockId, { src } as Partial<ImageBlockData>));
 
   const handleUrlSubmit = () => {
     if (urlInput.trim()) {

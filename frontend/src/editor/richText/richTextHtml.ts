@@ -93,3 +93,27 @@ export const richTextLines = (html: string | null | undefined): string[] => {
   walk(body, true);
   return lines;
 };
+
+/**
+ * 붙여넣은 표(엑셀, 구글 시트)를 줄글로. 글 칸은 표를 담지 못해, 그대로 두면 여러 칸의 글이 띄어쓰기 없이 붙는다.
+ * 표의 한 줄은 한 줄로, 칸 사이는 빈칸으로 둔다.
+ */
+export const pastedTablesToLines = (html: string): string => {
+  if (!/<table/i.test(html)) return html;
+  const body = parse(html);
+  // 표 안의 표부터 푼다
+  Array.from(body.querySelectorAll("table")).reverse().forEach((table) => {
+    const lines = Array.from(table.rows).map((row) => {
+      const line = document.createElement("p");
+      Array.from(row.cells).forEach((cell, i) => {
+        if (i > 0) line.append(" ");
+        const inner = Array.from(cell.querySelectorAll("p, div, li, br"));
+        inner.forEach((el) => el.after(" ")); // 칸 안의 줄도 빈칸으로 잇는다
+        line.append(...(inner.length ? [(cell.textContent ?? "").replace(/\s+/g, " ").trim()] : Array.from(cell.childNodes)));
+      });
+      return line;
+    });
+    table.replaceWith(...lines);
+  });
+  return body.innerHTML;
+};
