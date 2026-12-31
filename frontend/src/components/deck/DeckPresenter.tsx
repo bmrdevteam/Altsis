@@ -66,7 +66,8 @@ const DeckPresenter = ({ to, engine, deck, page, onTurn, onKey, onClose }: Props
   const next = slides[page + 1];
   const room = Math.max(200, width - GAP * 3);
   return createPortal(
-    <div className={style.presenter}>
+    // 새 창이어도 React에서는 발표 화면의 안쪽이다. 막지 않으면 누를 때마다 발표 화면이 다음 쪽으로 또 넘긴다.
+    <div className={style.presenter} onClick={(event) => event.stopPropagation()}>
       <header>
         <span role="timer">{clock(Math.floor((now - since) / 1000))}</span>
         <span>
