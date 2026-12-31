@@ -171,6 +171,7 @@ describe("할 일 칩", () => {
       isDraft: false,
       fields: [],
       settings: { requiredMode: true },
+      members: { groups: {}, users: [{ user: "u1", userId: "u1", userName: "교사" }] }, // 응답자로 직접 정한 사람에게만 할 일이다
       myResponseCount: 0,
       mySubmitted: false,
     },

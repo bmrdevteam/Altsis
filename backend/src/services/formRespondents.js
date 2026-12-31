@@ -13,9 +13,17 @@ const boardRoleEntries = (board) => {
   return Object.entries(raw);
 };
 
+/** 활동을 만든 사람, 보드를 만든 사람, 보드 운영자·작성자 */
+const formStaffIds = (form, board) =>
+  new Set([
+    ...[form?.creator, board?.creator].filter(Boolean).map(String),
+    ...boardRoleEntries(board).filter(([, role]) => role === "admin" || role === "writer").map(([oid]) => String(oid)),
+  ]);
+
 /**
  * 활동에 응답해야 하는 사람(user _id 문자열). 양식 멤버를 따로 정했으면 그 멤버, 아니면 보드에서 응답자 역할,
- * 그렇게 고른 사람이 없으면 보드 멤버 중 작성자가 아닌 사람. 제출 현황 화면과 Alter가 같은 셈을 쓴다(#1246).
+ * 그렇게 고른 사람이 없으면 보드 멤버 중 작성자가 아닌 사람. 멤버를 따로 정하지 않았으면 만든 사람과 보드
+ * 운영자·작성자는 빠진다(할 일의 altForms.js owesForm과 같은 기준). 제출 현황 화면과 Alter가 같은 셈을 쓴다(#1246).
  */
 export const formRespondentIds = async (academyId, form, board) => {
   const chosen =
@@ -24,12 +32,13 @@ export const formRespondentIds = async (academyId, form, board) => {
       : boardRoleEntries(board)
           .filter(([, role]) => role === "respondent")
           .map(([oid]) => String(oid || ""));
-  const ids = chosen.filter(Boolean);
+  const staff = isAccessListCustom(form?.members) ? new Set() : formStaffIds(form, board);
+  const ids = chosen.filter((oid) => oid && !staff.has(oid));
   if (ids.length) return ids;
   const writers = new Set((board?.writers?.users || []).map((row) => String(row?.user || "")));
   return (board?.members?.users || [])
     .map((row) => String(row?.user || ""))
-    .filter((oid) => oid && !writers.has(oid));
+    .filter((oid) => oid && !writers.has(oid) && !staff.has(oid));
 };
 
 /**

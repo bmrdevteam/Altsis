@@ -4,6 +4,7 @@ import { TUser } from "types/users";
 import {
   getMyAltBoardRole,
   isFormRespondent,
+  owesForm,
   userMatchesAccessList,
   writerGroupsWithin,
 } from "./formAccess";
@@ -47,6 +48,21 @@ describe("isFormRespondent", () => {
     expect(isFormRespondent(studentOnlyForm, teacher, null, "teacher")).toBe(
       false
     );
+  });
+});
+
+describe("owesForm: 할 일·미제출로 보일 사람", () => {
+  test("응답자를 따로 정하지 않으면 운영자·작성자·만든 사람은 빠진다", () => {
+    expect(owesForm(inheritForm, teacher, "admin", "teacher")).toBe(false);
+    expect(owesForm(inheritForm, teacher, "writer", "teacher")).toBe(false);
+    expect(owesForm({ ...inheritForm, creator: "t1" }, teacher, "respondent", "teacher")).toBe(false);
+    expect(owesForm(inheritForm, teacher, "respondent", "teacher")).toBe(true);
+    expect(owesForm(inheritForm, student, "respondent", "student")).toBe(true);
+  });
+
+  test("교사를 응답자로 직접 정하면 만든 교사에게도 보인다", () => {
+    const named = { ...inheritForm, creator: "t1", members: { groups: { manager: false, teacher: true, student: false }, users: [] } } as TAltForm;
+    expect(owesForm(named, teacher, "admin", "teacher")).toBe(true);
   });
 });
 
