@@ -27,10 +27,17 @@ const opens = (text, noun) => {
 };
 
 const GO = "로가줘";
+const LETS_GO = "로가자";
+const OVER = "넘어";
+/** 「…로 가 줘·넘어가 줘」, 또는 「…로 가자」로 끝나는 말. 「보드로 가자고 안내해 줘」는 아니다. */
+const walks = (rest) => {
+  const said = rest.replace(OVER, "");
+  return said.startsWith(GO) || said === LETS_GO;
+};
 /** 「○○ 화면으로 가 줘」. 「보드로 가져와」「보드로 가정통신문 보내 줘」는 가 달라는 말이 아니라 끝까지 본다. */
 const goes = (text, noun) => {
   const rest = text.slice(text.lastIndexOf(noun) + noun.length).replace(/[^\p{L}]+/gu, "");
-  return text.includes(noun) && (rest.startsWith(GO) || rest.slice(1).startsWith(GO));
+  return text.includes(noun) && (walks(rest) || walks(rest.slice(1)));
 };
 
 const BOARD = "보드";
@@ -56,7 +63,7 @@ const boardCall = (message) => {
   const at = text.lastIndexOf(BOARD);
   const tail = text.slice(at + BOARD.length).replace(/[^\p{L}]+/gu, "");
   const name = at > 0 ? text.slice(0, at).trim() : "";
-  const asked = at >= 0 && name.length <= NAME_CHARS && !/[\n.,]/.test(name) && tail.length <= OPEN_TAIL_CHARS && (tail.includes(OPEN) || tail.startsWith(MOVE) || tail.startsWith(GO));
+  const asked = at >= 0 && name.length <= NAME_CHARS && !/[\n.,]/.test(name) && tail.length <= OPEN_TAIL_CHARS && (tail.includes(OPEN) || tail.startsWith(MOVE) || walks(tail));
   return asked ? { name, direct: tail.indexOf(OPEN) <= OBJECT.length, goes: !tail.includes(OPEN) } : null;
 };
 /** 「가정통신문 보드 열어 줘」가 부른 보드 이름. 그 말뿐인 짧은 부탁만 본다. 아니면 "" */
