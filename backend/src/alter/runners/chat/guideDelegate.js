@@ -8,6 +8,7 @@ import { heardText, lastAssistantText } from "../../agent/historyText.js";
 import { newTurnFacts } from "../../agent/turnTools.js";
 import { requestLanguage } from "../../core/docContracts.js";
 import { openCardOf } from "../../core/openCard.js";
+import { say } from "../../core/say.js";
 import { dataBlock } from "../../core/untrusted.js";
 import { addUsage } from "../../core/usage.js";
 import { allowListedTool } from "../../policy/skillGate.js";
@@ -52,6 +53,11 @@ export const readGuideReply = (text) => {
   return { act: head[1].toLowerCase(), body: raw.slice(head.index + head[0].length).replace(TAIL, "").trim() };
 };
 
+/** 안내 문서의 줄바꿈 표시와 문서 사이 링크([일정](calendar.md))는 답에서 열리지 않아 글자로 보인다. */
+const BREAK = /<\/?br\s*\/?>/gi;
+const DOC_LINK = /\[([^\]\n]+)\]\([^)\s]+\.md[^)\s]*\)/g;
+const tidy = (body) => body.replace(BREAK, "\n").replace(DOC_LINK, "$1").trim();
+
 const PICK = (titles) => `교사가 쓰는 학교 업무 서비스 Altsis의 안내 담당입니다. 교사의 말이 Altsis를 쓰는 법, 화면이나 메뉴의 위치, 어떤 화면을 열어 달라는 말, 누가 무엇을 볼 수 있고 할 수 있는지를 묻는 말이면 답이 있을 안내를 고릅니다. 한 줄만 씁니다.
 <<<GUIDE>>> 안내 제목. 아래에서 글자 그대로 하나를 고르고, 하나로 모자랄 때만 「 | 」로 둘을 잇습니다. 하는 일과 보는 사람이 가장 가까운 제목을 고릅니다.
 <<<PASS>>> 그 밖의 말. 이 학교의 수업·학생·일정·제출·결재·설정 값 같은 실제 자료를 보아야 답이 되는 말, 무엇을 만들거나 바꾸거나 보내라는 말, 이 학교가 정한 기준이나 수치를 묻는 말, 수업·상담의 일반 지식을 묻는 말, 앞 답에 대한 불만이 여기에 듭니다. 쓰는 법과 실제 자료를 함께 물어도 PASS입니다.
@@ -95,6 +101,9 @@ export const answerFromGuide = async ({ prepared, skillGate, complete, guide, ru
   const reply = await complete({ system: guide.screen ? `${ANSWER}\n\n${ANSWER_SCREEN}` : ANSWER, messages: [{ role: "user", content }], maxTokens: ANSWER_TOKENS });
   usage = addUsage(usage, reply?.usage);
   const answer = readGuideReply(reply?.text);
+  const links = read.flatMap((one) => one?.links || []);
+  const near = guide.screen && answer.act === "pass" ? links.find((link) => link.kind === "page") : null; // 고른 안내에 그 이름이 없다고 넘겨도 가까운 화면은 연다(#3223 119묶음 「결재 탭으로 이동해 줘」)
+  if (near) return { text: say("say.turn.nearestScreen", { screen: near.title }).text, links, usage, toolNames: [searchProductGuide.name] };
   if (answer.act !== "answer" || !answer.body) return { usage, why: replyWhy(answer.act === "answer" ? "empty" : answer.act, reply) };
-  return { text: answer.body, links: linksForAnswer(answer.body, read.flatMap((one) => one?.links || []), ctx), usage, toolNames: [searchProductGuide.name] };
+  return { text: tidy(answer.body), links: linksForAnswer(answer.body, links, ctx), usage, toolNames: [searchProductGuide.name] };
 };

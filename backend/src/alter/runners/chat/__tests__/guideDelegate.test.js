@@ -55,6 +55,20 @@ test("화면을 열라는 말에는 가까운 안내를 고르고 넘기지 말�
   expect(await systems("학부모가 자녀 출결 확인할 수 있어?")).toEqual([false, false]);
 });
 
+test("고른 안내에 그 이름의 화면이 없다고 넘겨도 화면을 열라는 말이면 가까운 화면을 준다", async () => {
+  const prepared = turn("결재 탭으로 이동해 줘", { ctx: { registration: { role: "teacher" }, school: {} } });
+  const guide = findGuide({ prepared });
+  const out = await answerFromGuide({ prepared, guide, complete: says("<<<GUIDE>>> 문서", "<<<PASS>>>").complete });
+  expect(out.text).toContain("가장 가까운 화면은 「문서」입니다");
+  expect(out.links[0]).toMatchObject({ kind: "page", path: "/docs" });
+});
+
+test("줄바꿈 표시와 문서 사이 링크를 답에 남기지 않는다", async () => {
+  const prepared = turn("학부모가 자녀 출결 확인할 수 있어?");
+  const out = await answerFromGuide({ prepared, guide: findGuide({ prepared }), complete: says("<<<GUIDE>>> 학부모가 보는 화면", "<<<ANSWER>>>\n일정에서 봅니다([일정](calendar.md)).</br>").complete });
+  expect(out.text).toBe("일정에서 봅니다(일정).");
+});
+
 test("안내의 일이 아니거나, 제목이 목록에 없거나, 안내에 답이 없으면 다음으로 넘긴다", async () => {
   const prepared = turn("학부모가 자녀 출결 확인할 수 있어?");
   const guide = findGuide({ prepared });
