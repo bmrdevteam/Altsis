@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-bd909c01718ac07b -->
+<!-- guide-source-ko: sha256-e0b4a4b738f5e4a8 -->
 # Alter skills
 
 Sometimes you know what you want to say, but the first sentence will not come. A skill writes a first draft that fits the screen you have open: a notice, a syllabus, an evaluation, an activity, or slides. You do the choosing, the cutting, and the adding. If you keep asking for the same thing, save it as “My skill”.
@@ -130,7 +130,7 @@ If you ask for the same thing every week, give it a name and save it. You do thi
 
 ![Making your own skill under “Skills” in Settings](/guide-images/en/1-17-4.webp)
 
-To use it, choose its name from “Skills” in the message box and say only “For this week”. Above the answer you will see “My skill · Weekly wrap-up”.
+To use it, choose its name from “Skills” in the message box and press Send. If you have something to add, write it, such as “For this week”. Above the answer you will see “My skill · Weekly wrap-up”.
 
 ![Your own skills are grouped under “My skill” at the end of the “Skills” list](/guide-images/en/1-17-5.webp)
 

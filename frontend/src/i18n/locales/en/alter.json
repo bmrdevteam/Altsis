@@ -2454,7 +2454,8 @@
       "pickBoard": "No board has that exact name. Pick from these similar ones.",
       "noBoard": "I couldn't find a board by that name. The boards you can see are on the Boards screen.",
       "agentOff": "This needs to read or save Altsis data, and Agent mode is turned off for this academy. Write the details here and I'll answer from those.",
-      "chatOnly": "Chat can't read or save Altsis data. Write the details here and I'll answer from those."
+      "chatOnly": "Chat can't read or save Altsis data. Write the details here and I'll answer from those.",
+      "directClosed": "“Read direct messages” is off for this academy, so I can't read messages you received. An academy admin can turn it on under “Alter features” in “Plans”."
     },
     "image": {
       "draw": "Draw this picture? One picture uses about {{n}} Alt.",
