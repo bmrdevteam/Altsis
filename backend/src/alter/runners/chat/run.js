@@ -235,6 +235,13 @@ export const runChatAgent = (args = {}) =>
       if (made) return withPlanUsage(dispatched?.byDoc && made.draft ? { ...made, text: `${dispatched.byDoc}\n\n${made.text}` } : { ...made, ...(handed.miss ? { planMiss: handed.miss } : {}) }, handed.usage, "handoff");
       Object.assign(handed, { usage: addUsage(handed.usage, usage), miss, trail: [handed.trail || handed.miss, miss].filter(Boolean).join(">") });
     }
+    // 「안 낸 애들 알려 주고 문자도 써 줘」는 활동이라는 갈래와 써 달라는 말이 있어 활동 스킬이 먼저 받는다. 만드는 일이 아니라고 넘기면 읽기 스킬이 본다.
+    const after = activity && handed.miss === "doc:pass" ? await findReads({ prepared, skillGate: turned.skillGate, doc: String(handed.trail).startsWith("doc:judge-lookup") }) : null;
+    if (after) {
+      const { made, usage, miss } = await byDocSkill(() => answerFromReads({ prepared, skillGate: turned.skillGate, complete: reader, reads: after }), true);
+      if (made) return withPlanUsage({ ...made, planMiss: handed.trail }, handed.usage, "handoff");
+      Object.assign(handed, { usage: addUsage(handed.usage, usage), miss, trail: `${handed.trail}>${miss}` });
+    }
     if (guide && !guide.first && (!handed.miss || TALK_AFTER.has(handed.miss))) {
       guideUsage = null;
       const told = await byGuide();
@@ -242,7 +249,8 @@ export const runChatAgent = (args = {}) =>
       handed.usage = addUsage(handed.usage, guideUsage);
     }
     // 아무 스킬도 맡지 않은 말 가운데 준 말만으로 답이 되는 것(답장·피드백·질문·앞 답을 두고 묻는 말). 스킬이 하다 만 일과 찾아 읽어야 하는 일은 에이전트가 한다.
-    const talk = small && !data && (!handed.miss || TALK_AFTER.has(handed.miss)) ? findTalk({ prepared, skillGate: turned.skillGate }) : null;
+    // 수를 적어 준 상담 부탁(「30점 중 발표 18점, …. 학부모께 뭐라고 할까」)은 셈 스킬이 제 일이 아니라고 넘긴 뒤에 여기서 한 번 더 본다(vs-v22 10 Alt).
+    const talk = small && (!data || handed.miss === "doc:pass") && (!handed.miss || TALK_AFTER.has(handed.miss)) ? findTalk({ prepared, skillGate: turned.skillGate }) : null;
     if (talk) {
       const { made, usage, miss } = await byDocSkill(() => workOnData({ prepared, skillGate: turned.skillGate, complete: small, data: talk }), true);
       if (made) return withPlanUsage({ ...made, ...(handed.miss ? { planMiss: handed.trail || handed.miss } : {}) }, handed.usage, "handoff");

@@ -318,3 +318,20 @@ describe("챗봇이 받은 「화면 열어 줘」(quickOnly)", () => {
     });
   });
 });
+
+test("활동 스킬이 만드는 일이 아니라고 넘기면 에이전트보다 읽기 스킬이 먼저 본다", async () => {
+  const say = (text) => ({ text, usage: { promptTokens: 1, candidatesTokens: 1, totalTokens: 2 } });
+  let read = 0;
+  const out = await runChatAgent({
+    ...teacher,
+    message: "실험실 안전 서약 아직 안 낸 애들 알려 주고, 걔네한테 보낼 문자도 하나 써 줘. 보내지는 말고.",
+    context: { evalDeps: { readableFormPairs: async () => ({ visible: [] }) } },
+    planComplete: async ({ system }) => {
+      if (!system.includes("<<<READ>>>")) return say("<<<PASS>>>");
+      read += 1;
+      return say(read === 1 ? '<<<READ>>>\n[{"tool":"get_form_submission_status","args":{"query":"안전 서약"}}]' : "<<<ANSWER>>>\n모두 냈습니다.");
+    },
+    generate: async () => { throw new Error("에이전트가 돌면 안 된다"); },
+  });
+  expect(out.text).toBe("모두 냈습니다.");
+});

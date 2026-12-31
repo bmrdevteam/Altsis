@@ -146,8 +146,9 @@ const BUNDLE_CHARS = 80;
  * 새 글을 시킨 말인지는 판단하는 호출이 가린다.
  */
 const ORDER_CHARS = 20; // 「지난번 회의록」처럼 짧은 말에는 조건이 없다
-const ordersPaper = (message) =>
-  message.length >= ORDER_CHARS && Boolean(paperKindOf(message)) && !isQuestionOrComplaint(message) && !asksToChange(message) && !asksToAct(message) && !routeTurn({ message }).flags.showSaved;
+const namesOrder = (text) => Boolean(paperKindOf(text)) && !isQuestionOrComplaint(text) && !asksToChange(text) && !asksToAct(text) && !routeTurn({ message: text }).flags.showSaved;
+/** 첫 문장에서 시키고 뒤에 조건을 길게 적은 말은 첫 문장으로 본다. 조건 속의 「말고」·「맞춰 줘」를 불만이나 다른 일로 읽었다(vs-v11, of-rubric-debate). */
+const ordersPaper = (message) => message.length >= ORDER_CHARS && (namesOrder(message) || namesOrder(message.split(/[.!?\n]/)[0]));
 const THIS_ACTIVITY = "이 활동";
 /** 활동 화면이나 「이 활동」을 두고 한 루브릭 말은 문서가 아니라 그 활동의 채점 방식을 정하는 일이다. */
 const forActivity = (kind, message, ctx) => kind === "rubric" && (message.includes(THIS_ACTIVITY) || FILING_SCREENS.includes(ctx.pageContext?.pageType));
