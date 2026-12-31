@@ -9,6 +9,7 @@ import * as docRequests from "../controllers/docRequests.js";
 
 router.get("/candidates", isLoggedIn, docRequests.findCandidates);
 router.get("/", isLoggedIn, docRequests.find);
+router.get("/:_id", isLoggedIn, docRequests.findOne);
 router.post("/", isLoggedIn, docRequests.create);
 router.put("/:_id/approval", isLoggedIn, docRequests.act);
 router.put("/:_id/cancel", isLoggedIn, docRequests.cancel);
