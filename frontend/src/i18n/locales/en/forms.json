@@ -1012,6 +1012,7 @@
     "turnsMany": "{{n}} turns",
     "noTurns": "No chat yet.",
     "withoutAi": "Done without AI",
+    "expired": "Chat deleted after the retention period",
     "withoutAiTitle": "Without AI",
     "withoutAiEmpty": "Do this activity without AI.",
     "skillAria": "Skills",

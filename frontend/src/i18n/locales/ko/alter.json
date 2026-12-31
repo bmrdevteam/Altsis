@@ -913,6 +913,7 @@
     "selectedCount": "{{n}}개 선택",
     "noMatch": "「{{q}}」와 맞는 대화가 없습니다",
     "none": "저장된 대화가 없습니다",
+    "expires": "{{date}}에 지워집니다",
     "workingTime": "진행 중 · {{time}}",
     "skillAria": "스킬 {{name}}",
     "deleteSelected": "선택 {{n}}개 삭제",

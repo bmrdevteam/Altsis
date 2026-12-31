@@ -6,6 +6,7 @@ import { TAIChatSession } from "types/aiChat";
 import { TAltForm, TAltFormField } from "types/altForm";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import Svg from "assets/svg/Svg";
+import ExpiryTag from "components/ai/ExpiryTag";
 import { NO_PRINT_CLASS } from "utils/printArea";
 import { isAiChatFieldType } from "./formAiChat";
 
@@ -150,6 +151,7 @@ const SheetAiChatView = ({
                   {session.lastMessageAt && (
                     <span>{formatSessionTime(session.lastMessageAt)}</span>
                   )}
+                  <ExpiryTag at={session.expiresAt} />
                   {session.responseDeleted && (
                     <span
                       className={`${style.formCardBadge} ${style.badgeAiChatDeleted}`}

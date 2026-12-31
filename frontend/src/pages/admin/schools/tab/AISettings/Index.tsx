@@ -15,7 +15,9 @@ import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { notifyAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 import { isSchoolOfficialItem } from "pages/alterLibrary/libraryFilters";
 import {
+  TAiChatKind,
   TAiLibraryItem,
+  TAiRetentionInfo,
   TAlterSkillId,
   TSchool,
   TSchoolAiConfig,
@@ -24,6 +26,7 @@ import {
 } from "types/schools";
 import style from "./AISettings.module.scss";
 import DailyAltLimits from "./DailyAltLimits";
+import ChatRetention from "./ChatRetention";
 import { useSchoolMembers } from "./useSchoolMembers";
 import { useAiSettingsLoad } from "./useAiSettingsLoad";
 
@@ -77,6 +80,7 @@ const SchoolAISettings = ({ schoolData, setSchoolData, seasonList }: Props) => {
     currentUser?.auth === "owner";
   const [loading, setLoading] = useState(true);
   const [aiConfig, setAiConfig] = useState<TSchoolAiConfig>(defaultAiConfig());
+  const [retentionInfo, setRetentionInfo] = useState<TAiRetentionInfo>();
   const [library, setLibrary] = useState<TAiLibraryItem[]>([]);
   const [activeSkill, setActiveSkill] = useState<TAlterSkillId>("chat");
   const [showCompliance, setShowCompliance] = useState(false);
@@ -102,11 +106,12 @@ const SchoolAISettings = ({ schoolData, setSchoolData, seasonList }: Props) => {
   };
 
   const reload = async () => {
-    const [{ aiConfig: nextConfig }, { items }] = await Promise.all([
+    const [{ aiConfig: nextConfig, retentionInfo: nextInfo }, { items }] = await Promise.all([
       SchoolAPI.RSchoolAiConfig({ params: { _id: schoolData._id } }),
       SchoolAPI.RSchoolAiLibrary({ params: { _id: schoolData._id } }),
     ]);
     applyAiConfig(nextConfig);
+    setRetentionInfo(nextInfo);
     setLibrary(items || []);
   };
 
@@ -137,6 +142,19 @@ const SchoolAISettings = ({ schoolData, setSchoolData, seasonList }: Props) => {
       // 들고 있는 현재 학교도 다시 읽어, 권한을 켠 사람에게 Alter가 바로 보이게 한다(authContext).
       notifyAlterRefresh("school");
       alert(i18n.t("admin:email.saved"));
+    } catch (err) {
+      ALERT_ERROR(err);
+    }
+  };
+
+  const saveRetention = async (kind: TAiChatKind, months: number) => {
+    try {
+      const { aiConfig: saved, retentionInfo: nextInfo } = await SchoolAPI.USchoolAiConfig({
+        params: { _id: schoolData._id },
+        data: { retention: { [kind]: months } },
+      });
+      setAiConfig((prev) => ({ ...prev, retention: saved.retention }));
+      setRetentionInfo(nextInfo);
     } catch (err) {
       ALERT_ERROR(err);
     }
@@ -236,6 +254,7 @@ const SchoolAISettings = ({ schoolData, setSchoolData, seasonList }: Props) => {
           />
         ))}
       </Panel>
+      <ChatRetention retention={aiConfig.retention} info={retentionInfo} onSave={saveRetention} />
       <div className={style.root}>
         <section className={style.section}>
           <h4 className={style.sectionTitle}>

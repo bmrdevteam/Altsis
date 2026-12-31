@@ -913,6 +913,7 @@
     "selectedCount": "{{n}} selected",
     "noMatch": "No conversations match “{{q}}”",
     "none": "No saved conversations",
+    "expires": "Will be deleted on {{date}}",
     "workingTime": "In progress · {{time}}",
     "skillAria": "Skill {{name}}",
     "deleteSelected": "Delete {{n}} selected",

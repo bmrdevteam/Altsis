@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-64e81b50e8b0a908 -->
+<!-- guide-source-ko: sha256-06a55cc084cbcecd -->
 # AI and usage
 
 This is where you turn on Alter, the AI assistant in Altsis, and decide who uses it and how much in a day. Deciding comes before turning it on. Write down your school's agreement at the same time: who uses it, what you leave out, and who is responsible when it is wrong.
@@ -155,6 +155,12 @@ The same list shows in the academy admin's “Plan”, but the only one an admin
 When you ask for a draft evaluation, the evaluations already written go along. Student names are replaced with a label before they are sent, and put back when the answer arrives. This applies to every draft, such as evaluations, records, grading and documents, and to the activity chatbot and AI chat on boards. In a conversation with Alter, names are sent as they are, because Alter has to find students by name. Mobile phone numbers, email addresses, and numbers that look like national ID numbers are always hidden before they are sent, in chats and in drafts. Home phone numbers, addresses, nicknames, and writing inside photos cannot be hidden. Do not count on a machine to hide things for you. Agree from the start to leave out contact lists and health surveys.
 
 How long a company keeps what it receives, and whether it uses it for anything else, differs from company to company. Read the parts about schools and minors in the terms of the AI company you chose, and write down what you find. That is what you show to parents.
+
+### Decide how long to keep AI chats
+
+Under “Chat retention” in **Manage › AI**, choose 6 months, 1 year, 3 years, or Forever for “Alter chats” and “Activity chatbot chats”. Both start as Forever, so nothing is deleted on its own. The period is counted from the last day a chat was used. Deleting starts 30 days after you choose a period, so you can change it back within that time. Chats that will be deleted soon show the date in the list.
+
+Deleted chats cannot be restored. If you use activity chatbot chats as evidence for grading, allow enough time for grading and appeals to finish. The responses students submitted stay even after the chat is deleted. This does not delete text that has already gone to the AI company.
 
 ## Write down our school's AI agreement
 

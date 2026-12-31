@@ -5,7 +5,7 @@
 import { ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
 import FormAiChatField from "./FormAiChatField";
-import { isWithoutAiAnswer, parseAiChatSummary } from "./formAiChat";
+import { isExpiredAiChat, isWithoutAiAnswer, parseAiChatSummary } from "./formAiChat";
 import style from "./altBoard.module.scss";
 
 type Props = ComponentProps<typeof FormAiChatField> & { closed?: boolean };
@@ -13,6 +13,7 @@ type Props = ComponentProps<typeof FormAiChatField> & { closed?: boolean };
 const FormAiChatAnswer = ({ closed, ...chat }: Props) => {
   const { t } = useTranslation("forms");
   const instead = chat.disabled ? isWithoutAiAnswer(chat.value) : closed;
+  if (chat.disabled && isExpiredAiChat(chat.value)) return <div className={style.aiChatWithout}>{t("aiChat.expired")}</div>;
   if (!instead) return <FormAiChatField {...chat} />;
   return (
     <>
