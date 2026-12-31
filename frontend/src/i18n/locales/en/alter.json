@@ -2721,7 +2721,11 @@
     "evalByStudentSchool": "Evaluation status of {{n}} school courses taken by “{{student}}”",
     "evalByStudentSchoolOne": "Evaluation status of {{n}} school course taken by “{{student}}”",
     "evalByStudentSchoolMany": "Evaluation status of {{n}} school courses taken by “{{student}}”",
-    "recordsKept": "Record items your school keeps from AI: {{names}}"
+    "recordsKept": "Record items your school keeps from AI: {{names}}",
+    "dmWith": "Direct messages with {{who}}: {{n}}",
+    "dmUnread": "Unread direct messages: {{n}}",
+    "dmAll": "Direct messages: {{n}}",
+    "dmNone": "No matching direct messages"
   },
   "think": {
     "draftChunks": "AI is writing the draft... ({{done}}/{{total}})",
