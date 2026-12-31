@@ -1,5 +1,5 @@
 import useDriveAttach from "components/drive/attach/useDriveAttach";
-import { ALTER_FILE_ACCEPT, isAcceptedAlterFile, isAlterFileName } from "utils/alterFiles";
+import { ALTER_ANY_ACCEPT, ALTER_IMAGE_ACCEPT, isAcceptedAlterFile, isAlterFileName } from "utils/alterFiles";
 import i18n from "i18n";
 import {
   ClipboardEvent,
@@ -4102,7 +4102,7 @@ const AlterPanel = ({ onClose }: Props) => {
       <input
         ref={imageInputRef}
         type="file"
-        accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
+        accept={ALTER_IMAGE_ACCEPT}
         multiple
         hidden
         onChange={(e) => void handleAttachFiles(e.target.files)}
@@ -4110,7 +4110,7 @@ const AlterPanel = ({ onClose }: Props) => {
       <input
         ref={fileInputRef}
         type="file"
-        accept={ALTER_FILE_ACCEPT}
+        accept={ALTER_ANY_ACCEPT}
         multiple
         hidden
         onChange={(e) => void handleAttachFiles(e.target.files)}

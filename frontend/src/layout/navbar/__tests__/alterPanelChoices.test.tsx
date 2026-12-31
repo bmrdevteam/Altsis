@@ -1,4 +1,4 @@
-/** 에이전트를 쓰지 않는 길: 학원이 껐거나(플랜 화면) 넘김 카드에서 「챗봇으로 답하기」를 눌렀다. */
+/** Alter 창에서 고르는 것: 에이전트를 쓸지(플랜 화면 스위치, 넘김 카드의 「챗봇으로 답하기」)와 붙일 파일. */
 import { act, fireEvent, screen } from "@testing-library/react";
 import { flush, mockPanelEnv, renderAlterPanel, sendMessage, sse, sseResponse, turnRequests } from "../alterUi/testing/alterPanelHarness";
 
@@ -29,4 +29,10 @@ test("에이전트를 끈 학원은 에이전트를 고를 수 없고 말은 챗
   await flush();
   expect(sent()).toEqual([["chat", "오늘 일정 정리해 줘"]]);
   expect(screen.queryByRole("button", { name: /^에이전트$/ })).toBeNull();
+});
+
+test("파일을 고르는 창은 문서와 사진을 모두 받는다", async () => {
+  await open();
+  const accepts = Array.from(document.querySelectorAll("input[type=file]")).map((one) => one.getAttribute("accept") || "");
+  expect(accepts.some((one) => one.includes(".hwpx") && one.includes(".jpeg"))).toBe(true);
 });
