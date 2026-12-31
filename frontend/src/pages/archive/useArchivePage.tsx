@@ -44,7 +44,7 @@ export default function useArchivePage({ pid, registrationList, visibleKeys, too
     enabled: canEdit,
     onSaved: (archiveId) => void records.refreshOne(archiveId),
   });
-  useAlterArchiveRows({ label: pid, kind, fields, enabled: ready && canEdit && !bulkStatus.blocked, records });
+  useAlterArchiveRows({ label: pid, kind, fields, enabled: ready && canEdit && !bulkStatus.blocked && !item?.keepFromAi, records });
 
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyRow, setHistoryRow] = useState<{ archive: string; rowId: string; name: string } | null>(null);

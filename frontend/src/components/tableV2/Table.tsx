@@ -117,6 +117,8 @@ export type TTableHeader = {
   optionFromRow?: (row: any) => TSelectOption[];
   onClick?: (value: any) => void;
   onBlur?: (value: any) => void;
+  /** "toggle" 칸: 새 줄에서 켜진 채로 시작한다 */
+  defaultOn?: boolean;
   render?: (value: any, row: any) => React.ReactNode;
   /** 휴대폰의 카드 보기에서 놓일 자리(TableCards). "title"인 칸이 있는 표만 휴대폰에서 카드가 된다 */
   card?: TCardSlot;
@@ -806,6 +808,7 @@ const Table = (props: Props) => {
                         key={index}
                       >
                         <ToggleSwitch
+                          defaultChecked={val.defaultOn}
                           onChange={(b) => {
                             setAddRowData((prev: any) => ({
                               ...prev,

@@ -90,6 +90,7 @@ export type TActivityBuilderSettings = {
   shareResponses: boolean;
   showOwnerFields: boolean;
   showOwnResponse: boolean;
+  aiUse?: TAltFormSettings["aiUse"];
 };
 
 const defaultAssessmentSettings = (): TAssessmentSettings => ({

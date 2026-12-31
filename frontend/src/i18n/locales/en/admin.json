@@ -349,6 +349,7 @@
       "studentPerm": "Student permission",
       "parentPerm": "Parent permission",
       "adminPerm": "Admin permission",
+      "sendToAi": "Send to AI",
       "dataType": "Data format",
       "single": "Single",
       "cumulative": "Cumulative",

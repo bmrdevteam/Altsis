@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import style from "./altBoard.module.scss";
 import bStyle from "../boards.module.scss";
 import { TAltForm } from "types/altForm";
+import { AiUseTag } from "./AiUseTag";
 import { TAltBoardRole, TBoard } from "types/board";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { useAuth } from "contexts/authContext";
@@ -612,6 +613,7 @@ const AltFormList = ({
                   {t("activity.typeAssessment")}
                 </span>
               )}
+              <AiUseTag use={form.settings?.aiUse} />
               {renderSubmitBadge(form)}
               {hasDrafts && !isDone && period === "open" && !isDirect && (
                 onViewDrafts ? (

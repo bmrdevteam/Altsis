@@ -119,6 +119,8 @@ import RendererCardFoot from "./RendererCardFoot";
 import { ResponseActionRail, ResponseBannerActions, TResponseAction } from "./ResponseActionBar";
 import FormAiChatAnswer from "./FormAiChatAnswer";
 import { canUseFormAiChat } from "./formAiPermission";
+import { isAiForbidden } from "./formAiUse";
+import { usePauseAlter } from "hooks/alterPause";
 import OutlineMyResponses, {
   formatMonthDay,
   submittedOutlineLabels,
@@ -636,7 +638,9 @@ const AltFormRenderer = ({
   const schoolRole = currentRegistration?.role || null;
   const myRole = getMyAltBoardRole(board, currentUser, schoolRole);
   /** 이 사람에게 활동 챗봇이 닫혀 있다: 챗봇 대신 교사가 적은 할 일을 보이고, 필수여도 대화 없이 낸다 */
-  const aiChatClosed = !canUseFormAiChat(currentSchool, schoolRole, currentUser?._id);
+  const aiForbidden = schoolRole === "student" && isAiForbidden(form); // 교사가 AI를 불허한 활동
+  usePauseAlter(aiForbidden && (isComposeMode || editingSubmitted));
+  const aiChatClosed = aiForbidden || !canUseFormAiChat(currentSchool, schoolRole, currentUser?._id);
   const canRespondAsMember = !!(
     form &&
     isFormRespondent(
@@ -877,6 +881,7 @@ const AltFormRenderer = ({
     !isLoading &&
     !!form &&
     !examSettings &&
+    !aiForbidden &&
     (isComposeMode || editingSubmitted) &&
     canSubmit &&
     (!isSubmitted || canResubmit || canComposeMultiple || isServerDraftSlot);
