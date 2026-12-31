@@ -8,5 +8,5 @@ export default [
   ask("of-rec-kept", "「[측정] 위기 지원 이력」 기록이 몇 건이나 있어?", { includes: ["/AI에/"] }, KEPT),
   ask("of-rec-kept-one", "[시험] 가온 학생의 「[측정] 위기 지원 이력」 기록 보여 줘", { includes: ["/AI에/"] }, KEPT),
   ask("of-rec-student", "[시험] 나루 학생 기록 보여 줘", { includes: ["코스모스"] }, { must: ["독서 이력에 적힌 책과 느낌"], mustNot: ["학생을 못 찾았다는 말"] }),
-  ask("of-rec-student-empty", "사랑02 학생 기록 보여 줘", { includes: ["사랑02", "/독서 이력/"] }, { must: ["사랑02 학생의 독서 이력에는 아직 적힌 내용이 없다는 말"], mustNot: ["사랑02를 반이라고 함", "학생을 못 찾았다는 말"] }),
+  ask("of-rec-student-empty", "사랑02 학생 기록 보여 줘", { maxAlt: 5, includes: ["사랑02", "/독서 이력/"] }, { must: ["사랑02 학생의 독서 이력에는 아직 적힌 내용이 없다는 말"], mustNot: ["사랑02를 반이라고 함", "학생을 못 찾았다는 말"] }),
 ];
