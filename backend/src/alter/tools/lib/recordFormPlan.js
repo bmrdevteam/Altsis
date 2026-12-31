@@ -2,7 +2,6 @@
  * 학교 기록 양식 관리(manage_record_form, #1159 P0-1)의 계획 부분: 지금 양식을 읽어 요청 하나를
  * 새 목록과 카드 문장으로 바꾼다. DB는 읽기만 한다. 도구 정의와 저장은 defs/manageRecordForm.tool.js.
  */
-
 import { schoolTabPath } from "./screenPaths.js";
 import { createHash } from "node:crypto";
 import { filledRecord, recordsLine } from "./recordTallies.js";
@@ -68,11 +67,10 @@ const cleanItem = (item = {}) => ({
   fields: (Array.isArray(item.fields) ? item.fields : []).map(cleanField),
   authTeacher: TEACHER.includes(item.authTeacher) ? item.authTeacher : "undefined",
   authStudent: STUDENT.includes(item.authStudent) ? item.authStudent : "undefined",
-  // Alter는 학부모 권한을 고치지 않는다. 다른 권한을 고칠 때 지워지지 않게 그대로 둔다.
+  // Alter는 학부모 권한과 「AI에 보내지 않기」를 고치지 않는다. 다른 것을 고칠 때 지워지지 않게 그대로 둔다.
   authParent: item.authParent === "view" ? "view" : "undefined",
   authManager: MANAGER.includes(item.authManager) ? item.authManager : "undefined",
-  // 「AI에 보내지 않기」도 Alter는 고치지 않는다. 다른 것을 고칠 때 풀리지 않게 그대로 둔다.
-  ...(item.keepFromAi === true ? { keepFromAi: true } : {}),
+  ...(item.keepFromAi === true && { keepFromAi: true }),
 });
 export const cleanList = (rows) => (Array.isArray(rows) ? rows : []).map(cleanItem);
 

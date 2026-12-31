@@ -10,30 +10,15 @@ import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 
 import EditItemPopup from "./EditItemPopup";
 import useOpenItemFromUrl from "./useOpenItemFromUrl";
+import { archivePermissionColumns, TArchiveRow, toArchiveItem, toArchiveRow } from "./archiveRows";
 
-import {
-  TSchoolFormArchive, TSchoolFormArchiveItem,
-  TDeletedSchoolFormArchive,
-  AUTH_STUDENT_VALUES, AUTH_TEACHER_VALUES, AUTH_MANAGER_VALUES, AUTH_PARENT_VALUES,
-  authOptions,
-  authValueOf,
-} from "types/schools";
+import { TSchoolFormArchive, TSchoolFormArchiveItem, TDeletedSchoolFormArchive } from "types/schools";
 import _ from "lodash";
 
 
 type Props = { school: string };
 
-type parsedItem = {
-  label: string;
-  dataType: "array" | "object" | "";
-  authTeacher: string;
-  authStudent: string;
-  authParent?: string;
-  authManager: string;
-  sendToAi: boolean;
-};
-
-type parsedDeletedItem = parsedItem & {
+type parsedDeletedItem = TArchiveRow & {
   deletedAt: string;
 };
 
@@ -43,7 +28,7 @@ function Archive(props: Props) {
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   const [formArchive, setFormArchive] = useState<TSchoolFormArchive>();
-  const [formArchiveParsed, setFormArchiveParsed] = useState<parsedItem[]>([]);
+  const [formArchiveParsed, setFormArchiveParsed] = useState<TArchiveRow[]>([]);
 
   const [deletedFormArchive, setDeletedFormArchive] =
     useState<TDeletedSchoolFormArchive>([]);
@@ -61,7 +46,7 @@ function Archive(props: Props) {
     setEditItemPopupActive(true);
   });
 
-  const updateFormArchive = async (e: parsedItem[]) => {
+  const updateFormArchive = async (e: TArchiveRow[]) => {
     try {
       const newFormArchive: TSchoolFormArchiveItem[] = [];
 
@@ -72,17 +57,7 @@ function Archive(props: Props) {
         }
       }
       for (let _parsedItem of e) {
-        const parsedItem = unflattenObject(_parsedItem);
-        newFormArchive.push({
-          label: parsedItem.label,
-          dataType: parsedItem.dataType !== "" ? parsedItem.dataType : "array",
-          authTeacher: authValueOf(AUTH_TEACHER_VALUES, parsedItem.authTeacher),
-          authStudent: authValueOf(AUTH_STUDENT_VALUES, parsedItem.authStudent),
-          authParent: authValueOf(AUTH_PARENT_VALUES, parsedItem.authParent),
-          authManager: authValueOf(AUTH_MANAGER_VALUES, parsedItem.authManager),
-          keepFromAi: parsedItem.sendToAi === false,
-          fields: parsedItem.fields ?? [],
-        });
+        newFormArchive.push(toArchiveItem(unflattenObject(_parsedItem)));
       }
       const { formArchive, deletedFormArchive } = await SchoolAPI.USchoolFormArchive({
         params: {
@@ -166,18 +141,7 @@ function Archive(props: Props) {
 
   useEffect(() => {
     if (formArchive) {
-      setFormArchiveParsed(
-        formArchive.map((formArchiveItem) => {
-          return {
-            ...formArchiveItem,
-            authTeacher: authValueOf(AUTH_TEACHER_VALUES, formArchiveItem.authTeacher), // 고르기 칸은 값(키)을 주고받는다. 없는 값은 「미설정」으로
-            authStudent: authValueOf(AUTH_STUDENT_VALUES, formArchiveItem.authStudent),
-            authParent: authValueOf(AUTH_PARENT_VALUES, formArchiveItem.authParent),
-            authManager: authValueOf(AUTH_MANAGER_VALUES, formArchiveItem.authManager),
-            sendToAi: !formArchiveItem.keepFromAi,
-          };
-        })
-      );
+      setFormArchiveParsed(formArchive.map(toArchiveRow));
     }
   }, [formArchive]);
 
@@ -216,56 +180,7 @@ function Archive(props: Props) {
               key: "label",
               type: "text",
             },
-            {
-              text: i18n.t("admin:schools.archive.teacherPerm"),
-              key: "authTeacher",
-              fontSize: "12px",
-              fontWeight: "600",
-              textAlign: "center",
-              width: "180px",
-              type: "select",
-              option: authOptions(AUTH_TEACHER_VALUES),
-            },
-            {
-              text: i18n.t("admin:schools.archive.studentPerm"),
-              key: "authStudent",
-              fontSize: "12px",
-              fontWeight: "600",
-              textAlign: "center",
-              width: "120px",
-              type: "select",
-              option: authOptions(AUTH_STUDENT_VALUES),
-            },
-            {
-              text: i18n.t("admin:schools.archive.parentPerm"),
-              key: "authParent",
-              fontSize: "12px",
-              fontWeight: "600",
-              textAlign: "center",
-              width: "120px",
-              type: "select",
-              option: authOptions(AUTH_PARENT_VALUES),
-            },
-            {
-              text: i18n.t("admin:schools.archive.adminPerm"),
-              key: "authManager",
-              fontSize: "12px",
-              fontWeight: "600",
-              textAlign: "center",
-              width: "120px",
-              type: "select",
-              option: authOptions(AUTH_MANAGER_VALUES),
-            },
-            {
-              text: i18n.t("admin:schools.archive.sendToAi"),
-              key: "sendToAi",
-              fontSize: "12px",
-              fontWeight: "600",
-              textAlign: "center",
-              width: "100px",
-              type: "toggle",
-              defaultOn: true,
-            },
+            ...archivePermissionColumns(),
             {
               text: i18n.t("admin:schools.archive.dataType"),
               key: "dataType",

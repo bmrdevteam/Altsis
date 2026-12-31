@@ -948,6 +948,16 @@ const AltFormBuilder = ({
     );
   };
 
+  /** 「AI를 쓴 곳 적기」: 문항을 더하거나 뺀다. 이미 연 활동에서는 받은 답이 있을 수 있어 빼기 전에 묻는다. */
+  const setAiReport = (on: boolean) => {
+    const label = fields.find(isAiReportField)?.label;
+    if (!on && label && !isDraft && !window.confirm(t("builder.alert.fieldDeleteConfirm", { label }))) return;
+    setFields((prev) => {
+      const rest = prev.filter((field) => !isAiReportField(field));
+      return on ? [...rest, withAiReport(createEmptyField("textarea", rest), t("aiUse.reportField"))] : rest;
+    });
+  };
+
   const removeField = (index: number) => {
     const label = fields[index]?.label?.trim() || t("builder.alert.thisField");
     if (
@@ -3222,12 +3232,7 @@ const AltFormBuilder = ({
                     value={settings.aiUse}
                     onChange={(aiUse) => setSettings((s) => ({ ...s, aiUse }))}
                     report={fields.some(isAiReportField)}
-                    onReport={(on) =>
-                      setFields((prev) => {
-                        const rest = prev.filter((field) => !isAiReportField(field));
-                        return on ? [...rest, withAiReport(createEmptyField("textarea", rest), t("aiUse.reportField"))] : rest;
-                      })
-                    }
+                    onReport={setAiReport}
                   />
                   <div className={style.settingsItemRow}>
                     <div className={style.settingsItemText}>
