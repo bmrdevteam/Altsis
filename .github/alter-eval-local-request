@@ -1,4 +1,4 @@
-/alter-eval set=office only=of-why-duty,of-why-dept,of-why-fee,of-notice-changed,of-paper-leave-blank,of-paper-leave-link,of-consult-schedule
+/alter-eval set=teacher only=vs-v02,vs-v15,vs-v17,vs-v10
 code=e0067a5ddb4275a7176638b7025f0dbcf01954bf
 at=2026-12-31T14:00+09:00
-# 까닭·비워 둘 칸, 시계 고정 (2026-12-31T17:36:36Z)
+# 까닭·비워 둘 칸, 시계 고정 (2026-12-31T17:43:05Z)
