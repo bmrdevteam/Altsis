@@ -1,10 +1,10 @@
 /**
- * 업무 스킬 하나의 정의(2026-12-12 업무 흐름 스킬).
+ * 업무 절차 하나의 정의(2026-12-12 업무 흐름 스킬).
  *
  * 전에는 한 업무가 네 군데 흩어져 있었다: 갈래 정규식(routing/rules/intent.js BOARD_WORK_FAMILIES), 화면 갈래(PAGE_FAMILIES),
  * 도구 include, 도구 notFor. 그래서 업무 흐름(대상 확정 → 꼭 읽기 → 카드 → 저장 뒤 확인)은 모델이 매번 정했고,
  * 도구가 없는 동작은 모델이 비슷한 큰 동작으로 바꾸거나 없는 메뉴를 지어냈다(#825 양식 대신 보드 복제, #831 없는 고정 메뉴).
- * 업무 스킬은 그 업무를 한 곳에 둔다:
+ * 업무 절차는 그 업무를 한 곳에 둔다:
  *  - family: 이번 턴에 실을 도구 갈래 이름(도구 include의 wantsBoardWork가 본다)
  *  - when: 이 업무를 말하는 낱말(정규식). 말에 나오면 갈래를 연다(넓게 잡는다: 놓치면 할 수 있는 일을 못 한다고 답한다)
  *  - pages: 말하지 않아도 이 갈래를 싣는 화면(pageType). "board"는 보드·활동 화면 전부(boardId·formId가 있는 화면 포함)
@@ -23,7 +23,7 @@ const FAMILY_RE = /^[a-z][A-Za-z]{0,31}$/;
 
 export const defineWorkSkill = (spec = {}) => {
   const id = String(spec.id || "");
-  if (!ID_RE.test(id)) throw new Error(`업무 스킬 id가 올바르지 않습니다: ${spec.id}`);
+  if (!ID_RE.test(id)) throw new Error(`업무 절차 id가 올바르지 않습니다: ${spec.id}`);
   const family = String(spec.family || "");
   if (!FAMILY_RE.test(family)) throw new Error(`${id} family가 올바르지 않습니다: ${spec.family}`);
   if (!(spec.when instanceof RegExp)) throw new Error(`${id} when은 정규식이어야 합니다.`);
@@ -55,7 +55,7 @@ export const defineWorkSkill = (spec = {}) => {
     ...(scope ? { scope } : {}),
     tools,
     ...(spec.quietWhen ? { quietWhen: spec.quietWhen } : {}),
-    // routing/rules/notFor.js가 도구와 같은 꼴로 읽는다(notForNote가 실린 도구와 켜진 업무 스킬을 함께 본다).
+    // routing/rules/notFor.js가 도구와 같은 꼴로 읽는다(notForNote가 실린 도구와 켜진 업무 절차를 함께 본다).
     notFor: normalizeNotFor(id, cannot),
     cannotLabels: Object.freeze(cannotLabels),
   });

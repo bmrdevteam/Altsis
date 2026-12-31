@@ -1,8 +1,8 @@
 /**
- * 업무 스킬의 동작 표(2026-12-12 이음오피스 아이디어 2).
+ * 업무 절차의 동작 표(2026-12-12 이음오피스 아이디어 2).
  *
  * 할 수 있는 동작을 손으로 다시 적지 않고, 도구 정의(zod의 action 값과 그 설명)에서 만든다. 하지 않는 일은
- * 업무 스킬의 cannot에서 { available: false, reason, where }로 같은 표에 둔다. 도구에 동작을 더하면 표도 따라 바뀐다.
+ * 업무 절차의 cannot에서 { available: false, reason, where }로 같은 표에 둔다. 도구에 동작을 더하면 표도 따라 바뀐다.
  * 이번 말이 그 업무를 말할 때만 흐름 줄 아래 한 줄로 싣는다(모델이 없는 동작을 지어내거나 큰 동작으로 바꾸지 않게).
  */
 
@@ -77,7 +77,7 @@ const whereOf = (say) => {
 };
 
 /**
- * 업무 스킬 하나의 동작 표.
+ * 업무 절차 하나의 동작 표.
  * @param {{ tools: string[], notFor: {say: string, label?: string}[], cannotLabels?: string[] }} skill
  * @param {object[]} tools 이번 턴에 실린 도구(이름으로 찾는다)
  */

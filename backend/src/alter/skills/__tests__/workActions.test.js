@@ -33,7 +33,7 @@ describe("업무 동작 표", () => {
     expect(workFlowNote(["formAdmin"], "시간표 양식 이름 바꿔 줘", [])).not.toContain("할 수 있는 동작");
   });
 
-  test("계약: 업무 스킬의 쓰기 도구는 action 값마다 설명이 있고, 하지 않는 일마다 이름이 있다", () => {
+  test("계약: 업무 절차의 쓰기 도구는 action 값마다 설명이 있고, 하지 않는 일마다 이름이 있다", () => {
     const missing = [];
     for (const one of WORK_SKILLS) {
       for (const name of one.tools) {
@@ -46,7 +46,7 @@ describe("업무 동작 표", () => {
     expect(missing).toEqual([]);
   });
 
-  test("계약: action 값을 가진 쓰기 도구는 어느 업무 스킬 표에 든다", () => {
+  test("계약: action 값을 가진 쓰기 도구는 어느 업무 절차 표에 든다", () => {
     const listed = new Set(WORK_SKILLS.flatMap((one) => one.tools));
     const writes = TOOLS.filter((tool) => tool.readOnly !== true && toolActions(tool).some((row) => row.action));
     expect(writes.map((tool) => tool.name).filter((name) => !listed.has(name))).toEqual([]);

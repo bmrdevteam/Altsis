@@ -110,7 +110,7 @@ export const READ_PART_SAYINGS = {
   "read.recordsHiddenNames": { ko: "{{who}} 학생 기록: 이 계정에 열람 권한이 없어 뺀 항목 {{n}}개: {{names}}", en: "{{who}}'s records: {{n}} items left out because this account can't view them: {{names}}", enOne: "{{who}}'s records: {{n}} item left out because this account can't view it: {{names}}" },
   "read.draftHidden": { ko: "{{names}}은(는) 비공개 초안이라 학생에게 보이지 않습니다", en: "{{names}}: a private draft, not visible to students" },
   "read.draftHiddenAll": { ko: "{{names}}은(는) 모두 비공개 초안이라 학생에게 보이지 않습니다", en: "{{names}}: all private drafts, not visible to students" },
-  "read.toolsOpened": { ko: "도구를 열었습니다.", en: "Opened more tools." },
+  "read.toolsOpened": { ko: "업무를 열었습니다.", en: "Opened the task." },
   "read.otherTeacher": { ko: "요청은 다른 선생님({{name}}) 수업입니다", en: "The request is about another teacher's ({{name}}) courses" },
   // 읽기 줄(셋째 묶음)
   "read.evalNoCourse": { ko: "그 이름의 수업이 내가 교사인 수업에 없습니다", en: "No course you teach has that name" },

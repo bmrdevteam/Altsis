@@ -172,7 +172,7 @@ const plan = async (ctx, data) => {
 
 export default defineTool({
   name: "manage_form", mcp: "off",
-  label: "관리자 양식",
+  label: "양식 관리",
   activity: "관리자 양식 다루는 중",
   description:
     "관리자 양식(시간표·강의계획서·출력·문서 양식) 하나의 이름 바꾸기, 하나만 복사, 보관, 복원. 양식 본문(칸·블록) 고치기는 하지 않습니다.",
