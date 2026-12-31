@@ -193,3 +193,29 @@ describe("긴 발표", () => {
     expect(promptOf()).not.toContain('"op":"read"');
   });
 });
+
+test("발표자 메모를 읽어 보이고, 쪽마다 적는다. 가려진 줄은 원래 글로 돌려놓는다", async () => {
+  const deckView = { ...VIEW, pages: VIEW.pages.map((page, at) => (at === 1 ? { ...page, notes: "문의 010-1234-5678\n빛부터 묻는다" } : page)) };
+  fakeProvider.reply(answer([
+    { op: "notes", page: 1, lines: ["오늘은 광합성을 배웁니다."] },
+    { op: "notes", page: 2, lines: ["문의 [연락처]", "빛이 왜 필요한지 묻는다"] },
+    { op: "insert", after: 3, pages: [{ ...NEW_PAGE, notes: "기공을 그려 보인다." }] },
+  ]));
+  const out = await run({ deckView }, "슬라이드마다 발표자 메모 추가해주세요");
+  expect(promptOf()).toContain("빛부터 묻는다");
+  expect(promptOf()).not.toContain("010-1234-5678");
+  expect(out.draft.skipped).toEqual([]);
+  expect(out.draft.edits.ops.slice(0, 2)).toEqual([
+    { op: "notes", page: "s1", lines: ["오늘은 광합성을 배웁니다."], n: 1 },
+    { op: "notes", page: "s2", lines: ["문의 010-1234-5678", "빛이 왜 필요한지 묻는다"], n: 2 },
+  ]);
+  expect(out.draft.pages[0].notes).toBe("기공을 그려 보인다.");
+});
+
+test("다 읽지 못한 긴 메모는 고치지 않고, 있던 메모는 지울 수 있다", () => {
+  const view = (notes) => readDeckView({ ...VIEW, pages: [{ ...VIEW.pages[0], notes }] });
+  const read = (notes, lines) => readEdits({ ops: [{ op: "notes", page: 1, lines }] }, view(notes));
+  expect(read("가".repeat(4000), ["나"])).toMatchObject({ ops: [], problems: [expect.stringContaining("다 읽지 못")] });
+  expect(read("있던 메모", []).ops).toEqual([{ op: "notes", page: "s1", lines: [], n: 1 }]);
+  expect(read("", []).problems).toHaveLength(1);
+});

@@ -15,7 +15,7 @@ export const readPrior = (raw) => {
 
 /** 모델에 보이는 쪽: 그림 번호와 디자인은 빼고, 그림은 찾은 낱말로 적는다. */
 const shownPage = ({ picture, find, spec: _spec, ...page }, at) => ({ n: at + 1, ...page, ...(picture && find && { picture: find }) });
-export const priorWords = (prior) => prior.pages.flatMap(pageTexts).join("\n");
+export const priorWords = (prior) => prior.pages.flatMap((page) => [...pageTexts(page), page.notes || ""]).join("\n");
 
 export const reviseText = (prior) => `
 

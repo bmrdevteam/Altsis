@@ -20,6 +20,8 @@ const bad = (problem) => ({ problem });
 const number = (value) => (value === null || value === "" || !Number.isFinite(Number(value)) ? null : Number(value));
 const wordy = (value) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, DECK_LIMITS.line * 2);
 
+const linesOf = (raw) => (typeof raw === "string" ? raw.split("\n") : list(raw)).map(wordy);
+
 /** 가려 보낸 글이 그대로 돌아오면 원래 글로 되돌린다. 어느 글인지 알 수 없는 가려진 값이 남아 있으면 null */
 const revealed = (values, originals) => {
   const sent = originals.map((value) => maskSensitiveText(value).text);
@@ -41,7 +43,7 @@ const readBox = (raw) => {
 const ITEM_OPS = {
   text: (raw, item) => {
     if (item.kind !== "text" && item.kind !== "shape") return bad("글이 있는 요소만 text로 고칠 수 있습니다. 표는 rows입니다.");
-    const lines = (typeof raw.lines === "string" ? raw.lines.split("\n") : list(raw.lines)).map(wordy);
+    const lines = linesOf(raw.lines);
     if (!lines.some(Boolean)) return bad("lines에 고친 뒤의 줄을 모두 적으세요. 지우려면 remove입니다.");
     if (lines.length > EDIT_LIMITS.lines) return bad("줄이 너무 많습니다.");
     const told = revealed(lines, item.lines || []);
@@ -108,11 +110,19 @@ export const readEdits = (raw, view, { brief, unread } = ALL_SEEN) => {
   const isBlind = ({ op, at }, page, index) => {
     if (op === "read") return brief.has(index) || unread.has(index);
     const items = ITEM_OPS[op] || op === "picture" ? [at].flat().map((n) => itemAt(page, n)) : [];
-    return (unread.has(index) && (op === "redo" || items.length > 0)) || (brief.has(index) && (op === "box" || items.some((item) => (item ? isDecor(item) : op === "picture"))));
+    return (unread.has(index) && (op === "redo" || op === "notes" || items.length > 0)) || (brief.has(index) && (op === "box" || items.some((item) => (item ? isDecor(item) : op === "picture"))));
   };
 
   const PAGE_OPS = {
     background: (one, page) => (hexColor(one.color) ? { page: page.id, color: hexColor(one.color) } : bad("color를 #rrggbb로 적으세요.")),
+    notes: (one, page) => {
+      if (page.notesCut) return bad(`${one.page}쪽의 메모는 길어 다 읽지 못했으니 고칠 수 없습니다.`);
+      const lines = linesOf(one.lines);
+      if (lines.length > EDIT_LIMITS.lines) return bad("줄이 너무 많습니다.");
+      if (!lines.some(Boolean) && !page.notes) return bad("lines에 발표자 메모를 적으세요.");
+      const told = revealed(lines, page.notes || []);
+      return told ? { page: page.id, lines: told } : bad("가려진 값([연락처] 따위)이 든 줄은 그대로 두세요.");
+    },
     redo: (one, page) => {
       const made = addPages(one.pages, page);
       return made.length ? { page: page.id, pages: made } : bad("pages에 새 쪽의 글을 적으세요.");

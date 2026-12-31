@@ -104,7 +104,8 @@ export const uploadFile = async (ctx, { space: ref, parent, name, size, keepBoth
   return { item, space };
 };
 
-export const renameItem = async (ctx, id, name) => {
+/** @param {{ keepBoth?: boolean }} [options] keepBoth면 이름이 겹칠 때 「(2)」를 붙인다 */
+export const renameItem = async (ctx, id, name, { keepBoth = false } = {}) => {
   const { item, space, rights } = await openItem(ctx, id);
   if (!rights.change) throw denied();
   const isFolder = item.kind === "folder";
@@ -112,7 +113,7 @@ export const renameItem = async (ctx, id, name) => {
   if (!isFolder && isExecutable(text)) throw new DriveError(409, "DRIVE_FILE_BLOCKED");
   // 확장자가 없던 파일은 이름을 바꾸며 생길 수 있다.
   const ext = isFolder ? "" : extensionOf(text);
-  const next = await placeNamed({ academyId: ctx.academyId, space, parentId: item.parentId, name: text, isFolder }, (named) =>
+  const next = await placeNamed({ academyId: ctx.academyId, space, parentId: item.parentId, name: text, isFolder, keepBoth }, (named) =>
     DriveItem(ctx.academyId).findOneAndUpdate({ _id: item._id, live: true, parentId: item.parentId }, { $set: { ...named, ext } }, { new: true })
   );
   if (!next) throw new DriveError(409, "DRIVE_CHANGED");
