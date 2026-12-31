@@ -1,3 +1,5 @@
+import fs from "fs";
+import path from "path";
 import {
   applyFormDraftToBlocks,
   TFormDraftApplyInput,
@@ -163,5 +165,27 @@ describe("스타일 입히기", () => {
     expect(now.borderWidth).toBe(2);
     expect(now.table[0][0]).toEqual({ ...was.table[0][0], ...look });
     expect(now.table[1]).toEqual(was.table[1]);
+  });
+});
+
+/** 서버(backend/tests/services/formTableInsert.test.js)와 같은 경우를 본다. 서버도 앞 초안에 같은 고치기를 적용한다. */
+describe("줄·칸 끼우기는 서버와 같다", () => {
+  const cases = JSON.parse(
+    fs.readFileSync(path.join(__dirname, "../../../backend/tests/services/__fixtures__/formTableInsert.cases.json"), "utf8")
+  );
+  const cellOf = (span: string, id: string) => {
+    const [rowSpan, colSpan] = span.split("x").map(Number);
+    return { id, type: "paragraph", data: { text: id }, ...(rowSpan > 1 && { rowSpan }), ...(colSpan > 1 && { colSpan }) };
+  };
+  const spanText = ({ rowSpan, colSpan }: any) => (rowSpan || colSpan ? `${rowSpan ?? 1}x${colSpan ?? 1}` : "");
+
+  test.each(cases as any[])("$name", ({ op, columns, spans, repeat, expect: want }) => {
+    const table = spans.map((row: string[], r: number) => row.map((span, c) => cellOf(span, `${r}-${c}`)));
+    const blocks: any[] = [{ id: "t", type: "table", data: { columns, table, ...(repeat && { dataRepeat: repeat }) } }];
+    const { data } = applyFormDraftToBlocks({ title: "양식", blocks }, { writeMode: "refine", ops: [{ ...op, blockId: "t" }] }).blocks[0] as any;
+    expect({ columns: data.columns, spans: data.table.map((row: any[]) => row.map(spanText)), repeat: data.dataRepeat }).toEqual({
+      repeat: undefined,
+      ...want,
+    });
   });
 });

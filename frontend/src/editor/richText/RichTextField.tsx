@@ -12,6 +12,7 @@ import style from "../editor.module.scss";
 import {
   isSupportedRichHtml,
   joinRichLines,
+  pastedTablesToLines,
   prepareRichHtml,
 } from "./richTextHtml";
 import {
@@ -93,6 +94,7 @@ const TiptapField = ({
       attributes: {
         class: [style.rich_text, className].filter(Boolean).join(" "),
       },
+      transformPastedHTML: pastedTablesToLines,
     },
     // 서식 단추가 「지금 쓰는 칸」을 알 수 있게, 칸에 들어오거나 선택을 바꿀 때 기억한다.
     onFocus: ({ editor: ed }) => setActiveRichTextEditor(ed),
@@ -186,17 +188,22 @@ const LegacyField = ({
 /**
  * 양식 에디터의 글 칸. 문단 블록과 표 칸이 함께 쓴다.
  * 값이 새 입력기로 담을 수 있는 서식만 들었으면 새 입력기로, 아니면 예전 방식으로 연다.
- * 어느 쪽으로 열지는 처음 그릴 때와 바깥에서 값이 바뀔 때(실행 취소·불러오기)만 다시 정한다.
+ * 어느 쪽으로 열지는 처음 그릴 때와, 이 칸에서 쓴 것이 아닌 값이 들어올 때(실행 취소, 줄 넣고 빼기)만 다시 정한다.
  */
 const RichTextField = (props: Props) => {
   const [supported, setSupported] = useState(() => isSupportedRichHtml(props.html));
-  const revisionRef = useRef(props.externalRevision);
-  if (revisionRef.current !== props.externalRevision) {
-    revisionRef.current = props.externalRevision;
+  const ownHtmlRef = useRef(props.html);
+  if (ownHtmlRef.current !== props.html) {
+    ownHtmlRef.current = props.html;
     const next = isSupportedRichHtml(props.html);
     if (next !== supported) setSupported(next);
   }
-  return supported ? <TiptapField {...props} /> : <LegacyField {...props} />;
+  const handleChange = (html: string) => {
+    ownHtmlRef.current = html;
+    props.onChange(html);
+  };
+  const Field = supported ? TiptapField : LegacyField;
+  return <Field {...props} onChange={handleChange} />;
 };
 
 export default React.memo(RichTextField);
