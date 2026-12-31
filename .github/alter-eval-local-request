@@ -1,4 +1,4 @@
-/alter-eval set=teacher only=vs-v02,vs-v15,vs-v17,vs-v10
-code=e0067a5ddb4275a7176638b7025f0dbcf01954bf
+/alter-eval set=office only=of-mixed-nobody,of-mixed-parents,of-mixed-approvals,of-missing-subject,of-class-status-real
+code=65f3d69ef8e1dcfb6d6497bb4ff81e320ced0a4a
 at=2026-12-31T14:00+09:00
-# 까닭·비워 둘 칸, 시계 고정 (2026-12-31T17:43:05Z)
+# 섞인 부탁 (2026-12-31T17:51:52Z)
