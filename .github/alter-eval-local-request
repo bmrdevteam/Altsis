@@ -1,4 +1,4 @@
-/alter-eval set=teacher only=vs-v11,vs-v12,vs-v22,vs-v06
+/alter-eval set=office only=of-plan-budget,of-reply-scores,of-reply-claim,of-paper-handover,of-notice-changed
 code=ee632446cf60faf460564e9bd97b8ce3e98d90d0
 at=2026-12-31T14:00+09:00
-# 섞인 부탁 (2026-12-31T21:46:24Z)
+# 섞인 부탁 (2026-12-31T21:53:34Z)
