@@ -8,6 +8,7 @@
 
 import crypto from "crypto";
 import { DRESS_KEYS } from "./formDraftCells.js";
+import { insertTableColumn, insertTableRow } from "./formTableInsert.js";
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
 const rid = () => crypto.randomBytes(5).toString("hex").slice(0, 8);
@@ -69,17 +70,13 @@ export const applyFormOps = (current, draft) => {
     const table = block.data.table;
     if (op.op === "addRow") {
       const after = Number.isInteger(op.after) ? op.after : table.length - 1;
-      const cols = table[0]?.length || 1;
-      table.splice(Math.max(0, after + 1), 0, Array.from({ length: cols }, () => newCell(block.id)));
+      insertTableRow(block.data, after + 1, () => newCell(block.id));
       changed += 1;
       continue;
     }
     if (op.op === "addColumn") {
       const after = Number.isInteger(op.after) ? op.after : (table[0]?.length || 1) - 1;
-      const at = Math.max(0, after + 1);
-      if (!Array.isArray(block.data.columns)) block.data.columns = [];
-      block.data.columns.splice(at, 0, 1);
-      for (const row of table) row.splice(at, 0, newCell(block.id));
+      insertTableColumn(block.data, after + 1, () => newCell(block.id));
       changed += 1;
       continue;
     }
