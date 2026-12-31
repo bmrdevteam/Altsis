@@ -1327,7 +1327,6 @@
       "parenOne": " ({{n}} pt)",
       "parenMany": " ({{n}} pts)",
       "levelsAria": "{{title}} levels",
-      "score": "Score: {{score}}",
       "overall": "Overall"
     },
     "preview": {

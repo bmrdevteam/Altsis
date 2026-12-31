@@ -8,6 +8,7 @@ import {
   buildAssessmentGradeChatPayload,
   composeFormAiChatTurnContent,
   formatAssessmentGradeChatText,
+  withoutFeedbackScores,
   isAiChatFieldType,
   isAiChatRequiredMet,
   isAiChatSendLocked,
@@ -85,7 +86,7 @@ describe("formAiChat helpers", () => {
     expect(prompt).toContain("열람");
   });
 
-  test("formatAssessmentGradeChatText lists levels and comments, skips owner", () => {
+  test("formatAssessmentGradeChatText는 의견만 적고 수준과 점수, owner 문항을 뺀다", () => {
     const form = {
       fields: [
         {
@@ -113,49 +114,43 @@ describe("formAiChat helpers", () => {
       byField: {
         t1: {
           comment: "근거가 분명합니다",
-          byRubric: { r1: { levelId: "l1", comment: "" } },
+          byRubric: { r1: { levelId: "l1", comment: "자료가 둘입니다" } },
         },
         s1: { score: 5, comment: "비밀" },
       },
       final: { comment: "잘했습니다" },
     });
     expect(text).toContain("탐구 내용");
-    expect(text).toContain("탐구 루브릭: 우수 (3점)");
+    expect(text).toContain("탐구 루브릭: 자료가 둘입니다");
+    expect(text).not.toMatch(/우수|3점/);
     expect(text).toContain("근거가 분명합니다");
     expect(text).toContain("잘했습니다");
     expect(text).not.toContain("교사 메모");
     expect(text).not.toContain("비밀");
   });
 
-  test("formatAssessmentGradeChatText keeps field score and omits missing points", () => {
+  test("의견 없이 점수만 있으면 학생에게는 점수를 보이지 않고 의견이 없다고 말한다", () => {
+    const form = { fields: [{ _id: "t1", label: "탐구 내용", gradingMethod: "manual_score", permission: "respondent" }] };
+    const draft = { byField: { t1: { score: 2 } } };
+    expect(buildAssessmentGradeChatPayload(form, draft)).toBeNull();
+    expect(formatAssessmentGradeChatText(form, draft)).toBe("지금 답에 따로 적을 의견이 없습니다.");
+  });
+
+  test("전에 저장한 피드백도 읽을 때 수준과 점수를 뺀다", () => {
     const form = {
-      fields: [
-        {
-          _id: "t1",
-          label: "탐구 내용",
-          gradingMethod: "rubric",
-          permission: "respondent",
-        },
-      ],
-      rubrics: [
-        {
-          id: "r1",
-          title: "탐구 루브릭",
-          levels: [{ id: "l1", label: "보통" }],
-        },
-      ],
+      fields: [{ _id: "t1", label: "탐구 내용", gradingMethod: "rubric", permission: "respondent" }],
+      rubrics: [{ id: "r1", title: "탐구 루브릭", levels: [{ id: "l1", label: "우수", points: 3 }] }],
     };
-    const text = formatAssessmentGradeChatText(form, {
-      byField: {
-        t1: {
-          score: 2,
-          byRubric: { r1: { levelId: "l1" } },
-        },
-      },
-    });
-    expect(text).toContain("탐구 루브릭: 보통");
-    expect(text).not.toContain("(");
-    expect(text).toContain("점수: 2");
+    const old = {
+      senderType: "ai",
+      content: "### 탐구 내용\n- 탐구 루브릭: 우수 (3점)\n근거가 분명합니다",
+      payload: { kind: "assessment-grade", byField: { t1: { score: 3, levelId: "l1", comment: "근거가 분명합니다", byRubric: { r1: { levelId: "l1" } } } } },
+    };
+    const mine = { senderType: "student", content: "몇 점이에요?" };
+    const [seen, asked] = withoutFeedbackScores(form, [old, mine]);
+    expect(seen.payload.byField).toEqual({ t1: { comment: "근거가 분명합니다" } });
+    expect(seen.content).toBe("### 탐구 내용\n근거가 분명합니다");
+    expect(asked).toBe(mine);
   });
 
   test("buildAssessmentGradeChatPayload keeps respondent byRubric and skips owner", () => {
@@ -186,8 +181,7 @@ describe("formAiChat helpers", () => {
       final: { comment: "잘했습니다" },
     });
     expect(payload.kind).toBe("assessment-grade");
-    expect(payload.byField.t1.byRubric.r1.levelId).toBe("l1");
-    expect(payload.byField.t1.byRubric.r1.comment).toBe("수준 코멘트");
+    expect(payload.byField.t1.byRubric).toEqual({ r1: { comment: "수준 코멘트" } });
     expect(payload.byField.t1.comment).toBe("근거가 분명합니다");
     expect(payload.final.comment).toBe("잘했습니다");
     expect(payload.byField.s1).toBeUndefined();

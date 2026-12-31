@@ -1,12 +1,7 @@
 import i18n from "i18n";
 import style from "./altBoard.module.scss";
-import { TAltForm, TAltFormField, TFormRubric } from "types/altForm";
+import { TAltForm, TAltFormField } from "types/altForm";
 import { TAssessmentGradeChatPayload } from "types/aiChat";
-import {
-  getFieldRubrics,
-  selectedLevelsFromDraft,
-} from "./FieldRubricPanel";
-
 type GradeEntry = NonNullable<TAssessmentGradeChatPayload["byField"]>[string];
 
 type Props = {
@@ -14,71 +9,22 @@ type Props = {
   payload: TAssessmentGradeChatPayload;
 };
 
-const GradeFieldBlock = ({
-  field,
-  form,
-  grade,
-}: {
-  field: TAltFormField;
-  form: TAltForm;
-  grade: GradeEntry;
-}) => {
-  const fromField = getFieldRubrics(field, form.rubrics);
-  const byRubric = grade.byRubric || {};
-  const rubrics =
-    fromField.length > 0
-      ? fromField
-      : (Object.keys(byRubric)
-          .map((id) => (form.rubrics || []).find((r) => r.id === id))
-          .filter(Boolean) as TFormRubric[]);
-  const selectedByRubric = selectedLevelsFromDraft(grade, rubrics);
-  const heading = field.label?.trim() || i18n.t("forms:sheet.col.item");
-  const comment = grade.comment?.trim();
+const GradeFieldBlock = ({ field, form, grade }: { field: TAltFormField; form: TAltForm; grade: GradeEntry }) => (
+  <div className={style.aiChatGradeField}>
+    <div className={style.assessmentFieldLabel}>{field.label?.trim() || i18n.t("forms:sheet.col.item")}</div>
+    {Object.entries(grade.byRubric || {}).map(([id, { comment }]) => (
+      <div key={id} className={style.assessmentRubricBlock}>
+        <div className={style.assessmentRubricTitle}>
+          {(form.rubrics || []).find((rubric) => rubric.id === id)?.title || i18n.t("forms:builder.assess.rubric")}
+        </div>
+        <p className={style.aiChatGradeComment}>{comment}</p>
+      </div>
+    ))}
+    {grade.comment ? <p className={style.aiChatGradeComment}>{grade.comment}</p> : null}
+  </div>
+);
 
-  return (
-    <div className={style.aiChatGradeField}>
-      <div className={style.assessmentFieldLabel}>{heading}</div>
-      {rubrics.map((rubric) => {
-        const selectedId = selectedByRubric[rubric.id] || "";
-        const rubricComment = byRubric[rubric.id]?.comment?.trim();
-        return (
-          <div key={rubric.id} className={style.assessmentRubricBlock}>
-            <div className={style.assessmentRubricTitle}>{rubric.title}</div>
-            <div
-              className={style.assessmentLevelChipRow}
-              role="list"
-              aria-label={i18n.t("forms:misc.result.levelsAria", { title: rubric.title || i18n.t("forms:builder.assess.rubric") })}
-            >
-              {(rubric.levels || []).map((level) => {
-                const selected = selectedId === level.id;
-                return (
-                  <span
-                    key={level.id}
-                    role="listitem"
-                    className={`${style.assessmentLevelChip} ${
-                      style.assessmentLevelChipReadonly
-                    } ${selected ? style.assessmentLevelChipActive : ""}`}
-                  >
-                    {level.label}
-                    {level.points != null ? i18n.t(level.points === 1 ? "forms:misc.result.parenOne" : "forms:misc.result.parenMany", { n: level.points }) : ""}
-                  </span>
-                );
-              })}
-            </div>
-            {rubricComment ? (
-              <p className={style.aiChatGradeComment}>{rubricComment}</p>
-            ) : null}
-          </div>
-        );
-      })}
-      {grade.score != null && Number.isFinite(Number(grade.score)) ? (
-        <p className={style.aiChatGradeComment}>{i18n.t("forms:misc.result.score", { score: grade.score })}</p>
-      ) : null}
-      {comment ? <p className={style.aiChatGradeComment}>{comment}</p> : null}
-    </div>
-  );
-};
-
+/** 학생이 챗봇에서 받은 피드백. 서버가 의견만 보낸다(수준과 점수는 선생님이 정한다). */
 const FormAiChatGradeResult = ({ form, payload }: Props) => {
   const byField = payload.byField || {};
   const blocks = (form.fields || [])

@@ -1327,7 +1327,6 @@
       "parenOne": " ({{n}}점)",
       "parenMany": " ({{n}}점)",
       "levelsAria": "{{title}} 수준",
-      "score": "점수: {{score}}",
       "overall": "총평"
     },
     "preview": {
