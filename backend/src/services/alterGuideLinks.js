@@ -25,7 +25,7 @@ export const isSafeAppPath = (path) => {
  * @typedef {{ pagePath?: string, pageTitle?: string, guideTitle: string }} GuideLinkSpec
  */
 
-const DRIVE_PATH = "/boards#materials";
+export const DRIVE_PATH = "/boards#materials";
 
 const MENU_GUIDE = "user-guide/where-to-find.md";
 
@@ -137,7 +137,7 @@ const MAX_WEB_LINKS = 5;
 
 const httpsSource = (path) => /^https:\/\/\S+$/i.test(path) && path.length <= 500;
 
-const canSeePage = (pagePath, { user, school, registration } = {}) => {
+export const canSeePage = (pagePath, { user, school, registration } = {}) => {
   const auth = user?.auth;
   const role = registration?.role;
   const hasReg = !!registration;
