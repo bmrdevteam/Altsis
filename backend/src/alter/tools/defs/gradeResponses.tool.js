@@ -213,7 +213,7 @@ const controllers = async (ctx) => ctx.deps?.sheetRowControllers || (await impor
 
 export default defineTool({
   name: "grade_responses", mcp: "off", studentData: true,
-  label: "채점",
+  label: "채점 저장",
   activity: "채점하는 중",
   description:
     "평가 활동 응답 채점. grades 없으면 기준과 학생 답을 읽고, grades를 주면 점수·수준·코멘트를 확인 카드로 저장합니다(확정은 교사).",

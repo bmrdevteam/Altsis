@@ -19,6 +19,17 @@
 11. 완료 조건은 `npm test`, `npm run lint:deps`, `npm run eval:scripted`다. `npm test`가 `lint:deps`를 먼저 돌린다.
 12. 실패 고치기: [fixing-failures.md](../../../documentation/alter/fixing-failures.md)(#2179).
 
+## 이름 넷
+
+| 이름 | 뜻 | 화면에서 |
+|---|---|---|
+| 스킬 | 사용자가 골라 맡기는 일(`skills/defs`, 초안 스킬) | 「스킬」 |
+| 내 스킬 | 사용자가 만든 스킬(`services/alterCustomSkills.js`) | 「내 스킬」 |
+| 업무 절차 | Alter가 말을 듣고 스스로 여는 갈래(`skills/work`, 코드 이름은 `WorkSkill` 그대로) | 연 업무의 이름만 |
+| 도구 | Alter가 한 번에 하는 동작 하나(`tools/defs`) | 하는 일의 이름만. 「도구」라는 말은 쓰지 않는다 |
+
+도구의 `label`은 하는 일로 짓고(「학생 기록 읽기」), 스킬·업무 절차의 이름과 같게 짓지 않는다(`skills/__tests__/workSkills.test.js`가 본다). 화면에서 「도구」는 바깥 서비스의 도구(외부 MCP 서버)와 편집기의 도구에만 쓴다.
+
 의존 방향: `runners → agent → tools → policy → core`. `runners`는 `skills`를 부를 수 있다. `core`(`src/alter/core/`)는 node 기본 모듈과 다른 `core` 파일만 의존한다. 도메인·policy·tools·providers·agent·runners를 부르지 않는다. `policy/access.js`의 `resolveAlterContext`가 채팅·에이전트·예약 생성/수정·러너·트리거 도구의 접근 검사다. 학원 AI, 역할, 소유, 이벤트 플래그, DM 동의를 여기서 본다. 기존 도메인 서비스는 `tools`와 `policy`만 부를 수 있다. `tools`/`skills`/`providers`는 `runners`와 `agent`를 import하지 않는다. `skills`는 `providers`도 import하지 않는다. `providers`는 `tools`를 import하지 않는다. `eval`은 러너·에이전트·프로바이더를 부를 수 있다. 마스킹·자르기·링크 정리·래핑·일정 상수·시간대·id는 `core`에 있고, `services/aiSafety.js`·`alterScheduleTime.js`·`alterAgentProtocol.js`는 기존 경로로 다시 내보낸다. 채팅·에이전트의 기존 입구는 `assertSeasonAiAccess`로 같은 검사를 부른다.
 
 경계는 `npm run lint:deps`다. 설정은 `backend/.dependency-cruiser.cjs`이고, 알려진 위반은 0건이다. 목록은 `backend/.dependency-cruiser-known-violations.json`에 있고, 파일 설명은 [dependency-baseline.md](dependency-baseline.md)에 있다. 새 위반은 실패다. 도메인이 Alter 서비스 심볼을 부를 때는 `services/aiAlterPublic.js`만 쓴다. 그 파일은 재수출만 한다. 백엔드에는 eslint 설정이 없고, 실제 결합의 상당수가 `await import()`라 `no-restricted-imports`는 넣지 않았다.

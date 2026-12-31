@@ -113,7 +113,7 @@ export function thinkingViewsField(items, thinking) {
 
 /**
  * 줄 하나를 더한다. 잠깐 줄은 빼고, 결과 줄은 같은 도구의 진행 중 줄 자리에 놓는다.
- * 예전에는 "업무 도구 여는 중…"과 "업무 도구 열기: …"가 둘 다 남아 15단계 중 6줄이 겹쳤다(2026-12-19 보고).
+ * 예전에는 "업무 여는 중…"과 "업무 열기: …"가 둘 다 남아 15단계 중 6줄이 겹쳤다(2026-12-19 보고).
  * 화면 frontend/.../alterUi/thinkingSteps.ts의 foldStep과 같은 규칙이다.
  */
 export const foldStep = (list, item) => {

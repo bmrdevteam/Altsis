@@ -118,10 +118,10 @@ export const TURN_NOTES = [
   { id: "source-draft", when: "발표·시트·홈페이지를 이름으로 말하거나 이 대화에서 만듦", applies: (t) => t.mode === "chat" && !isStudent(t) && hasTool(t, "use_skill"), text: (t) => sourceNote(t.message, t.ctx.pageContext) },
   // 이 대화에서 만든 양식 초안을 고치라는 말이면 그 초안이 있다는 사실(#804).
   { id: "prior-form", when: "이 대화의 앞 양식 초안을 고치라는 말", text: (t) => priorFormNote(t.message, t.ctx.pageContext) },
-  // 실린 쓰기 도구와 업무 스킬(skills/work)이 하지 않는 일을 시킨 요청이면 그 까닭과 갈 곳(#797 #798 #831).
+  // 실린 쓰기 도구와 업무 절차(skills/work)가 하지 않는 일을 시킨 요청이면 그 까닭과 갈 곳(#797 #798 #831).
   {
     id: "not-for",
-    when: "이 계정이 받을 수 있는 도구(닫힌 갈래 포함)·업무 스킬이 하지 않는 일을 시킴",
+    when: "이 계정이 받을 수 있는 도구(닫힌 갈래 포함)·업무 절차가 하지 않는 일을 시킴",
     text: (t) => notForNote([...(t.reachable?.() || t.runnable), ...(t.mode === "chat" ? workSkillsHere(t.message, t.ctx.pageContext) : [])], t.message, t.ctx.pageContext),
   },
   // 이번 말이 말한 업무의 흐름(대상 확정 → 카드 → 저장 뒤 확인). 화면만으로 켜진 업무는 싣지 않는다(skills/work).

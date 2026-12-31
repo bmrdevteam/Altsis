@@ -48,7 +48,7 @@ const CODE_TEXT = {
   FORBIDDEN: "권한이 없습니다.",
   LIMIT_REACHED: "한도에 도달했습니다.",
   PROVIDER_ERROR: "AI 생성에 실패했습니다. 잠시 후 다시 시도해 주세요.",
-  TOOL_ERROR: "도구 실행에 실패했습니다.",
+  TOOL_ERROR: "작업을 하지 못했습니다.",
   INVALID_INPUT: "입력값을 확인해 주세요.",
   INVALID_SCHEDULE: "입력값을 확인해 주세요.",
 };
