@@ -1,4 +1,4 @@
-/alter-eval set=chat only=ch-p-bare-notice
-code=a402133d042d086ad3d22ca14c015d87295f7578
+/alter-eval set=chat only=ch-p-bare-notice,ch-p-handover,ch-p-trip-minutes
+code=c096597cf81ee4d070e55631d52600b6a2f89c91
 at=2026-12-31T14:00+09:00
-# 섞인 부탁 (2026-12-31T21:05:24Z)
+# 섞인 부탁 (2026-12-31T21:08:20Z)
