@@ -1,5 +1,5 @@
 /** 「○○ 보드 열어 줘」는 모델 없이 그 보드를 연다(runners/chat/boardOpen.js). */
-import { asksForScreen, boardAsked, screenAsked } from "../../../routing/screenSkill.js";
+import { asksForScreen, boardAsked, boardsAsked, screenAsked } from "../../../routing/screenSkill.js";
 import { openAsked, quickFirst } from "../../../../routes/alterTurnSkill.js";
 import { pageNamed } from "../../../tools/lib/guidePick.js";
 import * as boardPosts from "../../../tools/lib/boardPosts.js";
@@ -30,6 +30,9 @@ test.each([
   ["「2학년 과학」 보드를 열어 주세요", "「2학년 과학」"],
   ["진로 보드로 이동해 줘", "진로"],
   ["진로 보드 화면 열어줘", "진로"],
+  ["진로 보드로 가 줘", "진로"],
+  ["진로 보드로 가정통신문 보내 줘", ""],
+  ["진로 보드로 가져와 줘", ""],
   ["보드 열어 줘", ""],
   ["보드에 있는 신청 열어 줘", ""],
   ["진로 보드에 새 활동을 만들고 신청을 열어 줘", ""],
@@ -44,6 +47,7 @@ test.each([
   ["2학년 과학 보드 열어 줘", "b1"],
   ["과학 심화 보드 열어 줘", "b2"],
   ["진로 보드로 이동해 줘", "b3"],
+  ["진로 보드로 가 줘", "b3"],
 ])("모델 없이 그 보드를 연다: %s", async (message, id) => {
   const { out, generate } = await ask(message);
   expect(generate).not.toHaveBeenCalled();
@@ -58,6 +62,7 @@ test.each(["새 보드 열어 줘", "과학 보드 열어 줘", "체육 보드 �
 test("챗봇은 보드를 여는 말을 먼저 돌려 보고, 다른 화면 바로가기로는 옮기지 않는다", async () => {
   const run = jest.fn(async () => ({ text: "보드를 엽니다", links: [] }));
   expect((await quickFirst(run, { runAs: "chat", message: "진로 보드 열어 줘" })).result.text).toBe("보드를 엽니다");
+  expect((await quickFirst(run, { runAs: "chat", message: "보드 열어 줘" })).result.text).toBe("보드를 엽니다");
   const elsewhere = { text: "답", links: [{ kind: "page", title: "목표", path: "/goals" }] };
   expect(openAsked(elsewhere, "진로 보드 열어 줘").open).toBeUndefined();
 });
@@ -82,6 +87,10 @@ test.each([
   ["목표 화면 열어 줘", "/goals"],
   ["시간표 탭으로 이동해 줘", "/courses#timetable"],
   ["결재 탭으로 이동해 줘", "/docs#approvals"],
+  ["수강 현황 화면으로 가 줘", "/courses#enrolled"],
+  ["보드 열어 줘", "/boards"],
+  ["보드를 열어 주세요", "/boards"],
+  ["보드로 가 줘", "/boards"],
 ])("이름이 같은 화면을 모델 없이 연다: %s", async (message, path) => {
   const { out, generate } = await ask(message);
   expect(generate).not.toHaveBeenCalled();
@@ -97,6 +106,10 @@ test("꼭 같은 이름이 없거나 이 사람이 열 수 없는 화면은 안�
   expect(pageNamed("담당 수업", { ...teacher, registration: { role: "student" } })).toBeNull();
   expect(pageNamed("학교 관리", teacher)).toBeNull();
   expect(pageNamed("드라이브", { ...teacher, school: { academyFeatures: { driveEnabled: false } } })).toBeNull();
+});
+
+test.each(["보드에 있는 신청 열어 줘", "새 보드 열어 줘", "보드에 글 올려 줘", "보드가 뭐야?"])("보드 화면을 여는 말이 아니다: %s", (message) => {
+  expect(boardsAsked(message)).toBe("");
 });
 
 test("탭을 열라는 말도 화면을 여는 말이다", () => {

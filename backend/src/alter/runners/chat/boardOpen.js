@@ -5,7 +5,7 @@
  */
 import { say } from "../../core/say.js";
 import { allowListedTool } from "../../policy/skillGate.js";
-import { asksForTab, boardAsked, screenAsked } from "../../routing/screenSkill.js";
+import { asksForTab, boardAsked, boardsAsked, screenAsked } from "../../routing/screenSkill.js";
 import readBoardPosts from "../../tools/defs/readBoardPosts.tool.js";
 import { loadReadableBoards } from "../../tools/lib/boardPosts.js";
 import { boardLabel, isOffList } from "../../tools/lib/boardTargets.js";
@@ -42,7 +42,7 @@ export const openBoard = async ({ prepared, skillGate }) => {
 /** 부른 이름이 메뉴·탭 이름과 꼭 같으면 그 화면을 연다. 아니면 null이고 안내 스킬이 찾는다(guideDelegate.js). */
 export const openScreen = ({ prepared, skillGate }) => {
   const { ctx = {}, input = {} } = prepared;
-  const name = screenAsked(input.message);
+  const name = screenAsked(input.message) || boardsAsked(input.message);
   if (!name || input.writeTurn || input.files?.length || !allowListedTool(searchProductGuide, skillGate)) return null;
   const page = pageNamed(name, ctx, { tab: asksForTab(input.message) });
   return page ? { text: say("say.turn.openScreen", { screen: page.title }).text, links: [page], toolNames: [] } : null;
