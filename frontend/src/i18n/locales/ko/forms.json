@@ -573,6 +573,7 @@
     },
     "col": {
       "item": "항목",
+      "occurrence": "회차",
       "submittedAt": "제출일",
       "formTitle": "활동 제목",
       "respondent": "응답자",
@@ -1234,7 +1235,8 @@
     "drawingSubmitted": "그림 제출"
   },
   "occurrence": {
-    "label": "{{n}}회차 · {{startDow}} {{date}} · 마감 {{endDow}} {{time}}"
+    "label": "{{n}}회차 · {{startDow}} {{date}} · 마감 {{endDow}} {{time}}",
+    "short": "{{n}}회차 · {{date}}"
   },
   "tracker": {
     "notifyConfirm": "미제출자 {{n}}명에게 알림을 보내시겠습니까?",

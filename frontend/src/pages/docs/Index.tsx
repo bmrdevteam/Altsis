@@ -26,6 +26,7 @@ import RequestSheet from "./RequestSheet";
 import StudentPicker from "./StudentPicker";
 import { StudentOption, toStudentOption } from "./studentSearchOptions";
 import { getSelectedFormIds, saveSelectedFormIds } from "./selectedForms";
+import useAskedDoc from "./useAskedDoc";
 import useKeptForms from "./useKeptForms";
 
 /** 탭 줄에 바로 고르게 두는 최근 학생 수 */
@@ -53,11 +54,6 @@ function Docs() {
   /** 고른 학생(사람). 등록은 학기마다 다르므로 등록 대신 사람을 들고, 지금 학기의 등록은 아래에서 찾는다. */
   const [pickedUid, setPickedUid] = useState("");
   const [tab, setTab] = useState<TDocTab>(() => docTabAsked(location) || "live");
-  // 문서 화면을 보고 있을 때 알림이나 바로가기를 눌러도 그 탭으로 바뀐다.
-  useEffect(() => {
-    const asked = docTabAsked(location);
-    if (asked) setTab(asked);
-  }, [location]);
   const [approvalCount, setApprovalCount] = useState(0);
   const [refreshKey, setRefreshKey] = useState(0);
   const [requestOpen, setRequestOpen] = useState(false);
@@ -163,6 +159,8 @@ function Docs() {
       .then(({ form }) => setFormData(form))
       .catch(ALERT_ERROR);
   };
+
+  useAskedDoc({ location, forms: [...printForms, ...keptForms], ready: !loading, shown: formData?._id, onTab: setTab, onStudent: setPickedUid, onForm: loadForm });
 
   // 학생이 바뀌어 보관한 양식의 발급본이 없으면 쓰는 양식으로 돌아오고, 쓰는 양식이 하나도 없으면 남은 발급본을 연다.
   useEffect(() => {

@@ -32,6 +32,7 @@ import axios from "axios";
 import { useEffect, useState } from "react";
 import { useAuth } from "../contexts/authContext";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import { pathAfterLogin } from "utils/loginReturn";
 
 /**
  *
@@ -95,8 +96,8 @@ export default function useGoogleLogin(academyId: string) {
       },
     })
       .then(() => {
-        //redirect the user to the index page on success
-        window.location.replace("/");
+        // 열려던 주소가 있으면 거기로, 없으면 첫 화면으로
+        window.location.replace(pathAfterLogin(academyId));
       })
       .catch((err) => {
         ALERT_ERROR(err);

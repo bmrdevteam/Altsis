@@ -59,6 +59,12 @@
   margin-left: auto;
 }
 
+@media print {
+  .formListToolbar {
+    display: none;
+  }
+}
+
 /* 활동 만들기 단추 + 메뉴(새로 만들기 / 파일로 만들기) */
 .formCreateMenuWrap {
   position: relative;
@@ -3566,6 +3572,11 @@
 .colQuiz {
   width: 90px;
 }
+.docViewOccurrence {
+  font-size: 12px;
+  color: var(--text-color-2);
+}
+
 .colSubmitted {
   width: 150px;
 }
@@ -3606,7 +3617,7 @@
     z-index: 3;
     user-select: none;
     height: 36px;
-    padding: 0;
+    padding: 0 10px;
     white-space: nowrap;
     vertical-align: middle;
     border-bottom: 1px solid var(--border-color);
