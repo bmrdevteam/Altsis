@@ -1,4 +1,4 @@
-/alter-eval set=teacher only=vs-v03,vs-v15,vs-v17
-code=d183eb635c7859911b613164abe6f9593d66857e
+/alter-eval set=chat only=ch-p-bare-notice,ch-p-fill-cells,ch-p-tell-items,ch-p-handover,ch-r-letter,ch-p-drop-absent,ch-p-edit,ch-p-drop-author,ch-p-given-line,ch-p-trip-minutes
+code=c7aeae3a66518c7a8530f1042ecfdad456e93dad
 at=2026-12-31T14:00+09:00
-# 섞인 부탁 (2026-12-31T20:43:04Z)
+# 섞인 부탁 (2026-12-31T20:53:03Z)
