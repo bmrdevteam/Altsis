@@ -91,3 +91,12 @@ describe("학교 관리의 탭", () => {
     expect(pageNamed("보드", manager).path).toBe("/boards");
   });
 });
+
+test("관리의 드라이브 용량과 삭제 탭도 이름으로 연다. 삭제는 아카데미 관리자에게만 보인다(#3223 136묶음)", () => {
+  const at = (auth, features) => ({ user: { auth }, school: { _id: "s1", ...(features ? { academyFeatures: features } : {}) } });
+  expect(pageNamed("관리 › 드라이브 용량", at("admin"))).toEqual({ kind: "page", title: "관리 › 드라이브 용량", path: "/admin/schools/s1#자료" });
+  expect(pageNamed("관리 › 드라이브 용량", at("admin", { driveEnabled: false }))).toBeNull();
+  expect(pageNamed("관리 › 삭제", at("admin")).path).toBe("/admin/schools/s1#삭제");
+  expect(pageNamed("관리 › 삭제", at("manager"))).toBeNull();
+  expect(pageNamed("삭제", at("admin"))).toBeNull();
+});

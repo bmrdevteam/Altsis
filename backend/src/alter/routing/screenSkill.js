@@ -80,6 +80,22 @@ export const boardsAsked = (message = "") => {
   return call?.name === "" && call.direct ? BOARD : "";
 };
 
+const CONTENTS = "목차";
+const WHOLE = "전체";
+const GUIDE = "안내";
+const SHOW = "보여";
+const GUIDE_NAME_CHARS = 12;
+/** 「전체 목차 열어 줘」「안내 목차 보여 줘」: Altsis 안내의 목차를 여는 말. 「전체 목차 보여 줘」는 쓰던 문서의 목차일 수 있어 「안내」라고 했을 때만 본다. */
+export const guideContentsAsked = (message = "") => {
+  const said = String(message || "").replace(/[^\p{L}]+/gu, "");
+  const at = said.lastIndexOf(CONTENTS);
+  const name = at > 0 ? said.slice(0, at) : "";
+  const tail = said.slice(at + CONTENTS.length);
+  if (name.length > GUIDE_NAME_CHARS || tail.length > OPEN_TAIL_CHARS) return false;
+  const go = tail.includes(OPEN) || tail.startsWith(MOVE);
+  return name.startsWith(GUIDE) ? go || tail.includes(SHOW) : name === WHOLE && go;
+};
+
 /** 요청 말고 다른 내용(수업 이름·주제)이 있는가. 있으면 그 말을 들고 가 바로 쓸 수 있다. */
 const restOf = (text, pattern) => text.replace(pattern, " ").replace(/[^\p{L}\p{N}]+/gu, "");
 

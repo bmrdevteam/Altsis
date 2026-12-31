@@ -17,3 +17,10 @@ export const calendarPage = () => {
   const summary = `캘린더 · ${sunday} ~ ${saturday} — 가시 일정 3건. 달력의 일정만 있고 할 일·결재·과제는 들어 있지 않음`;
   return { context: { pageType: "calendar", label: "캘린더", chatSnapshot: { summary, items, totalCount: 3 } }, deps: {} };
 };
+
+/** 할 일이 비어 있는 보드 › 할 일 화면. 할 일만 물었는데 일정은 볼 수 없다고 덧붙였다(2026-12-31 피클 134묶음). */
+export const todosPage = () => {
+  const summary = "이 화면은 따로 정리한 데이터가 없어 지금 보이는 글자를 그대로 읽었습니다. 여기 있는 값으로 답하세요.";
+  const items = [{ title: "할 일", fields: { "선택 상태": "할 일", "화면 글자": "보드\n\n전체 보드 | 드라이브 | 할 일\n\n할 일이 없습니다.\n\n보드로 가기" } }];
+  return { context: { pageType: "todos", label: "할 일", chatSnapshot: { summary, items, totalCount: 1 } }, deps: {} };
+};

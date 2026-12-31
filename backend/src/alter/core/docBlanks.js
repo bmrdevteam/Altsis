@@ -43,11 +43,30 @@ const columnBlanks = (lines) => {
   });
   return out.join("\n").split("\n");
 };
+const DOT = " · ";
+/**
+ * 「햇살중학교 · 일시 (선생님이 채움) · 장소 (선생님이 채움)」처럼 한 줄에 이어 적은 칸을 하나씩 나눈다.
+ * 전에는 줄의 첫 빈칸만 세어 「햇살중학교 · 일시」를 비웠다고 하고 「장소」는 말하지 않았다. 「이름 · 반: 」은 한 칸이라 그대로 둔다.
+ */
+const dotBlanks = (line) => {
+  if (line.includes("|") || !line.includes(DOT) || !line.includes(BLANK)) return [line];
+  const out = [];
+  let before = [];
+  line.split(DOT).forEach((part) => {
+    if (!part.includes(BLANK)) before.push(part);
+    else {
+      out.push(part.includes(":") ? [...before, part].join(DOT) : part);
+      before = [];
+    }
+  });
+  return out;
+};
 /** 「(선생님이 채움)」으로 남은 칸의 이름. 표의 첫 칸이나 「이름:」의 앞말. */
 export const blanksIn = (content) =>
   [
     ...new Set(
       columnBlanks(String(content || "").split("\n"))
+        .flatMap(dotBlanks)
         .filter((line) => line.includes(BLANK))
         .map(
           (line) =>

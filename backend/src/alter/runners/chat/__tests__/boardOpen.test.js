@@ -1,5 +1,5 @@
 /** 「○○ 보드 열어 줘」는 모델 없이 그 보드를 연다(runners/chat/boardOpen.js). */
-import { asksForScreen, boardAsked, boardsAsked, screenAsked } from "../../../routing/screenSkill.js";
+import { asksForScreen, boardAsked, guideContentsAsked, boardsAsked, screenAsked } from "../../../routing/screenSkill.js";
 import { openAsked, quickFirst } from "../../../../routes/alterTurnSkill.js";
 import { pageNamed } from "../../../tools/lib/guidePick.js";
 import * as boardPosts from "../../../tools/lib/boardPosts.js";
@@ -118,6 +118,17 @@ test.each([
   expect(generate).not.toHaveBeenCalled();
   expect(out).toMatchObject({ links: [{ kind: "page", path }], usage: null });
   expect(openAsked(out, message).open).toMatchObject({ path });
+});
+
+test.each(["전체 목차 열어 줘", "안내 전체 목차 보여 줘", "안내 목차 열어 줘", "안내 목차로 이동해 줘"])("안내의 전체 목차를 모델 없이 연다(#3223 137묶음): %s", async (message) => {
+  const { out, generate } = await ask(message);
+  expect(generate).not.toHaveBeenCalled();
+  expect(out.links).toEqual([{ kind: "page", title: "안내 › 전체 목차", path: "/guide?doc=" }]);
+  expect(openAsked(out, message).open).toMatchObject({ path: "/guide?doc=" });
+});
+
+test.each(["전체 목차 보여 줘", "목차 열어 줘", "보고서 목차 만들어 줘", "안내문 목차 써 줘", "안내 목차가 뭐야?"])("안내의 목차를 여는 말이 아니다: %s", (message) => {
+  expect(guideContentsAsked(message)).toBe(false);
 });
 
 test("꼭 같은 이름이 없거나 이 사람이 열 수 없는 화면은 안내 스킬이 받는다", () => {
