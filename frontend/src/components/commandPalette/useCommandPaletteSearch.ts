@@ -9,6 +9,7 @@ import { TPost } from "types/post";
 import { isAlterStudent } from "pages/boards/altBoard/formAiPermission";
 import { goalsSidebarMode } from "pages/goals/goalSidebarVisibility";
 import { roleName } from "utils/roleName";
+import { myInfoPath } from "utils/myInfoPath";
 import { personalPages } from "./personalPages";
 import { CommandItem, CommandGroup } from "./types";
 
@@ -81,10 +82,11 @@ const useCommandPaletteSearch = (rawQuery: string) => {
   const personalItems = useMemo(() => {
     if (!currentUser) return [];
     return personalPages({
-      userId: currentUser._id,
+      myInfo: myInfoPath(currentUser._id, currentRegistration),
       goals: goalsSidebarMode({ schoolId: currentSchool?._id, goalsEnabled: currentSchool?.goalsEnabled, user: currentUser }) === "active",
       isParent: currentUser.isParent === true,
       isStudent: isAlterStudent({ role: currentRegistration?.role, user: currentUser, schoolId: currentSchool?._id }),
+      noSchool: !currentSchool,
     }).map((page) => ({
       searchOnly: page.searchOnly,
       item: {

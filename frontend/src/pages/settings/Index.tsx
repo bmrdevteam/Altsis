@@ -47,6 +47,7 @@ const Settings = () => {
   const open = {
     isParent: currentUser?.isParent === true,
     isStudent: isAlterStudent({ role: currentRegistration?.role, user: currentUser, schoolId: currentSchool?._id }),
+    noSchool: !currentSchool,
   };
   const visibleSections = SETTINGS_MENU.filter((section) =>
     isSettingsMenuVisible(section.key, open)

@@ -71,3 +71,9 @@ test("학생에게도 Alter 칸이 없다. 학교 관리자는 학생 등록이 
   expect(isSettingsMenuVisible("alter", { isStudent: true })).toBe(false);
   expect(resolveSettingsTab("routine", { isStudent: true })).toBe("user");
 });
+
+test("소속 학교가 없는 계정에도 Alter 칸이 없고, 사용자 정보는 열린다", () => {
+  expect(isSettingsMenuVisible("alter", { noSchool: true })).toBe(false);
+  expect(resolveSettingsTab("memory", { noSchool: true })).toBe("user");
+  expect(isSettingsMenuVisible("user", { noSchool: true })).toBe(true);
+});

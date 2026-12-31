@@ -11,6 +11,7 @@ import Button from "components/button/Button";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { clearAuthClientCookies } from "utils/authCookies";
 import { loginPathForAcademy } from "utils/sessionAuth";
+import { myInfoPath } from "utils/myInfoPath";
 import { useCookies } from "react-cookie";
 
 const Nav = ({
@@ -194,7 +195,7 @@ const SubLink = ({
 
 const NavProfile = ({ onNavigate }: { onNavigate?: () => void }) => {
   const navigate = useAppNavigate();
-  const { currentUser } = useAuth();
+  const { currentUser, currentRegistration } = useAuth();
   const [logoutPopupActive, setLogoutPopupActive] = useState(false);
   const { UserAPI } = useAPIv2();
   const [, , removeCookie] = useCookies();
@@ -204,7 +205,7 @@ const NavProfile = ({ onNavigate }: { onNavigate?: () => void }) => {
 
   const goToMyInfo = () => {
     if (currentUser?._id) {
-      navigate(`/search/${currentUser._id}`);
+      navigate(myInfoPath(currentUser._id, currentRegistration));
     } else {
       navigate("/login");
     }
