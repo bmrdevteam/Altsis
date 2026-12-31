@@ -39,6 +39,14 @@
   }
 }
 
+/* 휴대폰의 메시지 창: 화면 끝까지 채운다. 700px에서 멈추면 뒤에 있는 보드 채팅의 입력 칸이 창 아래에 또 보인다. */
+@media (max-width: 719px) {
+  .panel.panelMessages:not(.panelExpanded) {
+    height: calc(100vh - 72px);
+    height: calc(100dvh - 72px);
+  }
+}
+
 /* Alter 창은 팝업(z-index 2024~2026) 위에 둔다. 팝업을 연 채로 Alter에게 물을 수 있게(#965). */
 .panel.panelAboveDialogs {
   z-index: 2030;
