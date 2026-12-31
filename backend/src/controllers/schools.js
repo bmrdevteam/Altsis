@@ -34,6 +34,8 @@ import {
 } from "../models/index.js";
 import { normalizePlans } from "../services/entitlement.js";
 import { withKeptFlags } from "../utils/archiveKeptFromAi.js";
+import { nextRetention } from "../utils/aiChatRetention.js";
+import { retentionInfo } from "../services/aiChatRetention.js";
 import { timeZoneField } from "../utils/schoolTime.js";
 import { normalizeGuidelines } from "../services/aiPromptPolicy.js";
 import {
@@ -870,7 +872,7 @@ export const findAiConfig = async (req, res) => {
     }
     ensureAiConfig(school);
     // skillTags로 libraryItemIds를 강제 복구하지 않음 — 스킬 설정 체크 해제가 유지되어야 함
-    return res.status(200).send({ aiConfig: school.aiConfig });
+    return res.status(200).send({ aiConfig: school.aiConfig, retentionInfo: await retentionInfo(req.user.academyId, school) });
   } catch (err) {
     logger.error(err.message);
     return fail(res, 500, "serverError");
@@ -947,11 +949,15 @@ export const updateAiConfig = async (req, res) => {
       aiConfig.skills = nextSkills;
     }
 
+    if (req.body.retention && typeof req.body.retention === "object") {
+      aiConfig.retention = nextRetention(aiConfig.retention, req.body.retention);
+    }
+
     school.aiConfig = aiConfig;
     school.markModified("aiConfig");
     await school.save();
 
-    return res.status(200).send({ aiConfig: school.aiConfig });
+    return res.status(200).send({ aiConfig: school.aiConfig, retentionInfo: await retentionInfo(req.user.academyId, school) });
   } catch (err) {
     logger.error(err.message);
     return res

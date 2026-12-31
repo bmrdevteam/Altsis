@@ -17,6 +17,7 @@ import {
 } from "../services/formAiChat.js";
 import { receiveAlterAttachment } from "../services/aiAlterPublic.js";
 import { schoolPlace } from "../services/seasonAiAccess.js";
+import { withExpiry } from "../services/aiChatRetention.js";
 import { FIELD_REQUIRED } from "../messages/index.js";
 import { fail } from "../messages/sentences.js";
 
@@ -171,7 +172,7 @@ export const listSessions = async (req, res) => {
       fieldId: req.query.fieldId,
       rowId: req.query.row,
     });
-    return res.status(200).send({ sessions });
+    return res.status(200).send({ sessions: await withExpiry(req.user.academyId, board.school, "formChat", sessions) });
   } catch (err) {
     return sendServiceError(res, err);
   }
