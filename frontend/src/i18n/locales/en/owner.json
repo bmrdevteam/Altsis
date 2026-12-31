@@ -330,6 +330,12 @@
         "confirmOn": "Turn on Alter direct messages? When a teacher asks, Alter makes a confirmation card for a message to someone registered this season, and sends it in the teacher's name when the teacher presses the card.",
         "confirmOff": "Turn off Alter direct messages? Alter no longer makes message cards."
       },
+      "dmRead": {
+        "label": "Read direct messages",
+        "hint": "When a teacher asks, Alter reads that teacher's direct messages and answers. What the other person wrote is also sent to the AI provider. Alter reads only the asking teacher's own one-to-one chats, not group or board chats. Not available to student accounts or scheduled runs. Off by default.",
+        "confirmOn": "Turn on reading direct messages? When a teacher asks, Alter reads that teacher's direct messages, and what the other person wrote is also sent to the AI provider. Please let staff and students know before you turn this on.",
+        "confirmOff": "Turn off reading direct messages? Alter will no longer read message contents."
+      },
       "gcal": {
         "label": "Google Calendar",
         "hint": "When a teacher connects their own Google Calendar under \"External connections\" in settings, Alter also reads those events and adds events after the confirmation card is pressed. It does not invite others or delete events. Not available to student accounts. Off by default.",
@@ -523,6 +529,7 @@
       "model-router": "Model router",
       "call_external_tool": "External tool",
       "get_google_drive_file": "My Google Drive",
+      "read_direct_messages": "Read direct messages",
       "read_materials": "Read Drive",
       "manage_drive": "Organize Drive files",
       "create_activity": "Create activity",

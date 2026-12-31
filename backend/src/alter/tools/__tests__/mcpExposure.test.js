@@ -69,6 +69,7 @@ describe("MCP 내보내기 칸", () => {
       "get_student_records",
       "grade_responses",
       "read_board_posts",
+      "read_direct_messages",
       "read_form_responses",
       "read_materials",
       "search_school_data",

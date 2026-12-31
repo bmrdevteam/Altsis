@@ -302,6 +302,7 @@
       "frontend/src/pages/docs/serializeDocsForReview.ts": "*",
       "frontend/src/utils/alterActivitySnapshot.ts": "*",
       "frontend/src/utils/alterBoardPlace.ts": "*",
+      "frontend/src/utils/alterCalendarSnapshot.ts": "*",
       "frontend/src/utils/alterChatSnapshot.ts": "*",
       "frontend/src/utils/alterDocsSnapshot.ts": "*",
       "frontend/src/utils/alterFormBlocks.ts": "*",

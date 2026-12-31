@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-5958bc1423ebcb92 -->
+<!-- guide-source-ko: sha256-3e27962029d33cc6 -->
 # AI and usage
 
 This is where you turn on Alter, the AI assistant in Altsis, and decide who uses it and how much in a day. Deciding comes before turning it on. Write down your school's agreement at the same time: who uses it, what you leave out, and who is responsible when it is wrong.
@@ -142,6 +142,7 @@ Everything below is off at first. An academy admin turns each one on under “Al
 | External AI connection (MCP) | Other AI apps that teachers already use can read Altsis ([Connect an outside AI app](../user-guide/alter-external-ai.md)). | Whether they may read boards with students' posts |
 | Google Calendar, Google Drive | Teachers connect their own Google events and the files they pick ([Connect Alter to Google](../user-guide/alter-connections.md)). | Whether to use only school accounts |
 | Direct messages | It sends messages in the teacher's name. It checks with the teacher before sending. | Whether your school uses chat |
+| Read direct messages | When a teacher asks, it reads that teacher's direct messages and answers. | Whether staff and students know that what the other person wrote also goes to the AI company |
 | Web search | It answers from the public web. | A habit of checking sources |
 | Image generation | It makes pictures. It does not draw real people. | Where the pictures may be used |
 | External MCP servers (owner only) | Alter calls outside tools that the owner has registered. | Only what you truly need |

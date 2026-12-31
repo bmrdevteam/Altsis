@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useAlter } from "contexts/alterContext";
-import { buildCalendarEventsChatSnapshot } from "utils/alterChatSnapshot";
+import { screenDayKey } from "i18n/schoolTime";
+import { buildCalendarEventsChatSnapshot } from "utils/alterCalendarSnapshot";
 
 type Params = {
   enabled?: boolean;
@@ -36,7 +37,7 @@ const useRegisterAlterCalendar = (params: Params) => {
         const visible = getVisibleRangeRef.current?.() || {};
         const rangeLabel =
           visible.start && visible.end
-            ? `${String(visible.start).slice(0, 10)} ~ ${String(visible.end).slice(0, 10)}`
+            ? `${screenDayKey(visible.start)} ~ ${screenDayKey(visible.end)}`
             : getRangeLabelRef.current?.() || "";
         return buildCalendarEventsChatSnapshot(getEventsRef.current() || [], {
           label: params.label || "캘린더",

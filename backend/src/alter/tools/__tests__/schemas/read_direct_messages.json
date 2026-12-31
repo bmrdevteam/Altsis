@@ -1,0 +1,24 @@
+{
+  "type": "object",
+  "properties": {
+    "with": {
+      "description": "상대 이름이나 아이디",
+      "type": "string",
+      "maxLength": 40
+    },
+    "unread": {
+      "description": "안 읽은 메시지만",
+      "type": "boolean"
+    },
+    "query": {
+      "description": "메시지에서 찾을 말",
+      "type": "string",
+      "maxLength": 60
+    },
+    "days": {
+      "description": "최근 N일",
+      "type": "number"
+    }
+  },
+  "additionalProperties": false
+}
