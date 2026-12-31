@@ -17,7 +17,7 @@ function isRichText(el: Element | null): el is HTMLElement {
 }
 
 /** 한글 자판에서는 누른 글쇠가 「ㄴ」으로 오기도 한다. 그때는 글쇠의 자리(KeyS)로 읽는다. */
-const shortcutKey = (e: KeyboardEvent) => (/^[ㄱ-ㅣ]$/.test(e.key) && e.code?.startsWith("Key") ? e.code.slice(3) : e.key).toLowerCase();
+const shortcutKey = (e: KeyboardEvent) => (e.key.length === 1 && e.key > "~" && e.code?.startsWith("Key") ? e.code.slice(3) : e.key).toLowerCase();
 
 /** 글자를 짓는 중(한글)에 저장을 누르면, 짓던 글자를 마친 뒤 저장한다. */
 function saveAfterComposition(e: KeyboardEvent, target: Element | null, FormAPI: any) {
