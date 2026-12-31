@@ -9,6 +9,7 @@
 import { polishDraft } from "../../agent/outputCheck.js";
 import { heardText, saidText } from "../../agent/historyText.js";
 import { withEarlier } from "../../core/draftBundle.js";
+import { renamedFrom } from "../../core/draftEdit.js";
 import { keyOf } from "../../core/editPass.js";
 import { addUsage } from "../../core/usage.js";
 import { dayKey, weekdayOf, zoneOf } from "../../core/time.js";
@@ -52,6 +53,7 @@ FIND와 TO는 바꿀 곳마다 되풀이합니다. 문서 맨 끝에 붙일 글�
 
 지킬 것
 - 부탁한 것을 모두 하고, 부탁하지 않은 곳은 글자 그대로 둡니다. 빼거나 바꾸라는 것이 문서에 없으면 ANSWER에 없다고 말합니다.
+- 수업 시간·인원·예산 같은 값을 줄이라는 말은 그 값만 줄이는 것입니다. 표·칸·안내를 빼거나 글을 짧게 하지 않습니다.
 - 바꾼 값이 다른 줄(개요, 표, 합계, 준비물, 정답과 해설, 채점 기준)에도 있으면 그 줄도 바꿉니다. 뺀 것을 가리키는 말도 지웁니다.
 - 날짜·회차·차시를 뺄 때는 까닭을 먼저 봅니다. 그날을 못 쓰는 것(휴일, 다른 행사, 장소 문제)이거나 그저 횟수를 줄이는 것이면 그날의 일은 취소된 것이 아닙니다. 초청·실습·대여처럼 예산이나 준비물이 딸린 일은 예산과 준비물을 그대로 두고, 남은 날 가운데 알맞은 날의 일과 합쳐 적은 뒤 딸린 날짜(대여·반납)를 맞추고, 어디로 옮겼는지 ANSWER에 말합니다. 그 일 자체가 취소됐다는 말일 때만 예산과 준비물에서도 빼고 합계를 다시 셈합니다.
 - 더하는 글은 문서의 꼴(제목 단계, 표, 번호)을 따르고 알맞은 자리에 넣습니다.
@@ -87,7 +89,7 @@ export const readReply = (text) => {
 
 /** 여러 문서 가운데 하나를 맡은 호출에 주는 말. 위의 갈래에서는 「문서 둘 이상을 고치기」가 PASS라 여기서 뒤집는다. */
 const amongNote = (titles) =>
-  `이 문서와 함께 만든 다른 문서: ${titles.map((title) => `「${title}」`).join(", ")}. 다른 문서는 다른 호출이 맡았으니, 교사의 말이 여러 문서를 고치라는 뜻이어도 이 문서의 몫만 EDIT으로 고칩니다. 바뀐 값(날짜·시각·장소)이 이 문서에도 있으면 이 문서의 몫입니다. 그 말의 내용이 이 문서의 쓰임(누가 무엇을 보려고 읽는 글인지)에 맞지 않거나 이 문서에 바꿀 것이 없으면 넣지 말고 PASS만 씁니다. 다른 문서만 가리킨 말도 PASS입니다. ANSWER에는 이 문서에서 바꾼 것만 적고, 다른 문서나 넣지 않은 것은 말하지 않습니다. 함께 물은 셈이나 물음은 따로 답하니 여기 적지 않습니다.\n\n`;
+  `이 문서와 함께 만든 다른 문서: ${titles.map((title) => `「${title}」`).join(", ")}. 다른 문서는 다른 호출이 맡았으니, 교사의 말이 여러 문서를 고치라는 뜻이어도 이 문서의 몫만 EDIT으로 고칩니다. 사정이 바뀌었으니 「새로 써 줘」·「다시 써 줘」라는 말도 이 문서를 가리키면 NEW가 아니라 EDIT이고, 바뀐 사정으로 <<<WHOLE>>>에 다시 씁니다. NEW는 함께 만든 문서들에 없던 문서를 써 달라는 말일 때만입니다. 바뀐 값(날짜·시각·장소)이 이 문서에도 있으면 이 문서의 몫입니다. 그 말의 내용이 이 문서의 쓰임(누가 무엇을 보려고 읽는 글인지)에 맞지 않거나 이 문서에 바꿀 것이 없으면 넣지 말고 PASS만 씁니다. 다른 문서만 가리킨 말도 PASS입니다. ANSWER에는 이 문서에서 바꾼 것만 적고, 다른 문서나 넣지 않은 것은 말하지 않습니다. 함께 물은 셈이나 물음은 따로 답하니 여기 적지 않습니다.\n\n`;
 const opening = ({ ctx, message, doc, history, facts = "" }) => {
   const today = dayKey(ctx.now ? new Date(ctx.now) : new Date(), zoneOf(ctx));
   const talk = saidText(history).slice(-TALK_CHARS);
@@ -171,7 +173,7 @@ const refine = async ({ ctx, complete, message, history, doc, start = null }) =>
  */
 export const editPriorDoc = async ({ prepared, doc, complete }) => {
   const { message, history } = prepared.input;
-  const ctx = toolCtx({ ctx: prepared.ctx, message, history, priorDoc: doc });
+  const ctx = { ...toolCtx({ ctx: prepared.ctx, message, history, priorDoc: doc }), editing: true };
   const { act, why, names, out, answer, usage } = await refine({ ctx, complete, message, history, doc });
   // 바꿀 것이 없다는 답도 이 부탁의 답이다. 초안이 없다고 버렸더니 챗봇이 「문서 카드를 고칠 수 없다」고 했다(2026-12-31 135묶음).
   if (act === "none") return { act, usage, why: NOT_MINE, told: true, text: answer };
@@ -180,7 +182,10 @@ export const editPriorDoc = async ({ prepared, doc, complete }) => {
   const zone = zoneOf(ctx);
   const now = ctx.now ? new Date(ctx.now) : new Date();
   const note = dateNotes({ message, texts: [out.draft.content], now, zone });
-  return { act, usage, draft: polishDraft(out.draft, { now, zone, request: message, heard: ctx.userHeard }), text: [answer, note && !answer.includes(note) ? note : ""].filter(Boolean).join("\n\n") };
+  // 내보내는 글의 큰 제목이 바뀌었으면 카드 이름도 그것이다. 어느 길로 고쳤든 여기서 한 번 맞춘다(mixB6: 본문은 「(50분)」인데 카드는 「(45분)」).
+  const polished = polishDraft(out.draft, { now, zone, request: message, heard: ctx.userHeard });
+  const name = renamedFrom(polished, doc, message);
+  return { act, usage, draft: name ? { ...polished, title: name, revises: doc.title } : polished, text: [answer, note && !answer.includes(note) ? note : ""].filter(Boolean).join("\n\n") };
 };
 
 /**
