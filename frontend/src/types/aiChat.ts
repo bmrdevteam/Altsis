@@ -22,6 +22,8 @@ export type TAIChatSession = {
   studentMessageCount?: number;
   /** 연결된 시트 행이 없거나 비활성 */
   responseDeleted?: boolean;
+  /** 보관 기간이 지나 30일 안에 지워질 대화면 지워질 때 */
+  expiresAt?: string;
   createdAt: string;
 };
 

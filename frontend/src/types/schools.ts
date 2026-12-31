@@ -180,7 +180,13 @@ export type TSchoolAiConfig = {
     exceptions?: TSchoolAiPermissionException[];
   };
   skills: Partial<Record<TAlterSkillId, TSchoolAiSkillConfig>>;
+  /** AI 대화 보관 기간. 없으면 기한 없이 둔다 */
+  retention?: Partial<Record<TAiChatKind, { months: number; since: string }>>;
 };
+
+export type TAiChatKind = "alter" | "formChat";
+/** deletes: 이 서버가 기간이 지난 대화를 지우는지. soon: 30일 안에 지워질 대화 수 */
+export type TAiRetentionInfo = { deletes: boolean; soon: Record<TAiChatKind, number> };
 
 export type TSchool = {
   _id: string;

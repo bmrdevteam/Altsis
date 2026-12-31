@@ -206,6 +206,7 @@ import {
 } from "./alterUi/customSkillPick";
 import { TScheduleProposal, scheduleConfirmBody } from "./alterUi/scheduleProposal";
 import ScheduleProposalCard from "./alterUi/ScheduleProposalCard";
+import ExpiryTag from "components/ai/ExpiryTag";
 import { createRunView } from "./alterUi/runView";
 import {
   navScreenName,
@@ -4436,8 +4437,9 @@ const AlterPanel = ({ onClose }: Props) => {
                   count={c.messageCount}
                   time={c.status === "working" ? i18n.t("alter:history.workingTime", { time: formatAlterListTime(c.lastMessageAt) }) : formatAlterListTime(c.lastMessageAt)}
                   preview={
-                    c.matchPreview || c.lastMessagePreview || c.seasonLabel || listScreenTag(c) ? (
+                    c.matchPreview || c.lastMessagePreview || c.seasonLabel || listScreenTag(c) || c.expiresAt ? (
                       <>
+                        <ExpiryTag at={c.expiresAt} />{c.expiresAt ? " · " : null}
                         {listScreenTag(c) ? (
                           <span className={style.listSeasonTag}>{listScreenTag(c)}</span>
                         ) : null}
