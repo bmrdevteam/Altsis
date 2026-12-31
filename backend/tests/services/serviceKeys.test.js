@@ -15,7 +15,7 @@ jest.mock("../../src/models/index.js", () => ({
   User: () => ({ find: () => ({ select: () => ({ lean: async () => [{ _id: "o1", userId: "owner", userName: "소유자" }] }) }) }),
 }));
 
-import { googleOAuthConfig } from "../../src/services/alterGoogleOAuth.js";
+import { googleOAuthConfig } from "../../src/services/googleConfig.js";
 import { googlePickerConfig } from "../../src/services/alterGoogleDrive.js";
 import { picturesEnabled } from "../../src/services/pictures/pixabay.js";
 import { checkGoogle, checkPixabay, stateOf } from "../../src/services/serviceKeys/check.js";

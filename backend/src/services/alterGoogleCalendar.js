@@ -14,12 +14,11 @@ import {
   googleAccessToken,
   googleFail,
   googleFetch,
-  googleOAuthConfig,
   startGoogleConnect,
   touchGoogleConnection,
 } from "./alterGoogleOAuth.js";
 
-export { GOOGLE_BROWSER_COOKIE, googleOAuthConfig };
+export { GOOGLE_BROWSER_COOKIE };
 
 export const GOOGLE_CALENDAR_PROVIDER = "google_calendar";
 export const GOOGLE_CALENDAR_SCOPES = Object.freeze([
