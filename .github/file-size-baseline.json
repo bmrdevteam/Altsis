@@ -162,7 +162,7 @@
     "frontend/src/pages/settings/tab/ThemeSettings.tsx": 368,
     "frontend/src/routes/RouterPage.tsx": 833,
     "frontend/src/utils/activityDraft.ts": 650,
-    "frontend/src/utils/alterChatSnapshot.ts": 656,
+    "frontend/src/utils/alterChatSnapshot.ts": 565,
     "frontend/src/utils/approvalLine.ts": 488
   }
 }

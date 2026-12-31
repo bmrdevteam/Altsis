@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useAlter } from "contexts/alterContext";
 import { screenDayKey } from "i18n/schoolTime";
-import { buildCalendarEventsChatSnapshot } from "utils/alterChatSnapshot";
+import { buildCalendarEventsChatSnapshot } from "utils/alterCalendarSnapshot";
 
 type Params = {
   enabled?: boolean;

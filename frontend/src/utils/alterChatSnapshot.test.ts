@@ -2,13 +2,13 @@ import { screenClock, screenDateOnlyKey, screenDayKey } from "i18n/schoolTime";
 import {
   ALTER_CHAT_SNAPSHOT_LIMITS,
   ALTER_CHAT_SNAPSHOT_PROFILES,
-  buildCalendarEventsChatSnapshot,
   buildCourseListChatSnapshot,
   buildSheetChatSnapshot,
   buildSyllabusViewChatSnapshot,
   buildUserSearchChatSnapshot,
   finalizeChatSnapshot,
 } from "./alterChatSnapshot";
+import { buildCalendarEventsChatSnapshot } from "./alterCalendarSnapshot";
 
 describe("alterChatSnapshot", () => {
   test("finalizeChatSnapshot caps items and marks isPartial", () => {
