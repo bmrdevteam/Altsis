@@ -10,11 +10,20 @@ import { mergeTokenUsage } from "../services/aiDrafts/kernel/generation.js";
 
 const missed = (names) => `${names.map((name) => `「${name}」`).join(", ")}은(는) 이번에 쓰지 못했습니다. 이름을 말씀하시면 이어서 쓰겠습니다.`;
 
+/** 여러 편을 부탁하는 말. 이 말이 있으면 스킬이 적은 이름을 그대로 믿는다. */
+const SEVERAL = "두 편|두 개|두 가지|둘|세 편|세 개|세 가지|셋|따로|각각|하나는|편씩".split("|");
+/**
+ * 부탁한 문서인가. 「쪽지시험 5문항」에 스킬이 「이차방정식 학년 범위 확인」을 나머지 문서로 적어 부탁하지 않은 글이 한 편 더 나왔다
+ * (2026-12-31 #3223 131묶음). 여러 편이라는 말이 없으면 이름의 끝 낱말(무슨 글인지)이 교사의 말에 있어야 한다.
+ */
+const wasAsked = (name, message) => SEVERAL.some((word) => message.includes(word)) || message.includes(String(name).trim().split(" ").at(-1).slice(0, 2));
+
 /** @param {(args: object) => Promise<object>} run runAlterSkill */
 export const eachDocument = (run) => async (args) => {
   const written = await run(args);
   if (!written?.more) return written;
-  const { more, ...first } = written;
+  const { more: listed, ...first } = written;
+  const more = listed.filter((name) => wasAsked(name, String(args.message || "")));
   if (!more.length || !isTextDoc(first.draft)) return first;
   const names = [first.draft.title, ...more];
   const context = args.context || {};
