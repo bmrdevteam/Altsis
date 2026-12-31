@@ -46,6 +46,23 @@ test("1:1 메시지를 정리해 달라는 말은 읽기를 켠 학교에서 맡
   expect(await asked("하늘 선생님께 1:1 메시지 보내 줘", true)).toBeNull();
 });
 
+const MIXED = "실험실 안전 서약 아직 안 낸 애들 알려 주고, 걔네한테 보낼 문자도 하나 써 줘. 보내지는 말고.";
+test.each([MIXED, "지금 내 결재 기다리는 것 중에 승인해도 되는 거랑 안 되는 거 규정 보고 갈라 줘. 돌려보낼 거에는 붙일 말도 써 줘."])("읽고 판단해 짧은 글까지 쓰는 말은 규정 찾기와 함께 맡는다: %s", async (message) => {
+  const prepared = turn(message);
+  const reads = await findReads({ prepared });
+  expect(reads.letters).toBe(true);
+  expect(reads.tools.map((tool) => tool.name)).toContain("search_school_library");
+  const { seen, complete } = says("<<<PASS>>>");
+  await answerFromReads({ prepared, complete, reads, run: async () => ({}) });
+  expect(seen[0].system).toContain("교사가 말하지 않은 기한");
+});
+
+test("읽기만 묻는 말의 지시에는 글 쓰는 법과 규정 찾기를 넣지 않는다", async () => {
+  const reads = await findReads({ prepared: turn("내 수업 평가 현황 알려 줘") });
+  expect(reads.letters).toBeFalsy();
+  expect(reads.tools.map((tool) => tool.name)).not.toContain("search_school_library");
+});
+
 test("기록 글을 써 달라는 말은 맡지 않는다", async () => {
   expect(await findReads({ prepared: turn("하늘이 상담 기록 초안 써 줘", { ctx: { academyId: "a", school: { _id: "s" }, loadRecordItems: recordItems } }) })).toBeNull();
 });
