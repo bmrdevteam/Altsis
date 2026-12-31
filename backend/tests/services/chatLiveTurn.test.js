@@ -30,3 +30,14 @@ test("받을 화면이 없는 턴도 같은 답을 돌려준다", async () => {
   answerWith(() => "안녕하세요.");
   expect((await run()).text).toBe("안녕하세요.");
 });
+
+test("안내를 찾아 달라는 표시는 비치지 않고, 고른 안내로 다시 답하며 바로가기가 붙는다", async () => {
+  const answers = ["[[안내: 학부모가 보는 화면]]", "학부모 화면에는 출석이 보이지 않습니다. 학교에 물어보세요."];
+  let n = 0;
+  answerWith(() => answers[Math.min(n++, 1)]);
+  const events = [];
+  const result = await runAlterSkill({ academyId: "test", user: { _id: "u1", auth: "member" }, skill: "chat", seasonId: "s1", message: "학부모가 자녀 출결도 확인할 수 있어?", history: [], context: {}, onEvent: (event, data) => events.push([event, data]) });
+  expect(result.text).toContain("출석이 보이지 않습니다");
+  expect(result.links.map((link) => link.title)).toEqual(["안내: 학부모가 보는 화면"]);
+  expect(events.filter(([event]) => event === "delta").map(([, data]) => data.text).join("")).not.toContain("[[");
+});

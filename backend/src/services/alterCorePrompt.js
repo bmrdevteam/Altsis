@@ -3,7 +3,7 @@
  * @description 안전·윤리·정체성·비유도·화면 맥락(사실). 학교 지침/스킬 포맷과 분리.
  */
 
-import { asksGuideTask } from "./alterGuideAsk.js";
+import { ALTER_GUIDE_REF_POLICY, asksGuideTask } from "./alterGuideAsk.js";
 import { normalizeGuidelines, PROMPT_LIMITS, truncateText } from "./aiPromptPolicy.js";
 import { maskSensitiveText } from "../alter/core/safety.js";
 import { CHAT_DATA_BOUNDARY } from "./alterChatBoundary.js";
@@ -70,7 +70,7 @@ export const ALTER_HOWTO_PRODUCT_NAV = `## 제품 경로
 
 ### AI 스킬로 돕는 작업
 - 수업 개설·강의계획서·계획서 만들기 → 화면: 수업/강의계획서 작성 · 스킬: 수업
-- 평가·멘토평가 일괄 → 화면: 수업 평가 · 스킬: 평가
+- 평가·멘토평가·세특(세부 능력) → 화면: 수업 › 담당 수업 › 수업 이름 › 평가 · 스킬: 평가
 - 학생 기록·행동특성 → 화면: 학생 기록 · 스킬: 기록
 - 보드 문서·매뉴얼 → 화면: 보드 문서 · 스킬: 문서 / 문서 점검
 - 양식·활동 만들기 → 화면: 활동/양식 · 스킬: 활동
@@ -248,12 +248,6 @@ export const ALTER_LIBRARY_REF_POLICY = `「참고 자료」가 있으면 학교
 
 /** howto 모드: 참고는 보조, 제품 경로 안내 우선 */
 export const ALTER_LIBRARY_REF_POLICY_HOWTO = `「참고 자료」는 보조입니다. 참고에 없는 학교 내부 절차·규정은 추측하지 마세요. 다만 제품 사용 경로(화면·스킬·chat 도움)는 「Altsis 공식 안내」·「제품 경로」와 코칭 지침에 따라 안내하세요. 참고에 절차가 없다고 선생님 문의만으로 끝내지 마세요.`;
-
-/** 공식 안내 조각 — 제품 질문만. URL은 시스템이 붙임 */
-export const ALTER_GUIDE_REF_POLICY = `「Altsis 공식 안내」가 있으면 제품 사용법·메뉴·절차 질문에 그 문서를 우선 근거로 답하세요. 「제품 경로」와 안내가 다르면 안내 본문을 따르세요.
-현재 페이지 데이터(학생·평가·목록 등) 질문에는 공식 안내를 쓰지 마세요.
-안내에 없는 학교 내부 규정은 추측하지 마세요.
-본문에 URL·경로를 쓰지 마세요. 바로가기는 시스템이 붙입니다.`;
 
 /** pageType → 화면 유형 표시명 (사실 전달용, 행동 유도 없음) */
 export const PAGE_TYPE_LABELS = {
@@ -474,6 +468,7 @@ export const buildAlterChatSystemPrompt = ({
   examplePromptsText = "",
   guideReferences,
   audience = "student",
+  guideNote = "",
 } = {}) => {
   const guideText = normalizeGuidelines(guidelines || "");
   const refs = Array.isArray(references) ? references : [];
@@ -533,7 +528,7 @@ ${audienceLine ? `${audienceLine}\n` : ""}사용자가 질문한 언어로 친�
 ${alterSafetyFor(audience)}
 ${steerOrCoach}
 ${CHAT_DATA_BOUNDARY}
-${schoolBlock}${officialSection}
+${guideNote ? `${guideNote}\n` : ""}${schoolBlock}${officialSection}
 ${buildAlterChatPageContext(pageContext)}${pageDataSection}`.trim();
 };
 

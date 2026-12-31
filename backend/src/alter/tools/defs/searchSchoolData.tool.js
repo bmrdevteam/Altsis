@@ -29,7 +29,7 @@ export const SEARCH_SCOPE = "학생·교사 명단(학년·반·담임), 수업,
  */
 const ATTENDANCE = /출결|결석|지각|조퇴|결과(?=\s*(?:처리|일수|현황))|출석\s*(?:률|율|현황|일수|부|기록|상황)/;
 export const isAttendanceQuestion = (text) => ATTENDANCE.test(String(text || ""));
-export const ATTENDANCE_NOT_IN_SEARCH = `학사 검색이 읽는 자료(${SEARCH_SCOPE})에는 출결(출석·결석·지각·조퇴) 기록이 없습니다. 권한 문제나 오류가 아니라 없는 자료입니다. 학교가 학생 기록 양식에 출결 항목을 두었다면 학생 한 명씩 get_student_records(item: "출결")로 볼 수 있습니다. 출결 숫자를 지어내지 마세요.`;
+export const ATTENDANCE_NOT_IN_SEARCH = `학사 검색이 읽는 자료(${SEARCH_SCOPE})에는 출결(출석·결석·지각·조퇴) 기록이 없습니다. 권한 문제나 오류가 아니라 없는 자료입니다. 학교가 학생 기록 양식에 출결 항목을 두었다면 학생 한 명씩 get_student_records(item: "출결")로 볼 수 있습니다. 출결은 Alter가 적지 못하고, 교사가 「수업 › 담당 수업 › 수업 이름 › 사용자 › 출석부」에서 적고 봅니다. 출결 숫자를 지어내지 마세요.`;
 /** 검색 모델이 질문에 맞는 표를 고르지 못했을 때. 권한 거부·오류와 가른다. */
 export const NOT_IN_SEARCH = `학사 검색이 읽는 자료(${SEARCH_SCOPE})에서 이 질문에 맞는 표를 찾지 못했습니다. 권한 문제나 오류가 아닙니다. 이 범위의 자료를 묻는 질문이면 대상(수업·학년·학생 이름)과 기간을 넣어 다시 부르고, 범위 밖이면 그 자료가 학사 검색에 없다고 답하세요.`;
 /** 검색 도중 모델 호출·조회가 실패했을 때. */
