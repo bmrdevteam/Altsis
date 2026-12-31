@@ -25,6 +25,7 @@ import { TMyAiUsage } from "types/dashboard";
 import { DocumentView } from "components/markdown";
 import { AlterAssistantBody } from "layout/navbar/alterUi";
 import AiUsageBar from "components/ai/AiUsageBar";
+import StudentAiCare from "components/ai/StudentAiCare";
 import {
   ChatInputBar,
   ChatMessageBubble,
@@ -667,6 +668,7 @@ const FormAiChatField = ({
               {attachError}
             </p>
           ) : null}
+          <StudentAiCare />
           <ChatInputBar
             bare
             value={draft}

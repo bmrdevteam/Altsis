@@ -362,7 +362,7 @@
       "recommended": "Recommended for production",
       "testOnly": "Development and testing only",
       "geminiLabel": "Google Gemini (testing)",
-      "geminiNote": "Under Google's terms, the Gemini API cannot be used in services accessed by minors. Use it for testing only."
+      "geminiNote": "AI is closed to students. Google's terms do not allow it in services used by minors."
     },
     "notice": {
       "autoChanged": "'{{prev}}' is not available with this API key, so it was changed to '{{model}}' and saved.",
@@ -436,6 +436,7 @@
     "providerGuideLabel": "About AI providers",
     "providerGuide": "Choose the AI provider. Because students use this service, OpenAI or Anthropic is recommended for production.",
     "testTag": "Testing",
+    "testClosed": "Testing-only AI",
     "keyGuideLabel": "About the API key",
     "keyHintMasked": "Only part of the registered key is shown. For security, the full key cannot be viewed again.",
     "key": "API key",

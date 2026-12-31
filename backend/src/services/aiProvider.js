@@ -135,6 +135,8 @@ export const AI_PROVIDERS = {
     label: "Google Gemini (테스트용)",
     // 신규 키에는 gemini-2.5-flash가 제공되지 않음 (Google 2026 정책)
     defaultModel: "gemini-3.6-flash",
+    // 약관상 18세 미만이 쓰는 서비스에 쓸 수 없다. 이 제공자를 고른 학원에서는 학생에게 AI를 닫는다(services/aiCredentials.js isStudentAiClosed).
+    testOnly: true,
   },
 };
 
@@ -146,6 +148,8 @@ export const isValidProvider = (provider) =>
  */
 export const resolveProvider = (provider) =>
   isValidProvider(provider) ? provider : "gemini";
+
+export const isTestOnlyProvider = (provider) => AI_PROVIDERS[resolveProvider(provider)].testOnly === true;
 
 export const resolveModel = (provider, model) =>
   model || AI_PROVIDERS[resolveProvider(provider)].defaultModel;

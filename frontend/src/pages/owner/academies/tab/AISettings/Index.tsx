@@ -410,6 +410,10 @@ const AISettings = (props: Props) => {
     PROVIDER_INFO[savedProvider || aiProvider].label;
   const showKeyEditor = props.showKeyEditor !== false;
   const academyKeySelected = keySource === "academy" || pendingAcademyKey;
+  const usedProvider = keySource === "academy" ? savedProvider : platformAi.provider;
+  /** 테스트용 AI를 쓰는 동안 학생에게는 닫힌다(서버 services/aiCredentials.js isStudentAiClosed) */
+  const studentClosed = !!usedProvider && PROVIDER_INFO[usedProvider].testOnly === true;
+  const isClosed = (field: TAlterFeatureField) => field === "alterStudentModeEnabled" && studentClosed;
   const platformLabel = platformAi.available
     ? `${
         platformAi.provider ? PROVIDER_INFO[platformAi.provider].shortLabel : ""
@@ -442,8 +446,9 @@ const AISettings = (props: Props) => {
                   label={i18n.t("owner:ai.featureHint", { name: feature.label })}
                 />
               }
-              checked={props.academyData[feature.field] === true}
-              disabled={savingField === feature.field}
+              hint={isClosed(feature.field) ? i18n.t("owner:ai.testClosed") : undefined}
+              checked={props.academyData[feature.field] === true && !isClosed(feature.field)}
+              disabled={savingField === feature.field || isClosed(feature.field)}
               onChange={() => onToggleFeature(feature)}
             />
           ))}

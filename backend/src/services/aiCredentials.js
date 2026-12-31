@@ -13,6 +13,7 @@ import { Academy } from "../models/Academy.js";
 import { getPlatformSettings } from "./platformSettings.js";
 import { persistCtrlUsageMonth } from "./entitlement.js";
 import { imageCredentials } from "./aiImageSetting.js";
+import { isTestOnlyProvider } from "./aiProvider.js";
 import { AiRunOverrideError, aiRunOverride, credentialsForRunModel } from "./aiRunOverride.js";
 
 export const AI_KEY_SOURCES = ["platform", "academy"];
@@ -60,6 +61,13 @@ export const resolveAcademyAiCredentials = (academy, platform) => {
 };
 
 /**
+ * 학생에게 AI를 닫는 학원인지: 지금 쓰는 제공자(자체 키 또는 소유자 기본)가 테스트용이면 닫는다. 학교의 스위치와 예외 목록보다 먼저다.
+ * academy 문서는 +aiApiKey로 읽은 것이어야 한다.
+ */
+export const isStudentAiClosed = (academy, platform) =>
+  isTestOnlyProvider(resolveAcademyAiCredentials(academy, platform).provider);
+
+/**
  * AI 호출용 아카데미 정보. 저장하면 안 되는 평범한 객체를 돌려준다
  * (소유자 키가 아카데미 문서에 섞여 저장되지 않도록).
  * @param {string} academyId
@@ -86,6 +94,7 @@ export const loadAcademyForAi = async (academyId) => {
     aiApiKey: creds.apiKey || undefined,
     aiProvider: creds.provider,
     aiModel: creds.model,
+    studentAiClosed: isStudentAiClosed(academy, platform),
     // 그림은 글과 다른 제공자·키를 쓸 수 있다(services/aiImageSetting.js).
     aiImage: imageCredentials(resolveAiKeySource(academy) === "academy" ? academy : platform),
   };

@@ -13,6 +13,7 @@ jest.mock("../../src/services/entitlement.js", () => ({
 }));
 
 import {
+  isStudentAiClosed,
   isValidAiKeySource,
   loadAcademyForAi,
   resolveAcademyAiCredentials,
@@ -138,5 +139,21 @@ describe("loadAcademyForAi", () => {
     expect(doc.aiApiKey).toBeUndefined();
     expect(doc.aiProvider).toBe("gemini");
     expect(save).not.toHaveBeenCalled();
+  });
+});
+
+describe("학생에게 AI를 닫는 학원", () => {
+  const gemini = { aiKeySource: "academy", aiApiKey: "k", aiProvider: "gemini" };
+
+  test("지금 쓰는 제공자가 테스트용일 때만 닫는다", () => {
+    expect(isStudentAiClosed(gemini, platform)).toBe(true);
+    expect(isStudentAiClosed({ ...gemini, aiProvider: "openai" }, platform)).toBe(false);
+    // 제공자 없이 키만 저장한 예전 학원은 Gemini다(aiProvider.js resolveProvider).
+    expect(isStudentAiClosed({ aiApiKey: "k" }, platform)).toBe(true);
+  });
+
+  test("소유자 기본 키를 쓰는 학원은 저장해 둔 자체 제공자를 보지 않는다", () => {
+    expect(isStudentAiClosed({ ...gemini, aiKeySource: "platform" }, platform)).toBe(false);
+    expect(isStudentAiClosed({ aiKeySource: "platform" }, { ...platform, aiProvider: "gemini" })).toBe(true);
   });
 });

@@ -65,6 +65,7 @@ export const canUseFormAiChat = (
   userId?: string | null
 ) => {
   if (school?.aiEnabled === false || school?.academyFeatures?.aiEnabled === false) return false;
+  if (role === "student" && school?.academyFeatures?.studentAiClosed) return false;
   const permission = school?.aiConfig?.permission;
   const exception = findAiPermissionException(permission?.exceptions, userId);
   if (exception) return !!exception.isAllowed;
@@ -95,7 +96,8 @@ export const canShowAlter = (
   const role: "teacher" | "student" =
     opts?.role === "teacher" || isStaffAuth ? "teacher" : "student";
   // 학생은 학원 소유자가 학생 모드를 켰고 학교 AI 권한에서 학생을 허용할 때만.
-  if (role === "student" && school?.academyFeatures?.alterStudentModeEnabled !== true) {
+  const features = school?.academyFeatures;
+  if (role === "student" && (features?.studentAiClosed || features?.alterStudentModeEnabled !== true)) {
     return false;
   }
   return resolveAiRolePermission(school, season, role, opts?.userId);

@@ -105,3 +105,13 @@ test("학교의 AI를 끄면 필수 챗봇이 제출을 막지 않는다", async
   const { submit } = await scene({ permission: {} }, { aiEnabled: false });
   expect(await submit()).toBeNull();
 });
+
+test("테스트용 AI를 쓰는 학원에서는 예외로 허용한 학생도 막히고 대화 없이 내며, 교사는 쓴다", async () => {
+  mockAcademy.studentAiClosed = true;
+  const exceptions = [{ user: String(user._id), userId: user.userId, isAllowed: true }];
+  const student = await scene({ permission: { formChat: true, exceptions } });
+  expect(await student.send()).toBe("403 PERMISSION_DENIED");
+  expect(await student.submit()).toBeNull();
+  await Registration(EVAL_ACADEMY).collection.updateOne({ user: user._id }, { $set: { role: "teacher" } });
+  expect(await student.send()).toBe("열림");
+});
