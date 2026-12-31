@@ -126,6 +126,25 @@ test.each([
   expect(exemplarKind(said)).toBe(kind);
 });
 
+test("이용 규칙은 규칙의 수, 태블릿과 학생의 수가 글과 표에서 같다", () => {
+  const text = JSON.stringify(byId.rules.content);
+  expect(tableWith("rules", "까닭")).toHaveLength(5);
+  expect(text).toContain("다섯 가지");
+  expect(num(text.match(/학생 (\d+)명/)[1])).toBe(num(text.match(/태블릿은 (\d+)대/)[1]) * 2);
+  expect(text).toContain("24대가 모두 꽂혔는지");
+  expect(byId.rules.content.blocks.find(({ kind }) => kind === "list").items).toHaveLength(3);
+});
+
+test.each([
+  ["학급 규칙 써 줘", "rules"],
+  ["도서관 운영 규정 써 줘", "rules"],
+  ["과학실 안전 수칙 만들어 줘", "rules"],
+  ["운영 규정 개정 안건 설명 자료 만들어 줘", "agenda"],
+  ["학급 규칙 정하는 수업 지도안 짜 줘", "lesson-plan"],
+])("규칙을 가른다: %s", (said, kind) => {
+  expect(exemplarKind(said)).toBe(kind);
+});
+
 test("품의서는 수량과 단가를 곱한 값, 합계와 한글 금액, 수량의 근거가 맞다", () => {
   const text = byId.proposal.content.blocks[0].markdown;
   const rows = [...text.matchAll(/\| (\d+)[개포기]+ \| ([\d,]+) \| ([\d,]+) \|/g)].map((hit) => hit.slice(1).map(num));
