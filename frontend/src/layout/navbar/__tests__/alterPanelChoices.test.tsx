@@ -36,3 +36,14 @@ test("파일을 고르는 창은 문서와 사진을 모두 받는다", async ()
   const accepts = Array.from(document.querySelectorAll("input[type=file]")).map((one) => one.getAttribute("accept") || "");
   expect(accepts.some((one) => one.includes(".hwpx") && one.includes(".jpeg"))).toBe(true);
 });
+
+test.each([[true, 1], [false, 0]])("전체 화면(%s)에서 Alter가 화면을 열면 창으로 줄어 연 화면이 보인다", async (isFullscreen, times) => {
+  const { fetch } = renderAlterPanel({ pageContext: { pageType: "calendar", label: "일정", suggestedSkills: ["chat"] } });
+  mockPanelEnv.alter = { ...mockPanelEnv.alter, isFullscreen, toggleFullscreen: jest.fn() };
+  await flush();
+  fetch.on("POST", "/alter", () => sseResponse(sse("done", { text: "보드 화면을 열었습니다.", skill: "chat", open: { path: "/boards", pageType: "board" } })));
+  await sendMessage("보드로 가 줘");
+  await flush();
+  expect(mockPanelEnv.navigate).toHaveBeenCalledWith("/boards");
+  expect(mockPanelEnv.alter.toggleFullscreen).toHaveBeenCalledTimes(times);
+});

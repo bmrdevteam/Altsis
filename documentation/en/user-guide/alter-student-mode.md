@@ -1,9 +1,9 @@
-<!-- guide-source-ko: sha256-67d9b47a7e9ec4d4 -->
+<!-- guide-source-ko: sha256-a6814b6f7c1e0fec -->
 # Alter for students
 
 This opens Alter on students' screens too. It is not the same Alter that teachers have. Students use it to add their own events and reminders, and to ask how to use Altsis.
 
-- **Who**: The owner and a school admin turn it on, and students use it
+- **Who**: An academy admin and a school admin turn it on, and students use it
 - **Where**: To turn it on, Manage › AI. To use it, the star button at the top of the screen
 - **First**: Tell parents and guardians, and agree with students on how it will be used ([AI and usage](../admin-guide/ai-settings.md))
 
@@ -11,7 +11,7 @@ This opens Alter on students' screens too. It is not the same Alter that teacher
 
 There are two doors to open. Students see the star only when both are open.
 
-1. The owner turns on “Student mode” in the academy's AI settings. It is off at first.
+1. An academy admin turns on “Student mode” in “Plan”. It is off at first.
 2. A school admin turns on “Student” under “Role permissions” in **Manage › AI**.
 3. Ask one student to refresh the screen and tell you whether the star is there.
 
