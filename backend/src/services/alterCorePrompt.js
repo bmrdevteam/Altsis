@@ -7,7 +7,7 @@ import { ALTER_GUIDE_REF_POLICY, asksGuideTask } from "./alterGuideAsk.js";
 import { normalizeGuidelines, PROMPT_LIMITS, truncateText } from "./aiPromptPolicy.js";
 import { maskSensitiveText } from "../alter/core/safety.js";
 import { ALTER_SAFETY_ETHICS } from "../alter/core/studentSafety.js";
-import { chatBoundary } from "./alterChatBoundary.js";
+import { chatBoundary, pageDataLimit } from "./alterChatBoundary.js";
 
 /** 학생과 이야기하는 AI의 안전·윤리(alter/core/studentSafety.js) */
 export { ALTER_SAFETY_ETHICS };
@@ -500,7 +500,7 @@ export const buildAlterChatSystemPrompt = ({
     dataExpand: !!(snapshot?.dataExpand || pageContext?.dataExpand),
   });
   const pageDataSection = pageDataBlock
-    ? `\n${ALTER_PAGE_DATA_POLICY}\n${pageDataBlock}`
+    ? `\n${ALTER_PAGE_DATA_POLICY}\n${pageDataBlock}\n\n${pageDataLimit(pageContext)}`
     : "";
 
   const steerOrCoach = howtoMode
