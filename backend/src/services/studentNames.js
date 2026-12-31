@@ -38,8 +38,8 @@ const givenNamePattern = (given) =>
  * 이 글에 나온 학생 이름을 찾는 것을 만든다. 나온 이름이 없으면 null.
  * @param {string} written 보낼 글 전체
  * @param {string[]} names 학원 학생의 이름
- * @returns {{ pattern: RegExp, read: (match: string) => { name?: string, given?: string } } | null}
- *   read: 찾은 글자가 누구인지. 성을 뺀 이름을 두 사람이 함께 쓰면 name이 없다.
+ * @returns {{ pattern: RegExp, read: (match: string) => { name?: string, given?: string, short?: string } } | null}
+ *   read: 찾은 글자가 누구인지. 성을 뺀 이름을 두 사람이 함께 쓰면 name이 없다. short는 성까지 적힌 이름에서 성을 뺀 것(뺄 수 없으면 이름 그대로).
  */
 export const findStudentNames = (written, names = []) => {
   const text = compact(written);
@@ -65,7 +65,7 @@ export const findStudentNames = (written, names = []) => {
     pattern: new RegExp(patterns.join("|"), "g"),
     read: (match) => {
       const key = compact(match);
-      return full.has(key) ? { name: full.get(key) } : { given: key, name: given.get(key) || undefined };
+      return full.has(key) ? { name: full.get(key), short: isHangul(key) && key.length > 2 ? givenNameOf(key) : full.get(key) } : { given: key, name: given.get(key) || undefined };
     },
   };
 };
