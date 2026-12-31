@@ -117,6 +117,20 @@ test("앞 대화를 자료로 넘기고, 비운 칸을 답에 알린다", async 
   expect(out.draft.title).toBe("보고");
 });
 
+test("회의록에서 「나」가 누구인지 알려 준다. 다른 글에는 이름을 싣지 않는다", async () => {
+  const sourceFor = async (message) => {
+    let source = "";
+    const dispatch = async (input) => {
+      source = input.ctx.pageContext?.sourceText || "";
+      return { text: "썼습니다.", draft: { kind: "document", title: "글", content: "본문" } };
+    };
+    await writeDelegated({ prepared: turn(message, { ctx: { user: { _id: "u", userName: "강민서" } } }), skillGate: {}, dispatch });
+    return source;
+  };
+  expect(await sourceFor("협의회 회의록 써 줘. 참석은 나랑 오세영.")).toContain("강민서");
+  expect(await sourceFor("학부모 총회 안내문 써 줘.")).not.toContain("강민서");
+});
+
 test("초안이 없거나 스킬이 실패하면 null", async () => {
   const prepared = turn();
   expect(

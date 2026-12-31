@@ -63,6 +63,8 @@ const splitBlanks = (line, join) => {
   return out;
 };
 const joinedBlanks = (line) => JOINS.reduce((parts, join) => parts.flatMap((part) => splitBlanks(part, join)), [line]);
+/** 말 가운데를 비운 줄(「이어서 감사패를 전하겠습니다. 감사패는 (선생님이 채움)가 …」)은 마지막 문장만 이름이다. 번호(「1. 」)는 문장의 끝이 아니다. */
+const SENTENCE_END = /[^\d\s][.!?]\s+/;
 /** 제목이 빈 안건(「1. (선생님이 채움)」)은 번호만 남아 이름이 되지 않는다. */
 const NUMBER_ONLY = /^[\d.)\s]+$/;
 /** 「(선생님이 채움)」으로 남은 칸의 이름. 표의 첫 칸이나 「이름:」의 앞말. */
@@ -89,6 +91,8 @@ export const blanksIn = (content) =>
             .split(/:(?!\d\d)/)[0] // 「09:55 수업 진행 여부」의 쌍점은 시각이다
             .split("*")
             .join("")
+            .split(SENTENCE_END)
+            .at(-1)
             .replace(/^(?:[-#\s]|\[ \]|\d+\.\s)+/, "")
             .trim(),
         )
