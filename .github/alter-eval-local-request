@@ -1,3 +1,3 @@
-/alter-eval set=chat only=ch-p-drop-absent,ch-p-edit
-code=35119dcb3a27951a389d3b9ad3b4911f458c3211
-# 없는 줄 빼기 (2026-12-31T13:09:33Z)
+/alter-eval set=chat only=ch-c-todo-empty,ch-p-trip-minutes,ch-c-dm-closed
+code=f22dee1100cb06ef59b694ae11a1ae02b310ab9e
+# 136 137 고침 (2026-12-31T13:41:10Z)
