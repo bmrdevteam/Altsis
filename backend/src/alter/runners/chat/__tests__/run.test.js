@@ -382,6 +382,7 @@ describe("먼저 받은 스킬이 넘기면 에이전트보다 다음 스킬이 
     expect(out.text).toBe("소풍은 4월 16일입니다.");
     expect(seen[0].system).toContain("<<<FIND>>>");
     expect(JSON.stringify(seen.at(-1))).toContain("버스비 480,000원");
+    expect(JSON.stringify(seen.at(-1))).toContain("교사 자신의 일입니다");
   });
 });
 

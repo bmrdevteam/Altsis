@@ -201,7 +201,7 @@ export const workOnData = async ({ prepared, skillGate, complete, data, write = 
   const at = { ...ctx, message: input.message, userMessage: input.message, files: data.files };
   const talk = heardText(input.history).slice(-TALK_CHARS);
   const today = dayKey(ctx.now ? new Date(ctx.now) : new Date(), zoneOf(ctx));
-  const opening = [talk ? `<앞 대화>\n${talk}\n</앞 대화>` : "", ...data.files.map(fileBlock), `오늘: ${today} (${DAYS[weekdayOf(today)]})`, turnFactsFor(prepared), `교사의 말:\n${input.message}`].filter(Boolean).join("\n\n");
+  const opening = [talk ? `<앞 대화>\n${talk}\n</앞 대화>` : "", ...data.files.map(fileBlock), `오늘: ${today} (${DAYS[weekdayOf(today)]})`, turnFactsFor(prepared), data.talk && ctx.user?.userName ? `교사의 이름: ${ctx.user.userName}. 앞 문서에 이 이름으로 적힌 일은 교사 자신의 일입니다.` : "", `교사의 말:\n${input.message}`].filter(Boolean).join("\n\n");
   const messages = [{ role: "user", content: opening }];
   const outputs = [];
   let usage = null;
