@@ -100,7 +100,7 @@ const loadUsage = async (ctx, seasonId, schoolId) => {
 
 export default defineTool({
   name: "get_classroom_usage", mcp: "read", studentData: false,
-  label: "강의실 사용",
+  label: "강의실 현황",
   activity: "강의실 사용 현황 읽는 중",
   description:
     "이번 학기 강의실마다 쓰는 수업의 요일·교시를 읽습니다. day와 period를 주면 그 시간에 쓰는 강의실과 비어 있는 강의실을 코드가 셈해 돌려줍니다.",

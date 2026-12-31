@@ -32,7 +32,7 @@ describe("read_alter_audits(#1098)", () => {
     expect(calls[0]).toMatchObject({ academyId: "acad1", queryAcademyId: "acad1", from: "2026-12-13T15:00:00.000Z", to: "2026-12-14T14:59:59.999Z" });
     expect(out.total).toBe(3);
     expect(out.counts).toEqual({ 실행: 1, 거절: 1, 제안: 1 });
-    expect(out.rows[0]).toBe("12-14 22:20 · 관리자뮤즈 · admin · 관리자 양식 · 실행 · ALLOW · 저장 확인 ok");
+    expect(out.rows[0]).toBe("12-14 22:20 · 관리자뮤즈 · admin · 양식 관리 · 실행 · ALLOW · 저장 확인 ok");
     expect(JSON.stringify(out)).not.toContain("양식 만들어 줘");
     expect(out.summary).toContain("Alter 감사 기록 3건");
   });

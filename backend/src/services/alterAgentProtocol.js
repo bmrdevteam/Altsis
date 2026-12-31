@@ -591,7 +591,7 @@ export const runAgentLoop = async ({
     });
     if (!tool) {
       const payload = { error: "없는 도구입니다.", name: action.name };
-      emit("tool", { name: action.name, status: "error", label, summary: payload.error });
+      emit("tool", { name: action.name, status: "error", label, summary: "할 수 없는 작업입니다." });
       steps.push({ name: action.name, status: "error" });
       return finish(wrapToolResult(action.name || "unknown", payload));
     }
@@ -671,10 +671,9 @@ export const runAgentLoop = async ({
       }
       return finish(withToolGuide(wrapToolResult(action.name, forModel), { name: action.name, data }), usage, audits, data);
     } catch (err) {
-      const payload = {
-        error: err?.gateDenial && err.message ? String(err.message) : "도구를 실행하지 못했습니다.",
-      };
-      emit("tool", { name: action.name, status: "error", label, summary: payload.error });
+      const denied = err?.gateDenial && err.message ? String(err.message) : "";
+      const payload = { error: denied || "도구를 실행하지 못했습니다." };
+      emit("tool", { name: action.name, status: "error", label, summary: denied || "작업을 하지 못했습니다." });
       steps.push({ name: action.name, status: "error" });
       return finish(wrapToolResult(action.name, payload));
     }
@@ -726,7 +725,7 @@ export const runAgentLoop = async ({
       emit("tool", {
         name: "_parse",
         status: "error",
-        label: "도구 형식",
+        label: "답 형식",
         summary: "형식을 다시 확인하는 중",
       });
       messages.push({ role: "assistant", content: text });

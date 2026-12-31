@@ -4,7 +4,7 @@
  *  - 보여 달라고만 한 말에 새로 만드는 카드(#1189)
  *  - 되돌릴 수 없는 지우기를 사용자가 말하지 않은 카드(#1159: 보드 지우기, 기록 항목 완전 삭제)
  *  - 그날·그 기간을 보여·정리해 달라고만 한 말의 저장·설정 카드(daybrief2 r1)
- * notFor.js와 intent.js를 같이 쓰므로 따로 둔다(intent → 업무 스킬 → notFor 순환을 피함).
+ * notFor.js와 intent.js를 같이 쓰므로 따로 둔다(intent → 업무 절차 → notFor 순환을 피함).
  */
 
 import { dayShowRest } from "./dayAsk.js";

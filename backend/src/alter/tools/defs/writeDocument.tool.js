@@ -289,7 +289,7 @@ export default defineTool({
     }
     if ((webPageFrom(content) || saidHtml) && ctx.turnFacts && !ctx.turnFacts.pageToWebAppAsked) {
       ctx.turnFacts.pageToWebAppAsked = true;
-      return { summary: PAGE_TO_WEB_APP, error: PAGE_TO_WEB_APP, redo: true, display: "웹 앱 도구로 다시 보는 중" };
+      return { summary: PAGE_TO_WEB_APP, error: PAGE_TO_WEB_APP, redo: true, display: "웹 앱으로 다시 보는 중" };
     }
     const again = marksFirst(ctx, content, marked) || intoPriorFirst(ctx, request, title, content) || sumsFirst(ctx, request, content) || planDaysFirst(ctx, title, content) || blanksFirst(ctx, content) || partsFirst(ctx, request, content) || optionsFirst(ctx, request, content) || lengthFirst(ctx, request, content) || shorterFirst(ctx, request, content) || (!ctx.priorDoc && lessonsFirst(ctx, request, content));
     if (again) return again;

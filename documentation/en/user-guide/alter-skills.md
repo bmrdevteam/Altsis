@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-c536ae3794dcc0ac -->
+<!-- guide-source-ko: sha256-1fa4ab719eed30ed -->
 # Alter skills
 
 Sometimes you know what you want to say, but the first sentence will not come. A skill writes a first draft that fits the screen you have open: a notice, a syllabus, an evaluation, an activity, or slides. You do the choosing, the cutting, and the adding. If you keep asking for the same thing, save it as “My skill”.
@@ -113,16 +113,16 @@ If you ask for the same thing every week, give it a name and save it. You do thi
 
 1. In **Settings › Alter › Skills**, enter a name under “New skill”.
 2. Under “Procedure”, write what to do, in order. Also write what the result should look like.
-3. Choose the tools the procedure needs, up to six.
+3. Under “Data to read”, choose what the procedure needs, up to six.
 4. Set the visibility and press “Save”.
 
 ![Making your own skill under “Skills” in Settings](/guide-images/en/1-17-4.webp)
 
 To use it, choose its name from “Skills” in the message box and say only “For this week”. Above the answer you will see “My skill · Weekly wrap-up”.
 
-![Your own skills come at the end of the “Skills” list](/guide-images/en/1-17-5.webp)
+![Your own skills are grouped under “My skill” at the end of the “Skills” list](/guide-images/en/1-17-5.webp)
 
-Your own skill only finds things and sums them up. It does not add events or publish posts. You can choose only tools that read, such as your to-dos, school events, your courses, your students, evaluation status, student records, pending approvals, and submission status. While a skill is chosen, Alter uses only the tools you picked for it. To ask for something else, turn the skill off.
+Your own skill only finds things and sums them up. It does not add events or publish posts. You can choose only data to read, such as your to-dos, school events, your courses, your students, evaluation status, student records, pending approvals, and submission status. While a skill is chosen, Alter reads only the data you picked for it. To ask for something else, turn the skill off.
 
 Each person can make up to 20. A name can have up to 40 characters, and a procedure up to 2,000. A skill that contains a phone number, an email address, or a resident registration number is not saved.
 
@@ -140,7 +140,7 @@ A school admin can press “Make official” on a shared skill. If you change yo
 
 ### Export and import skills
 
-To share with another school, press “Export” and hand over the file. The other person presses “Import from file”. Nothing is saved yet. Only the “New skill” form is filled in, so read the procedure to the end before you save. If any wording looks odd, it is listed under “Wording to check”. Tools your school cannot use are left out, and you are told how many.
+To share with another school, press “Export” and hand over the file. The other person presses “Import from file”. Nothing is saved yet. Only the “New skill” form is filled in, so read the procedure to the end before you save. If any wording looks odd, it is listed under “Wording to check”. Data your school cannot use is left out, and you are told how many.
 
 ## Common questions
 

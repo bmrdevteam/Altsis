@@ -271,7 +271,7 @@ const commitTime = async (ctx, syllabus, data, pin, link) => {
 
 const manageCourse = defineTool({
   name: "manage_course", mcp: "off",
-  label: "수업 운영",
+  label: "수업 고치기",
   activity: "수업 정보를 준비하는 중",
   description:
     "이번 학기 내 수업(개설했거나 멘토인 수업)에 학생을 수강생으로 초대하거나(invite, 수업 화면의 「초대」와 같음), 수강정원(limit)·강의실(classroom)·수업 시간(time, 수강생 없는 수업만)·이름(rename)을 바꾸거나, 수강생 없는 수업을 지웁니다(delete). 이 수업만 바뀌고 학기 권한은 바뀌지 않습니다.",
