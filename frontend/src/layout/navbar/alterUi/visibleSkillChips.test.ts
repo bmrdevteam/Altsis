@@ -30,6 +30,14 @@ describe("visibleSkillChips", () => {
     expect(chips).toEqual(["chat", "agent", "syllabus-draft"]);
   });
 
+  test("이미지는 학원이 켰을 때 교사에게 어느 화면에서나 보이고, 발표 화면에서는 발표 옆이다", () => {
+    const teacher = { auth: "member", registrationRole: "teacher" };
+    expect(visibleSkillChips({ ...teacher, suggested: ["document-draft"], images: true })).toEqual(["chat", "agent", "document-draft", "image-draft"]);
+    expect(visibleSkillChips({ ...teacher, suggested: ["deck-draft", "image-draft", "chat"], images: true })).toEqual(["chat", "agent", "deck-draft", "image-draft"]);
+    expect(visibleSkillChips({ ...teacher, suggested: ["deck-draft", "image-draft", "chat"] })).toEqual(["chat", "agent", "deck-draft"]);
+    expect(visibleSkillChips({ auth: "member", registrationRole: "student", images: true })).toEqual(["agent"]);
+  });
+
   test("a student only sees the agent chip (student mode)", () => {
     const chips = visibleSkillChips({
       auth: "member",

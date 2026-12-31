@@ -67,6 +67,7 @@ import { resolveSyllabusDraftContext } from "../alter/tools/lib/syllabusDraftTar
 import { resolveGradingContext } from "../alter/tools/lib/gradingTarget.js";
 import { resolveFormResponseDraftWithForms } from "../alter/tools/lib/formResponseDraftTarget.js";
 import { saveSyllabusDraft } from "../alter/tools/lib/syllabusDraftSave.js";
+import { resolveImageBrief } from "../alter/tools/lib/imageBrief.js";
 import { registerAuditPort } from "../alter/skills/auditPort.js";
 import { confirmationMongoPort } from "../services/alterConfirmations.js";
 import { registerTaskPort } from "../alter/skills/taskStore.js";
@@ -113,7 +114,9 @@ registerDispatchContext("form-response-draft", (args) => resolveFormResponseDraf
 registerDispatchSaver("evaluation-draft", (args) => saveEvaluationDraft(args));
 registerDispatchSaver("archive-draft", (args) => saveArchiveDraft(args));
 registerDispatchSaver("syllabus-draft", (args) => saveSyllabusDraft(args));
-registerDispatchExecutor("generate_image", async ({ academyId, user, message, seasonId, academy }) => {
+// 그림 카드는 짧은 부탁을 자세한 설명으로 다듬고 한 장 값을 함께 보인다. 챗봇·에이전트·이미지 스킬이 같은 길을 탄다.
+registerDispatchContext("generate_image", (args) => resolveImageBrief(args));
+registerDispatchExecutor("generate_image", async ({ academyId, user, message, seasonId, academy, context }) => {
   const loaded = academy || (seasonId ? (await assertSeasonAiAccess(academyId, user, seasonId, { allowSchool: "member" })).academy : null);
   if (!loaded) {
     return { text: "학원 설정을 확인하지 못했습니다.", draft: null, images: [] };
@@ -125,6 +128,7 @@ registerDispatchExecutor("generate_image", async ({ academyId, user, message, se
       academy: loaded,
       accessChecked: true,
       mode: "chat",
+      image: context?.image, // 비율과 제목(tools/lib/imageBrief.js)
     },
     { prompt: message }
   );

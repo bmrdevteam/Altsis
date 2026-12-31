@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-a5bbf5c3ed8d2e3e -->
+<!-- guide-source-ko: sha256-ffb5d8f3f0f689dc -->
 # Alter direct messages, web search, and image generation
 
 Alter can send a message for you, look things up outside the school, and draw a picture. All three are off at first, and each academy turns them on one by one.
@@ -41,11 +41,21 @@ Event schedules do not search the web ([Scheduled runs](alter-schedule.md)).
 
 ## Image generation
 
-When a notice needs a picture, describe it to Alter.
+When a notice or slides need a picture, describe it to Alter.
 
-1. Write to Alter, “Draw a snowy mountain for the winter camp notice”.
-2. On the card, read what it will draw and press “Run”.
-3. The picture appears in the conversation after a minute or two. Press it to see it larger. You can close the window while you wait.
+1. In the Alter window, choose “Image” under “Skills”. You can also just write “Draw a picture of…”.
+2. Pick the art style (photo-like, illustration, watercolor, icon), the shape, and where you will use it. If you leave them as they are, Alter decides from your request.
+3. Send a short request such as “a snowy mountain for the winter camp notice”. Alter turns it into a detailed description.
+4. On the card, read the picture description and the cost of one picture, then press “Run”. If the description is off, press “Cancel” and write what to change.
+5. The picture appears in the conversation after a minute or two. Press it to see it larger. You can close the window while you wait.
+
+The buttons above the picture move it where you need it.
+
+- **Add to slides**: appears when you have slides open in the post editor. The picture goes on the current page.
+- **Save to Drive**: puts it in the “Alter pictures” folder in My Drive. Schools that don't use Drive don't see this button.
+- **Draw again**: gives you a new card with the same description. To change something, write “brighter” or “make it portrait”.
+
+One picture uses about 50 to 80 Alt. Drawing again costs the same as a new picture.
 
 Each person can make up to ten pictures a day. Alter does not make the faces of real students or other real people. Scheduled runs do not make pictures either.
 

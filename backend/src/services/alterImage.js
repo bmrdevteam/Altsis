@@ -5,7 +5,8 @@
 
 import { fileBucket, fileS3, signUrlForView, viewableFileUrl } from "../_s3/fileBucket.js";
 import { IMAGE_BYTES_MAX, IMAGE_DAILY_LIMIT } from "../alter/core/limits.js";
-import { runProviderImage, safeProviderCode } from "../alter/providers/imageGen.js";
+import { firstImageModel, runProviderImage, safeProviderCode } from "../alter/providers/imageGen.js";
+import { imageAltsOf } from "../constants/aiAltFees.js";
 import { IMAGE_FEATURE } from "../constants/aiUsageFeatures.js";
 import { getDayWindowUTC } from "./aiUsageQuota.js";
 import { logAIUsage } from "./aiUsage.js";
@@ -43,6 +44,8 @@ export const localFileBucket = (
   );
 };
 
+const GENERATED_NAME = /^[a-z0-9-]+\.(png|jpg|webp)$/;
+const MIME_OF = { png: "image/png", jpg: "image/jpeg", webp: "image/webp" };
 const extFor = (mimeType) => {
   if (mimeType === "image/jpeg") return "jpg";
   if (mimeType === "image/webp") return "webp";
@@ -80,6 +83,21 @@ export const storeGeneratedImage = async ({ academyId, userId, bytes, mimeType }
 /** 그림을 만들 제공자와 키. loadAcademyForAi를 거치지 않은 학원 정보면 글 AI를 쓴다. */
 const imageAiOf = (academy) => academy?.aiImage || { provider: academy?.aiProvider, apiKey: academy?.aiApiKey };
 
+/** 이 학원의 그림 AI로 그릴 수 있는가. 등록하지 않았으면 카드를 내기 전에 알린다. */
+export const canDraw = (academy) => !!firstImageModel(imageAiOf(academy).provider) && !(academy?.aiImage && !academy.aiImage.apiKey);
+
+/** 이 학원에서 그림 한 장에 드는 Alt. 그리기 전에 카드로 알린다. 모르면 null */
+export const imagePriceOf = (academy) => imageAltsOf(firstImageModel(imageAiOf(academy).provider));
+
+/** 본인이 Alter로 만든 그림의 내용. 다른 사람의 것이나 그림이 아닌 자리는 null */
+export const readGeneratedImage = async ({ academyId, userId, key }) => {
+  const own = `${academyId}/alter/generated/${userId}/`;
+  const path = String(key || "");
+  if (!academyId || !userId || !path.startsWith(own) || !GENERATED_NAME.test(path.slice(own.length))) return null;
+  const file = await fileS3.getObject({ Bucket: fileBucket, Key: path }).promise();
+  return { bytes: file.Body, mimeType: MIME_OF[path.split(".").pop()] };
+};
+
 export const runAlterImage = async ({ ctx = {}, prompt, countToday, storeImage } = {}) => {
   const user = ctx.user || {};
   const academyId = ctx.academyId;
@@ -99,6 +117,8 @@ export const runAlterImage = async ({ ctx = {}, prompt, countToday, storeImage }
     provider,
     apiKey,
     prompt,
+    alt: ctx.image?.title,
+    ratio: ctx.image?.ratio,
     fetchImpl: ctx.fetchImage,
   });
   if (!result?.ok || result.scripted) return result;

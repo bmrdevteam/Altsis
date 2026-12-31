@@ -18,6 +18,7 @@ export const SKILL_IDS = {
   DECK_DRAFT: "deck-draft",
   SHEET_DRAFT: "sheet-draft",
   SITE_DRAFT: "site-draft",
+  IMAGE_DRAFT: "image-draft",
   ASSESSMENT_GRADE: "assessment-grade",
   SEARCH: "search",
   AGENT: "agent",

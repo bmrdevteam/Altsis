@@ -34,6 +34,7 @@ export const SKILL_LABEL: Record<TAlterSkillId, string> = {
   "deck-draft": "발표",
   "sheet-draft": "시트",
   "site-draft": "홈페이지",
+  "image-draft": "이미지",
   "assessment-grade": "채점",
   search: "검색",
   agent: "에이전트",
@@ -55,6 +56,7 @@ export const isDraftPrepSkill = (skill: TAlterSkillId) =>
   skill === "deck-draft" ||
   skill === "sheet-draft" ||
   skill === "site-draft" ||
+  skill === "image-draft" ||
   skill === "assessment-grade";
 
 export type DraftMetaVariant =
@@ -136,6 +138,7 @@ export type PrepKind =
   | "deck"
   | "sheet"
   | "site"
+  | "image"
   | "assessment-grade"
   | "search"
   | null;
@@ -168,6 +171,8 @@ export const prepKindFromSkill = (
       return "sheet";
     case "site-draft":
       return "site";
+    case "image-draft":
+      return "image";
     case "assessment-grade":
       return "assessment-grade";
     case "search":
@@ -180,6 +185,7 @@ export const prepKindFromSkill = (
 type MessageLike = {
   draft?: TAlterDraftResult | null;
   review?: TAlterDocumentReviewResult | null;
+  images?: unknown[];
 };
 
 const messageMatchesPrep = (
@@ -188,6 +194,7 @@ const messageMatchesPrep = (
 ): boolean => {
   if (!prepKind) return false;
   if (prepKind === "document-review") return !!m.review;
+  if (prepKind === "image") return !!m.images?.length;
   if (!m.draft) return false;
   switch (prepKind) {
     case "syllabus":
@@ -289,6 +296,7 @@ export const SKILL_TONE_KEY: Record<TAlterSkillId, SkillToneKey> = {
   "deck-draft": "skillToneDeck", // 보라
   "sheet-draft": "skillToneSheet", // 초록
   "site-draft": "skillToneSite", // 청록
+  "image-draft": "skillToneSite",
   "assessment-grade": "skillToneAssessmentGrade", // 딥오렌지
   search: "skillToneSearch", // 인디고
   agent: "skillToneAgent", // 틸
@@ -372,6 +380,8 @@ export const buildPrepSummaryParts = (input: {
     if (input.shapeLabel || input.formTypeLabel) parts.push(input.shapeLabel || input.formTypeLabel || "");
   } else if (prepKind === "deck" || prepKind === "sheet" || prepKind === "site") {
     if (input.shapeLabel) parts.push(input.shapeLabel);
+    parts.push(...(input.ownParts || []));
+  } else if (prepKind === "image") {
     parts.push(...(input.ownParts || []));
   } else if (prepKind === "assessment-grade") {
     if (input.gradeStudentCount != null) {
