@@ -1,3 +1,3 @@
-/alter-eval set=office only=of-missing-subject,of-rule-basis
-code=8788332adec68af62f70046497f46b4cb2e5b77d
-# 과목으로 부른 과제, 규정 (2026-12-31T15:38:55Z)
+/alter-eval set=office only=of-missing-subject
+code=437eb7db593166aed12764a0065f9ddeba0de1d3
+# 반별 미제출 (2026-12-31T15:52:47Z)
