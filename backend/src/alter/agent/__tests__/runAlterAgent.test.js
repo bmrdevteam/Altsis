@@ -148,7 +148,7 @@ describe("runAlterAgent", () => {
       },
     });
     expect(system).toContain("웹 검색은 꺼져 있습니다.");
-    expect(system).toContain("AI 설정");
+    expect(system).toContain("「플랜」");
     expect(system).toContain("search_school_data");
     expect(system).not.toContain("web_search를 호출");
   });
@@ -939,7 +939,7 @@ describe("runAlterAgent", () => {
       provider,
     });
     expect(off.text).toContain("웹 검색은 꺼져 있습니다.");
-    expect(off.text).toContain("AI 설정");
+    expect(off.text).toContain("「플랜」");
     expect(off.toolNames).not.toContain("web_search");
 
     const cited = await runAlterAgent({

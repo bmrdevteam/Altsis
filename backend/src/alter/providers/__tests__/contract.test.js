@@ -234,7 +234,7 @@ describe("provider adapter contract", () => {
       apiKey: SCRIPTED_AGENT_API_KEY,
       scriptedPlan: [
         { call: "web_search", arguments: { query: "서울 날씨" } },
-        { final: "웹 검색은 꺼져 있습니다. 학원 소유자가 AI 설정에서 켤 수 있습니다." },
+        { final: "웹 검색은 꺼져 있습니다. 아카데미 관리자가 「플랜」에서 켤 수 있습니다." },
       ],
     });
     expect(turn.toolCalls).toEqual([]);

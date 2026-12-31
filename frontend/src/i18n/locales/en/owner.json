@@ -443,8 +443,6 @@
     "providerGuide": "Choose the AI provider. Because students use this service, OpenAI or Anthropic is recommended for production.",
     "testTag": "Testing",
     "testClosed": "Testing-only AI",
-    "ownerOnly": "Only the owner can turn this on",
-    "ownerTurnsOn": "Only the owner can turn it back on.",
     "keyGuideLabel": "About the API key",
     "keyHintMasked": "Only part of the registered key is shown. For security, the full key cannot be viewed again.",
     "key": "API key",

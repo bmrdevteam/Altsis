@@ -2625,8 +2625,8 @@ const AlterPanel = ({ onClose }: Props) => {
     last: messages[messages.length - 1],
     isWorking,
     pageType: pageContext?.pageType,
-    // Alter가 옮긴 것이니 화면이 바뀌어도 이 대화를 이어 간다.
-    go: (path) => { keepConversationUntilRef.current = Date.now() + 30_000; leave(path, navNameShown || headingName); navigate(path); },
+    // Alter가 옮긴 것이니 화면이 바뀌어도 이 대화를 이어 간다. 전체 화면이면 연 화면이 가려지므로 창으로 줄인다.
+    go: (path) => { if (isFullscreen) toggleFullscreen(); keepConversationUntilRef.current = Date.now() + 30_000; leave(path, navNameShown || headingName); navigate(path); },
     hold: setHeldOpen,
     arrive: ({ skill, ask }) => { setHeldOpen(""); if (!skill) return; selectSkill(skill as TAlterSkillId, false); setPlanText(ask || null); setComposerFocusNonce((n) => n + 1); },
   });

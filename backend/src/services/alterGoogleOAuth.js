@@ -81,7 +81,7 @@ export const assertGoogleEnabled = async (academyId, provider, deps = {}) => {
     throw googleFail(
       spec.disabledCode,
       403,
-      `이 학원은 ${spec.label} 연결을 켜지 않았습니다. 학원 소유자가 AI 설정에서 켤 수 있습니다.`
+      `이 학원은 ${spec.label} 연결을 켜지 않았습니다. 아카데미 관리자가 「플랜」에서 켤 수 있습니다.`
     );
   }
 };

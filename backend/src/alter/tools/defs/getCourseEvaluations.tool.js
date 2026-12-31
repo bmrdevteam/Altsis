@@ -13,6 +13,7 @@ import { notInEvent } from "../lib/chatOnly.js";
 import { loadCourseEvaluations } from "../lib/courseEvaluations.js";
 import { SCHOOL_REACH_NOTE, readsSchoolCourses } from "../lib/courseReach.js";
 import { coursesReader, evaluationMentor, pickCourseInReach, schoolCoursesText } from "../lib/evaluationDraftTarget.js";
+import { levelLine } from "../lib/levelCounts.js";
 import { gateTeacher } from "../lib/readGate.js";
 import { count, factLine, stated, withMustSay } from "../../core/counts.js";
 
@@ -257,7 +258,7 @@ const evaluationsResult = async (ctx, rawArgs, seen, wholeSchool = false) => {
       const facts = leftFacts(found.courses);
       const table = leftTable(found.courses);
       return {
-        summary: `${shown}. ${leftLine(found.courses)}${table ? "수업별로 보일 때는 table을 그대로 옮기세요. " : ""}수업을 하나 고르면 학생별로 봅니다.${ignored}${averageLine(found.courses)}`,
+        summary: `${shown}. ${leftLine(found.courses)}${table ? "수업별로 보일 때는 table을 그대로 옮기세요. " : ""}수업을 하나 고르면 학생별로 봅니다.${ignored}${averageLine(found.courses)}${levelLine(found.levels)}`,
         ...(table ? { table } : {}),
         // 단계 문구는 사람 말로(“멘토 수업”은 Altsis 안쪽 말이라 화면에서 “내 수업”으로).
         display: facts[0] ? shownParts([`내 수업 ${found.courses.length}개`, factLine(facts[0])].join(" · "), evalLeftPieces(found.courses.length, leftTotals(found.courses))) : readLine([`내 수업 ${found.courses.length}개`, "남은 입력 없음"].join(" · "), "read.evalNone", { n: found.courses.length }),
@@ -290,7 +291,7 @@ const evaluationsResult = async (ctx, rawArgs, seen, wholeSchool = false) => {
         items.length
           ? `. 항목별 빈 학생 — ${items.join(" / ")}. 어떤 항목을 물었으면 그 항목의 학생 이름을 그대로 말하세요`
           : ""
-      }${roster}${averageLine(found.courses)}${nextStepLine(found)}`, courseHead, evalCoursePieces({ course: found.courses[0].classTitle, n: found.enrolled, missing: found.missingCount, matched: found.studentQuery ? found.matchedStudents : null, studentMissing: found.studentMissingCount, counted: read, listed: listed && !read ? found.students.length : 0 })),
+      }${roster}${averageLine(found.courses)}${levelLine(found.levels, { names: true })}${nextStepLine(found)}`, courseHead, evalCoursePieces({ course: found.courses[0].classTitle, n: found.enrolled, missing: found.missingCount, matched: found.studentQuery ? found.matchedStudents : null, studentMissing: found.studentMissingCount, counted: read, listed: listed && !read ? found.students.length : 0 })),
       ...withMustSay([gradeFact]),
       ...cut,
       courses: found.courses,
@@ -306,7 +307,7 @@ export default defineTool({
   name: "get_course_evaluations", mcp: "off", studentData: true,
   label: "평가 현황",
   description:
-    "내가 멘토인 수업의 평가 입력 현황(항목별 입력 수·점수 평균, 학생별 빈 항목). 수업이 하나로 정해지고 includeText면 평가 글 일부. 이번 학기만.",
+    "내가 멘토인 수업의 평가 입력 현황(입력 수·평균·등급별 수, 학생별 빈 항목). 수업이 하나로 정해지고 includeText면 평가 글 일부. 이번 학기만.",
   input: z
     .object({
       course: z.string().max(80).optional().describe("수업 이름 일부"),

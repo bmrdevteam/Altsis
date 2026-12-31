@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-c0aa782bf2e82a24 -->
+<!-- guide-source-ko: sha256-02f4ebb60bab95e8 -->
 # AI and usage
 
 This is where you turn on Alter, the AI assistant in Altsis, and decide who uses it and how much in a day. Deciding comes before turning it on. Write down your school's agreement at the same time: who uses it, what you leave out, and who is responsible when it is wrong.
@@ -44,7 +44,7 @@ A saved key shows only in part. You cannot see it again, so if you lose it, get 
 
 ### AI for text and AI for images
 
-You choose “Text” and “Images” separately, because some AI cannot make images. If you do not want images, choose “Off”. Images can be made only in academies where the owner has turned on [“Image generation”](#turn-on-more-alter-features), up to ten a day for each person.
+You choose “Text” and “Images” separately, because some AI cannot make images. If you do not want images, choose “Off”. Images can be made only in academies where an academy admin has turned on [“Image generation”](#turn-on-more-alter-features), up to ten a day for each person.
 
 ## Set role permissions
 
@@ -114,7 +114,7 @@ Some things only need to be known for a short while, like exam week. Do not put 
 
 ## Open Alter to students
 
-Two doors open Alter to students. The owner turns on “Student mode” for the academy, and a school admin turns on “Student” under “Role permissions” in **Manage › AI**.
+Two doors open Alter to students. An academy admin turns on “Student mode” in “Plan”, and a school admin turns on “Student” under “Role permissions” in **Manage › AI**.
 
 Even then, it is not the same Alter that teachers have. Students use it for their own events and reminders and to ask how to use Altsis. They cannot see other people's information or grades, and it is set up not to write their homework answers for them ([Alter for students](../user-guide/alter-student-mode.md)). Still, what students write goes to the AI company. Have three things ready before you open it.
 
@@ -134,7 +134,7 @@ If a guardian has not agreed, set that student to “Not allowed” with “Add 
 
 “Agent” is on from the start. It looks through school data and works in several steps, so it uses a lot of Alt. When it is off, the Alter panel has only Chatbot and the skills on each screen, and custom skills do not work. “Student mode”, “Scheduled runs”, and “External AI connection (MCP)” follow their own switches.
 
-Everything below is off at first. The owner turns each one on under “Alter features”, in the academy's “AI”. It is not too late to wait until someone needs it.
+Everything below is off at first. An academy admin turns each one on under “Alter features”, in “Plan”. It is not too late to wait until someone needs it.
 
 | Name | When it is on | Decide first |
 |---|---|---|
@@ -146,7 +146,7 @@ Everything below is off at first. The owner turns each one on under “Alter fea
 | Image generation | It makes pictures. It does not draw real people. | Where the pictures may be used |
 | External MCP servers | Alter calls outside tools that the owner has registered. | Only what you truly need |
 
-The same list shows in the academy admin's “Plan”. An admin can turn “Agent”, “Event schedules”, and “Image generation” on and off. An admin can also turn off the others, but only the owner can turn them back on. “Event schedules” works only when “Scheduled runs” is on too. The Google connections also need to be set up on the server.
+The owner can turn the same features on and off in the academy's “AI”. “External MCP servers” is only on the owner's screen. “Event schedules” works only when “Scheduled runs” is on too. The Google connections also need to be set up on the server.
 
 ## What goes to the AI company
 
