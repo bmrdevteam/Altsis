@@ -22,6 +22,7 @@ import { weekdayLabel } from "i18n/format";
 import style from "./altBoard.module.scss";
 import { TBoard, TBoardMembers, TMemberUser } from "types/board";
 import {
+  TActivityOutput,
   TAiUse,
   TAltForm,
   TAltFormField,
@@ -86,6 +87,7 @@ import { objectDownloadAsJson } from "functions/functions";
 import FilePreviewModal from "./FilePreviewModal";
 import MemberInvitePicker from "./MemberInvitePicker";
 import EditorFieldSettings from "./editorField/EditorFieldSettings";
+import OutputEditor from "./output/OutputEditor";
 import { editorOf, extraFilesOf, shownTypeOf, withoutEditor } from "./editorField/fieldEditor";
 import DepositSettings from "./deposit/DepositSettings";
 import { DEPOSIT_ICON, depositPatch, fieldKindIcon, fieldKindLabel, isDepositField } from "./deposit/depositAccount";
@@ -309,6 +311,7 @@ const AltFormBuilder = ({
   const [approvalGroups, setApprovalGroups] = useState<TApprovalPersonGroup[]>(
     []
   );
+  const [output, setOutput] = useState<TActivityOutput | undefined>();
   const [expandedRubricIds, setExpandedRubricIds] = useState<Set<string>>(
     () => new Set()
   );
@@ -357,7 +360,7 @@ const AltFormBuilder = ({
   // Google Forms style: active field (expanded) + builder tab
   const [activeFieldId, setActiveFieldId] = useState<string | null>(null);
   const [expandedField, setExpandedField] = useState<string | null>(null);
-  const [builderTab, setBuilderTab] = useState<"form" | "settings">("form");
+  const [builderTab, setBuilderTab] = useState<"form" | "output" | "settings">("form");
   const builderBodyRef = useRef<HTMLDivElement>(null);
   const isModernStyle = useTheme().designStyle === "modern";
   /** 새 디자인 목차에서 고른 곳 — 탭이 바뀌어 그려진 뒤 그리로 스크롤 */
@@ -443,6 +446,7 @@ const AltFormBuilder = ({
         settings: next?.settings ?? settings,
         rubrics: next?.rubrics ?? rubrics,
         approvalGroups: next?.approvalGroups ?? approvalGroups,
+        output: output?.content ?? "",
         restrictMembers,
         restrictWriters,
         memberGroups,
@@ -457,6 +461,7 @@ const AltFormBuilder = ({
       settings,
       rubrics,
       approvalGroups,
+      output,
       restrictMembers,
       restrictWriters,
       memberGroups,
@@ -559,6 +564,7 @@ const AltFormBuilder = ({
       settings: nextSettings,
       rubrics: nextRubrics,
       approvalGroups: nextApprovalGroups,
+      output: form.output?.content ?? "",
       restrictMembers: membersCustom,
       restrictWriters: writersCustom,
       memberGroups: form.members?.groups || emptyFormAccess().groups,
@@ -586,6 +592,7 @@ const AltFormBuilder = ({
       );
     }
     if (take("approvalGroups")) setApprovalGroups(nextApprovalGroups);
+    if (take("output")) setOutput(form.output?.content ? { content: form.output.content } : undefined);
     if (take("restrictMembers")) setRestrictMembers(membersCustom);
     if (take("restrictWriters")) setRestrictWriters(writersCustom);
     if (take("memberGroups")) setMemberGroups(server.memberGroups);
@@ -768,6 +775,7 @@ const AltFormBuilder = ({
         sentOptionIds: true, // 보기 번호를 함께 옮겼다(#2676)
         rubrics: settings.assessmentMode ? rubrics : [],
         approvalGroups: sanitizeApprovalGroups(approvalGroups),
+        output: output?.content.trim() ? output : null,
         settings: {
           allowResubmit: settings.allowResubmit,
           allowMultipleResponses: settings.allowMultipleResponses,
@@ -2947,7 +2955,7 @@ const AltFormBuilder = ({
         </div>
       )}
 
-      <div className={style.builderBody} ref={builderBodyRef}>
+      <div className={style.builderBody} ref={builderBodyRef} style={builderTab === "output" ? { maxWidth: 1130 } : undefined}>
         {isModernStyle && renderOutline()}
 
         {/* Title Card — 새 디자인: 뒤로·상태·작업 단추를 카드 안에 */}
@@ -3000,6 +3008,13 @@ const AltFormBuilder = ({
           </button>
           <button
             type="button"
+            className={`${style.builderTabItem} ${builderTab === "output" ? style.builderTabItemActive : ""}`}
+            onClick={() => setBuilderTab("output")}
+          >
+            {t("output.tab")}
+          </button>
+          <button
+            type="button"
             className={`${style.builderTabItem} ${
               builderTab === "settings" ? style.builderTabItemActive : ""
             }`}
@@ -3008,6 +3023,10 @@ const AltFormBuilder = ({
             {t("builder.tab.settings")}
           </button>
         </div>
+
+        {builderTab === "output" && (
+          <OutputEditor title={title} fields={fields} value={output} onChange={setOutput} onImageUpload={source ? undefined : handleEditorImageUpload} />
+        )}
 
         {builderTab === "settings" && (
           <div className={style.settingsCard}>

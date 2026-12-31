@@ -76,6 +76,9 @@
     ],
     "rubrics": [],
     "approvalGroups": [],
+    "output": {
+      "content": "<div data-output-approval=\"f4\"></div>\n\n<h1 style=\"text-align: center\">기안문</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>기안자</p></th><td colwidth=\"225\"><p><span data-output=\"submitter\">낸 사람</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>기안한 날</p></th><td colwidth=\"225\"><p><span data-output=\"submittedAt\">낸 날</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>제목</p></th><td colspan=\"3\" colwidth=\"225,100,225\"><p><span data-output=\"field:f1\">제목</span></p></td></tr></tbody></table>\n\n<span data-output=\"field:f2\">기안문</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>붙임</p></th><td colspan=\"3\" colwidth=\"225,100,225\"><p><span data-output=\"field:f3\">첨부 파일</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>회람</p></th><td colspan=\"3\" colwidth=\"225,100,225\"><p><span data-output=\"field:f5\">회람</span></p></td></tr></tbody></table>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span></h2>"
+    },
     "settings": {
       "allowResubmit": true,
       "allowMultipleResponses": true,

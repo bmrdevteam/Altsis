@@ -1554,5 +1554,38 @@
       "064": "산림조합",
       "050": "저축은행"
     }
+  },
+  "output": {
+    "tab": "출력 양식",
+    "document": "문서",
+    "answers": "답",
+    "write": "쓰기",
+    "viewAria": "보기",
+    "print": "인쇄",
+    "attachments": "붙임",
+    "missing": "없어진 문항",
+    "approval": "결재",
+    "school": "학교 이름",
+    "submitter": "낸 사람",
+    "submittedAt": "낸 날",
+    "questions": "문항",
+    "automatic": "자동",
+    "boxes": "{{label}} 보기 모두",
+    "sum": "{{column}} 합계",
+    "won": "{{column}} 한글",
+    "make": "자동 만들기",
+    "remake": "지금 문서를 지우고 문항으로 다시 만들까요?",
+    "remove": "지우기",
+    "removeConfirm": "출력 양식을 지울까요? 받은 응답은 그대로입니다.",
+    "empty": "낸 답을 문서 한 장으로 봅니다.",
+    "auto": {
+      "submitter": "낸 사람",
+      "school": "학교 이름",
+      "submittedAt": "낸 날",
+      "title": "제목",
+      "addressee": "{{school}}장 귀하"
+    },
+    "sumOf": "{{label}} 합계",
+    "addSum": "합계 넣기"
   }
 }

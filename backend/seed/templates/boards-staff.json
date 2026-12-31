@@ -101,6 +101,9 @@
         ],
         "rubrics": [],
         "approvalGroups": [],
+        "output": {
+          "content": "<div data-output-approval=\"f4\"></div>\n\n<h1 style=\"text-align: center\">기안문</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>기안자</p></th><td colwidth=\"225\"><p><span data-output=\"submitter\">낸 사람</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>기안한 날</p></th><td colwidth=\"225\"><p><span data-output=\"submittedAt\">낸 날</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>제목</p></th><td colspan=\"3\" colwidth=\"225,100,225\"><p><span data-output=\"field:f1\">제목</span></p></td></tr></tbody></table>\n\n<span data-output=\"field:f2\">기안문</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>붙임</p></th><td colspan=\"3\" colwidth=\"225,100,225\"><p><span data-output=\"field:f3\">첨부 파일</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>회람</p></th><td colspan=\"3\" colwidth=\"225,100,225\"><p><span data-output=\"field:f5\">회람</span></p></td></tr></tbody></table>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span></h2>"
+        },
         "settings": {
           "allowResubmit": true,
           "allowMultipleResponses": true,
@@ -142,28 +145,35 @@
           },
           {
             "_id": "f4",
-            "label": "물품과 금액",
-            "type": "docResponse",
-            "required": true,
-            "content": "| 품목 | 규격 | 수량 | 단가 | 금액 |\n| --- | --- | --- | --- | --- |\n|   |   |   |   |   |\n|   |   |   |   |   |\n|   |   |   |   |   |\n|   |   |   |   |   |",
+            "label": "구매처",
+            "type": "text",
+            "required": false,
             "order": 3
           },
           {
             "_id": "f5",
-            "label": "합계(원)",
-            "type": "number",
+            "label": "물품과 금액",
+            "type": "docResponse",
             "required": true,
+            "content": "| 품목 | 규격 | 수량 | 단가 | 금액 |\n| --- | --- | --- | --- | --- |\n|   |   |   |   |   |\n|   |   |   |   |   |\n|   |   |   |   |   |\n|   |   |   |   |   |",
             "order": 4
           },
           {
             "_id": "f6",
-            "label": "필요한 까닭",
-            "type": "textarea",
+            "label": "합계(원)",
+            "type": "number",
             "required": true,
             "order": 5
           },
           {
             "_id": "f7",
+            "label": "필요한 까닭",
+            "type": "textarea",
+            "required": true,
+            "order": 6
+          },
+          {
+            "_id": "f8",
             "label": "결제 방법",
             "type": "radio",
             "required": true,
@@ -172,17 +182,17 @@
               "계좌 이체",
               "현금"
             ],
-            "order": 6
-          },
-          {
-            "_id": "f8",
-            "label": "견적서",
-            "type": "file",
-            "required": false,
             "order": 7
           },
           {
             "_id": "f9",
+            "label": "견적서",
+            "type": "file",
+            "required": false,
+            "order": 8
+          },
+          {
+            "_id": "f10",
             "label": "결재",
             "type": "approval",
             "required": true,
@@ -209,10 +219,10 @@
                 "users": []
               }
             },
-            "order": 8
+            "order": 9
           },
           {
-            "_id": "f10",
+            "_id": "f11",
             "label": "처리 상태",
             "type": "select",
             "required": false,
@@ -223,20 +233,23 @@
             ],
             "permission": "owner",
             "visibleToRespondent": true,
-            "order": 9
+            "order": 10
           },
           {
-            "_id": "f11",
+            "_id": "f12",
             "label": "영수증",
             "type": "file",
             "required": false,
             "permission": "owner",
             "visibleToRespondent": true,
-            "order": 10
+            "order": 11
           }
         ],
         "rubrics": [],
         "approvalGroups": [],
+        "output": {
+          "content": "<div data-output-approval=\"f10\"></div>\n\n<h1 style=\"text-align: center\">지출 품의서</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>제목</p></th><td colspan=\"3\" colwidth=\"225,100,225\"><p><span data-output=\"field:f1\">제목</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>품의자</p></th><td colwidth=\"225\"><p><span data-output=\"submitter\">낸 사람</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>예산 항목</p></th><td colwidth=\"225\"><p><span data-output=\"field:f2\">예산 항목</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>구매처</p></th><td colwidth=\"225\"><p><span data-output=\"field:f4\">구매처</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>필요한 날</p></th><td colwidth=\"225\"><p><span data-output=\"field:f3\">필요한 날</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>결제 방법</p></th><td colspan=\"3\" colwidth=\"225,100,225\"><p><span data-output=\"boxes:f8\">결제 방법</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>필요한 까닭</p></th><td colspan=\"3\" colwidth=\"225,100,225\"><p><span data-output=\"field:f7\">필요한 까닭</span></p></td></tr></tbody></table>\n\n### 물품과 금액\n\n<span data-output=\"field:f5\">물품과 금액</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>합계 금액</p></th><td colspan=\"3\" colwidth=\"225,100,225\"><p>금 <span data-output=\"field:f6\">합계(원)</span>원 (금<span data-output=\"won:f6\">합계(원)</span>원)</p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>붙임</p></th><td colspan=\"3\" colwidth=\"225,100,225\"><p><span data-output=\"field:f9\">견적서</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\">위와 같이 품의합니다.</p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">품의자 <span data-output=\"submitter\">낸 사람</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+        },
         "settings": {
           "allowResubmit": true,
           "allowMultipleResponses": true,
@@ -390,6 +403,9 @@
         ],
         "rubrics": [],
         "approvalGroups": [],
+        "output": {
+          "content": "<div data-output-approval=\"f10\"></div>\n\n<h1 style=\"text-align: center\">지출 결의서</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>품의 제목</p></th><td colspan=\"3\" colwidth=\"225,100,225\"><p><span data-output=\"field:f1\">품의 제목</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>쓴 날</p></th><td colwidth=\"225\"><p><span data-output=\"field:f2\">쓴 날</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>결제 방법</p></th><td colwidth=\"225\"><p><span data-output=\"field:f7\">결제 방법</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>품의한 금액</p></th><td colwidth=\"225\"><p><span data-output=\"field:f3\">품의한 금액(원)</span>원</p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>쓴 금액</p></th><td colwidth=\"225\"><p><span data-output=\"field:f4\">쓴 금액(원)</span>원</p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>품의와 견주면</p></th><td colspan=\"3\" colwidth=\"225,100,225\"><p><span data-output=\"boxes:f5\">품의와 견주면</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>달라진 까닭</p></th><td colspan=\"3\" colwidth=\"225,100,225\"><p><span data-output=\"field:f6\">금액이 달라진 까닭</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>돌려받을 사람</p></th><td colspan=\"3\" colwidth=\"225,100,225\"><p><span data-output=\"field:f8\">돌려받을 사람</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>붙임</p></th><td colspan=\"3\" colwidth=\"225,100,225\"><p><span data-output=\"field:f9\">영수증</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\">위와 같이 정산합니다.</p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">정산한 사람 <span data-output=\"submitter\">낸 사람</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+        },
         "settings": {
           "allowResubmit": true,
           "allowMultipleResponses": true,
@@ -633,6 +649,9 @@
         ],
         "rubrics": [],
         "approvalGroups": [],
+        "output": {
+          "content": "<div data-output-approval=\"f11\"></div>\n\n<h1 style=\"text-align: center\">근무상황 신청서</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>신청자</p></th><td colwidth=\"225\"><p><span data-output=\"submitter\">낸 사람</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>종류</p></th><td colwidth=\"225\"><p><span data-output=\"field:f1\">종류</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>날짜</p></th><td colspan=\"3\" colwidth=\"225,100,225\"><p><span data-output=\"field:f2\">날짜</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>시작</p></th><td colwidth=\"225\"><p><span data-output=\"field:f3\">시작 시각</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>끝</p></th><td colwidth=\"225\"><p><span data-output=\"field:f4\">끝나는 시각</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>사유</p></th><td colspan=\"3\" colwidth=\"225,100,225\"><p><span data-output=\"field:f8\">사유</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>대신할 사람</p></th><td colspan=\"3\" colwidth=\"225,100,225\"><p><span data-output=\"field:f9\">수업과 업무 대신할 사람</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>출장지</p></th><td colwidth=\"225\"><p><span data-output=\"field:f5\">출장지</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>이동 방법</p></th><td colwidth=\"225\"><p><span data-output=\"field:f6\">이동 방법</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>여비</p></th><td colwidth=\"225\"><p><span data-output=\"field:f7\">여비(원)</span>원</p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>증빙</p></th><td colwidth=\"225\"><p><span data-output=\"field:f10\">증빙 자료</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>회람</p></th><td colspan=\"3\" colwidth=\"225,100,225\"><p><span data-output=\"field:f12\">회람</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\">위와 같이 신청합니다.</p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">신청자 <span data-output=\"submitter\">낸 사람</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+        },
         "settings": {
           "allowResubmit": true,
           "allowMultipleResponses": true,
@@ -988,6 +1007,9 @@
         ],
         "rubrics": [],
         "approvalGroups": [],
+        "output": {
+          "content": "<div data-output-approval=\"f12\"></div>\n\n<h1 style=\"text-align: center\">안전사고 보고서</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>보고자</p></th><td colwidth=\"225\"><p><span data-output=\"submitter\">낸 사람</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>보고한 날</p></th><td colwidth=\"225\"><p><span data-output=\"submittedAt\">낸 날</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>날짜</p></th><td colwidth=\"225\"><p><span data-output=\"field:f1\">날짜</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>시각</p></th><td colwidth=\"225\"><p><span data-output=\"field:f2\">시각</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>장소</p></th><td colwidth=\"225\"><p><span data-output=\"field:f3\">장소</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>때</p></th><td colwidth=\"225\"><p><span data-output=\"field:f4\">언제 일어났나요</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>다친 사람</p></th><td colwidth=\"225\"><p><span data-output=\"field:f5\">다친 사람</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>본 사람</p></th><td colwidth=\"225\"><p><span data-output=\"field:f9\">본 사람</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>다친 곳과 정도</p></th><td colspan=\"3\" colwidth=\"225,100,225\"><p><span data-output=\"field:f6\">다친 곳과 정도</span></p></td></tr></tbody></table>\n\n### 경위와 조치\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>사고 경위</p></th><td colspan=\"3\" colwidth=\"225,100,225\"><p><span data-output=\"field:f7\">사고 경위</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>조치</p></th><td colspan=\"3\" colwidth=\"225,100,225\"><p><span data-output=\"boxes:f8\">바로 한 조치</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>재발 방지</p></th><td colspan=\"3\" colwidth=\"225,100,225\"><p><span data-output=\"field:f11\">다시 일어나지 않게 할 일</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>붙임</p></th><td colspan=\"3\" colwidth=\"225,100,225\"><p><span data-output=\"field:f10\">사진과 자료</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학교안전공제회</p></th><td colspan=\"3\" colwidth=\"225,100,225\"><p><span data-output=\"boxes:f13\">학교안전공제회</span></p></td></tr></tbody></table>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+        },
         "settings": {
           "allowResubmit": true,
           "allowMultipleResponses": true,

@@ -82,6 +82,10 @@ import SheetTimetableView, {
 import SheetSummaryView from "./SheetSummaryView";
 import { isOpenSlot } from "./preRegOptions";
 import SheetApprovalListView from "./SheetApprovalListView";
+import ActivityOutputView from "./output/ActivityOutputView";
+import OutputBar from "./output/OutputBar";
+import type { TOutputView } from "./output/OutputViewSwitch";
+import outputStyle from "./output/output.module.scss";
 import SheetApprovalDocSection from "./SheetApprovalDocSection";
 import { confirmDecisionReason, TApprovalDecision } from "./ApprovalReasonField";
 import OrphanAnswers from "./OrphanAnswers";
@@ -373,6 +377,8 @@ const AltSheetView = ({
   };
 
   // 문서 뷰 편집 상태
+  const [outputView, setOutputView] = useState<TOutputView>("document");
+  const outputRef = useRef<HTMLDivElement>(null);
   const [editingRowId, setEditingRowId] = useState<string | null>(null);
   const [docEditData, setDocEditData] = useState<Record<string, any>>({});
   const [pendingDocEditRowId, setPendingDocEditRowId] = useState<string | null>(
@@ -2437,6 +2443,13 @@ const AltSheetView = ({
         return userLabel + filtered + rowExtra + (openSlots ? t("sheet.summary.openSlots", { n: openSlots }) : "");
       })();
 
+  /** 출력 양식이 있는 활동의 응답 한 장. 고치는 동안은 답으로 보인다 */
+  const outputPaper = (row: TAltSheetRow, onPreview?: typeof setPreviewFile) =>
+    selectedForm?.output && (
+      <ActivityOutputView output={selectedForm.output} fields={selectedForm.fields} data={row.data} submitter={nameOrSlot(row)} submittedAt={row._submittedAt} onPreview={onPreview} />
+    );
+  const showsOutput = !!selectedForm?.output && outputView === "document" && editingRowId !== currentDocRow?._id;
+
   /** 응답 하나를 양식 모양으로. 문서 보기와 시트 옆 칸이 함께 쓴다. */
   const renderDocument = () => (
     <div className={style.docViewSingle}>
@@ -2583,9 +2596,17 @@ const AltSheetView = ({
               </div>
             </div>
 
+            {selectedForm?.output && editingRowId !== currentDocRow._id && (
+              <OutputBar view={outputView} onView={setOutputView} paperRef={outputRef} title={selectedForm.title} />
+            )}
+            {showsOutput && (
+              <div className={outputStyle.desk} ref={outputRef}>
+                {outputPaper(currentDocRow, setPreviewFile)}
+              </div>
+            )}
             {quizGrading.header}
 
-            {contentFields.map((field) => {
+            {!showsOutput && contentFields.map((field) => {
               const showAssessment =
                 isAssessment &&
                 selectedForm &&
@@ -3429,7 +3450,7 @@ const AltSheetView = ({
         >
           {batchPrintRows.map((row, pageIndex) => (
             <div key={row._id} className={style.docBatchPrintPage}>
-              {showFormTitle && (
+              {showFormTitle && !selectedForm?.output && (
                 <div className={style.printTitle}>
                   {selectedForm?.title || t("sheet.list.title")}
                   {batchPrintRows.length > 1
@@ -3437,7 +3458,7 @@ const AltSheetView = ({
                     : ""}
                 </div>
               )}
-              <div className={style.docViewCardHeader}>
+              {!selectedForm?.output && <div className={style.docViewCardHeader}>
                 <div>
                   {showRespondentCol && (
                     <>
@@ -3470,11 +3491,12 @@ const AltSheetView = ({
                       : "-"}
                   </span>
                 )}
-              </div>
+              </div>}
 
               {isQuiz && <QuizScoreBanner data={row.data} />}
 
-              {contentFields.map((field) => (
+              {outputPaper(row)}
+              {!selectedForm?.output && contentFields.map((field) => (
                 <div key={field._id} className={style.questionItem}>
                   <div className={fieldLabelPrintClass}>
                     <span className={style.questionLabelText}>
@@ -3493,7 +3515,7 @@ const AltSheetView = ({
                 </div>
               ))}
 
-              {approvalFields.map((field) => (
+              {!selectedForm?.output && approvalFields.map((field) => (
                 <SheetApprovalDocSection
                   key={field._id}
                   field={field}

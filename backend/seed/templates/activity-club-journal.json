@@ -82,6 +82,9 @@
     ],
     "rubrics": [],
     "approvalGroups": [],
+    "output": {
+      "content": "<div data-output-approval=\"f8\"></div>\n\n<h1 style=\"text-align: center\">동아리 활동 일지</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>활동한 날</p></th><td colwidth=\"225\"><p><span data-output=\"field:f1\">활동한 날</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>활동 시간</p></th><td colwidth=\"225\"><p><span data-output=\"field:f3\">활동 시간</span>시간</p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>주제</p></th><td colspan=\"3\" colwidth=\"225,100,225\"><p><span data-output=\"field:f2\">주제</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>참여한 사람</p></th><td colspan=\"3\" colwidth=\"225,100,225\"><p><span data-output=\"field:f4\">참여한 사람</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>활동 내용</p></th><td colspan=\"3\" colwidth=\"225,100,225\"><p><span data-output=\"field:f5\">활동 내용</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>다음 모임</p></th><td colspan=\"3\" colwidth=\"225,100,225\"><p><span data-output=\"field:f7\">다음 모임에 할 일</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>붙임</p></th><td colspan=\"3\" colwidth=\"225,100,225\"><p><span data-output=\"field:f6\">활동 사진</span></p></td></tr></tbody></table>\n\n<p style=\"text-align: right\">쓴 사람 <span data-output=\"submitter\">낸 사람</span></p>"
+    },
     "settings": {
       "allowResubmit": true,
       "allowMultipleResponses": true,

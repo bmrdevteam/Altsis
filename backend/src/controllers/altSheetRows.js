@@ -121,6 +121,7 @@ const pendingFieldMeta = (field) => ({
   label: field.label || "",
   type: field.type,
   ...(field.type === "content" ? { content: field.content || "" } : {}),
+  ...(field.options?.length ? { options: field.options } : {}),
   ...(field.type === "approval"
     ? { approvalLine: field.approvalLine || undefined }
     : {}),

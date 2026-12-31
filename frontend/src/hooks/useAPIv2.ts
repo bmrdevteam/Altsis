@@ -87,7 +87,7 @@ import {
   TSurveyExportData,
   TSurveyAnswer,
 } from "types/survey";
-import { TAltForm, TAltFormFavorite, TAltFormField, TAltFormSettings } from "types/altForm";
+import { TActivityOutput, TAltForm, TAltFormFavorite, TAltFormField, TAltFormSettings } from "types/altForm";
 import {
   TAltSheet,
   TAltSheetRow,
@@ -5526,6 +5526,8 @@ export default function useAPIv2() {
       rubrics?: TAltForm["rubrics"];
       approvalGroups?: TAltForm["approvalGroups"];
       settings?: Partial<TAltFormSettings>;
+      /** null이면 지운다 */
+      output?: TActivityOutput | null;
       members?: TAltForm["members"];
       writers?: TAltForm["writers"];
       isDraft?: boolean;
@@ -5660,6 +5662,8 @@ export default function useAPIv2() {
       rubrics?: TAltForm["rubrics"];
       approvalGroups?: TAltForm["approvalGroups"];
       settings?: Partial<TAltFormSettings>;
+      /** null이면 지운다 */
+      output?: TActivityOutput | null;
       members?: TAltForm["members"];
       writers?: TAltForm["writers"];
       isDraft?: boolean;
@@ -5931,7 +5935,7 @@ export default function useAPIv2() {
   async function RAltSheetRowPendingApprovals(props: {
     query: { board: string };
   }) {
-    const { items, outgoing, count } = await database.R({
+    const { items, outgoing, outputs, count } = await database.R({
       location:
         "alt-sheet-rows/pending-approvals" + QUERY_BUILDER(props.query),
     });
@@ -5956,6 +5960,8 @@ export default function useAPIv2() {
     return {
       items: (items || []) as PendingApprovalItem[],
       outgoing: (outgoing || []) as PendingApprovalItem[],
+      /** 활동 id → 출력 양식 */
+      outputs: (outputs || {}) as Record<string, TActivityOutput>,
       count: (count as number) || 0,
     };
   }

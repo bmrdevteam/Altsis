@@ -33,25 +33,30 @@ export const tablesIn = (markdown: string): TRows[] => [...pipeTables(markdown),
 export const tableColumns = (markdown: string): string[] => Array.from(new Set(tablesIn(markdown).flatMap(([head]) => head).filter(Boolean)));
 
 const numberIn = (text: string): number | null => {
-  const digits = text.replace(/[,\s₩$]|원$/g, "");
+  const digits = text.replace(/[,\s₩$]/g, "").replace(/[^\d.]+$/, "");
   return /^-?\d+(\.\d+)?$/.test(digits) ? Number(digits) : null;
 };
 
-const TOTAL_ROW = /^(합\s*계|총\s*계|소\s*계|계|sub\s*total|total)$/i;
+/** 마지막 줄이 쓴 사람이 적은 합계인가: 위의 합과 같고, 위의 줄보다 채운 칸이 적다 */
+const endsWithTotal = (items: { value: number; filled: number }[]) => {
+  const last = items[items.length - 1];
+  const above = items.slice(0, -1);
+  return above.length > 0 && last.value === above.reduce((sum, { value }) => sum + value, 0) && above.every(({ filled }) => filled > last.filled);
+};
 
-/** 열의 합. 사용자가 적은 합계 줄은 빼고 더한다. 셀 수가 하나도 없으면 null */
+/** 열의 합. 쓴 사람이 적은 합계 줄은 빼고 더한다. 셀 수가 하나도 없으면 null */
 export const columnSum = (markdown: string, column: string): number | null => {
   let sum = 0;
   let found = false;
   for (const [head, ...rows] of tablesIn(markdown)) {
     const at = head.indexOf(column);
     if (at < 0) continue;
-    for (const row of rows) {
+    const items = rows.flatMap((row) => {
       const value = numberIn(row[at] || "");
-      if (value === null || row.some((cell) => TOTAL_ROW.test(cell))) continue;
-      sum += value;
-      found = true;
-    }
+      return value === null ? [] : [{ value, filled: row.filter(Boolean).length }];
+    });
+    for (const { value } of endsWithTotal(items) ? items.slice(0, -1) : items) sum += value;
+    found = found || items.length > 0;
   }
   return found ? Math.round(sum * 1e6) / 1e6 : null;
 };

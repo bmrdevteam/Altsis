@@ -84,6 +84,12 @@ import {
   buildGroupApprovalValue,
 } from "utils/formApprovalGroup";
 import ApprovalProgressBlock from "./ApprovalProgressBlock";
+import ActivityOutputView from "./output/ActivityOutputView";
+import OutputBar from "./output/OutputBar";
+import OutputPreview from "./output/OutputPreview";
+import OutputViewSwitch, { TOutputView } from "./output/OutputViewSwitch";
+import useSidePreview from "./output/useSidePreview";
+import outputStyle from "./output/output.module.scss";
 import TimePicker from "components/timePicker/TimePicker";
 import FieldDocResources from "./FieldDocResources";
 import DepositCard from "./deposit/DepositCard";
@@ -252,6 +258,10 @@ const AltFormRenderer = ({
     const timer = window.setTimeout(() => setResetArmed(false), 5000);
     return () => window.clearTimeout(timer);
   }, [resetArmed]);
+  /** 고르지 않으면: 낸 응답은 문서로, 쓰는 응답은 문항으로 */
+  const [pickedView, setPickedView] = useState<TOutputView | null>(null);
+  const outputRef = useRef<HTMLDivElement>(null);
+  const wideEnough = useSidePreview();
   const [data, setData] = useState<Record<string, any>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [activeQuestionId, setActiveQuestionId] = useState<string | null>(null);
@@ -599,6 +609,11 @@ const AltFormRenderer = ({
   };
 
   /** 「이전 응답」을 보일 응답. 새로 쓰는 중이면 없다. */
+  const output = form?.output;
+  const reading = isReviewMode && !editingSubmitted;
+  const beside = !!output && !reading && wideEnough && !isModernStyle;
+  const showsOutput = !!output && !beside && (pickedView ?? (reading ? "document" : "answers")) === "document";
+  useEffect(() => setPickedView(null), [reading]);
   const orphanRow = isReviewMode || isServerDraftSlot ? activeRow : isSubmitted ? myRow : null;
 
   const isClosed =
@@ -2603,6 +2618,13 @@ const AltFormRenderer = ({
   };
 
   if (isLoading || !form) return null;
+  const outputProps = {
+    output: output!,
+    fields: form.fields,
+    data: reading ? activeRow?.data ?? data : data,
+    submitter: activeRow?._respondentName || currentUser?.userName,
+    submittedAt: reading ? activeRow?._submittedAt : null,
+  };
 
   const saveDraftAction: TResponseAction = {
     key: "save",
@@ -2879,7 +2901,7 @@ const AltFormRenderer = ({
         </div>
       )}
 
-      <div className={style.rendererStack}>
+      <div className={`${style.rendererStack} ${beside ? outputStyle.beside : ""}`}>
       {isModernStyle && renderOutline()}
       <div className={style.rendererLead}>
       {/* 양식 제목·설명 */}
@@ -3164,7 +3186,19 @@ const AltFormRenderer = ({
           </div>
         </div>
       )}
-      {/* 응답자 필드 */}
+      {output && reading && <OutputBar view={showsOutput ? "document" : "answers"} onView={setPickedView} paperRef={outputRef} title={form.title} />}
+      {output && !reading && !beside && (
+        <div className={`${outputStyle.bar} ${style.noPrint}`} style={{ marginBottom: 12 }}>
+          <OutputViewSwitch value={showsOutput ? "document" : "answers"} onChange={setPickedView} writing />
+        </div>
+      )}
+      {showsOutput && (
+        <div className={outputStyle.desk} ref={outputRef}>
+          <ActivityOutputView {...outputProps} onPreview={setPreviewFile} />
+        </div>
+      )}
+      {/* 응답자 필드. 문서를 보는 동안에도 쓰던 칸을 버리지 않게 숨기기만 한다 */}
+      <div className={outputStyle.answers} hidden={showsOutput}>
       {(!isSubmitted || canResubmit || form?.settings.showOwnResponse !== false || quizScoreVisible || assessmentFinalized || assessmentPending || isReviewMode || isComposeMode) &&
         respondentFields.map((field) => {
           if (field.type === "content") {
@@ -3333,11 +3367,14 @@ const AltFormRenderer = ({
         </>
       )}
 
+      </div>
+
       {form && <OrphanAnswers fields={form.fields} data={orphanRow?.data} />}
 
       </div>
       <ResponseActionRail actions={railActions} />
       </div>
+      {beside && <OutputPreview {...outputProps} />}
       </div>
       <FilePreviewModal
         file={previewFile}

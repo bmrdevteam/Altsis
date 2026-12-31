@@ -19,6 +19,7 @@ import { TEMPLATE_FILE_FORMAT } from "./constants.js";
 import { buildProjectRecordForm } from "./projectRecord.js";
 import { BOARD_DOCS, DOC_TEMPLATES, boardDocPayload } from "./boardDocs.js";
 import { ACTIVITY_TEMPLATES, buildActivityPayload } from "./activities.js";
+import { ACTIVITY_OUTPUTS } from "./outputs.js";
 import { BOARD_TEMPLATES, buildBoardPayload } from "./boards.js";
 import { STANDARD_PACK_DESCRIPTION, STANDARD_PACK_TITLE, buildStandardPack } from "./standardRecord.js";
 import { SEMESTER_SYLLABUS_DESCRIPTION, SEMESTER_SYLLABUS_TITLE, buildSemesterSyllabus } from "./syllabus.js";
@@ -53,7 +54,7 @@ export const DOC_TEMPLATE_FILES = Object.freeze(Object.keys(DOC_TEMPLATES));
 const activityTemplateFiles = () =>
   Object.fromEntries(
     Object.entries(ACTIVITY_TEMPLATES).map(([name, activity]) => {
-      const { payload, ...file } = templateFile("boardActivity", activity.title, activity.description, buildActivityPayload(activity), activity.locale);
+      const { payload, ...file } = templateFile("boardActivity", activity.title, activity.description, buildActivityPayload(activity, ACTIVITY_OUTPUTS[name]), activity.locale);
       return [name, { ...file, category: activity.category, payload }];
     })
   );

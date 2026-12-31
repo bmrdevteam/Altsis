@@ -101,6 +101,9 @@
     ],
     "rubrics": [],
     "approvalGroups": [],
+    "output": {
+      "content": "<div data-output-approval=\"f8\"></div>\n\n<h1 style=\"text-align: center\">조퇴·외출증</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>이름</p></th><td colwidth=\"225\"><p><span data-output=\"submitter\">낸 사람</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>종류</p></th><td colwidth=\"225\"><p><span data-output=\"boxes:f1\">종류</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>날짜</p></th><td colspan=\"3\" colwidth=\"225,100,225\"><p><span data-output=\"field:f2\">날짜</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>나가는 시각</p></th><td colwidth=\"225\"><p><span data-output=\"field:f3\">나가는 시각</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>돌아올 시각</p></th><td colwidth=\"225\"><p><span data-output=\"field:f4\">돌아오는 시각</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>사유</p></th><td colspan=\"3\" colwidth=\"225,100,225\"><p><span data-output=\"field:f5\">사유</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>보호자</p></th><td colspan=\"3\" colwidth=\"225,100,225\"><p><span data-output=\"boxes:f6\">보호자에게 알렸나요</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>붙임</p></th><td colspan=\"3\" colwidth=\"225,100,225\"><p><span data-output=\"field:f7\">증빙 자료</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\">위와 같이 허락받아 학교를 나갑니다.</p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span></h2>"
+    },
     "settings": {
       "allowResubmit": true,
       "allowMultipleResponses": true,

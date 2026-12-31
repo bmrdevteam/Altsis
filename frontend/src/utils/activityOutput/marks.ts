@@ -42,10 +42,10 @@ export const APPROVAL_HTML = /<div data-output-approval="([^"]*)"[^>]*>\s*<\/div
 /** 문서가 가리키는 문항 id */
 export const markedFieldIds = (content: string): Set<string> => {
   const ids = new Set<string>();
-  for (const [, key] of content.matchAll(MARK_HTML)) {
+  for (const [, key] of Array.from(content.matchAll(MARK_HTML))) {
     const mark = readMark(key);
     if (mark && "fieldId" in mark) ids.add(mark.fieldId);
   }
-  for (const [, id] of content.matchAll(APPROVAL_HTML)) ids.add(id);
+  for (const [, id] of Array.from(content.matchAll(APPROVAL_HTML))) ids.add(id);
   return ids;
 };

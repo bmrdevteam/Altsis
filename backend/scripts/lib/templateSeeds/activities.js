@@ -40,6 +40,7 @@ import { CARE_ACTIVITIES } from "./activitiesCare.js";
 import { ENGLISH_ACTIVITIES } from "./activitiesEnglish.js";
 import { ENGLISH_MORE_ACTIVITIES } from "./activitiesEnglishMore.js";
 import { SCHOOL_LIFE_ACTIVITIES } from "./activitiesSchoolLife.js";
+import { renderOutput } from "./outputParts.js";
 
 /** 파일 이름 → { title, description, category, settings, fields, rubrics } */
 export const ACTIVITY_TEMPLATES = Object.freeze({
@@ -66,6 +67,7 @@ export const ACTIVITY_TEMPLATES = Object.freeze({
       field("text", "제목", REQUIRED),
       choice("select", "예산 항목", ["학교 운영비", "교육 활동비", "학생 활동비", "시설비", "기타"], REQUIRED),
       field("date", "필요한 날", REQUIRED),
+      field("text", "구매처"),
       paper("물품과 금액", table(["품목", "규격", "수량", "단가", "금액"], 4), REQUIRED),
       field("number", "합계(원)", REQUIRED),
       field("textarea", "필요한 까닭", REQUIRED),
@@ -434,9 +436,13 @@ export const ACTIVITY_TEMPLATES = Object.freeze({
 });
 
 /** 활동 하나를 옮길 모양으로(templateConverter/boardActivity.js의 「템플릿」 쓰임이 내는 모양). 칸 번호는 순서대로 붙인다 */
-export const buildActivityPayload = ({ title, description, settings, fields, rubrics = [] }) => {
+export const buildActivityPayload = ({ title, description, settings, fields, rubrics = [], locale }, output) => {
   const ids = new Map(fields.map((one, index) => [one.label, `f${index + 1}`]));
   if (ids.size !== fields.length) throw new Error(`「${title}」: 이름이 같은 칸이 있습니다`);
+  const idOf = (label) => {
+    if (!ids.has(label)) throw new Error(`「${title}」의 출력 양식: 「${label}」이라는 칸이 없습니다`);
+    return ids.get(label);
+  };
   return {
     title,
     description,
@@ -452,6 +458,7 @@ export const buildActivityPayload = ({ title, description, settings, fields, rub
     }),
     rubrics,
     approvalGroups: [],
+    ...(output ? { output: renderOutput(output, idOf, locale) } : {}),
     settings,
     kind: "form",
   };
