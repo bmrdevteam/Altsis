@@ -20,8 +20,24 @@ export const keptFromAiText = (labels) =>
 export const withKeptFlags = (next, saved) =>
   next.map((item) => (item && item.keepFromAi === undefined && isLabelKeptFromAi(saved, item.label) ? { ...item, keepFromAi: true } : item));
 
+/**
+ * 문서함(출력 양식)이 보낸 글에 막힌 항목이 들었는지. 화면은 값을 실은 기록 항목의 이름(archiveLabels)을 함께 보낸다.
+ * 이름을 보내지 않는 화면(배포 전에 열어 둔 창)은 막힌 항목이 있는 학교에서 든 것으로 본다.
+ */
+const docsHoldKept = (context, formArchive) => {
+  const kept = (Array.isArray(formArchive) ? formArchive : []).filter(isKeptFromAi).map((item) => item.label);
+  if (!kept.length) return false;
+  const holds = (labels) => !Array.isArray(labels) || labels.some((label) => kept.includes(label));
+  return (Boolean(context.chatSnapshot) && holds(context.chatSnapshot.archiveLabels)) || (Boolean(context.documentText) && holds(context.archiveLabels));
+};
+
 /** 화면이 함께 보낸 기록이 막힌 항목의 것이면 값(표 줄·화면 요약·글)을 뺀다. 어느 화면인지만 남긴다. */
 export const withoutKeptRecords = (context, school) => {
+  if (context?.pageType === "docs") {
+    if (!docsHoldKept(context, school?.formArchive)) return context;
+    const { chatSnapshot, documentText, fieldNames, ...rest } = context; // sourceText는 사용자가 붙인 파일이라 둔다
+    return rest;
+  }
   if (context?.pageType !== "archive" || !isLabelKeptFromAi(school?.formArchive, context.archiveLabel || context.label)) return context;
   const { rows, chatSnapshot, sourceText, ...rest } = context;
   return rest;
