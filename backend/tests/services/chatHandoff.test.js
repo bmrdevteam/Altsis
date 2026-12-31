@@ -3,6 +3,7 @@
  * 누르면 앞 질문을 에이전트가 이어 받는다(routes/alterTurnSkill.js).
  */
 import { HANDOFF_LABEL, HANDOFF_QUESTION, chatAnswer, chatHandoff, openAsked, resolveTurnSkill, screenSkillOffer, turnMessage } from "../../src/routes/alterTurnSkill.js";
+import { HANDOFF_STAY } from "../../src/alter/core/handoffWords.js";
 import { CHAT_DATA_BOUNDARY, CHAT_HANDOFF_MARK } from "../../src/services/alterChatBoundary.js";
 import { buildAlterChatSystemPrompt } from "../../src/services/alterCorePrompt.js";
 import { taskRequest } from "../../src/alter/routing/rules/taskRequest.js";
@@ -33,7 +34,7 @@ describe("챗봇 넘김", () => {
     for (const message of ["게시판에 공지 써줘", "학교 예산 기안 써 줘", "내일 회의 일정 잡아줘"]) {
       const out = chatHandoff({ runAs: "chat", message, pageContext: { pageType: "calendar" } });
       expect(out.text).toBe(HANDOFF_QUESTION);
-      expect(out.ask.options).toEqual([{ label: HANDOFF_LABEL }]);
+      expect(out.ask.options).toEqual([{ label: HANDOFF_LABEL }, { label: HANDOFF_STAY }]);
       expect(out.tokenUsage).toBeNull();
     }
   });
@@ -71,7 +72,7 @@ describe("챗봇 넘김", () => {
     const usage = { total: 1200 };
     const out = chatAnswer("chat", { skill: "chat", text: CHAT_HANDOFF_MARK, tokenUsage: usage });
     expect(out.text).toBe(HANDOFF_QUESTION);
-    expect(out.ask.options).toEqual([{ label: HANDOFF_LABEL }]);
+    expect(out.ask.options).toEqual([{ label: HANDOFF_LABEL }, { label: HANDOFF_STAY }]);
     expect(out.tokenUsage).toBe(usage);
     const plain = { skill: "chat", text: "상담 질문 예시입니다." };
     expect(chatAnswer("chat", plain)).toBe(plain);
@@ -159,7 +160,7 @@ describe("챗봇 사용법: 안내 문서 제목에 있는 일을 「어떻게�
 describe("넘김 카드에 이 화면 스킬 칩도 권한다(시안 「챗봇」)", () => {
   test("말이 가리킨 스킬이 이 화면 칩이면 「응답」과 「에이전트로」", () => {
     const out = chatHandoff({ runAs: "chat", message: "휴가 기안 써 줘", pageContext: { pageType: "form-response" } });
-    expect(out.ask.options).toEqual([{ label: "응답", skill: "form-response-draft" }, { label: HANDOFF_LABEL }]);
+    expect(out.ask.options).toEqual([{ label: "응답", skill: "form-response-draft" }, { label: HANDOFF_LABEL }, { label: HANDOFF_STAY }]);
   });
 
   test("화면에 글 쓰는 칩이 하나뿐이고 쓰라는 말이면 그 칩, 점검 칩은 권하지 않는다", () => {
@@ -171,6 +172,6 @@ describe("넘김 카드에 이 화면 스킬 칩도 권한다(시안 「챗봇�
 
   test("모델이 넘긴 턴도 이 화면 칩을 권한다", () => {
     const out = chatAnswer("chat", { text: CHAT_HANDOFF_MARK, tokenUsage: null }, { message: "내일 오후 반차로 써 줘", pageContext: { pageType: "form-response" } });
-    expect(out.ask.options).toEqual([{ label: "응답", skill: "form-response-draft" }, { label: HANDOFF_LABEL }]);
+    expect(out.ask.options).toEqual([{ label: "응답", skill: "form-response-draft" }, { label: HANDOFF_LABEL }, { label: HANDOFF_STAY }]);
   });
 });

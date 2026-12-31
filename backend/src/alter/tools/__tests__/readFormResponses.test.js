@@ -143,6 +143,13 @@ describe("read_form_responses", () => {
     expect(none.error).toContain("activity에 활동 이름");
   });
 
+  test("활동 안내문에 적힌 규칙도 함께 준다", async () => {
+    const guided = { visible: [{ ...pairs.visible[0], form: { ...form, description: "<p>날짜와 사유를 적으세요.</p><p>정기고사 기간에는 신청할 수 없습니다.</p>" } }], hiddenClass: [] };
+    const deps = { readableFormPairs: async () => guided, findSheetRows: async (req, res) => res.status(200).send({ rows }) };
+    const out = await readFormResponses.handler(ctx({ deps }), { activity: "광합성" });
+    expect(out.summary).toContain("활동 안내문: 날짜와 사유를 적으세요. 정기고사 기간에는 신청할 수 없습니다.");
+  });
+
   test("#1246 응답을 읽을 때 제출 현황(제출·미제출 명단)을 같은 셈으로 함께 준다", async () => {
     const formStatus = async () => ({ total: 3, submittedCount: 0, missingCount: 3, missingNames: ["홍길동01", "홍길동02", "사랑16"] });
     const deps = { readableFormPairs: async () => pairs, findSheetRows: async (req, res) => res.status(200).send({ rows: [] }), formStatus };

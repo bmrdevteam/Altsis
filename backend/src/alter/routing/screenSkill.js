@@ -17,7 +17,7 @@ const OBJECT = "을";
 /** 「교사 권한 바꾸는 화면 열어 줘」「평가 탭으로 이동해 줘」처럼 화면을 열라는 말. 그 안의 「바꾸는」을 시키는 말로 읽어 무엇을 바꿀지 되물었다(#3223 112묶음). */
 export const asksForScreen = (message = "") => {
   const text = String(message);
-  return text.includes(TO_SCREEN) || text.includes(TO_TAB) || [SCREEN, TAB].some((noun) => opens(text, noun));
+  return text.includes(TO_SCREEN) || text.includes(TO_TAB) || [SCREEN, TAB].some((noun) => opens(text, noun) || goes(text, noun));
 };
 /** 「○○ 화면(을) 열어」「○○ 탭(을) 열어」 */
 const opens = (text, noun) => {
@@ -26,8 +26,16 @@ const opens = (text, noun) => {
   return at > 0 && (rest.startsWith(OPEN) || (rest.startsWith(OBJECT) && rest.slice(OBJECT.length).trim().startsWith(OPEN)));
 };
 
+const GO = "로가줘";
+/** 「○○ 화면으로 가 줘」. 「보드로 가져와」「보드로 가정통신문 보내 줘」는 가 달라는 말이 아니라 끝까지 본다. */
+const goes = (text, noun) => {
+  const rest = text.slice(text.lastIndexOf(noun) + noun.length).replace(/[^\p{L}]+/gu, "");
+  return text.includes(noun) && (rest.startsWith(GO) || rest.slice(1).startsWith(GO));
+};
+
 const BOARD = "보드";
 const MOVE = "로이동해";
+const NEW = "새 ";
 const NAME_CHARS = 40;
 const OPEN_TAIL_CHARS = 10;
 /** 「수강 현황 화면 열어 줘」가 부른 화면 이름. 그 말뿐인 짧은 부탁만 본다. 아니면 "" */
@@ -43,13 +51,26 @@ export const screenAsked = (message = "") => {
 /** 화면이 아니라 탭이라고 부른 말 */
 export const asksForTab = (message = "") => String(message || "").includes(TAB);
 
-/** 「가정통신문 보드 열어 줘」가 부른 보드 이름. 그 말뿐인 짧은 부탁만 본다. 아니면 "" */
-export const boardAsked = (message = "") => {
+const boardCall = (message) => {
   const text = String(message || "").trim();
   const at = text.lastIndexOf(BOARD);
   const tail = text.slice(at + BOARD.length).replace(/[^\p{L}]+/gu, "");
   const name = at > 0 ? text.slice(0, at).trim() : "";
-  return name.length <= NAME_CHARS && !/[\n.,]/.test(name) && tail.length <= OPEN_TAIL_CHARS && (tail.includes(OPEN) || tail.startsWith(MOVE)) ? name : "";
+  const asked = at >= 0 && name.length <= NAME_CHARS && !/[\n.,]/.test(name) && tail.length <= OPEN_TAIL_CHARS && (tail.includes(OPEN) || tail.startsWith(MOVE) || tail.startsWith(GO));
+  return asked ? { name, direct: tail.indexOf(OPEN) <= OBJECT.length, goes: !tail.includes(OPEN) } : null;
+};
+/** 「가정통신문 보드 열어 줘」가 부른 보드 이름. 그 말뿐인 짧은 부탁만 본다. 아니면 "" */
+export const boardAsked = (message = "") => boardCall(message)?.name || "";
+/** 있는 보드를 찾는 말인가. 「○○ 보드로 이동해 줘」는 늘 그렇고, 「새 토론 보드 열어 줘」는 만들어 달라는 말일 수 있다. */
+export const findsBoard = (message = "") => {
+  const call = boardCall(message);
+  return Boolean(call?.name) && (call.goes || !call.name.startsWith(NEW));
+};
+export const goesToBoard = (message = "") => Boolean(boardCall(message)?.goes);
+/** 어느 보드인지 말하지 않은 「보드 열어 줘」. 보드 화면을 연다. */
+export const boardsAsked = (message = "") => {
+  const call = boardCall(message);
+  return call?.name === "" && call.direct ? BOARD : "";
 };
 
 /** 요청 말고 다른 내용(수업 이름·주제)이 있는가. 있으면 그 말을 들고 가 바로 쓸 수 있다. */

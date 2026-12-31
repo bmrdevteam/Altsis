@@ -805,7 +805,7 @@ export const updateAiEnabled = async (req, res) => {
     if (applied.status) {
       return res.status(applied.status).send(bodyOf(applied));
     }
-    if (applied.eventOnly) {
+    if (applied.flagsOnly) {
       await academy.save();
       return res.status(200).send({ academy });
     }

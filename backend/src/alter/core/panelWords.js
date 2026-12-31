@@ -261,5 +261,6 @@ export const PANEL_WORDS = {
     planGo: { ko: "진행", en: "Go ahead" },
     handoffQuestion: { ko: "에이전트로 이어서 할까요?", en: "Continue in Agent mode?" },
     handoffGo: { ko: "에이전트로", en: "Use Agent" },
+    handoffStay: { ko: "챗봇으로 답하기", en: "Answer in Chatbot" },
   },
 };

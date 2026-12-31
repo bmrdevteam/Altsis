@@ -23,7 +23,7 @@ describe("학원 AI 기능 스위치는 학교 AI 전체 설정이 아니다", (
     const result = await findSettings.handler({ userMessage: ASKED }, { query: "AI 기능 이미지 생성" });
     expect(result.settings.map((s) => s.id)).not.toContain("school.aiEnabled");
     expect(result.summary).toMatch(/'이미지 생성'은 학원 Alter 기능 스위치라 Alter가 바꿀 수 없습니다.*AI 모델은 아카데미 관리자의 「플랜」/);
-    expect(result.summary).toContain("아카데미의 「AI」에 있는 「Alter 기능」");
+    expect(result.summary).toContain("아카데미 관리자가 「플랜」의 「Alter 기능」에서 켜고 끕니다");
   });
 
   test("맞는 설정이 없어도 켜는 곳과 지금 상태를 말한다(#3223 98~100묶음)", async () => {
