@@ -61,6 +61,28 @@ export const loadNewCourse = async ({ academyId, user, season, context = {}, cho
 export const newCourseFields = (course, formNames = []) =>
   course ? [...NEW_COURSE_FIELDS, ...course.choices.map((field) => field.name)].filter((name) => !formNames.includes(name)) : [];
 
+/** 작성 대상 목록에 함께 적을 개설 칸. 강의실은 말했을 때만 쓴다. */
+export const askedOpenFields = (fields = []) => fields.filter((name) => name !== "강의실");
+
+/** 답에 꼭 있어야 하는데 빠진 개설 칸(고를 목록이 없거나 화면에 이미 적은 칸은 빼고). */
+export const missedOpenFields = (course, fields = [], items = []) => {
+  if (!course) return [];
+  const choosable = { 수업명: true, 수강정원: true, 교과: (course.season.subjects?.data || []).length > 0, 시간: course.slots.length > 0 };
+  const given = new Set(items.filter((one) => String(one?.value || "").trim()).map((one) => one.field));
+  return fields.filter((name) => choosable[name] && !course.now[name] && !given.has(name));
+};
+
+/** 빠진 개설 칸만 다시 받는 지시문. 글 칸을 다 쓰고 개설 칸은 요약에서만 「골라 두었다」고 한 답이 세 번에 두 번이었다(2026-12-31 측정). */
+export const newCourseRefill = (course, fields = [], items = [], message = "") => `학교 수업을 여는 화면의 칸을 고릅니다. 아래 계획서에 맞는 값을 골라 JSON 객체 하나만 출력하세요.
+{ "summary": "", "items": [ { "field": "칸 이름", "value": "값" } ] }
+
+## 선생님이 한 말
+${message}
+
+## 이 수업의 계획서
+${items.filter((one) => one.value).map((one) => `- ${one.field}: ${String(one.value).slice(0, 300)}`).join("\n")}
+${newCourseBlock(course, fields)}`;
+
 /** 첫 호출 지시문에 붙일 칸과 고를 수 있는 값. */
 export const newCourseBlock = (course, fields = []) => {
   if (!course || !fields.length) return "";
@@ -116,6 +138,7 @@ export const newCourseValues = (course, items = [], message = "") => {
     put("시간", text, text.split(", ").every((one) => said.includes(squash(one)) || said.includes(squash(one).replace("교시", ""))));
     if (out.values.시간) {
       out.values.학점 = String(matched.blocks.length);
+      if (out.assumed.includes("시간")) out.assumed.push("학점");
       out.time = matched.blocks;
     }
     if (roomSaid && !roomClashes(course.courses, { classroom: room.name, blocks: matched.blocks }).length) put("강의실", room.name, true);
@@ -123,7 +146,9 @@ export const newCourseValues = (course, items = [], message = "") => {
   for (const field of course.choices) {
     const value = given(field.name);
     const option = field.options.find((one) => one.text === value) || field.options.find((one) => one.text && squash(one.text) === squash(value));
-    if (option) out.items.push({ field: field.name, value: option.text });
+    if (!option) continue;
+    out.items.push({ field: field.name, value: option.text });
+    if (!said.includes(squash(option.text))) out.assumed.push(field.name);
   }
   return out;
 };
