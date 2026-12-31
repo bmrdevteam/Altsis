@@ -808,7 +808,7 @@ const Table = (props: Props) => {
                         key={index}
                       >
                         <ToggleSwitch
-                          defaultChecked={val.defaultOn}
+                          checked={typeof addRowData[`${val.key}`] === "boolean" ? addRowData[`${val.key}`] : Boolean(val.defaultOn)}
                           onChange={(b) => {
                             setAddRowData((prev: any) => ({
                               ...prev,
