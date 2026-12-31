@@ -1,4 +1,4 @@
-/alter-eval set=office only=of-bundle-rewrite,of-reply-scores
-code=85f6fe30ee90b8ed9c79ee4ff8131f50ef72a286
+/alter-eval set=office only=of-thin-notice,of-paper-leave-link,of-paper-sms-tail,of-bundle-rewrite
+code=71f5ce0683d232c8e898e67892fbaa3e08065959
 at=2026-12-31T14:00+09:00
-# 섞인 부탁 (2026-12-31T18:53:23Z)
+# 섞인 부탁 (2026-12-31T19:00:58Z)
