@@ -43,6 +43,16 @@ describe("WordButton", () => {
     global.fetch = realFetch;
   });
 
+  test("빈 글이면 파일을 만들지 않고 알린다(#2448)", async () => {
+    editor.commands.clearContent();
+    const fetchMock = jest.fn();
+    global.fetch = fetchMock as unknown as typeof fetch;
+    render(<WordButton editor={editor} />);
+    fireEvent.click(screen.getByText("Word"));
+    expect(await screen.findByRole("alert")).toHaveTextContent("받을 내용이 없어요");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   test("문서를 블록으로 보내고 받은 파일을 내려받는다", async () => {
     const fetchMock = jest.fn().mockResolvedValue({
       ok: true,

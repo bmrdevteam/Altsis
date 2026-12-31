@@ -50,6 +50,14 @@ test("입력 칸에서 나눈 줄이 저장된다", () => {
   expect(saved.c1).toBe("첫 줄\n둘째 줄");
 });
 
+test("썼다가 다 지운 입력 칸은 빈 칸으로 돌아온다", () => {
+  show([[{ id: "c1", type: "input", required: true }]], { auth: "edit", defaultValues: {}, onChange: () => {} });
+  const box = document.querySelector("[contenteditable]") as HTMLElement;
+  box.innerHTML = "<br>"; // 글을 다 지우면 브라우저가 남기는 것
+  fireEvent.input(box);
+  expect(box).toBeEmptyDOMElement();
+});
+
 test("시간표에서 고른 시간에는 요일이 서식 없이 담긴다", () => {
   const saved: any = {};
   show([[text(""), text("<strong>월</strong>")], [{ type: "timeRange", timeRangeStart: "09:00", timeRangeEnd: "09:50" }, { id: "c1", type: "checkbox" }]], {

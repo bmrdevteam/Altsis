@@ -232,7 +232,8 @@
     "title": "Download as a Word document (.docx)",
     "busy": "Creating…",
     "unreachable": "Could not reach the server to create the file.",
-    "defaultName": "Document"
+    "defaultName": "Document",
+    "empty": "There is nothing to download yet. Write something first."
   },
   "yt": {
     "invalid": "Not a valid YouTube URL.",

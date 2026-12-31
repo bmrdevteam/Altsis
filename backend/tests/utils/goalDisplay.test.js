@@ -1,3 +1,6 @@
+import mongoose from "mongoose";
+import { conn } from "../../src/_database/mongodb/index.js";
+import { School } from "../../src/models/School.js";
 import {
   DEFAULT_GOAL_DISPLAY,
   mergeGoalDisplay,
@@ -732,4 +735,15 @@ describe("countRequiredFormProgress", () => {
       required: 3,
     });
   });
+});
+
+test("새 학교에 저장되는 처음 값이 기본 목표 표시와 같다(#2633)", () => {
+  conn.goalDisplayTest = mongoose.createConnection(); // 붙지 않은 연결: 스키마의 처음 값만 본다
+  const { goalDisplay } = new (School("goalDisplayTest"))({}).toObject();
+  for (const role of ["student", "teacher"]) {
+    for (const [section, on] of Object.entries(DEFAULT_GOAL_DISPLAY[role])) {
+      if (typeof on === "boolean") expect([role, section, goalDisplay[role][section]]).toEqual([role, section, on]);
+    }
+  }
+  delete conn.goalDisplayTest;
 });

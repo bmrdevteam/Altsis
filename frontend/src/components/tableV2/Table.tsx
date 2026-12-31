@@ -28,13 +28,11 @@ import useNarrow from "hooks/useNarrow";
 import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
 import TableCards, { hasCards, TCardSlot } from "./TableCards";
 
-/** 행 id 집합. 순서만 바뀐 경우는 같은 값이다. */
+/** 행 수와 행 id 집합. 순서만 바뀐 경우는 같은 값이다. id가 없는 행(글자 표)은 수로만 가른다. */
 function dataIdKey(rows: any[] | undefined): string {
   if (!Array.isArray(rows)) return "";
-  return rows
-    .map((row) => String(row?._id ?? ""))
-    .sort()
-    .join("\0");
+  const ids = rows.map((row) => String(row?._id ?? "")).sort();
+  return [rows.length, ...ids].join("\0");
 }
 
 function flattenTableRow(val: any, index: number) {

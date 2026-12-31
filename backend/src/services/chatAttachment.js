@@ -1,5 +1,5 @@
 /**
- * 채팅 메시지의 첨부. 보내는 쪽은 업로드가 돌려준 키를 다시 보내므로, 그 키가 이 방에 올린 파일인지 보고 저장한다.
+ * 채팅 메시지의 첨부. 보내는 쪽은 업로드가 돌려준 키를 다시 보내므로, 그 키가 이 방에 올린 파일일 때만 저장한다(키가 없으면 거절).
  * 보여 줄 때는 이 학원의 채팅 파일에만 주소를 붙인다(전에 저장된 메시지도 같다).
  */
 import { signUrlForView } from "../_s3/fileBucket.js";
@@ -16,7 +16,7 @@ const VIEW_SECONDS = 3600;
 export const chatAttachmentInput = ({ academyId, roomId, attachment }) => {
   if (!attachment) return {};
   const { url, fileName, fileSize, mimeType, key } = attachment;
-  if (key && !isAcademyFileKey(academyId, `chat/${roomId}`, key)) {
+  if (!isAcademyFileKey(academyId, `chat/${roomId}`, key)) {
     return { error: { status: 400, message: FIELD_INVALID("attachment") } };
   }
   return { attachment: { url, fileName, fileSize, mimeType, key } };

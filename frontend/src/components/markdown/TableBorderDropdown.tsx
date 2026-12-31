@@ -4,6 +4,7 @@ import {
   BORDER_STYLES,
   BORDER_WIDTHS,
 } from "./tableCellAttributes";
+import { useKeepInView } from "./hooks/useKeepInView";
 import style from "./markdown.module.scss";
 
 type Props = {
@@ -39,6 +40,7 @@ const TableBorderDropdown = ({
   onClose,
 }: Props) => {
   const ref = useRef<HTMLDivElement>(null);
+  useKeepInView(ref);
   const currentStyle = borderStyle || "solid";
   const currentWidth = borderWidth || "1px";
   const pickerValue =

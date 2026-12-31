@@ -248,7 +248,7 @@ const goalDisplayRoleTeacherSchema = mongoose.Schema(
     enrolled: { type: Boolean, default: true },
     created: { type: Boolean, default: true },
     mentoring: { type: Boolean, default: true },
-    archive: { type: Boolean, default: true },
+    archive: { type: Boolean, default: false }, // 교사가 채울 수 없는 목표라 끈 채 시작한다(#2633, constants/defaultGoalDisplay.js)
     board: { type: Boolean, default: true },
     items: { type: mongoose.Schema.Types.Mixed, default: {} },
     /** 사이드바·목표 표시 순서 (itemId[]) */

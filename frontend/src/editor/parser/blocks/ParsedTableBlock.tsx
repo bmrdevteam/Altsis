@@ -209,6 +209,8 @@ const ParsedTableBlock = (props: Props) => {
             data-inputrequired={data.required}
             suppressContentEditableWarning
             onInput={(e) => {
+              // 다 지운 칸에 브라우저가 남기는 <br>을 치워야 안내 글과 필수 표시(:empty)가 돌아온다(#2559)
+              if (e.currentTarget.innerHTML === "<br>") e.currentTarget.innerHTML = "";
               writeByCellId(
                 props.returnData,
                 data,

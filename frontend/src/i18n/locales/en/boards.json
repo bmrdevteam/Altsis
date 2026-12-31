@@ -378,6 +378,7 @@
     "loadFailed": "Could not load the document.",
     "reload": "Reload",
     "crumb": "Docs",
+    "toList": "Back to docs",
     "untitled": "Untitled",
     "titleAria": "Title",
     "bodyPlaceholder": "You can write in Markdown.",

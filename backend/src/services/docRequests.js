@@ -6,7 +6,7 @@
  * 후보만 학교에서 모은다(그 학교 이번 학기 교사와 학교 관리자). 마지막 승인 때 services/docIssue.js로 발급한다.
  */
 import { logger } from "../log/logger.js";
-import { DocRequest, Registration, User } from "../models/index.js";
+import { DocRequest, Notification, Registration, User } from "../models/index.js";
 import {
   applyApprovalAction,
   buildApprovalOnSubmit,
@@ -17,7 +17,7 @@ import { isSchoolManager } from "../utils/schoolManager.js";
 import { candidateMap } from "./workflowCandidates.js";
 import { issueApprovalField } from "./printForms.js";
 import { assertIssuable, issueDocument, sanitizeFilled } from "./docIssue.js";
-import { sendAutoNotification } from "./notifications.js";
+import { notifyNotificationsChecked, sendAutoNotification } from "./notifications.js";
 import { notices } from "../notices/catalog.js";
 import { sentence, bodyOf } from "../messages/sentences.js";
 
@@ -238,6 +238,33 @@ export const actOnDocRequest = async ({ academyId, request, form, studentReg, us
   return { ok: true, request: updated, issue };
 };
 
+/** 취소한 신청의 아직 읽지 않은 「결재 요청」 알림을 거둔다(#2368: 눌러도 결재할 것이 없었다). 실패해도 취소는 그대로다. */
+const withdrawApproverNotice = async (academyId, request) => {
+  try {
+    const unread = {
+      type: "received",
+      notificationType: "altFormApprovalRequest",
+      "relatedEntity.type": "docRequest",
+      "relatedEntity.id": request._id,
+      checked: false,
+    };
+    const people = await Notification(academyId).find(unread).select("userId").lean();
+    if (!people.length) return;
+    await Notification(academyId).deleteMany(unread);
+    for (const { userId } of people) notifyNotificationsChecked({ academyId, userId });
+  } catch (err) {
+    logger.warn(`docRequest notice withdraw failed: ${err?.message || err}`);
+  }
+};
+
+/** 신청의 당사자(신청자·대상 학생·결재자·회람자)인지. 알림으로 들어온 사람이 어느 문서인지 읽을 때 본다. */
+export const isDocRequestParty = (request, user) =>
+  request.requester?.userId === user.userId ||
+  String(request.target?.user || "") === String(user._id) ||
+  [...(request.approval?.steps || []).map((step) => step?.approver), ...(request.approval?.circulation || [])].some(
+    (person) => person?.userId === user.userId
+  );
+
 /** 신청자가 결재 시작 전에 취소한다. */
 export const cancelDocRequest = async ({ academyId, request, user }) => {
   if (request.requester?.userId !== user.userId) {
@@ -252,6 +279,7 @@ export const cancelDocRequest = async ({ academyId, request, user }) => {
     { new: true }
   );
   if (!updated) return { ok: false, status: 409, ...sentence("handledElsewhere") };
+  await withdrawApproverNotice(academyId, updated);
   return { ok: true, request: updated };
 };
 
