@@ -1,3 +1,3 @@
-/alter-eval set=chat only=ch-h-credits,ch-h-credits-left,ch-h-season-deadline,ch-a-rubric
-code=366d3941e13e833a64b5ff819d55f22197da733e
-# 학교 기준 물음 crB2 (2026-12-31T09:20:52Z)
+/alter-eval set=office only=of-fb-history,of-fb-right
+code=3e01a81d6efb34ac89b38edb7e4f61ce704900c7
+# 학생 글 피드백 fbA1 (2026-12-31T09:23:07Z)
