@@ -57,8 +57,12 @@ const SECTION_MAX_CHARS = 3000;
 
 /** 고를 안내 목록에서 빼는 것: 목차와 설치 문서, 같은 내용을 줄인 문서 */
 const NOT_IN_MENU = ["INDEX.md", "README.md", "getting-started/", "approval-one-pager"];
-/** 제목만으로 무엇이 있는지 모르는 안내에 붙이는 말. 「졸업 학점」을 물어도 「목표」를 고르지 못했다. */
-const MENU_NOTES = { "user-guide/goals.md": "(내 수강 학점·평가·할 일 현황)" };
+/** 제목만으로 무엇이 있는지 모르는 안내에 붙이는 말. 「졸업 학점」을 물어도 「목표」를 고르지 못했고, 「AI 대화 보관 기간」에는 개인정보 안내를 골랐다. */
+const MENU_NOTES = {
+  "user-guide/goals.md": "(내 수강 학점·평가·할 일 현황)",
+  "admin-guide/ai-settings.md": "(AI 기능 켜고 끄기·AI 대화 보관 기간 정하기)",
+  "user-guide/alter.md": "(대화 찾기·지우기·보관)",
+};
 const GUIDE_PIECES = 4;
 /** 고른 안내를 읽는 한도(글자). 이 안에 들면 통째로, 넘으면 첫머리와 맞는 조각만 */
 const GUIDE_READ_CHARS = 9000;

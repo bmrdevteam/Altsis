@@ -8,7 +8,7 @@ import { BOARD_POST } from "../../../constants/templates.js";
 import { findVisibleTemplate } from "../../../services/templates.js";
 import { isBriefRequest } from "../../core/docContracts.js";
 import { keepChoicesNote } from "../../core/givenChoices.js";
-import { docKindOf, readerNoteOf } from "../../core/docSkeletons.js";
+import { paperKindOf, readerNoteOf } from "../../core/docSkeletons.js";
 import { exemplarNote } from "../../core/exemplars.js";
 import { asksToWrite, postsToBoard } from "../../routing/rules/intent.js";
 import { designOf, MARK_RULE } from "./openDesign.js";
@@ -40,7 +40,7 @@ const withKindNote = (kind, facts, text) => [facts, KIND_NOTES[kind], kind === "
 
 /** 같은 종류의 학교 템플릿 하나. 여럿이면 새로 고친 것(loadTemplates가 새것부터 준다). */
 const schoolTemplate = async (ctx, kind) => {
-  const rows = (await loadTemplates(ctx, { ours: true })).filter((row) => row.kind === BOARD_POST && docKindOf(row.title) === kind);
+  const rows = (await loadTemplates(ctx, { ours: true })).filter((row) => row.kind === BOARD_POST && paperKindOf(row.title) === kind);
   return rows.length ? findVisibleTemplate(ctx.user, String(rows[0]._id)) : null;
 };
 
@@ -51,12 +51,12 @@ const loadKindTemplate = async (ctx, message) => {
   const text = String(message || "");
   // 템플릿을 말한 턴은 find_templates가 한다. 보드 글은 write_post가 쓴다.
   if (text.includes(TEMPLATE) || !asksToWrite(text) || isBriefRequest(text) || postsToBoard(text)) return "";
-  const kind = docKindOf(text);
+  const kind = paperKindOf(text);
   if (!kind) return "";
   // 꾸민 문서를 열어 두고 쓰는 턴은 그 문서가 틀이다(openDesign.js).
   if (ctx?.docDesign) return withKindNote(kind, "", text);
   // 앞에서 만든 같은 종류의 문서가 있으면 그 문서의 꼴을 지킨다.
-  if (ctx?.priorDoc && docKindOf(ctx.priorDoc.title) === kind) return withKindNote(kind, "", text);
+  if (ctx?.priorDoc && paperKindOf(ctx.priorDoc.title) === kind) return withKindNote(kind, "", text);
   const saved = await schoolTemplate(ctx, kind).catch(() => null);
   const source = saved ? docOf(saved).content : "";
   const design = designOf(source);
