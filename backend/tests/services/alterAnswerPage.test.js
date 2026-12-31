@@ -29,3 +29,12 @@ test("안내가 정한 화면 대신 답의 화면을 앞에 두고, 안내를 �
   expect(linksForAnswer("**보드 › 할 일**", [goals, guide], teacher)).toEqual([{ kind: "page", title: "할 일", path: "/boards#todos" }, guide]);
   expect(linksForAnswer("**보드 › 할 일**", [], teacher)).toEqual([]);
 });
+
+test.each([
+  ["가장 가까운 화면은 보드의 「드라이브」 탭입니다.", "/boards", teacher, "/boards#materials"],
+  ["**관리 › 양식**을 연 뒤 **출력 양식** 탭을 고릅니다.", "/forms", teacher, "/forms#출력"],
+  ["보드의 「드라이브」 탭입니다.", "/boards", { ...teacher, school: { academyFeatures: { driveEnabled: false } } }, "/boards"],
+  ["보드 안의 「문서」 탭입니다.", "/boards", teacher, "/boards"],
+])("안내가 정한 화면에서 답이 말한 탭을 연다: %s", (text, path, who, to) => {
+  expect(linksForAnswer(text, [{ kind: "page", title: "화면", path }, guide], who)[0].path).toBe(to);
+});

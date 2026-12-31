@@ -37,8 +37,20 @@ export const answerPage = (text, who = {}) => {
   return canSeePage(page, who) ? { kind: "page", title: said.slice(said.indexOf(STEP) + 1), path: screen.path } : null;
 };
 
+/** 길을 「›」로 잇지 않고 「보드의 드라이브 탭」처럼 말한 답: 안내가 정한 화면에 있는 탭을 처음 말한 것이 가리킨다(#3223 119묶음). */
+const TABS = {
+  "/boards": { "드라이브 탭": DRIVE_PATH, "할 일 탭": "/boards#todos" },
+  "/forms": { "출력 양식 탭": "/forms#출력", "출력 탭": "/forms#출력", "강의계획서 탭": "/forms#강의계획서" },
+  "/courses": { "담당 수업 탭": "/courses#mentoring", "수강 현황 탭": "/courses#enrolled", "개설 수업 탭": "/courses#created" },
+};
+const onTab = (text, link, who) => {
+  const plain = String(text || "").replace(/[*「」]/g, "");
+  const [near] = Object.entries(TABS[link.path] || {}).map(([name, path]) => ({ path, at: plain.indexOf(name) })).filter((one) => one.at >= 0).sort((a, b) => a.at - b.at);
+  return near && !(near.path === DRIVE_PATH && !canSeePage(DRIVE_PATH, who)) ? { ...link, path: near.path } : link;
+};
+
 /** 안내를 읽고 쓴 답의 바로가기. 안내를 읽지 않은 답에는 붙이지 않는다. */
 export const linksForAnswer = (text, links = [], who = {}) => {
   const page = links.some((link) => link.kind === "guide") ? answerPage(text, who) : null;
-  return page ? [page, ...links.filter((link) => link.kind !== "page")] : links;
+  return page ? [page, ...links.filter((link) => link.kind !== "page")] : links.map((link) => (link.kind === "page" ? onTab(text, link, who) : link));
 };
