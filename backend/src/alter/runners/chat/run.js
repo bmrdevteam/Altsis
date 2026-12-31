@@ -207,7 +207,7 @@ export const runChatAgent = (args = {}) =>
       const spent = []; // 초안 없이 끝난 시도가 쓴 양. 에이전트가 이어서 해도 이 턴의 비용이다.
       const write = async () => {
         const out = await work();
-        if (!out?.draft && !((makesCard || talk) && out?.text)) {
+        if (!out?.draft && !((makesCard || talk || out?.told) && out?.text)) {
           spent.push(out?.usage);
           miss = out?.why || "no-draft";
           throw new Error("document skill made no draft");
