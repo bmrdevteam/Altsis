@@ -128,7 +128,6 @@
     "frontend/src/pages/boards/altBoard/ApprovalGroupSettings.tsx": 492,
     "frontend/src/pages/boards/altBoard/BoardChatContainer.tsx": 381,
     "frontend/src/pages/boards/altBoard/BoardChatTab.tsx": 959,
-    "frontend/src/pages/boards/altBoard/BoardDMPanel.tsx": 863,
     "frontend/src/pages/boards/altBoard/CombinationGenerator.tsx": 433,
     "frontend/src/pages/boards/altBoard/FormAiChatField.tsx": 829,
     "frontend/src/pages/boards/altBoard/PendingApprovalsPanel.tsx": 778,
