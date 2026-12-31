@@ -1,3 +1,3 @@
-/alter-eval set=newtools only=dm-reply
-code=55974b89af2c1717da816006efacbe92fe3628a1
-# 답장 약속 (2026-12-31T12:03:37Z)
+/alter-eval set=chat only=ch-c-today,ch-c-todo
+code=71fb11b3f00e2511555f7cd91294d835b2b93f51
+# 캘린더 화면에서 할 일 (2026-12-31T12:06:35Z)
