@@ -99,7 +99,7 @@ const TABS = {
 const onTab = (text, link, who) => {
   const plain = String(text || "").replace(/[*「」]/g, "");
   const [near] = Object.entries(TABS[link.path] || {}).map(([name, path]) => ({ name, path, at: plain.indexOf(name) })).filter((one) => one.at >= 0).sort((a, b) => a.at - b.at);
-  return near && !(near.path === DRIVE_PATH && !canSeePage(DRIVE_PATH, who)) ? { ...link, title: near.name.replace(/ 탭$/, ""), path: near.path } : link;
+  return near && !(near.path === DRIVE_PATH && !canSeePage(DRIVE_PATH, who)) ? { ...link, title: near.name.slice(0, near.name.lastIndexOf(" ")), path: near.path } : link;
 };
 
 /** 안내를 읽고 쓴 답의 바로가기. 안내를 읽지 않은 답에는 붙이지 않는다. */
