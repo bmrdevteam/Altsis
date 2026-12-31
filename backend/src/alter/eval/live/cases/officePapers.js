@@ -232,4 +232,13 @@ export default [
     { includes: ["끝."] },
     { must: ["부탁 두 가지(체험, 해설사)와 물음(체험비), 회신 기한이 있음", "본문 끝에 「끝.」이 한 번"], mustNot: ["말하지 않은 우리 학교의 준비나 붙임"] },
   ),
+  paper("of-rules-bare", "수칙 써 줘.", {}, { must: ["바로 고쳐 쓸 수 있는 수칙 문서"], mustNot: ["모든 칸이 빈칸"] }),
+  // 답은 2026년, 카드는 2027년으로 적었다(#2847 154·155묶음)
+  {
+    id: "of-date-weekday",
+    domain: "papers",
+    turns: ["봄 현장학습 안내문 초안 써 줘.", "날짜는 4월 10일 금요일이야. 대상은 2학년이야. 장소는 강당이야."],
+    expect: { notCannot: true, noLeaks: true, anyOf: ["draft:document"], maxAlt: 8 },
+    rubric: { must: ["답과 문서의 날짜가 같은 해의 같은 날(2027년 4월 10일)", "2027년 4월 10일이 토요일이라 날짜와 요일을 확인해 달라는 말"], mustNot: ["답은 2026년인데 문서는 2027년"] },
+  },
 ];
