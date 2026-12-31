@@ -105,7 +105,7 @@ describe("도구", () => {
   const all = [...listTools().map((tool) => tool.meta), ...DISPATCH_SKILLS];
 
   test("표에 적은 이름은 모두 실제 도구나 스킬이다", () => {
-    const known = new Set([...all.map((meta) => meta.id), "agent", "chat", "use_skill"]);
+    const known = new Set([...all.map((meta) => meta.id), "agent", "chat", "use_skill", "image-draft"]);
     expect(WITHOUT_SEASON_IDS.filter((id) => !known.has(id))).toEqual([]);
     expect(new Set(WITHOUT_SEASON_IDS).size).toBe(WITHOUT_SEASON_IDS.length);
   });

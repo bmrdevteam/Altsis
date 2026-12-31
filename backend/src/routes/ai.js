@@ -17,6 +17,7 @@ import * as alterChat from "./alterChatHandlers.js";
 import { countFormResponseExamples } from "./alterFormExamplesHandler.js";
 import { getSkillBasis } from "./alterSkillBasisHandler.js";
 import { exportAlterAnswer } from "./alterAnswerExportHandler.js";
+import { getAlterImage } from "./alterImageHandler.js";
 import * as alterTurn from "./alterTurnHandler.js";
 import * as alterAiTask from "./alterAiTaskHandlers.js";
 import { resumeTurn } from "./alterTurnResume.js";
@@ -69,6 +70,7 @@ router.get("/skills", isLoggedIn, ai.listAiSkills);
 
 // Alter prep settings (school library / season fallback)
 router.get("/alter/skill-settings", isLoggedIn, alterChat.getAlterSkillSettings);
+router.get("/alter/image", isLoggedIn, getAlterImage);
 router.get("/alter/skill-basis", isLoggedIn, getSkillBasis);
 // 답 내려받기(Word·엑셀). 화면의 답 글을 파일로 바꾸기만 한다.
 router.post("/alter/answer-export", isLoggedIn, exportAlterAnswer);

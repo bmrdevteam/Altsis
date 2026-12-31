@@ -337,6 +337,7 @@ export const find = async (req, res) => {
             boardEnabled: (academy.boardEnabled ?? true) && plans.shift.enabled,
             aiEnabled: (academy.aiEnabled ?? false) && plans.ctrl.enabled,
             legacyDocumentViewer: academy.legacyDocumentViewer === true,
+            imageGenEnabled: academy.imageGenEnabled === true && plans.ctrl.enabled,
             driveEnabled: academy.driveEnabled === true && plans.shift.enabled,
             i18nEnabled: academy.i18nEnabled === true,
             defaultLocale: academy.defaultLocale ?? "ko",

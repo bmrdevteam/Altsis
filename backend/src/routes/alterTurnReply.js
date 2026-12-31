@@ -12,6 +12,7 @@ export const turnReply = (result, conversationId) => ({
   draft: result.draft || null,
   links: result.links || [], ...(result.open ? { open: result.open } : {}), // 옮겨 갈 화면과 거기서 켤 스킬(alterTurnSkill.js openScreenTurn)
   images: (result.images || []).map((image) => ({
+    ...(image.key ? { key: image.key } : {}),
     url: image.url,
     alt: image.alt || "생성된 이미지",
   })),
