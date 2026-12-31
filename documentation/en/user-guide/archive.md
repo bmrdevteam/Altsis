@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-2cc7e57eaf82c293 -->
+<!-- guide-source-ko: sha256-c3e4eff8cde33ab3 -->
 # Student records
 
 This is where learning outside of courses stays with the student: counseling, volunteer work, career hopes. Whoever writes it, it gathers under one student's name and carries on when the grade changes. Course evaluations are kept by subject. Student records are kept by person.
@@ -118,11 +118,11 @@ If you edited a record or deleted a row by mistake, press “History” at the t
 For an item you write for every student, such as overall remarks, the first sentence is the hard one. Ask Alter for a draft to start from.
 
 1. Open the item in **Records** and choose the students to write for.
-2. Open Alter at the top of the screen and send something like “Draft overall remarks for the students I chose”.
+2. Open Alter at the top of the screen. Check the items and students on the “Record draft” card, and send something like “Draft overall remarks for the students I chose”. Writing starts right away.
 3. Read the draft for each student.
 4. If you see “Apply”, press it to fill in the fields, edit them, and press “Save” on the screen.
 
-If the card shows “Save” instead of “Apply”, the drafts go into the records the moment you press it. Read to the end first. Drafts draw on the records already written and the guidelines your school set, and cover up to thirty students at a time. Alter writes only text fields. It does not fill in number or choice fields. Turning the draft into the words of someone who has met the student is up to the teacher.
+If the card shows “Save” instead of “Apply”, the drafts go into the records the moment you press it. Read to the end first. Drafts draw on the records already written and the guidelines your school set, and cover up to thirty students at a time. Alter writes only text fields. It does not fill in number or choice fields. If your school turned off “Send to AI” for an item, Alter does not read or write it ([Student record forms](../admin-guide/record-forms.md)). Turning the draft into the words of someone who has met the student is up to the teacher.
 
 ## Add many records at once with Excel
 

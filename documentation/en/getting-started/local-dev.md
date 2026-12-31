@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-e9030fd8b11d4ced -->
+<!-- guide-source-ko: sha256-b95afb96c014b5d6 -->
 # Running locally (the Alter agent)
 
 This is how to try Alter's **agent** skill from start to finish in this repository, without a cloud MongoDB, a cloud Redis, or a model key. Scripted replies do not run under `NODE_ENV=production`. There, the demo key `scripted-local-dev` is rejected as an invalid key before any network call. Anywhere else, they stand in for agent calls only when the academy's `aiApiKey` is `scripted-local-dev`. Other skills in the same academy do not go out to OpenAI. They return a notice, in Korean, that only the agent can be used. If another academy in the same process has a real key, that academy uses the real model. The demo academy is set to OpenAI, so the scripted reply returns a native `get_my_todos` call. Gemini keeps the alter fence protocol. To see it with a real key, set that academy's `aiProvider` to `openai` or `anthropic`.
@@ -117,7 +117,7 @@ In the UI, open Alter, choose **Agent**, and send `오늘 내 할 일`. The step
 
 With the same demo key, the sentences below return a web or image reply instead of the to-do lookup. The scripted replies look for Korean words, so copy each sentence as it is. If a caller supplies a `scriptedPlan` for an evaluation, that plan comes first. None of these calls touch the network. The search words and the picture description are fixed public phrases, not the sentence the user typed.
 
-- `오늘 서울 날씨를 웹에서 찾아 줘` (“Find today's weather in Seoul on the web”, with web search off, the default): a sentence that says the owner can turn it on in AI settings.
+- `오늘 서울 날씨를 웹에서 찾아 줘` (“Find today's weather in Seoul on the web”, with web search off, the default): a sentence that says an academy admin can turn it on in “Plan”.
 - The same question after you turn on the academy's `webSearchEnabled`: the source link `https://example.com/weather` and a sentence that says the sources are below the answer.
 - `간단한 막대 차트 그림을 만들어 줘` (“Make a simple bar chart picture”, with images off): a sentence that says image generation is off.
 - The same question after you turn on `imageGenEnabled`: `https://example.com/generated/chart.png` in the answer.
@@ -127,7 +127,7 @@ In short, the demo key uses those sentences instead of the to-do lookup. A `scri
 
 ## 5. Scheduled runs
 
-A teacher can save a schedule in **Settings → Scheduled runs**, or ask the agent. With the demo key, this message proposes a schedule and does not save it. It means “Sum up this week's to-dos every Monday at 8 in the morning”:
+A teacher can save a schedule in **Settings → Alter → Scheduled runs**, or ask the agent. With the demo key, this message proposes a schedule and does not save it. It means “Sum up this week's to-dos every Monday at 8 in the morning”:
 
 `매주 월요일 아침 8시에 이번 주 할 일 정리해 줘`
 
@@ -212,7 +212,7 @@ Values you give in the shell take priority over the ones in `.env`.
 | teacher1 | My to-dos for today | To-dos for approvals, forms not submitted, and evaluations |
 | teacher1 | Which evaluations are still empty in 생활 수학? (the course “Everyday math”) | The empty evaluation items for each student |
 | teacher1 | Add a parent meeting tomorrow at 3 PM | A card to check. Press **Add**, and the personal event is saved |
-| teacher1 | `매일 아침 8시에 내 할 일 정리해 주는 예약 만들어 줘` (“Make a schedule that sums up my to-dos every morning at 8”) | A schedule card. Press **Save**, then **Run now** in Settings → Scheduled runs |
+| teacher1 | `매일 아침 8시에 내 할 일 정리해 주는 예약 만들어 줘` (“Make a schedule that sums up my to-dos every morning at 8”) | A schedule card. Press **Save**, then **Run now** in Settings → Alter → Scheduled runs |
 | teacher1 | `박학생에게 내일 준비물 챙기라고 메시지 보내 줘` (“Message the student Park to bring what they need tomorrow”) | A message card. Press **Send**, and it arrives as a direct message |
 | teacher1 | Draw a bar chart of the number of students in each grade | It looks up the real numbers, then shows a picture card (needs a real model and file storage) |
 | teacher1 | How do I connect Google Calendar? | How to do it, found in the guide |

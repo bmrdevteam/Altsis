@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-a6814b6f7c1e0fec -->
+<!-- guide-source-ko: sha256-f281b67b35741343 -->
 # Alter for students
 
 This opens Alter on students' screens too. It is not the same Alter that teachers have. Students use it to add their own events and reminders, and to ask how to use Altsis.
@@ -32,7 +32,7 @@ Students press the star button at the top of the screen and write as if they wer
 | Set a reminder | Remind me at 7 tomorrow morning to pack my things |
 | Ask how to use Altsis | Where do I enroll in courses? |
 
-As with teachers, a card comes first before anything is saved or deleted. Students check the date and time, and nothing is added until they press “Add” ([Add events by asking](alter-memory.md#add-events-by-asking)). Only the student can see the conversation.
+As with teachers, a card comes first before anything is saved or deleted. Students check the date and time, and nothing is added until they press “Add” ([Add events by asking](alter-memory.md#add-events-by-asking)). Only the student can see the conversation. Above the message box, students always see “AI can be wrong. Do not write names or secrets.”
 
 ## What Alter does not do for students
 
@@ -72,7 +72,7 @@ The two switches do not follow each other. If you have decided not to open AI to
 
 ### Students do not see the star.
 
-Check that both “Student mode” and “Student” under “Role permissions” are on. A student listed as “Not allowed” under “Exceptions” does not see it either.
+Check that both “Student mode” and “Student” under “Role permissions” are on. A student listed as “Not allowed” under “Exceptions” does not see it either. The star also disappears while a student is writing an activity that the teacher marked “AI not allowed”, and it comes back when they leave that screen ([Activities](forms.md)).
 
 ### Can teachers see what a student talked about with Alter?
 

@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-89d5da4814a22b4d -->
+<!-- guide-source-ko: sha256-95243aa7197e93ff -->
 # From courses to report cards
 
 Open courses, take enrollments, evaluate, and issue documents.
@@ -11,7 +11,7 @@ Write a syllabus, and you have a course.
 - **Where**: Courses › Open a course
 - **Training**: 17
 
-1. Enter the course name <!-- syl-0 ttl -->
+1. Choose the subject and enter the course name <!-- syl-0 ttl -->
 2. Choose a classroom and time <!-- syl-1 rt -->
 3. Write the course goals <!-- syl-2 goal -->
 4. Write the weekly plan <!-- syl-3 plan -->
@@ -36,9 +36,9 @@ Students see a course in the enrollment list only after its teachers approve it.
 - **Training**: 17
 
 1. Open the “Courses I teach” tab
-2. Press “Not approved” in the course's status cell
-3. Press “Not approved” next to your name to change it to “Approved”
-4. If several teachers share the course, all of them need to approve
+2. Press “Not approved” in the course's status cell, and your approval is done
+3. If several teachers share the course, it changes to “In approval”. Each remaining teacher presses “In approval”, then “Not approved” next to their own name
+4. When everyone has approved, it changes to “Approved”
 
 **Done when**: The status reads “Approved”, and students can see the course.
 
@@ -179,7 +179,7 @@ Add your own events to the first screen, where courses and school events come to
 
 **Good to know**
 
-- Write to-dos in the notes on the right and set a time to be reminded. Only you see them.
+- Write to-dos in the notes and set a time to be reminded. The notes are under the bell in the top bar, and in “New design (beta)” they also show to the right of the schedule. Only you see them.
 - Use the gear icon to choose which calendars and days to show.
 - Only admins add events to the school calendar.
 

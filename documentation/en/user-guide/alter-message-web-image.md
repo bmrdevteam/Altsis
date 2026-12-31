@@ -1,10 +1,10 @@
-<!-- guide-source-ko: sha256-17d8ab666e2f6f89 -->
+<!-- guide-source-ko: sha256-44a7587cb1038228 -->
 # Alter direct messages, web search, and image generation
 
 Alter can send a message for you, read the messages you received, look things up outside the school, and draw a picture. All four are off at first, and each academy turns them on one by one.
 
 - **Who**: Teachers and school admins. Students do not use them
-- **Where**: The star button at the top of the screen › Agent
+- **Where**: The star button at the top of the screen › Agent. For pictures, “Image” under “Skills”
 - **First**: An academy admin turns on “Direct messages”, “Read direct messages”, “Web search”, and “Image generation” under “Alter features”, in “Plan” ([AI and usage](../admin-guide/ai-settings.md))
 
 ## Send a direct message with Alter

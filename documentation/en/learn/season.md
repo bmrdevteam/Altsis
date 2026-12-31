@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-bc6211f9822d2e12 -->
+<!-- guide-source-ko: sha256-7ac74b6e13d83ec3 -->
 # Start your first season
 
 Connect forms and people to the season, then open permissions.
@@ -18,7 +18,7 @@ Connect the timetable and syllabus forms you made to this season.
 
 <!-- screen sea-5: The “Forms” tab in the season window -->
 
-**Done when**: You see the names of all three forms.
+**Done when**: The timetable and the syllabus show the names of the forms you chose.
 
 **Good to know**
 

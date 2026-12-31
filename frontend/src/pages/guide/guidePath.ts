@@ -51,12 +51,9 @@ export function posixNormalize(input: string): string | null {
 
 export const GUIDE_DOC_QUERY = "doc";
 
+/** 문서의 주소. 전체 목차(INDEX)도 `?doc=`를 붙인다. 붙이지 않으면 안내 자리의 첫 주소라 Altsis 페이지가 열린다(pages/altsis/GuidePlace.tsx) */
 export function guideHref(guideBase: string, key: string, hash = ""): string {
-  const url = guideKeyToUrl(key);
-  const q = url
-    ? `?${GUIDE_DOC_QUERY}=${encodeURIComponent(url)}`
-    : "";
-  return `${guideBase}${q}${hash}`;
+  return `${guideBase}?${GUIDE_DOC_QUERY}=${encodeURIComponent(guideKeyToUrl(key))}${hash}`;
 }
 
 export function docKeyFromSearch(

@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-a4933ca87bab645f -->
+<!-- guide-source-ko: sha256-9b3d379e200f8269 -->
 # Alter, your AI assistant
 
 ## Alter chats and drafts <!-- alter alter -->
@@ -12,13 +12,14 @@ Alter reads the screen you are on and writes a draft.
 
 - There are skills for courses, evaluations, records, docs, responses, activities, forms, slides, sheets, homepages, and images.
 - It uses your school's guidelines and references.
+- You choose the type and the sources to read before it writes.
 - Drafts come as cards. Nothing goes on your screen until you press “Apply”.
 - You can undo it after you add it.
-- Ask how to do something, and it answers from the guide.
+- Ask how to do something, and it answers from the guide and opens the screen you name.
 
 **Good to know**
 
-- What you have left for today shows beside the input box.
+- What you have left for today shows inside the message box.
 - Drafts can be wrong. Read and edit them before you save.
 
 Lessons: [Get a draft notice](../learn/alter.md#draft), [Get draft evaluation comments](../learn/alter.md#evaldraft)
@@ -32,7 +33,7 @@ Ask in your own words, and it takes several steps in a row.
 
 **What it does**
 
-- It adds events and reminders, publishes posts, and makes documents and slides.
+- It adds events and reminders, publishes posts, makes documents and slides, and saves to Drive.
 - It finds a school form and fills in your request. You add files and signatures yourself.
 - It shows a card before it saves or sends anything.
 - You see the steps that are done and the one it is on, and you can stop it.
@@ -41,7 +42,7 @@ Ask in your own words, and it takes several steps in a row.
 
 **Good to know**
 
-- Nothing changes until you press “Go ahead”.
+- Nothing changes until you press the button on the card.
 - Only you see its memory. It does not keep student names or counseling details.
 
 Lessons: [Add events by asking](../learn/alter.md#agent)
@@ -175,8 +176,9 @@ Your school decides who uses it and how much.
 **What it does**
 
 - Turn it on or off for each school.
-- Allow teachers and students separately.
+- Turn on teachers, students, and the activity chatbot for students separately.
 - Set how much one person can use in a day.
+- Decide how long to keep AI chats.
 - Use your school's own OpenAI or Claude key.
 
 **Good to know**

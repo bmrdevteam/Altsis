@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-d13b9be463136ec6 -->
+<!-- guide-source-ko: sha256-4c1eea34ed5b0b5b -->
 # School management
 
 Here you create a school inside the academy, choose the people who will look after it with you, and turn the school's features on and off. You do not need every feature on the first day of a new school. Turning one off does not delete any data, so start light, with two or three.
@@ -209,7 +209,7 @@ Below, you see how much each person has used. Admins see only the size, and cann
 
 Alter is turned on and off school by school. Turn it on in **Manage › AI**, and choose who can use it in “Role permissions”. It is off in a new school, and you do not need to turn it on again when the season changes.
 
-On the same screen you also set the daily limit and the materials that skills follow. The order for turning it on, and what to take care of before you open it to students, are in [AI and usage](ai-settings.md).
+On the same screen you also set the daily limit, how long chats are kept, and the materials that skills follow. The order for turning it on, and what to take care of before you open it to students, are in [AI and usage](ai-settings.md).
 
 ## Use Altsis without a season
 
@@ -234,7 +234,7 @@ When you open a season later, your boards and schedule stay as they are and cour
 
 ## Student record items
 
-Each school decides its own items for records that carry on from year to year, such as counseling, reading, and volunteering. In **Manage › Records**, you create an item, choose a format, cumulative or single, and turn on the permissions of teachers, students, parents, and admins for each item. Every season in the school uses the same items.
+Each school decides its own items for records that carry on from year to year, such as counseling, reading, and volunteering. In **Manage › Records**, you create an item, choose a format, cumulative or single, and turn on the permissions of teachers, students, parents, and admins for each item. You also decide here which items are not sent to AI. Every season in the school uses the same items.
 
 The steps for creating an item, permissions, length limits, and how to bring a deleted item back from the trash are in [Student record forms](record-forms.md).
 
