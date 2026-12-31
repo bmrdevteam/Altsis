@@ -1234,6 +1234,7 @@
     "mySkill": "My skill",
     "back": "Go back",
     "inputLabel": "Message to Alter",
+    "studentCare": "AI can be wrong. Do not write names or secrets.",
     "leftFailed": "The task “{{title}}” failed. Open that conversation and ask again.",
     "mySkillNamed": "My skill · {{name}}",
     "detached": "The task “{{title}}” is in progress. You can send a new request when it finishes."

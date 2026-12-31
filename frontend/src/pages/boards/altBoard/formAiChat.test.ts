@@ -82,6 +82,17 @@ describe("formAiPermission", () => {
     expect(canUseFormAiChat(school({}, { aiEnabled: false }), "teacher", "u1")).toBe(false);
   });
 
+  test("테스트용 AI를 쓰는 학원에서는 학생에게 챗봇과 Alter가 모두 닫힌다", () => {
+    const school = {
+      academyFeatures: { studentAiClosed: true, alterStudentModeEnabled: true },
+      aiConfig: { permission: { teacher: true, student: true, exceptions: [{ user: "u1", userId: "id", isAllowed: true }] } },
+    } as any;
+    expect(canUseFormAiChat(school, "student", "u1")).toBe(false);
+    expect(canUseFormAiChat(school, "teacher", "t1")).toBe(true);
+    expect(canShowAlter(school, null, { role: "student", userId: "u1" })).toBe(false);
+    expect(canShowAlter(school, null, { role: "teacher", userId: "t1" })).toBe(true);
+  });
+
   test("canAuthorFormAiChat requires teacher permission and AI on", () => {
     const school = {
       aiEnabled: true,
