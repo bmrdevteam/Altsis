@@ -1,3 +1,4 @@
+import { asksBrief } from "./briefAsk.js";
 import { KNOWLEDGE_RULE } from "./knowledgeRule.js";
 import { issueDateLabel, meetingDateLabel } from "./koDates.js";
 import { particle } from "./particle.js";
@@ -398,7 +399,7 @@ export const writtenIn = (text, language) => {
  */
 const BRIEF_ASK =
   /(한|두|세|네|다섯|[1-5])\s*줄(?!로|\s*에\s|을?\s*(꼭\s*)?(넣|추가))|(?<!(?<!글|답|내용|전체|문|문자|공지|안내|분량|길이|이번에|이건)[은는]\s+((아주|좀|조금|더|꼭|되도록)\s+)?)((한|두|세|네|다섯|[1-5])\s*줄로|짧게|간단히|간략)|짧은|간단한|문자\s*(한|용|로\s*보낼)|(카톡|메시지)\s*(용|로\s*보낼)|\bshort\b|\bbrief\b|one[- ]line|text message|\bsms\b/i;
-export const isBriefRequest = (request) => BRIEF_ASK.test(String(request || ""));
+export const isBriefRequest = (request) => asksBrief(request, { brief: BRIEF_ASK, namesDoc: (text) => Boolean(contractFor({ request: text })) });
 
 /**
  * 계약에서 빠진 항목. 사실(학교 이름)이 있으면 발신 학교도 본다.

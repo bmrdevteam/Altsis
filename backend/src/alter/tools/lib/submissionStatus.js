@@ -110,7 +110,7 @@ export const projectFormStatus = async (academyId, form, board, at) => {
     missingCount: missingIds.length,
     submittedNames,
     missingNames,
-    ...(await missingByClass(academyId, board, missingIds, missingSource)),
+    ...(await missingByClass(academyId, board, ids, missingIds, missingSource)),
     truncated: missingAll > missingNames.length, // 미제출 명단이 잘렸는가. 낸 사람 명단과 나누지 않으면 다 적은 명단에 「외」가 붙는다
     ...(submittedAll > submittedNames.length ? { submittedTruncated: true } : {}),
     ...outsideTargets(ids, others, cappedNames),

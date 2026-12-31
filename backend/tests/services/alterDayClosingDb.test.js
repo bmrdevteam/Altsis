@@ -3,7 +3,7 @@ import mongoose from "mongoose";
 import { EVAL_ACADEMY, startEvalMongo, stopEvalMongo } from "../../src/alter/eval/mongo.js";
 import { loadClosingActivities } from "../../src/alter/tools/lib/daySources.js";
 import { loadSubmissionStatus } from "../../src/alter/tools/lib/submissionStatus.js";
-import { AltForm, Board, Registration, Syllabus, User } from "../../src/models/index.js";
+import { AltForm, AltSheetRow, Board, Registration, Syllabus, User } from "../../src/models/index.js";
 
 const oid = () => new mongoose.Types.ObjectId();
 const [school, me, other, science, korean, scienceBoard, koreanBoard] = Array.from({ length: 7 }, oid);
@@ -36,14 +36,16 @@ test("「2-1 과학 과제」처럼 과목으로 부르면 그 보드의 활동 
 });
 
 test("안 낸 학생을 가장 나중 학기의 반으로 나눠 준다", async () => {
-  const [ga, na, da, group] = Array.from({ length: 4 }, oid);
-  const people = [[ga, "가온"], [na, "나린"], [da, "다온"]];
+  const [ga, na, da, ra, group] = Array.from({ length: 5 }, oid);
+  const people = [[ga, "가온"], [na, "나린"], [da, "다온"], [ra, "라온"]];
   await User(EVAL_ACADEMY).collection.insertMany(people.map(([_id, userName]) => ({ _id, userId: userName, userName })));
   const reg = (user, one, season = oid()) => ({ user, school, season, role: "student", isActivated: true, grade: "2학년", group: one });
-  await Registration(EVAL_ACADEMY).collection.insertMany([reg(ga, "3반"), reg(ga, "2반"), reg(na, "1반")]);
+  await Registration(EVAL_ACADEMY).collection.insertMany([reg(ga, "3반"), reg(ga, "2반"), reg(na, "1반"), reg(ra, "4반")]);
   await Board(EVAL_ACADEMY).collection.insertOne({ _id: group, name: "봉사 모임", school, creator: me, isActive: true, altBoardRole: { [String(me)]: "admin", ...Object.fromEntries(people.map(([id]) => [String(id), "respondent"])) } });
-  await AltForm(EVAL_ACADEMY).collection.insertOne({ title: "봉사 소감", board: group, creator: me, school, isActive: true, isDraft: false, settings: {} });
+  const report = oid();
+  await AltSheetRow(EVAL_ACADEMY).collection.insertOne({ form: report, isActive: true, _respondent: ra, _respondentName: "라온", _submittedAt: new Date() });
+  await AltForm(EVAL_ACADEMY).collection.insertOne({ _id: report, title: "봉사 소감", board: group, creator: me, school, isActive: true, isDraft: false, settings: {} });
   const user = { _id: me, userId: "t", auth: "member", schools: [{ school, schoolAuth: "member" }] };
   const { forms } = await loadSubmissionStatus({ academyId: EVAL_ACADEMY, user, school: { _id: school }, query: "봉사 소감" });
-  expect(forms[0].missingByClass).toEqual({ "2학년 1반": ["나린"], "2학년 2반": ["가온"], "반 없음": ["다온"] });
+  expect(forms[0].missingByClass).toEqual({ "2학년 1반": ["나린"], "2학년 2반": ["가온"], "2학년 4반": [], "반 없음": ["다온"] });
 });
