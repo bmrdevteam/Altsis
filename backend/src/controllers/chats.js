@@ -710,9 +710,13 @@ export const deleteRoom = async (req, res) => {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
-    // For direct chats, soft delete the room
+    // 1:1 방은 두 사람의 것이라 한 사람이 닫을 수 없다. 나가기는 내 목록에서만 치운다(보관).
     if (room.type === "direct") {
-      room.isActive = false;
+      const mine = room.participants.find(
+        (p) => p.user.toString() === req.user._id.toString()
+      );
+      mine.isArchived = true;
+      mine.isPinned = false;
       await room.save();
     } else {
       // For group chats, remove participant
@@ -758,8 +762,8 @@ export const deleteRoomByCreator = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("room") });
     }
 
-    // Check if user is creator
-    if (room.creator.toString() !== req.user._id.toString()) {
+    // Check if user is creator (1:1은 먼저 말을 건 사람도 방을 닫을 수 없다)
+    if (room.type === "direct" || room.creator.toString() !== req.user._id.toString()) {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 

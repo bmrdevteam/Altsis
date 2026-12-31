@@ -117,6 +117,12 @@
   }
 }
 
+.sidebar_header_end {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .sidebar_chevron {
   font-size: 12px;
   line-height: 1;
@@ -186,6 +192,15 @@
 
   &.active {
     background-color: var(--background-hover-color, var(--component-color));
+  }
+}
+
+/* 누를 수 없는 멤버 줄: 나, 그리고 학부모가 보는 목록 */
+.sidebar_item_static {
+  cursor: default;
+
+  &:hover {
+    background-image: none;
   }
 }
 

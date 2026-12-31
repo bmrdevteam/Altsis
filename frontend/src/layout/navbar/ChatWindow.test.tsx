@@ -1,0 +1,131 @@
+import "i18n";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { TChatMessage, TChatRoom } from "types/chat";
+import ChatWindow from "./ChatWindow";
+import { directRoomStub } from "./chatWindow/directRoom";
+
+const me = { _id: "me", userId: "mina", userName: "미나" };
+const joon = { user: "joon", userId: "joon", userName: "준" };
+const mockAPI = {
+  RChatMessages: jest.fn(),
+  UChatRoomRead: jest.fn(),
+  CChatRoom: jest.fn(),
+  CChatMessage: jest.fn(),
+};
+
+jest.mock("hooks/useAPIv2", () => ({
+  __esModule: true,
+  default: () => ({ ChatAPI: mockAPI }),
+  ALERT_ERROR: jest.fn(),
+}));
+jest.mock("hooks/useChatThreadAPI", () => ({ __esModule: true, default: () => ({}) }));
+jest.mock("hooks/useAppNavigate", () => ({ useAppNavigate: () => jest.fn() }));
+jest.mock("contexts/authContext", () => ({ useAuth: () => ({ currentUser: { _id: "me", userId: "mina", userName: "미나" } }) }));
+jest.mock("contexts/themeContext", () => ({ useTheme: () => ({ designStyle: "modern" }) }));
+jest.mock("components/drive/attach/DriveAttach", () => ({ __esModule: true, default: () => null }));
+jest.mock("./chatWindow/BoardChatInline", () => ({ __esModule: true, default: () => null }));
+jest.mock("./NewChat", () => ({ __esModule: true, default: () => null }));
+
+const room = (extra: Partial<TChatRoom> = {}) =>
+  ({
+    _id: "r1",
+    type: "direct",
+    participants: [{ user: me._id, userId: me.userId, userName: me.userName }, joon],
+    ...extra,
+  } as unknown as TChatRoom);
+const message = (id: string, sender: typeof me, content: string, minute: number) =>
+  ({
+    _id: id,
+    room: "r1",
+    sender: sender._id,
+    senderId: sender.userId,
+    senderName: sender.userName,
+    messageType: "text",
+    content,
+    createdAt: `2026-12-30T01:${String(minute).padStart(2, "0")}:00.000Z`,
+  } as unknown as TChatMessage);
+const them = { _id: "joon", userId: "joon", userName: "준" };
+
+const show = (opened: TChatRoom, onRoomSelect = jest.fn()) => {
+  const props = {
+    rooms: opened._id ? [opened] : [],
+    onBoardRoomSelect: jest.fn(),
+    onClose: jest.fn(),
+    onRoomSelect,
+    onNewChatCreated: jest.fn(),
+    onRoomLeft: jest.fn(),
+  };
+  return render(<ChatWindow room={opened} {...props} />);
+};
+
+beforeEach(() => {
+  Object.values(mockAPI).forEach((fn) => fn.mockReset());
+  mockAPI.UChatRoomRead.mockResolvedValue({});
+  window.HTMLElement.prototype.scrollIntoView = jest.fn();
+});
+
+test("a 1:1 room is drawn with the same message rows and input as board chat", async () => {
+  mockAPI.RChatMessages.mockResolvedValue({
+    messages: [message("a", them, "내일 봬요", 1), message("b", me, "네 선생님", 5)],
+  });
+  const { container } = show(room());
+
+  const theirs = (await screen.findByText("내일 봬요")).closest(".message_group") as HTMLElement;
+  expect(theirs).not.toHaveClass("mine");
+  expect(theirs.querySelector(".sender_line")).toHaveTextContent("준");
+  expect(screen.getByText("네 선생님").closest(".message_group")).toHaveClass("mine");
+  expect(container.ownerDocument.querySelector(".input_area textarea")).toBeInTheDocument();
+  // 스레드는 보드 채팅에만 있다
+  expect(screen.queryByLabelText("스레드로 답글")).toBeNull();
+});
+
+test("messages that came after I last read start under the unread line", async () => {
+  mockAPI.RChatMessages.mockResolvedValue({
+    messages: [message("a", them, "읽은 글", 1), message("b", them, "새 글", 5)],
+  });
+  const opened = room();
+  opened.participants[0].lastReadAt = "2026-12-30T01:03:00.000Z";
+  show(opened);
+
+  await screen.findByText("새 글");
+  expect(document.querySelector("#board-chat-msg-b .unread_divider")).toBeInTheDocument();
+  expect(document.querySelector("#board-chat-msg-a .unread_divider")).toBeNull();
+});
+
+test("the room is made only when the first message is sent", async () => {
+  const made = room({ _id: "new" });
+  mockAPI.CChatRoom.mockResolvedValue({ room: made });
+  mockAPI.CChatMessage.mockResolvedValue({ message: message("c", me, "안녕하세요", 9) });
+  const onRoomSelect = jest.fn();
+  const mine = { user: me._id, userId: me.userId, userName: me.userName };
+  show(directRoomStub(mine, joon), onRoomSelect);
+
+  expect(mockAPI.CChatRoom).not.toHaveBeenCalled();
+  const input = document.querySelector("textarea") as HTMLTextAreaElement;
+  fireEvent.change(input, { target: { value: "안녕하세요" } });
+  fireEvent.keyDown(input, { key: "Enter" });
+
+  await waitFor(() => expect(onRoomSelect).toHaveBeenCalledWith(made));
+  expect(mockAPI.CChatRoom).toHaveBeenCalledTimes(1);
+  expect(mockAPI.CChatMessage).toHaveBeenCalledWith({ params: { roomId: "new" }, data: { content: "안녕하세요" } });
+});
+
+test("scrolling to the top brings older messages and stops at the end", async () => {
+  const page = Array.from({ length: 50 }, (_, i) => message(`m${i}`, them, `글 ${i}`, i));
+  mockAPI.RChatMessages.mockResolvedValueOnce({ messages: page });
+  show(room());
+  await screen.findByText("글 0");
+
+  const older = { ...message("old", them, "더 옛 글", 0), createdAt: "2026-12-29T01:00:00.000Z" };
+  mockAPI.RChatMessages.mockResolvedValueOnce({ messages: [older] });
+  const area = document.querySelector(".messages_area") as HTMLElement;
+  fireEvent.scroll(area);
+  await screen.findByText("더 옛 글");
+  expect(mockAPI.RChatMessages).toHaveBeenLastCalledWith({
+    params: { roomId: "r1" },
+    query: { limit: 50, before: page[0].createdAt },
+  });
+
+  fireEvent.scroll(area);
+  expect(mockAPI.RChatMessages).toHaveBeenCalledTimes(2);
+});
