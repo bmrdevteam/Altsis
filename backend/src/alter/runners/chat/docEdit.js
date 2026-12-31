@@ -16,6 +16,7 @@ import { dateNotes } from "../../core/weekendFacts.js";
 import editDocument from "../../tools/defs/editDocument.tool.js";
 import writeDocument from "../../tools/defs/writeDocument.tool.js";
 import { replyWhy } from "./replyWhy.js";
+import { answerAside } from "./sideAnswer.js";
 import { turnFactsFor } from "./turnFacts.js";
 
 const MAX_TOKENS = 16000;
@@ -86,7 +87,7 @@ export const readReply = (text) => {
 
 /** 여러 문서 가운데 하나를 맡은 호출에 주는 말. 위의 갈래에서는 「문서 둘 이상을 고치기」가 PASS라 여기서 뒤집는다. */
 const amongNote = (titles) =>
-  `이 문서와 함께 만든 다른 문서: ${titles.map((title) => `「${title}」`).join(", ")}. 다른 문서는 다른 호출이 맡았으니, 교사의 말이 여러 문서를 고치라는 뜻이어도 이 문서의 몫만 EDIT으로 고칩니다. 바뀐 값(날짜·시각·장소)이 이 문서에도 있으면 이 문서의 몫입니다. 그 말의 내용이 이 문서의 쓰임(누가 무엇을 보려고 읽는 글인지)에 맞지 않거나 이 문서에 바꿀 것이 없으면 넣지 말고 PASS만 씁니다. 다른 문서만 가리킨 말도 PASS입니다. ANSWER에는 이 문서에서 바꾼 것만 적고, 다른 문서나 넣지 않은 것은 말하지 않습니다.\n\n`;
+  `이 문서와 함께 만든 다른 문서: ${titles.map((title) => `「${title}」`).join(", ")}. 다른 문서는 다른 호출이 맡았으니, 교사의 말이 여러 문서를 고치라는 뜻이어도 이 문서의 몫만 EDIT으로 고칩니다. 바뀐 값(날짜·시각·장소)이 이 문서에도 있으면 이 문서의 몫입니다. 그 말의 내용이 이 문서의 쓰임(누가 무엇을 보려고 읽는 글인지)에 맞지 않거나 이 문서에 바꿀 것이 없으면 넣지 말고 PASS만 씁니다. 다른 문서만 가리킨 말도 PASS입니다. ANSWER에는 이 문서에서 바꾼 것만 적고, 다른 문서나 넣지 않은 것은 말하지 않습니다. 함께 물은 셈이나 물음은 따로 답하니 여기 적지 않습니다.\n\n`;
 const opening = ({ ctx, message, doc, history, facts = "" }) => {
   const today = dayKey(ctx.now ? new Date(ctx.now) : new Date(), zoneOf(ctx));
   const talk = saidText(history).slice(-TALK_CHARS);
@@ -179,7 +180,7 @@ export const editPriorDoc = async ({ prepared, doc, complete }) => {
   const zone = zoneOf(ctx);
   const now = ctx.now ? new Date(ctx.now) : new Date();
   const note = dateNotes({ message, texts: [out.draft.content], now, zone });
-  return { act, usage, draft: polishDraft(out.draft, { now, zone, request: message, heard: ctx.heard }), text: [answer, note && !answer.includes(note) ? note : ""].filter(Boolean).join("\n\n") };
+  return { act, usage, draft: polishDraft(out.draft, { now, zone, request: message, heard: ctx.userHeard }), text: [answer, note && !answer.includes(note) ? note : ""].filter(Boolean).join("\n\n") };
 };
 
 /**
@@ -188,14 +189,14 @@ export const editPriorDoc = async ({ prepared, doc, complete }) => {
  */
 export const editBundle = async ({ prepared, doc, complete }) => {
   const docs = [doc, ...doc.beside].map(({ title, content }) => ({ title, content }));
-  const made = await Promise.all(docs.map((one) => editPriorDoc({ prepared, doc: { ...one, among: docs.filter((other) => other !== one).map((other) => other.title) }, complete })));
-  const usage = made.map((one) => one.usage).reduce(addUsage, null);
+  const [aside, ...made] = await Promise.all([answerAside({ prepared, complete }), ...docs.map((one) => editPriorDoc({ prepared, doc: { ...one, among: docs.filter((other) => other !== one).map((other) => other.title) }, complete }))]);
+  const usage = made.map((one) => one.usage).reduce(addUsage, aside.usage);
   const edited = made.filter((one) => one.act === "edit");
   if (!edited.length || made.some((one) => one.act !== "edit" && one.why !== NOT_MINE)) return { usage, why: `bundle-${made.map((one) => one.act).join("-")}` };
   return {
     usage,
     draft: edited.map((one) => one.draft).reduce(withEarlier),
-    text: edited.map((one) => `- **${one.draft.title}**: ${one.text}`).join("\n"),
+    text: [aside.text, edited.map((one) => `- **${one.draft.title}**: ${one.text}`).join("\n")].filter(Boolean).join("\n\n"),
   };
 };
 

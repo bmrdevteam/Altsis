@@ -63,22 +63,38 @@ const PER_MINUTE = 300;
 const MINUTE = "분";
 const READ_ALOUD = "읽을";
 const SPEAK = "말할";
+/** 「5분쯤 되는 여는 말 대본」도 소리 내어 읽는 글이다. 분량을 몰라 5분 대본이 700자로 나왔다(2026-12-31 of-paper-bundle-sum). */
+const SCRIPT = "대본";
+const SPEECH = "원고";
+const isScript = (text) => text.includes(SCRIPT) || text.includes(SPEECH);
 const SPOKEN_NEAR = 12;
-/** 「5분 동안 읽을」·「3분쯤 말할」 글의 분. 시간을 여럿 말했으면 0(수업 시간표다). */
-export const spokenMinutes = (request) => {
+const SCRIPT_NEAR = 18;
+/** 이보다 길면 「45분 수업 대본」처럼 활동하는 시간이 든 것이라 글자 수로 재지 않는다. */
+const SCRIPT_MOST = 10;
+const CLOCK = "시";
+/** 「18시 30분」의 30분은 길이가 아니라 때다. */
+const isClock = (text, at) => text.slice(0, at).trimEnd().endsWith(CLOCK);
+/** 소리 내어 읽는 글의 { minutes, script }. script면 대본·원고라고 말한 것이다. 시간을 여럿 말했으면 0분(수업 시간표다). */
+const spoken = (request) => {
   const text = String(request || "");
-  const said = [...text.matchAll(COUNTED)].filter((m) => m[3] === MINUTE);
-  if (said.length !== 1) return 0;
-  const near = text.slice(said[0].index, said[0].index + said[0][0].length + SPOKEN_NEAR);
-  return near.includes(READ_ALOUD) || near.includes(SPEAK) ? plain(said[0][1]) : 0;
+  const said = [...text.matchAll(COUNTED)].filter((m) => m[3] === MINUTE && !isClock(text, m.index));
+  if (said.length !== 1) return { minutes: 0, script: false };
+  const [{ index, 0: all, 1: count }] = said;
+  const after = (span) => text.slice(index, index + all.length + span);
+  const near = after(SPOKEN_NEAR);
+  if (near.includes(READ_ALOUD) || near.includes(SPEAK)) return { minutes: plain(count), script: false };
+  return plain(count) <= SCRIPT_MOST && isScript(after(SCRIPT_NEAR).split("\n")[0]) ? { minutes: plain(count), script: true } : { minutes: 0, script: false };
 };
+/** 「5분 동안 읽을」·「3분쯤 말할」·「5분짜리 대본」 글의 분. */
+export const spokenMinutes = (request) => spoken(request).minutes;
 /** 답에 바로 쓴 판은 700~1,100자에 그치고 「약 1,400자」라고 했고, 문서로 쓴 판은 코드가 세어 1,100~1,500자였다(2026-12-29 ch-04d 마흔 판). */
 const IN_DOC = " 글은 답에 바로 쓰지 말고 write_document로 문서에 쓰세요(분량을 프로그램이 셉니다).";
 export const spokenNote = (request, canWrite = false) => {
-  const minutes = spokenMinutes(request);
-  return minutes
-    ? `${minutes}분 동안 소리 내어 읽는 글은 ${(minutes * PER_MINUTE).toLocaleString("ko-KR")}자쯤입니다(1분에 ${PER_MINUTE}자). 제목·번호·글머리표 없이 그대로 읽을 수 있는 문장으로 쓰세요. 받은 사실이 적으면 보거나 들은 것처럼 지어내지 말고, 받은 내용의 뜻과 까닭, 듣는 사람에게 부탁하거나 제안할 일을 풀어 씁니다. 답에는 실제 글이 몇 분쯤인지 사실대로 적습니다.${canWrite ? IN_DOC : ""}`
-    : "";
+  const { minutes, script } = spoken(request);
+  if (!minutes) return "";
+  const chars = (minutes * PER_MINUTE).toLocaleString("ko-KR");
+  const shape = script ? `${minutes}분짜리 대본은 읽을 말만 ${chars}자쯤입니다(1분에 ${PER_MINUTE}자). 할 일이나 요점을 적지 말고, 순서마다 그대로 읽을 말을 온전한 문장으로 끝까지 쓰세요.` : `${minutes}분 동안 소리 내어 읽는 글은 ${chars}자쯤입니다(1분에 ${PER_MINUTE}자). 제목·번호·글머리표 없이 그대로 읽을 수 있는 문장으로 쓰세요.`;
+  return `${shape} 받은 사실이 적으면 보거나 들은 것처럼 지어내지 말고, 받은 내용의 뜻과 까닭, 듣는 사람에게 부탁하거나 제안할 일을 풀어 씁니다. 답에는 실제 글이 몇 분쯤인지 사실대로 적습니다.${canWrite ? IN_DOC : ""}`;
 };
 
 /** 요청이 정한 글 전체의 글자 수. 여러 수를 말했거나 사람마다 정한 분량이면 0(문서 전체의 길이가 아니다). */
@@ -115,9 +131,10 @@ const textLengths = (content) => {
 /**
  * 문서가 부탁한 분량을 벗어났으면 { asked, real }. 넘친 것은 줄글만, 모자란 것은 글 전체로 재어, 덧붙인 물음이나 제목 때문에 걸리지 않게 한다.
  */
-export const lengthMiss = (request, content) => {
+export const lengthMiss = (request, content, title = "") => {
   const asked = askedLength(request);
-  if (!asked) return null;
+  // 안내와 대본을 함께 부탁했으면 말하는 시간은 대본의 분량이다.
+  if (!asked || (spoken(request).script && !isScript(title))) return null;
   const { prose, all } = textLengths(content);
   if (prose > asked * OVER) return { asked, real: prose };
   return all < asked * UNDER ? { asked, real: all } : null;

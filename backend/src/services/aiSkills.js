@@ -6,6 +6,7 @@
 import { archivePrompt } from "./archiveDraftText.js";
 import { labelLike } from "./draftLabels.js";
 import { answeringGaps, askForNotes, calledName, currentTextLines, describeUnwrittenStudents, evaluationStyle, evaluationWritingRules, recordSample, saysAbout, tellsMore, withoutEvidenceTalk } from "./evaluationDraftText.js";
+import { draftLeads } from "./evaluationDraftLeads.js";
 import { wholeDraftFromBase } from "./formDraftApply.js";
 import { baseCourseDraft, loadBaseCourse } from "./syllabusBaseCourse.js";
 import { UNDECIDED_RULE, neighborBlock, undecidedFields, undecidedNote, wholeSummary } from "./syllabusChunks.js";
@@ -1446,6 +1447,7 @@ export const executeEvaluationDraftSkill = async ({
     ...(fillEmptyOnly ? [] : targetLabels),
   ];
   const skippedRows = [];
+  const leadsFor = async (rows, said) => [said, await draftLeads({ rows, title: context.classTitle || syllabus.classTitle, academyId, syllabusId: syllabus._id, seasonId: season._id, schoolId: syllabus.school || season.school, userId: user._id, schoolWide: isManager, labels: targetLabels })].filter(Boolean).join("\n\n");
   const files = attachedFiles(context, { use: "record", modelName: resolveModel(resolveProvider(academy.aiProvider), academy.aiModel) });
   const told = files.given || tellsMore(message, targetLabels); // 「모두 텃밭을 가꿨어」처럼 부탁에 내용이 있으면 쓸 것이 있는지 모델이 본다(없으면 「근거 없음」)
   if (contextLabels.length > 0 || activity.activities > 0) {
@@ -1459,7 +1461,7 @@ export const executeEvaluationDraftSkill = async ({
     }
     if (withEvidence.length === 0 && skippedRows.length > 0) {
       // 어디를 채우는지와 누가 비었는지를 말한다. 말하지 않으면 Alter가 근거 자리를 지어냈고, 선생님이 평가 표를 다시 열어 찾아야 했다(2026-12-12).
-      const err = Object.assign(new Error(askForNotes(skippedRows, contextLabels)), { needsNotes: true });
+      const err = Object.assign(new Error(await leadsFor(skippedRows, askForNotes(skippedRows, contextLabels))), { needsNotes: true });
       err.status = 400;
       err.code = AI_ERRORS.GENERATION_FAILED;
       throw err;
@@ -1802,7 +1804,7 @@ ${buildStudentBlocks(chunkRows).join("\n\n")}
   if (draftRows.length === 0) {
     // 모두 근거가 모자라 비웠으면 형식 오류가 아니다. 누가 왜 비었는지 말한다(#793).
     const err = new Error(
-      [describeSkippedStudents(skippedRows, contextLabels, { activities: activity.activities }), describeUnwrittenStudents(unwritten)].filter(Boolean).join(" ")
+      await leadsFor([...skippedRows, ...unwritten], [describeSkippedStudents(skippedRows, contextLabels, { activities: activity.activities }), describeUnwrittenStudents(unwritten)].filter(Boolean).join(" "))
     );
     Object.assign(err, { needsNotes: true, tokenUsage });
     err.status = 400;
@@ -1827,7 +1829,7 @@ ${buildStudentBlocks(chunkRows).join("\n\n")}
   skippedRows.sort(byTableOrder);
 
   const csv = buildEvaluationCsv(draftRows, targetLabels);
-  const summary = [
+  const summary = await leadsFor([...skippedRows, ...unwritten], [
     namedNote,
     `${draftRows.length}명 · ${targetLabels.join(", ")} 초안을 만들었습니다.`,
     activity.activities > 0
@@ -1837,7 +1839,7 @@ ${buildStudentBlocks(chunkRows).join("\n\n")}
     describeUnwrittenStudents(unwritten),
   ]
     .filter(Boolean)
-    .join(" ");
+    .join(" "));
 
   logAIUsage(academyId, {
     user,

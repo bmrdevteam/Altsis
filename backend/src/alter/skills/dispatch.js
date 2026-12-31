@@ -146,7 +146,8 @@ const runExecutor = async ({ academyId, ctx, capability, request, role, note = "
   const applicable = hasApplicableDraft(result?.draft);
   const saved = applicable ? await saveCard({ academyId, ctx, capability, draft: result.draft }) : null;
   const base = result?.text || "초안을 만들었습니다. 확인 후 반영해 주세요.";
-  const summary = applicable ? `${base}${note}${saved?.line || ""}` : base;
+  const tail = applicable ? `${note}${saved?.line || ""}` : "";
+  const summary = tail && base.includes("\n") ? `${base}\n\n${tail.trim()}` : `${base}${tail}`; // 표나 목록으로 끝난 답의 마지막 줄에 저장 안내를 붙이지 않는다
   const card = saved?.confirmation
     ? saved.confirmation
     : applicable && capability.confirmation !== "none" && draftAppliesHere(capability.id, ctx?.pageContext) // 넣을 화면이 아니면 「반영」 카드를 내지 않는다

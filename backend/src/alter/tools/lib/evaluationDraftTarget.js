@@ -90,6 +90,19 @@ export const pickCourseInReach = async ({ own, loadSchool = null, text = "", exp
   return own.length && !mine.none ? mine : wide;
 };
 
+/**
+ * 이번 말로는 여럿이 맞지만(「과학 세특」) 앞에서 그 가운데 하나를 이름으로 말했으면 그 수업이다. 가까운 말부터 본다.
+ * 「2학년 과학」을 이야기하던 끝에 「비어 있는 애들 과학 세특 써 줘」라고 하면 어느 수업인지 되묻거나 에이전트가 처음부터 찾았다(2026-12-31).
+ */
+export const namedEarlier = (picked, earlier = []) => {
+  if (!picked?.ambiguous) return picked;
+  for (const said of [...earlier].reverse()) {
+    const hits = picked.ambiguous.filter((row) => squash(said).includes(squash(row.classTitle)));
+    if (hits.length) return hits.length === 1 ? { course: hits[0] } : picked;
+  }
+  return picked;
+};
+
 // 항목을 고를 때 낱말로 치지 않는 말. "평가 초안"의 "평가"가 "평가의견"만 고르게 하면 안 된다.
 const GENERIC = new Set(["평가", "초안", "학생", "수업", "항목", "작성", "내용", "전체", "모두", "빈칸"]);
 const CONNECTORS = new Set(["및", "과", "와", "의", "등"]);
@@ -164,10 +177,10 @@ export const coursesReader = ({ academyId, schoolId, seasonId }) => (own = {}) =
  * 화면이 넘기던 평가 문맥을 서버에서 만든다.
  * @returns {Promise<{ pageContext?: object, summary?: string }>}
  */
-export const loadEvaluationDraftContext = async ({ academyId, schoolId, seasonId, userId, text = "", course = "", schoolWide = false }) => {
+export const loadEvaluationDraftContext = async ({ academyId, schoolId, seasonId, userId, text = "", course = "", schoolWide = false, earlier = [] }) => {
   const read = coursesReader({ academyId, schoolId, seasonId });
   const courses = await read({ "teachers._id": userId });
-  const picked = await pickCourseInReach({ own: courses, loadSchool: schoolWide ? () => read() : null, text, explicit: course });
+  const picked = namedEarlier(await pickCourseInReach({ own: courses, loadSchool: schoolWide ? () => read() : null, text, explicit: course }), earlier);
   if (picked.none) {
     const school = schoolWide && !courses.length ? await read() : [];
     if (school.length) return { summary: schoolCoursesText(school.map((row) => row.classTitle)), names: school.map((row) => row.classTitle) };
@@ -254,6 +267,7 @@ export const resolveEvaluationDraftContext = async ({ ctx = {}, request = "", hi
     userId: evaluationMentor(ctx),
     text,
     course: hints.course || "",
+    earlier: ctx.priorAsks || [],
     schoolWide: readsSchoolCourses(ctx.user, ctx.school?._id),
   });
   if (!loaded?.pageContext) return placeStop(loaded, { ctx, text, question: "read.ask.placeEvaluation", otherwise: "어느 수업의 평가인지 찾지 못했습니다. 어느 수업인지 물어보세요." });

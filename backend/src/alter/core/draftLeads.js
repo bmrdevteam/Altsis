@@ -1,0 +1,61 @@
+/**
+ * 근거가 없어 쓰지 못한 평가 초안의 실마리(services/evaluationDraftLeads.js가 찾는다)를 보이는 글과, 그 글에 답한 말을 알아보는 규칙.
+ * 메모 틀을 채워 보낸 말에는 「세특」도 수업 이름도 없다. 앞 답에서 수업과 항목을 이어받아 초안 스킬이 다시 맡게 한다.
+ */
+
+const STUDENTS = 10;
+const SHOWN = 3;
+const BLANK = "___";
+const PART = " / ";
+const FILL = "아래를 아는 만큼만 채워 보내 주시면 그 내용으로 ";
+const ENDING = " 초안을 씁니다.";
+
+const cell = (list = []) => (list.length ? `${list.slice(0, SHOWN).join("<br>")}${list.length > SHOWN ? `<br>외 ${list.length - SHOWN}개` : ""}` : "없음").replaceAll("|", "/");
+
+/**
+ * 학생마다 찾은 것 표와, 그대로 채워 보내면 초안이 되는 메모 틀. 찾은 것이 하나도 없으면 빈 글이다.
+ * @param {{ rows: { studentId: string, studentName: string }[], title: string, labels: string[], missed: Map<string, string[]>, elsewhere: Map<string, string[]> }} args
+ */
+export const leadsText = ({ rows = [], title = "", labels = [], missed = new Map(), elsewhere = new Map() }) => {
+  const shown = rows.slice(0, STUDENTS);
+  if (!shown.some(({ studentId }) => missed.has(studentId) || elsewhere.has(studentId))) return "";
+  const nameOf = (row) => row.studentName || row.studentId;
+  const table = [
+    "| 학생 | 이 수업에서 내지 않은 활동 | 다른 수업에 적힌 기록 |",
+    "|---|---|---|",
+    ...shown.map((row) => `| ${nameOf(row)} | ${cell(missed.get(row.studentId))} | ${cell(elsewhere.get(row.studentId))} |`),
+  ];
+  const memo = shown.map((row) => {
+    const work = missed.get(row.studentId)?.[0];
+    return `- ${nameOf(row)}: ${work ? `「${work}」 대신 확인한 것 ${BLANK}${PART}` : ""}수업에서 한 일 ${BLANK}${PART}어떻게 했는지 ${BLANK}`;
+  });
+  return [
+    table.join("\n"),
+    elsewhere.size ? "다른 수업의 기록은 그 수업에서 본 일이라 이 수업의 글에 넣지 않았습니다. 이 수업에서도 비슷한 모습을 보셨는지 떠올리실 때만 참고해 주세요." : "",
+    `${FILL}「${title}」 ${labels.join(", ")}${ENDING}\n\n${memo.join("\n")}`,
+  ].filter(Boolean).join("\n\n");
+};
+
+/** 「- 이름: 가 / 나」 한 줄. 채우지 않은 조각은 빼고, 이름만 남으면 줄째 뺀다. */
+const filledLine = (line) => {
+  const at = line.indexOf(":") + 1;
+  const said = line.slice(at).split(PART).filter((part) => !part.includes(BLANK)).join(PART).trim();
+  return said ? `${line.slice(0, at)} ${said}`.trim() : "";
+};
+
+/**
+ * 앞 답의 메모 틀에 답한 말이면 이어 쓸 수업과 요청. 앞 답이 말한 학생의 이름이 이번 말에 있어야 한다.
+ * memo는 틀의 꼴(「이름: 본 것」)로 적었는지다. 아니면 다른 일을 시키는 말일 수 있어 부르는 쪽이 한 번 더 본다.
+ * @returns {{ course: string, request: string, memo: boolean } | null}
+ */
+export const answersLeads = (message, priorAnswer) => {
+  const [before, after] = String(priorAnswer || "").split(FILL);
+  if (!before || !after) return null;
+  const end = after.indexOf("」");
+  const course = after.slice(1, end);
+  const labels = after.slice(end + 1, after.indexOf(ENDING)).trim();
+  const names = after.split("\n").filter((line) => line.startsWith("- ")).map((line) => line.slice(2, line.indexOf(":")).trim()).filter(Boolean);
+  const said = String(message || "").split("\n").map(filledLine).filter(Boolean).join("\n");
+  if (!course || !names.some((name) => said.includes(name))) return null;
+  return { course, request: `「${course}」 ${labels} 초안 써 줘.\n${said}`, memo: names.some((name) => said.includes(`${name}:`)) };
+};

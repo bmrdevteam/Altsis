@@ -7,6 +7,7 @@ import { screenDraftSkill, talkOf, withConversation } from "../../skills/screenD
 import { guardAlterAgent } from "../../../services/alterAgent.js";
 import { runAlterAgent } from "../../agent/runAlterAgent.js";
 import { routeTurn } from "../../routing/routeTurn.js";
+import { answersLeads } from "../../core/draftLeads.js";
 import { dispatchTurn } from "../../skills/dispatch.js";
 import { draftAppliesHere } from "../../skills/catalog.js";
 import { polishDraft } from "../../agent/outputCheck.js";
@@ -19,6 +20,8 @@ import { EMPTY_ANSWER_FALLBACK } from "../../core/emptyAnswer.js";
 import { lastAssistantText } from "../../agent/historyText.js";
 import { withPlanUsage } from "../../agent/agentPlan.js";
 import { runBest, secondTryCtx, triesTwice } from "./pickBest.js";
+import { isQuestionOrComplaint } from "../../routing/rules/intent.js";
+import { asksToAct } from "../../tools/lib/externalGuard.js";
 import { dropCard } from "../../tools/lib/openCardRevise.js";
 import { findApp, writeApp } from "./appDelegate.js";
 import { ACTIVITY_MISS, APP_MISS, delegatesDoc, editableDoc, workOnPriorDoc, writeDelegated } from "./docDelegate.js";
@@ -72,6 +75,7 @@ const idleResult = (text, extra = {}) => ({
 
 /** 화면의 「이미지」 스킬(services/aiDrafts/kernel/ids.js IMAGE_DRAFT) */
 const IMAGE_CHIP = "image-draft";
+const EVALUATION_DRAFT = "evaluation-draft";
 
 /** 규칙이 짐작한 스킬을 이 사람 역할이 못 쓸 때의 거절. 거절로 끝내지 않고 모델 고리로 간다. */
 const RULE_GUESS_DENIALS = new Set(["ROLE_DENIED", "STUDENT_DENIED", "SEASON_REQUIRED"]);
@@ -96,17 +100,23 @@ export const runChatAgent = (args = {}) =>
     // 보드나 화면을 이름으로 불러 열어 달라는 말은 모델 없이 그리로 간다(boardOpen.js). 보드 이름의 「가정통신문」을 문서 부탁으로 읽기 전에 본다.
     const board = args.skillId || customSkill || drawing ? null : (await openBoard(turned).catch(() => null)) || openScreen(turned) || directClosed(turned);
     if (board) return idleResult(board.text, board);
-    const matched = args.skillId || customSkill ? null : drawing ? "generate_image" : routeTurn({ message, chip: turned.skillGate.chip }).skill;
+    const { history } = turned.prepared.input;
+    const priorAnswer = lastAssistantText(history);
+    // 근거를 채워 보낸 말(「남구름: 표를 다시 그림」)은 멈춘 평가 초안을 잇는다. 이름만 든 다른 부탁이나 물음은 아니다.
+    const lead = args.skillId || customSkill || drawing ? null : answersLeads(message, priorAnswer);
+    const resumed = lead && (lead.memo || !(asksToAct(message) || isQuestionOrComplaint(message))) ? lead : null;
+    const matched = args.skillId || customSkill ? null : drawing ? "generate_image" : resumed ? EVALUATION_DRAFT : routeTurn({ message, chip: turned.skillGate.chip }).skill;
     const ruled = matched ? screenDraftSkill({ skillId: matched }, turned.prepared.ctx?.pageContext, message).skillId : null;
     // 지금 화면에 반영할 수 없는 초안(화면 밖 활동 초안)은 규칙으로 넘기지 않고 모델이 저장 도구로 하게 한다.
     const intent = ruled && draftAppliesHere(ruled, turned.prepared.ctx?.pageContext) ? ruled : null;
     const dispatched = intent
       ? await dispatchTurn({
           skillId: intent,
-          request: message,
+          request: resumed?.request || message,
+          hints: resumed ? { course: resumed.course } : undefined,
           skillGate: turned.skillGate,
           // 바로 앞 답(되묻기에 답한 말인지 문맥 단계가 본다, tools/lib/filingAsk.js).
-          ctx: withConversation(intent, { ...turned.prepared.ctx, priorAnswer: lastAssistantText(turned.prepared.input?.history) }, talkOf(turned.prepared.input)),
+          ctx: withConversation(intent, { ...turned.prepared.ctx, priorAnswer, priorAsks: (history || []).filter((row) => row?.role === "user").map((row) => String(row.content || "")) }, talkOf(turned.prepared.input)),
         })
       : null;
     // 어느 수업인지처럼 문맥을 못 찾았으면 규칙 답을 그대로 내보내지 않고 모델이 대화로 묻게 한다.
@@ -199,7 +209,7 @@ export const runChatAgent = (args = {}) =>
     const data = small && !open && !filing && !grading && !record && !handed.yes && !app && !activity ? findData({ prepared, skillGate: turned.skillGate }) : null;
     // 수업 평가와 활동 응답을 읽어 답하는 말은 읽기 스킬이 한다(readDelegate.js).
     // 점검해 달라는 말을 규칙이 평가 초안으로 읽었다가 문맥이 없어 내려온 것도 여기서 맡는다.
-    const reader = small || (plain && matched === "evaluation-draft" ? args.planComplete || defaultComplete(prepared.provider) : null);
+    const reader = small || (plain && matched === EVALUATION_DRAFT ? args.planComplete || defaultComplete(prepared.provider) : null);
     const reads = reader && !open && !filing && !grading && !record && !handed.yes && !app && !activity && !data ? await findReads({ prepared, skillGate: turned.skillGate, doc: String(handed.miss || "").startsWith("doc:judge-lookup") }) : null;
     const makesCard = Boolean(filing || activity || grading || record || data || reads);
     const byDocSkill = async (work, talk = false) => {

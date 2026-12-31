@@ -1,4 +1,5 @@
 /** 준 자료로 셈하는 스킬: 무엇을 맡는지는 코드가, 셈은 run_code가, 답은 짧은 호출이 한다. */
+import { jest } from "@jest/globals";
 import { findData, findTalk, readData, strayNumbers, workOnData } from "../dataDelegate.js";
 import { delegableKind, editableDoc } from "../docDelegate.js";
 
@@ -64,13 +65,29 @@ test("문서도 부탁했으면 셈한 결과를 문서 스킬에 넘긴다", as
   expect(wrote[0].note).toContain("92점");
 });
 
+test("셈과 함께 글을 두세 편 부탁했으면 편마다 넘기고 답은 길어도 남긴다", async () => {
+  const templates = jest.spyOn(await import("../../../tools/lib/docTemplate.js"), "hasSchoolTemplate").mockResolvedValue(false);
+  const wrote = [];
+  const write = async ({ part }) => { wrote.push(part.name); return { text: `${part.name} 됨`, draft: { kind: "document", title: part.name, content: `# ${part.name}` }, usage: null }; };
+  const long = `92점이 가장 높습니다.${" 표 설명입니다.".repeat(60)}`;
+  const go = (docs, by = write) => workOnData({ prepared: turn("분석하고 안내, 대본도", { input: attached }), complete: says(`<<<ANSWER>>>\n${long}\n${docs.map((one) => `<<<DOC>>> ${one}`).join("\n")}`).complete, data: { files: [file] }, write: by });
+  const out = await go(["학부모 안내", "여는 말 대본"]);
+  expect(wrote).toEqual(["학부모 안내", "여는 말 대본"]);
+  expect(out.text.startsWith(long)).toBe(true);
+  expect(out.text).not.toContain("DOC");
+  expect(out.draft.earlier).toHaveLength(1);
+  expect(await go(["가", "나", "다", "라"])).toMatchObject({ why: "too-many" });
+  expect(await go(["학부모 안내", "대본"], async ({ part }) => (part.name === "대본" ? null : write({ part })))).toMatchObject({ why: "no-new-draft" });
+  templates.mockRestore();
+});
+
 test("수를 견줄 때 쉼표·반올림·작은 수는 봐준다", () => {
   expect(strayNumbers("합계 1,234원, 3반, 72.0점, 86%", "1234 72.04 85.71")).toEqual([]);
   expect(strayNumbers("합계 1,235원", "1234")).toEqual([1235]);
   expect(readData("설명부터 씁니다").act).toBe("unread");
   expect(readData("먼저 찾아봅니다.\n<<<CODE>>>\nconsole.log(1)")).toEqual({ act: "code", code: "console.log(1)" });
-  expect(readData("<<<ANSWER>>>\n합계 10원\n<<<DOC>>> 구입 요청서\n</br>")).toEqual({ act: "answer", say: "합계 10원", doc: "구입 요청서" });
-  expect(readData("<<<ANSWER>>>\n<<<DOC>>> 구입 요청서")).toEqual({ act: "answer", say: "", doc: "구입 요청서" });
+  expect(readData("<<<ANSWER>>>\n합계 10원\n<<<DOC>>> 구입 요청서\n</br>")).toEqual({ act: "answer", say: "합계 10원", docs: ["구입 요청서"] });
+  expect(readData("<<<ANSWER>>>\n<<<DOC>>> 구입 요청서")).toEqual({ act: "answer", say: "", docs: ["구입 요청서"] });
   expect(readData("<<<ANSWER>>>\n합계 10원\n<<<CODE>>>\nconst FILES = [];\n</br>").say).toBe("합계 10원");
   expect(readData("<<<ANSWER>>>\n합계 10원\n<<<CODE>>>가 아닌 셈 답입니다.").say).toBe("합계 10원");
 });
