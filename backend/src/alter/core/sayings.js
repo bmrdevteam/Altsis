@@ -115,6 +115,7 @@ export const SAYING_TABLE = {
   "say.result.commentDeleted": { ko: "「{{title}}」의 댓글 하나를 지웠습니다.", en: "Deleted a comment on “{{title}}”." },
   // 도구가 만든 되묻기 카드(대상을 고르지 못했을 때). 무엇(보드·양식…)은 한국어 낱말이라 다른 언어 화면은 대표 문장을 쓴다.
   "say.turn.filesOnly": { ko: "첨부한 파일을 양식의 파일 칸에 넣을게요.", en: "I'll put the attached files in the form's file field." },
+  "say.turn.nearestScreen": { ko: "말씀하신 이름의 화면은 안내에서 찾지 못했습니다. 가장 가까운 화면은 「{{screen}}」입니다.", en: "I couldn't find a screen by that name in the guide. The closest one is “{{screen}}”." },
   "say.turn.openBoard": { ko: "보드를 엽니다: 「{{board}}」", en: "Opening the board: “{{board}}”" },
   "say.turn.openCourse": { ko: "수업 개설 화면을 열었습니다. 어떤 수업인지 적어 주시면 수업명·교과목·시간·정원과 강의계획서를 채웁니다. 「알아서 정해 주세요」라고 하셔도 됩니다.", en: "I opened the “Open a course” screen. Tell me what the course is about and I'll fill in the title, subject, times, capacity, and syllabus. You can also just say “Decide for me”." },
   "say.turn.openCourseAsk": { ko: "수업 개설 화면을 열었습니다. 아래 카드의 「쓰기」를 누르면 말씀하신 내용으로 수업명·교과목·시간·정원과 강의계획서를 채웁니다.", en: "I opened the “Open a course” screen. Press “Write” on the card below and I'll fill in the title, subject, times, capacity, and syllabus from what you said." },
