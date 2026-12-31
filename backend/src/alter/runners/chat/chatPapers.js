@@ -32,7 +32,7 @@ export const writePaper = async ({ prepared, skillGate, complete }) => {
   let spent = judged?.usage || null;
   const run = async () => {
     const out = await (doc ? workOnPriorDoc({ prepared, doc, complete, skillGate }) : writeDelegated({ prepared, skillGate, complete, parts: judged.parts }));
-    if (out?.draft) return { ...out, toolNames: ["use_skill"], tokenUsage: out.usage };
+    if (out?.draft || out?.told) return { ...out, toolNames: ["use_skill"], tokenUsage: out.usage };
     spent = addUsage(spent, out?.usage);
     throw new Error("document skill made no draft");
   };
