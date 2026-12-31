@@ -19,6 +19,8 @@ const SelectCell = (props: Props) => {
       ]
   );
 
+  const mode = useEditorStore((s) => s.mode);
+
   const handleChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     useEditorStore.setState((state) => {
       const tableData = state.blocks[props.blockIndex]?.data as TableBlockData;
@@ -36,6 +38,7 @@ const SelectCell = (props: Props) => {
       <select
         style={{ textAlign: cell?.align, fontSize: cell?.fontSize }}
         value={cell?.data?.text || ""}
+        disabled={mode !== "edit"}
         onChange={handleChange}
       >
         <option value="">{i18n.t("editor:form.select")}</option>

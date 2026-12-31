@@ -466,6 +466,8 @@
     "rename": "제목 바꾸기",
     "photo": "사진",
     "confirmRemoveRepeatRow": "이 행은 데이터를 반복하는 행입니다. 지우면 반복 설정이 풀립니다. 지울까요?",
+    "tooBig": "사진이 너무 커서 저장하지 못했습니다. 사진을 빼거나 줄여 주세요.",
+    "imageUnreadable": "이 그림은 열 수 없습니다.",
     "openError": "양식 내용을 여는 중 오류가 났습니다: {{message}}",
     "titleBeforeSave": "제목을 입력한 뒤 저장해 주세요."
   },

@@ -1,3 +1,5 @@
+import { insertColumnAt, insertRowAt } from "editor/functions/tableGrid";
+import { repeatAfterRowChange } from "editor/parser/tableRepeat";
 import { CellData, EditorBlock, TableBlockData } from "editor/types";
 
 export type TFormDraftOp = {
@@ -129,10 +131,9 @@ export const applyFormDraftToBlocks = (
         typeof op.after === "number" && Number.isInteger(op.after)
           ? op.after
           : tableData.table.length - 1;
-      const colCount = tableData.table[0]?.length || 1;
-      const row: CellData[] = [];
-      for (let i = 0; i < colCount; i += 1) row.push(newCell(block.id));
-      tableData.table.splice(Math.max(0, after + 1), 0, row);
+      const at = Math.min(tableData.table.length, Math.max(0, after + 1));
+      if (tableData.dataRepeat) tableData.dataRepeat = repeatAfterRowChange(tableData, at, 1);
+      insertRowAt(tableData, at, () => newCell(block.id));
       changed = true;
       continue;
     }
@@ -144,10 +145,7 @@ export const applyFormDraftToBlocks = (
           : (tableData.table[0]?.length || 1) - 1;
       const at = Math.max(0, after + 1);
       if (!Array.isArray(tableData.columns)) tableData.columns = [];
-      tableData.columns.splice(at, 0, 1);
-      for (const row of tableData.table) {
-        row.splice(at, 0, newCell(block.id));
-      }
+      insertColumnAt(tableData, at, () => newCell(block.id));
       changed = true;
       continue;
     }

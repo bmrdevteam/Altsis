@@ -118,6 +118,47 @@ describe("활동에 내 응답 내기 (#1362)", () => {
     expect(out.summary).toContain("「교통수단」 equals 자가용일 때만 보임");
   });
 
+  describe("활동의 「AI 사용」", () => {
+    const answers = [{ answer: "파랑" }];
+    const saved = [];
+    const create = async (req, res) => {
+      saved.push(req.body.data);
+      return res.status(200).send({ row: { _id: "r1" } });
+    };
+    const as = (role, level, extra = {}) => ctx(form({ settings: level ? { aiUse: { level } } : {} }), { ...extra, deps: { respondRole: async () => ({ allowed: true, role }), sheetRowControllers: { create } } });
+    beforeEach(() => saved.splice(0));
+
+    test.each([
+      ["지금 연 활동", {}, { answers }],
+      ["이름으로 찾은 활동", { pageContext: {} }, { activity: "[Muse 시험] 12월16일 08시 응답점검", answers }],
+      ["칸만 물을 때", {}, {}],
+    ])("불허면 학생에게 카드도 칸도 주지 않고 까닭을 알린다: %s", async (_name, extra, input) => {
+      const out = await submitFormResponse.propose(as("student", "none", extra), input);
+      expect(out.error).toBe("INVALID_INPUT");
+      expect(out.summary).toContain("AI 사용을 「불허」로 정해");
+      expect(out.summary).not.toContain("좋아하는 색");
+      expect(out.input).toBeUndefined();
+    });
+
+    test("카드를 보인 뒤 불허로 바뀌면 눌러도 저장하지 않는다", async () => {
+      const card = await submitFormResponse.propose(as("student", "free"), { answers });
+      await expect(submitFormResponse.commit(as("student", "none"), card.input)).rejects.toMatchObject({ code: "FORBIDDEN" });
+      expect(saved).toEqual([]);
+    });
+
+    test.each([
+      ["student", "free"],
+      ["student", "part"],
+      ["student", undefined],
+      ["teacher", "none"],
+    ])("그 밖에는 전처럼 낸다: %s %s", async (role, level) => {
+      const card = await submitFormResponse.propose(as(role, level), { answers });
+      expect(card.error).toBeUndefined();
+      await submitFormResponse.commit(as(role, level), card.input);
+      expect(saved).toEqual([{ q1: "파랑" }]);
+    });
+  });
+
   test("구성원이 아닌 활동은 이름도 알리지 않는다", async () => {
     const out = await submitFormResponse.propose(
       ctx(form(), {

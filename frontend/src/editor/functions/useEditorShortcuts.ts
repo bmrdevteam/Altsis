@@ -1,6 +1,9 @@
 import { useEffect } from "react";
 import useEditorStore from "../store/useEditorStore";
 
+/** 글 칸이 다 지은 글자를 저장소에 넣기까지 기다리는 시간. 입력기(ProseMirror)가 20ms 뒤에 읽는다. */
+const COMPOSED_MS = 60;
+
 /** Typing into a form field (sidebar inputs, popups): leave every key alone. */
 function isFormField(el: Element | null): boolean {
   if (!el) return false;
@@ -11,6 +14,18 @@ function isFormField(el: Element | null): boolean {
 /** Typing into a text block or table cell. */
 function isRichText(el: Element | null): el is HTMLElement {
   return !!el && (el as HTMLElement).isContentEditable;
+}
+
+/** 한글 자판에서는 누른 글쇠가 「ㄴ」으로 오기도 한다. 그때는 글쇠의 자리(KeyS)로 읽는다. */
+const shortcutKey = (e: KeyboardEvent) => (e.key.length === 1 && e.key > "~" && e.code?.startsWith("Key") ? e.code.slice(3) : e.key).toLowerCase();
+
+/** 글자를 짓는 중(한글)에 저장을 누르면, 짓던 글자를 마친 뒤 저장한다. */
+function saveAfterComposition(e: KeyboardEvent, target: Element | null, FormAPI: any) {
+  e.preventDefault();
+  if (!(target instanceof HTMLElement)) return;
+  target.addEventListener("compositionend", () => window.setTimeout(() => useEditorStore.getState().saveForm(FormAPI), COMPOSED_MS), { once: true });
+  target.blur();
+  target.focus();
 }
 
 /**
@@ -27,11 +42,14 @@ function isRichText(el: Element | null): el is HTMLElement {
  *        the block and select a neighbour
  */
 export function handleEditorKeyDown(e: KeyboardEvent, FormAPI: any) {
-  if (e.isComposing) return;
-  const store = useEditorStore.getState();
   const mod = e.ctrlKey || e.metaKey;
-  const key = e.key.toLowerCase();
+  const key = shortcutKey(e);
   const target = (e.target as Element | null) ?? document.activeElement;
+  if (e.isComposing) {
+    if (mod && key === "s") saveAfterComposition(e, target, FormAPI);
+    return;
+  }
+  const store = useEditorStore.getState();
 
   // ----- Form-wide shortcuts -----
   // 창이 떠 있으면 그 뒤의 양식을 되돌리지 않는다. 창 안의 입력 칸은 브라우저가 되돌린다.
@@ -39,7 +57,7 @@ export function handleEditorKeyDown(e: KeyboardEvent, FormAPI: any) {
   if (mod && key === "z" && e.shiftKey) {
     if (store.future.length === 0) return;
     e.preventDefault();
-    store.redo();
+    store.redo(); // 되돌린 뒤 새로 쓴 것이 있으면 다시 실행할 것이 없어진다
     return;
   }
   if (mod && key === "z") {
