@@ -1,3 +1,3 @@
-/alter-eval set=chat only=ch-p-handover
-code=0961387fd3191345e8e787f9046cfd6e4e52ac19
-# 빈칸 한 번 알리기 (2026-12-31T12:40:15Z)
+/alter-eval set=chat only=ch-p-drop-absent,ch-p-edit
+code=35119dcb3a27951a389d3b9ad3b4911f458c3211
+# 없는 줄 빼기 (2026-12-31T13:09:33Z)
