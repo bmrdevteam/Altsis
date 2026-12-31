@@ -41,11 +41,6 @@ export function parseSettingsTab(raw: string | null | undefined): SettingsTab {
   return "user";
 }
 
-/** 학생으로만 쓰는 계정인가. 학교 관리자는 학생 등록이 있어도 관리자다. */
-export function isStudentOnly(auth: string | null | undefined, role: string | null | undefined): boolean {
-  return role === "student" && !["owner", "admin", "manager"].includes(String(auth || ""));
-}
-
 type OpenMenus = { isParent?: boolean; isStudent?: boolean };
 
 /** 지금 열 칸. 볼 수 없는 칸은 주소로 직접 열어도 첫 칸으로 간다. */

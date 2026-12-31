@@ -26,7 +26,7 @@ import { fakeModels } from "../helpers/fakeModels.js";
 import { fakeProvider } from "../helpers/fakeProvider.js";
 import { academy, approvalContext, goodReply } from "../fixtures/approvalForm.js";
 
-const USER = { _id: "t1", userId: "teacher01", auth: "manager" };
+const USER = { _id: "t1", userId: "teacher01", auth: "manager", schools: [{ school: "school1", schoolAuth: "manager" }] };
 const KEYS = ["draft", "review", "skill", "text", "tokenUsage"];
 const usage = { promptTokens: 2, candidatesTokens: 2, thoughtsTokens: 0, totalTokens: 4 };
 const json = (obj) => `<<<JSON>>>\n${JSON.stringify(obj)}\n<<<END>>>`;
@@ -100,7 +100,7 @@ beforeEach(() => {
     settings: { assessmentMode: true },
     fields: [{ _id: "f1", label: "단답", gradingMethod: "manual_score", points: 5 }],
   });
-  fakeModels.put("Board", { _id: "board1" });
+  fakeModels.put("Board", { _id: "board1", school: "school1" });
   fakeModels.put("AltSheetRow", { _id: "row1", form: "form1", isActive: true, data: { f1: "광합성" } });
   resolveAlterContext.mockResolvedValue({
     academy: academy(),

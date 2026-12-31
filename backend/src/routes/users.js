@@ -5,7 +5,6 @@ import * as users from "../controllers/users.js";
 import { updateMyLocale } from "../controllers/language.js";
 import {
   isLoggedIn,
-  isOwAdManager,
   forceNotLoggedIn,
   isAdmin,
   isOwAdmin,

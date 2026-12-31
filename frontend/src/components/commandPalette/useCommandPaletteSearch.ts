@@ -6,7 +6,7 @@ import useAPIv2 from "hooks/useAPIv2";
 import { SidebarData, INavLink } from "layout/sidebar/SidebarData";
 import { TSyllabus } from "types/syllabuses";
 import { TPost } from "types/post";
-import { isStudentOnly } from "pages/settings/settingsTab";
+import { isAlterStudent } from "pages/boards/altBoard/formAiPermission";
 import { goalsSidebarMode } from "pages/goals/goalSidebarVisibility";
 import { roleName } from "utils/roleName";
 import { personalPages } from "./personalPages";
@@ -84,7 +84,7 @@ const useCommandPaletteSearch = (rawQuery: string) => {
       userId: currentUser._id,
       goals: goalsSidebarMode({ schoolId: currentSchool?._id, goalsEnabled: currentSchool?.goalsEnabled, user: currentUser }) === "active",
       isParent: currentUser.isParent === true,
-      isStudent: isStudentOnly(currentUser.auth, currentRegistration?.role),
+      isStudent: isAlterStudent({ role: currentRegistration?.role, user: currentUser, schoolId: currentSchool?._id }),
     }).map((page) => ({
       searchOnly: page.searchOnly,
       item: {

@@ -63,7 +63,7 @@ import {
   buildEvaluationCsv,
   isEmptyEval,
 } from "../utils/evaluationCsv.js";
-import { isSchoolManager } from "../utils/schoolManager.js";
+import { isOwnerOrAnySchoolManager, isSchoolManager } from "../utils/schoolManager.js";
 import { FORM_MEMBER_GROUPS, FORM_WRITER_GROUPS } from "../utils/formAccess.js";
 import {
   isTeacherTextField,
@@ -4519,7 +4519,7 @@ export const executeFormDraftSkill = async ({
   const profile = FEATURE_PROFILES.formDraft;
   const emit = typeof onEvent === "function" ? onEvent : () => {};
 
-  if (user?.auth !== "admin" && user?.auth !== "manager" && user?.auth !== "owner") {
+  if (!isOwnerOrAnySchoolManager(user)) {
     const err = new Error(PERMISSION_DENIED);
     err.status = 403;
     err.code = PERMISSION_DENIED;
@@ -5195,11 +5195,7 @@ export const executeAssessmentGradeSkill = async ({
     throw err;
   }
   const respondentPreview = context.respondentPreview === true;
-  if (
-    !respondentPreview &&
-    !canManageForm(board, user) &&
-    user.auth !== "manager"
-  ) {
+  if (!respondentPreview && !canManageForm(board, user)) {
     const err = new Error(PERMISSION_DENIED);
     err.status = 403;
     err.code = PERMISSION_DENIED;

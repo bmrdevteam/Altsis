@@ -46,7 +46,7 @@ const Guide = () => {
   );
 
   const guideBase = guideBaseFromPathname(location.pathname);
-  const fallbackKey = defaultGuidePath(currentUser?.auth);
+  const fallbackKey = defaultGuidePath(currentUser);
   const queried = docKeyFromSearch(location.search, ALLOWED);
   const requestedKey = queried.present ? queried.key : fallbackKey;
   const docKey =

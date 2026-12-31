@@ -2295,10 +2295,7 @@ export const updateAssessment = async (req, res) => {
       board,
       req.user
     );
-    if (
-      !canViewAllRows(form, board, req.user, viewer) &&
-      req.user.auth !== "manager"
-    ) {
+    if (!canViewAllRows(form, board, req.user, viewer)) {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 

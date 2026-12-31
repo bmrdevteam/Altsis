@@ -5,6 +5,7 @@ import { Navigate, Outlet, useLocation } from "react-router-dom";
 
 import { useAuth } from "../contexts/authContext";
 import { homeSchoolId } from "utils/lastContext";
+import { hasAnySchoolManagerRole } from "utils/schoolManager";
 import { pendingConsentPath, pendingDraftPath } from "pages/oauth/pendingConsent";
 
 export const LegacyRedirect = () => {
@@ -65,7 +66,7 @@ export const AdminFallback = () => {
   }
 
   // No school — render admin pages directly (admin needs to create schools first)
-  if (!["admin", "manager"].includes(currentUser.auth)) {
+  if (!hasAnySchoolManagerRole(currentUser)) {
     return <Navigate to="/login" replace />;
   }
 

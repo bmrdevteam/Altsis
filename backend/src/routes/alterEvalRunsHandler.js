@@ -24,10 +24,10 @@ import { alterEvalRunStore } from "../services/alterEvalRunStore.js";
 import { loadAcademyForAi } from "../services/aiCredentials.js";
 import { AiRunOverrideError, aiRunOverride, parseAiRunOverride, withAiRunOverride } from "../services/aiRunOverride.js";
 import { logger } from "../log/logger.js";
+import { isOwnerOrAnySchoolManager } from "../utils/schoolManager.js";
 import { runAlter } from "./alterTurnHandler.js";
 
 export const evalRunsEnabled = (env = process.env) => env.ALTER_EVAL_RUNS === "on";
-const canMeasure = (user) => ["owner", "admin", "manager"].includes(user?.auth);
 const loadSet = (name) => (Object.prototype.hasOwnProperty.call(EVAL_CASE_SETS, String(name)) ? EVAL_CASE_SETS[name] : null);
 
 const turn = inProcessTurn(runAlter);
@@ -58,7 +58,7 @@ const guard = (req, res) => {
     res.status(404).send({ message: "NOT_FOUND" });
     return false;
   }
-  if (!canMeasure(req.user)) {
+  if (!isOwnerOrAnySchoolManager(req.user)) {
     res.status(403).send({ message: "PERMISSION_DENIED" });
     return false;
   }

@@ -16,7 +16,7 @@ import { fakeModels } from "../helpers/fakeModels.js";
 import { fakeProvider } from "../helpers/fakeProvider.js";
 import { academy } from "../fixtures/approvalForm.js";
 
-const MANAGER = { _id: "u1", userId: "teacher01", auth: "manager" };
+const MANAGER = { _id: "u1", userId: "teacher01", auth: "manager", schools: [{ school: "school1", schoolAuth: "manager" }] };
 const form = () => ({
   _id: "form1",
   isActive: true,
@@ -55,7 +55,7 @@ beforeEach(() => {
   logAIUsage.mockClear();
   fakeModels.reset();
   theForm = fakeModels.put("AltForm", form());
-  fakeModels.put("Board", { _id: "board1" });
+  fakeModels.put("Board", { _id: "board1", school: "school1" });
   rows = [fakeModels.put("AltSheetRow", row("row1", "학생가")), fakeModels.put("AltSheetRow", row("row2", "학생나"))];
 });
 
@@ -160,6 +160,11 @@ describe("③ 잘못된 입력·응답·오류", () => {
   test("권한이 없거나 확정된 응답이면 막는다", async () => {
     await expect(
       executeAssessmentGradeSkill({ academyId: "test", user: { _id: "s1", auth: "student" }, academy: academy(), context: { formId: "form1", rowId: "row1" } })
+    ).rejects.toMatchObject({ status: 403 });
+    // 계정 등급이 매니저여도 그 보드의 학교를 맡지 않았으면 채점하지 못한다.
+    const elsewhere = { ...MANAGER, schools: [{ school: "school2", schoolAuth: "manager" }] };
+    await expect(
+      executeAssessmentGradeSkill({ academyId: "test", user: elsewhere, academy: academy(), context: { formId: "form1", rowId: "row1" } })
     ).rejects.toMatchObject({ status: 403 });
     rows[0].data._assessment = { final: { status: "finalized" } };
     await expect(run()).rejects.toMatchObject({ status: 400, message: expect.stringContaining("이미 확정된 평가입니다.") });

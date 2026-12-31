@@ -10,6 +10,7 @@ import { AlterError } from "../alter/core/errors.js";
 import { maskSensitiveText, neutralizeFences } from "../alter/core/safety.js";
 import { quoteWith } from "../alter/core/particle.js";
 import { AlterMemory, Registration, Season } from "../models/index.js";
+import { isOwnerOrAnySchoolManager } from "../utils/schoolManager.js";
 
 export const MEMORY_LIMITS = Object.freeze({ perUser: 50, content: 500, prompt: 2000 });
 export const MEMORY_KINDS = Object.freeze(["preference", "context"]);
@@ -82,7 +83,7 @@ export const resetStudentNameCache = () => nameCache.clear();
 
 /** 기억은 선생님과 관리자만 쓴다. 학생 계정은 학기 등록에 교사 역할이 없다. */
 export const assertMemoryAuthor = async ({ academyId, user }) => {
-  if (["owner", "admin", "manager"].includes(String(user?.auth || ""))) return;
+  if (isOwnerOrAnySchoolManager(user)) return;
   const teacher = await Registration(academyId).exists({ user: user?._id, role: "teacher" });
   if (!teacher) throw new AlterError("PERMISSION_DENIED", 403, "Alter 기억은 선생님만 사용할 수 있습니다.");
 };

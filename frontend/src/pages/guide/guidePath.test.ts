@@ -48,10 +48,12 @@ describe("defaultGuidePath", () => {
   });
 
   test("역할별 기본 문서", () => {
-    expect(defaultGuidePath("owner")).toBe("getting-started/README.md");
-    expect(defaultGuidePath("admin")).toBe("admin-guide/README.md");
-    expect(defaultGuidePath("manager")).toBe("admin-guide/README.md");
-    expect(defaultGuidePath("member")).toBe("user-guide/README.md");
+    const at = (schoolAuth: "manager" | "member") => [{ school: "s1", schoolAuth }];
+    expect(defaultGuidePath({ auth: "owner" })).toBe("getting-started/README.md");
+    expect(defaultGuidePath({ auth: "admin" })).toBe("admin-guide/README.md");
+    expect(defaultGuidePath({ auth: "member", schools: at("manager") })).toBe("admin-guide/README.md");
+    expect(defaultGuidePath({ auth: "manager", schools: at("member") })).toBe("user-guide/README.md");
+    expect(defaultGuidePath({ auth: "member" })).toBe("user-guide/README.md");
   });
 });
 

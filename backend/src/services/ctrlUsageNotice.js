@@ -6,6 +6,7 @@ import { logger } from "../log/logger.js";
 import { notices } from "../notices/catalog.js";
 import { TOKENS_PER_ALT } from "../constants/aiAltRates.js";
 import { normalizePlans } from "./entitlement.js";
+import { hasAnySchoolManagerRole } from "../utils/schoolManager.js";
 
 export const CTRL_WARN_RATIO = 0.8;
 
@@ -22,10 +23,11 @@ export const notifyCtrlUsage = async (academy, delta) => {
   if (!ctrl.enabled || !crossedCtrlWarning({ tokenLimit: ctrl.tokenLimit, usedTokens: ctrl.usedTokens, delta })) return;
   try {
     const { User } = await import("../models/index.js");
-    const managers = await User(academy.academyId)
-      .find({ auth: { $in: ["admin", "manager"] }, isActive: { $ne: false } })
-      .select("userId userName")
+    const candidates = await User(academy.academyId)
+      .find({ $or: [{ auth: { $in: ["admin", "manager"] } }, { "schools.schoolAuth": "manager" }], isActive: { $ne: false } })
+      .select("userId userName auth schools")
       .lean();
+    const managers = candidates.filter(hasAnySchoolManagerRole);
     const { sendAutoNotification } = await import("./notifications.js");
     await sendAutoNotification({
       academyId: academy.academyId,

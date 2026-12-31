@@ -2,6 +2,7 @@ import i18n from "i18n";
 import { Navigate, useLocation, useParams } from "react-router-dom";
 import { useAuth } from "contexts/authContext";
 import { loginPathWithReturn } from "utils/loginReturn";
+import { isAllowedGrade } from "utils/schoolManager";
 
 /**
  * 로그인·권한을 확인하는 감싸개.
@@ -19,7 +20,7 @@ const RequireAuth = ({
   const { academyId: urlAcademyId } = useParams<{ academyId: string }>();
   const location = useLocation();
 
-  if (currentUser && auth !== undefined && !auth.includes(currentUser.auth)) {
+  if (currentUser && auth !== undefined && !isAllowedGrade(currentUser, auth)) {
     alert(i18n.t("common:util.badAccess"));
     if (currentUser.academyId && currentSchool?.schoolId) {
       return (

@@ -135,6 +135,7 @@ import { FORM_RESPONSE_WRITABLE_TYPES } from "utils/formResponseDraft";
 import { canAccessAlterLibrary } from "pages/alterLibrary/libraryAccess";
 import { alterPlaceOf } from "utils/alterPlace";
 import { isAlterStudent } from "pages/boards/altBoard/formAiPermission";
+import { isSchoolManager } from "utils/schoolManager";
 import Svg from "assets/svg/Svg";
 import {
   ChatPanelShell,
@@ -3805,6 +3806,7 @@ const AlterPanel = ({ onClose }: Props) => {
 
   const skillChips = visibleSkillChips({
     auth: currentUser?.auth,
+    schoolManager: isSchoolManager(currentUser, currentSchool?._id),
     registrationRole: currentRegistration?.role,
     suggested,
     selected: conversationId ? selectedSkill : undefined,

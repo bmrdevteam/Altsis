@@ -3,7 +3,6 @@ import {
   ALTER_TABS,
   isAlterTab,
   isSettingsMenuVisible,
-  isStudentOnly,
   parseSettingsTab,
   resolveSettingsTab,
 } from "./settingsTab";
@@ -71,8 +70,4 @@ test("학부모에게는 Alter 칸이 메뉴에 없고 주소로도 열리지 �
 test("학생에게도 Alter 칸이 없다. 학교 관리자는 학생 등록이 있어도 보인다", () => {
   expect(isSettingsMenuVisible("alter", { isStudent: true })).toBe(false);
   expect(resolveSettingsTab("routine", { isStudent: true })).toBe("user");
-  expect(isStudentOnly("member", "student")).toBe(true);
-  expect(isStudentOnly("manager", "student")).toBe(false);
-  expect(isStudentOnly("member", "teacher")).toBe(false);
-  expect(isStudentOnly("member", undefined)).toBe(false);
 });

@@ -72,6 +72,7 @@ import I18nSync from "i18n/I18nSync";
 //hooks
 import { useAuth } from "../contexts/authContext";
 import { homeSchoolId } from "utils/lastContext";
+import { hasAnySchoolManagerRole } from "utils/schoolManager";
 
 import Settings from "../pages/settings/Index";
 import RedirectToAppSettings from "../pages/app/RedirectToSettings";
@@ -113,8 +114,7 @@ function RouterPage() {
     if (!currentUser) return "/login";
     const schoolId = homeSchoolId(currentUser, currentSchool);
     if (schoolId) return `/${currentUser.academyId}/${schoolId}/`;
-    if (["admin", "manager"].includes(currentUser.auth))
-      return "/admin/schools/list";
+    if (hasAnySchoolManagerRole(currentUser)) return "/admin/schools/list";
     return "/login";
   };
 

@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "contexts/authContext";
+import { isAlterStudent } from "pages/boards/altBoard/formAiPermission";
 import Svg from "assets/svg/Svg";
 import style from "style/pages/settings/settings.module.scss";
 import { useAppNavigate } from "hooks/useAppNavigate";
@@ -9,7 +10,6 @@ import {
   DEFAULT_ALTER_TAB,
   isAlterTab,
   isSettingsMenuVisible,
-  isStudentOnly,
   resolveSettingsTab,
   SETTINGS_MENU,
   SettingsMenuKey,
@@ -42,11 +42,11 @@ const sectionComponents: Record<SettingsTab, JSX.Element> = {
 const Settings = () => {
   const navigate = useAppNavigate();
   const { t } = useTranslation("settings");
-  const { currentUser, currentRegistration } = useAuth();
+  const { currentUser, currentSchool, currentRegistration } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const open = {
     isParent: currentUser?.isParent === true,
-    isStudent: isStudentOnly(currentUser?.auth, currentRegistration?.role),
+    isStudent: isAlterStudent({ role: currentRegistration?.role, user: currentUser, schoolId: currentSchool?._id }),
   };
   const visibleSections = SETTINGS_MENU.filter((section) =>
     isSettingsMenuVisible(section.key, open)
