@@ -236,7 +236,12 @@ const readJudge = (text, message, name = "") => {
       JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1)),
     );
     if (!out.success) return { yes: false, why: "judge-unread" };
-    const { only_new_document: only, documents = [], activity, other, web_app: app, lookup_words: quoted } = out.data;
+    const { only_new_document: only, other, web_app: app, lookup_words: quoted } = out.data;
+    // 「공지 하나 써 줘」의 공지를 글이면서 활동이라고도 적어, 활동까지 만들 에이전트로 넘겼다(149묶음). 글의 이름을 단 활동은 그 글이다.
+    const paper = paperKindOf(out.data.activity || "");
+    const same = Boolean(paper) && paper === paperKindOf(message);
+    const activity = same ? "" : out.data.activity;
+    const documents = same && !out.data.documents?.length ? [out.data.activity] : out.data.documents || [];
     // 찾아볼 것이 있다면서 쓸 글의 이름만 대거나 말에 없는 것을 대면 찾을 것이 없는 말이다. 같은 「방송반 인수인계서 써 줘」가 한 번은 문서로, 한 번은 에이전트로 갔다(149묶음).
     if (out.data.needs_lookup && !nothingToFind(quoted, message, [name, ...documents])) return { yes: false, why: "judge-lookup" };
     if (only !== undefined) return only ? { yes: true } : { yes: false, why: NOT_GIVEN };

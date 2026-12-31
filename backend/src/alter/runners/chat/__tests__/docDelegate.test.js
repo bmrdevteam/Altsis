@@ -331,6 +331,16 @@ describe("문서를 여러 편 부탁한 말", () => {
   });
 });
 
+test("글의 이름을 활동으로도 적은 판단은 글 한 편으로 읽는다(#3223 149묶음)", async () => {
+  jest.spyOn(await import("../../../tools/lib/docTemplate.js"), "hasSchoolTemplate").mockResolvedValue(false);
+  const judge = (message, documents, activity) => delegatesDoc({ prepared: turn(message), complete: async () => ({ text: JSON.stringify({ documents, activity, other: false, needs_lookup: false }) }) });
+  const one = await judge("공지 하나 써 줘.", ["공지"], "공지");
+  expect(one).toMatchObject({ yes: true });
+  expect(one.activity).toBeUndefined();
+  expect((await judge("공지 하나 써 줘.", [], "공지")).yes).toBe(true);
+  expect((await judge("공지 쓰고 참가 신청도 만들어 줘.", ["공지"], "참가 신청")).activity).toBe("참가 신청");
+});
+
 test("찾아볼 것이 있다고 해도 쓸 글의 이름만 댔거나 말에 없는 것이면 바로 쓴다(#3223 149묶음)", async () => {
   jest.spyOn(await import("../../../tools/lib/docTemplate.js"), "hasSchoolTemplate").mockResolvedValue(false);
   const judge = async (message, lookup_words) => (await delegatesDoc({ prepared: turn(message), complete: async () => ({ text: JSON.stringify({ documents: ["방송반 인수인계서"], activity: "", other: false, needs_lookup: true, lookup_words }) }) })).yes;
