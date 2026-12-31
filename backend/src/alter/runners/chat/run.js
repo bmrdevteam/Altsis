@@ -66,6 +66,9 @@ const idleResult = (text, extra = {}) => ({
   ...(extra.outcome ? { outcome: extra.outcome } : {}),
 });
 
+/** 화면의 「이미지」 스킬(services/aiDrafts/kernel/ids.js IMAGE_DRAFT) */
+const IMAGE_CHIP = "image-draft";
+
 /** 규칙이 짐작한 스킬을 이 사람 역할이 못 쓸 때의 거절. 거절로 끝내지 않고 모델 고리로 간다. */
 const RULE_GUESS_DENIALS = new Set(["ROLE_DENIED", "STUDENT_DENIED", "SEASON_REQUIRED"]);
 
@@ -85,7 +88,8 @@ export const runChatAgent = (args = {}) =>
       deps: args.shadowDeps,
     });
     // 화면 칩이나 사용자 정의 스킬을 고른 턴은 초안 스킬로 넘기지 않는다.
-    const matched = args.skillId || customSkill ? null : routeTurn({ message, chip: turned.skillGate.chip }).skill;
+    const drawing = turned.prepared.ctx?.pageContext?.pickedSkill === IMAGE_CHIP; // 이미지 스킬을 고른 턴은 무슨 말이든 그림 카드
+    const matched = args.skillId || customSkill ? null : drawing ? "generate_image" : routeTurn({ message, chip: turned.skillGate.chip }).skill;
     const ruled = matched ? screenDraftSkill({ skillId: matched }, turned.prepared.ctx?.pageContext, message).skillId : null;
     // 지금 화면에 반영할 수 없는 초안(화면 밖 활동 초안)은 규칙으로 넘기지 않고 모델이 저장 도구로 하게 한다.
     const intent = ruled && draftAppliesHere(ruled, turned.prepared.ctx?.pageContext) ? ruled : null;

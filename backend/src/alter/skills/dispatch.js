@@ -39,7 +39,7 @@ export const registerDispatchExecutor = (skillId, fn) => {
  * 수업 id 없이 실행기에 닿아 "입력값을 확인해 주세요."로 끝났다.
  *
  * resolver({ ctx, request, hints }) →
- *   { ctx, note? }  문맥을 채운 ctx와, 초안이 나왔을 때 답에 붙일 안내
+ *   { ctx, note?, card?, usage? }  문맥을 채운 ctx와, 초안이 나왔을 때 답에 붙일 안내. card는 확인 카드에 보일 { text, details }
  *   { stop, ask?, told?, byDoc? }  실행하지 않고 사용자에게 할 말(어느 수업인지 묻기 등). ask가 있으면 되묻기 카드로, told면 그 글로
  *                   턴을 끝낸다. byDoc은 문서로 대신 쓸 까닭이다(tools/lib/draftPlace.js)
  *   null            손대지 않음
@@ -228,7 +228,7 @@ export const dispatchTurn = async ({ skillId, request, skillGate, ctx: givenCtx,
     };
   }
   let asked = String(request || ctx?.message || "").trim();
-  let note = "";
+  let note = "", card = null, spent = null; // card: 다른 말과 표로 보일 확인 카드(그림), spent: 문맥을 찾으며 쓴 토큰
   const resolve = contextResolvers.get(id);
   if (resolve) {
     const found = await resolve({ ctx, request: asked, hints: hints || {} });
@@ -237,22 +237,22 @@ export const dispatchTurn = async ({ skillId, request, skillGate, ctx: givenCtx,
     }
     if (found?.ctx) ctx = found.ctx;
     if (found?.request) asked = found.request; // 되묻기 답이면 처음 요청과 합친 요청(formResponseDraftTarget.js)
-    note = found?.note || "";
+    ({ note = "", card = null, usage: spent = null } = found || {});
   }
   const missing = missingContext(capability, ctx?.pageContext);
   if (missing) {
     return { text: missing, draft: null, confirmation: null, executed: false, reasonCode: "NEED_CONTEXT" };
   }
   if (!plan.executeNow) {
-    const text = proposalText(capability, plan.stage, asked);
-    const card = await issue({
+    const text = card?.text || proposalText(capability, plan.stage, asked);
+    const confirmation = await issue({
       academyId: academy,
       ctx,
       skillId: id,
       stage: plan.stage,
       request: asked,
       summary: text,
-      title: capability.title,
+      title: capability.title, details: card?.details,
       payload: {
         request: asked,
         role: skillGate?.actor?.role || "",
@@ -268,11 +268,11 @@ export const dispatchTurn = async ({ skillId, request, skillGate, ctx: givenCtx,
       kind: capability.kind,
       decision: "propose",
       reasonCode: plan.stage,
-      confirmationId: card.id,
+      confirmationId: confirmation.id,
       conversationId: ctx?.conversationId || "",
       costEstimate: capability.costTier === "high" ? 1 : 0,
     });
-    return { text, draft: null, confirmation: card, executed: false };
+    return { text, draft: null, confirmation, executed: false, ...(spent ? { usage: spent } : {}) };
   }
   let ran;
   try {

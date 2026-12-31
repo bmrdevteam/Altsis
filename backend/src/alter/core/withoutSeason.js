@@ -9,7 +9,7 @@
 /** 학기에 등록되지 않은 구성원까지. 본인 자료와 본인이 볼 수 있는 보드만 다룬다. */
 const MEMBER = [
   // 대화와 초안
-  "agent", "chat", "document-draft", "document-review", "form-response-draft", "deck-draft", "sheet-draft", "site-draft",
+  "agent", "chat", "document-draft", "document-review", "form-response-draft", "deck-draft", "sheet-draft", "site-draft", "image-draft",
   "use_skill", "ask_user", "write_document", "edit_document", "make_web_app", "edit_web_app", "run_code", "generate_image",
   // 읽기
   "get_current_screen", "count_screen_rows", "search_product_guide", "web_search", "read_board_posts", "list_my_boards",

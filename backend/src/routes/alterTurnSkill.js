@@ -77,7 +77,7 @@ export const resolveTurnSkill = ({
   // 응답 초안 칩인데 화면에 넣을 재료(첨부·이미 쓴 칸)가 없으면 실행기를 바로 부르지 않고 에이전트가 사용자 말에서
   // 내용을 material로 옮기게 한다. 모든 길이 같은 재료 계약(tools/lib/filingAsk.js)을 지난다.
   const filing = skill === SKILL_IDS.FORM_RESPONSE_DRAFT && filingNeedsJudge({ page: context, priorAnswer: lastAssistantText(history) });
-  const runAs = chipSkill || customSkillId || filing ? SKILL_IDS.AGENT : skill;
+  const runAs = chipSkill || customSkillId || filing || skill === SKILL_IDS.IMAGE_DRAFT ? SKILL_IDS.AGENT : skill; // 이미지 스킬도 에이전트 길에서 그림 카드로 끝난다(runners/chat/run.js)
   return { skill, chipSkill, customSkillId, runAs };
 };
 

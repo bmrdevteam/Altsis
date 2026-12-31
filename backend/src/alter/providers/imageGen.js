@@ -4,7 +4,8 @@
  * header and are not copied into errors or logs.
  */
 
-import { IMAGE_BYTES_MAX, IMAGE_SIZE, IMAGE_TIMEOUT_MS } from "../core/limits.js";
+import { IMAGE_BYTES_MAX, IMAGE_TIMEOUT_MS } from "../core/limits.js";
+import { imageRatio } from "../core/imageWords.js";
 import { isScriptedDemoKey, scriptedStandInAllowed } from "./scripted.js";
 import { normalizeUsage } from "./usage.js";
 import { withCallCost } from "../../utils/aiCost.js";
@@ -118,18 +119,18 @@ const withFirstModel = async (models, call) => {
   throw missing;
 };
 
-const generateOpenAI = ({ apiKey, prompt, alt, fetchImpl }) =>
+const generateOpenAI = ({ apiKey, prompt, alt, ratio, fetchImpl }) =>
   withFirstModel(OPENAI_IMAGE_MODELS, async (model) => {
     const json = await postJson(fetchImpl, "https://api.openai.com/v1/images/generations", {
       headers: { authorization: `Bearer ${apiKey}` },
-      body: { model, prompt, n: 1, size: IMAGE_SIZE, quality: OPENAI_IMAGE_QUALITY, output_format: "png" },
+      body: { model, prompt, n: 1, size: imageRatio(ratio).openai, quality: OPENAI_IMAGE_QUALITY, output_format: "png" },
     });
     const row = Array.isArray(json?.data) ? json.data[0] : null;
     if (!row?.b64_json) return failureFrom(200, json, row?.url ? "url_only" : "empty_image");
     return fromBytes(row.b64_json, "image/png", json?.usage, alt, { provider: "openai", model });
   });
 
-const generateGemini = ({ apiKey, prompt, alt, fetchImpl }) =>
+const generateGemini = ({ apiKey, prompt, alt, ratio, fetchImpl }) =>
   withFirstModel(GEMINI_IMAGE_MODELS, async (model) => {
     const json = await postJson(
       fetchImpl,
@@ -138,7 +139,7 @@ const generateGemini = ({ apiKey, prompt, alt, fetchImpl }) =>
         headers: { "x-goog-api-key": apiKey },
         body: {
           contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: { responseModalities: ["IMAGE"] },
+          generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: imageRatio(ratio).gemini } },
         },
       }
     );
@@ -165,13 +166,14 @@ export const scriptedImage = (alt) => ({
 });
 
 /**
- * @param {{ provider?: string, apiKey?: string, prompt: string, alt?: string, fetchImpl?: Function }} req
+ * @param {{ provider?: string, apiKey?: string, prompt: string, alt?: string, ratio?: string, fetchImpl?: Function }} req
  */
 export const runProviderImage = async ({
   provider,
   apiKey,
   prompt,
   alt,
+  ratio,
   fetchImpl = fetch,
 } = {}) => {
   const caption = clip(alt || prompt, 80) || SCRIPTED_IMAGE_ALT;
@@ -182,8 +184,12 @@ export const runProviderImage = async ({
   const generate = GENERATORS[String(provider || "").trim()];
   if (!generate) return failed("UNSUPPORTED");
   try {
-    return await generate({ apiKey, prompt, alt: caption, fetchImpl });
+    return await generate({ apiKey, prompt, alt: caption, ratio, fetchImpl });
   } catch (err) {
     return failureFrom(err?.status, null, err?.providerCode);
   }
 };
+
+const FIRST_MODEL = { openai: OPENAI_IMAGE_MODELS[0], gemini: GEMINI_IMAGE_MODELS[0] };
+/** 그 제공자에서 먼저 부르는 모델. 그리기 전에 한 장 값을 알릴 때 쓴다. */
+export const firstImageModel = (provider) => FIRST_MODEL[String(provider || "").trim()] || "";

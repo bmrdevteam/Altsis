@@ -1,7 +1,7 @@
 import { runChatAgent } from "../run.js";
 import { MAX_SKILL_TOOL_STEPS } from "../../../core/limits.js";
 import { chipSkillId } from "../../../skills/registry.js";
-import { registerDispatchContext } from "../../../skills/dispatch.js";
+import { registerDispatchContext, registerDispatchExecutor } from "../../../skills/dispatch.js";
 import { resolveFormResponseDraftContext } from "../../../tools/lib/formResponseDraftTarget.js";
 
 const usage = (n) => ({
@@ -73,6 +73,25 @@ describe("runChatAgent with a screen chip skill", () => {
     expect(result.toolSteps).toBeLessThanOrEqual(MAX_SKILL_TOOL_STEPS);
     expect(result.stop?.rule).toBe("same_call");
     expect(prompt).toContain(`도구는 최대 ${MAX_SKILL_TOOL_STEPS}번`);
+  });
+});
+
+describe("이미지 스킬을 고른 턴", () => {
+  const draw = (message) => runChatAgent({
+    ...teacher,
+    academy: { ...teacher.academy, imageGenEnabled: true },
+    context: { pickedSkill: "image-draft" },
+    message,
+    generate: async () => { throw new Error("모델 고리로 가면 안 된다"); },
+  });
+
+  test("그림이라는 말이 없어도, 다른 일로 읽힐 말이어도 바로 그림 카드로 끝난다", async () => {
+    registerDispatchExecutor("generate_image", async () => ({ text: "", draft: null }));
+    for (const message of ["가을 운동장", "학교 축제 안내문 표지 만들어 줘", "더 밝게"]) {
+      const result = await draw(message);
+      expect(result.confirmation).toMatchObject({ skillId: "generate_image", stage: "propose_execute" });
+      expect(result.draft).toBeNull();
+    }
   });
 });
 
