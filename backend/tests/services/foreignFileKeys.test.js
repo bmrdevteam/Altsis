@@ -32,7 +32,7 @@ describe("채팅 첨부", () => {
     expect(input({ ...file("acad/chat/room1/1.png"), extra: 1 })).toEqual({ attachment: file("acad/chat/room1/1.png") });
   });
 
-  test.each(["other/chat/room1/1.png", "acad/chat/room2/1.png", "acad/archive/1.png", "acad/chat/room1/../../archive/1.png"])("이 방의 파일이 아니면 400(%s)", (key) => {
+  test.each(["other/chat/room1/1.png", "acad/chat/room2/1.png", "acad/archive/1.png", "acad/chat/room1/../../archive/1.png", undefined, null, ""])("이 방의 파일이 아니거나 키가 없으면 400(%s)", (key) => {
     expect(input(file(key)).error.status).toBe(400);
   });
 

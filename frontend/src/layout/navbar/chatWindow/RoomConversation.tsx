@@ -15,6 +15,7 @@ import ws from "pages/boards/altBoard/boardChatWorkspace.module.scss";
 import { ChatEmojiPicker, ChatInputBar, chatUiStyle } from "../chatUi";
 import { useBubbleLongPress } from "../chatUi/useBubbleLongPress";
 import ImageLightbox from "../ImageLightbox";
+import { openChatAttachment } from "utils/chatAttachmentLink";
 
 type Props = {
   room: TChatRoom;
@@ -116,9 +117,7 @@ const RoomConversation = ({
     },
     onEdit,
     onImageClick: setLightboxUrl,
-    onFileDownload: (msg) => {
-      if (msg.attachment?.url) window.open(msg.attachment.url, "_blank");
-    },
+    onFileDownload: (msg) => openChatAttachment(msg.attachment?.url),
   };
 
   const ready = !!(input.trim() || attach.pendingFile);
