@@ -142,6 +142,9 @@ const BUNDLE_CHARS = 80;
 const ORDER_CHARS = 20; // 「지난번 회의록」처럼 짧은 말에는 조건이 없다
 const ordersPaper = (message) =>
   message.length >= ORDER_CHARS && Boolean(paperKindOf(message)) && !isQuestionOrComplaint(message) && !asksToChange(message) && !asksToAct(message) && !routeTurn({ message }).flags.showSaved;
+const THIS_ACTIVITY = "이 활동";
+/** 활동 화면이나 「이 활동」을 두고 한 루브릭 말은 문서가 아니라 그 활동의 채점 방식을 정하는 일이다. */
+const forActivity = (kind, message, ctx) => kind === "rubric" && (message.includes(THIS_ACTIVITY) || FILING_SCREENS.includes(ctx.pageContext?.pageType));
 /** 모델을 부르지 않고 가를 수 있는 것. 맡길 수 있는 종류 이름, 아니면 "". */
 export const delegableKind = ({ input = {}, ctx = {} } = {}) => {
   const message = String(input.message || "").trim();
@@ -150,6 +153,7 @@ export const delegableKind = ({ input = {}, ctx = {} } = {}) => {
   const writes = asksToWrite(message) || message.includes(PREPARE);
   if (!inKorean(message) || (!writes && (givenText({ input, ctx }, message) || !ordersPaper(message)))) return givenText({ input, ctx }, message);
   const kind = paperKindOf(message);
+  if (forActivity(kind, message, ctx)) return "";
   if (isBriefRequest(message) && !(kind && message.length >= BUNDLE_CHARS)) return "";
   // 조퇴·결석계 같은 신청은 문서로 써도 낼 수 없으니 기안·품의만 맡긴다.
   if (filesPaper(message) && !(FILED.includes(kind) && writesFiling(message))) return "";
