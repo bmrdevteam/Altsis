@@ -144,8 +144,8 @@ const partsFirst = (ctx, request, content) => {
 };
 
 /** 부탁한 글자 수를 크게 벗어났으면 센 값을 알려 한 번 다시 쓰게 한다. 모델은 제 글의 길이를 세지 못한다. */
-const lengthFirst = (ctx, request, content) => {
-  const miss = ctx.turnFacts && !ctx.turnFacts.lengthAsked ? lengthMiss(request, content) : null;
+const lengthFirst = (ctx, request, content, title) => {
+  const miss = ctx.turnFacts && !ctx.turnFacts.lengthAsked ? lengthMiss(request, content, title) : null;
   if (!miss) return null;
   ctx.turnFacts.lengthAsked = true;
   const note = `${lengthLine(miss)}. 중요한 내용은 지키면서 문장을 ${miss.real > miss.asked ? "덜어" : "더해"} 본문을 ${miss.asked}자에 가깝게 맞춰 문서 전체로 다시 부르세요.`;
@@ -291,7 +291,7 @@ export default defineTool({
       ctx.turnFacts.pageToWebAppAsked = true;
       return { summary: PAGE_TO_WEB_APP, error: PAGE_TO_WEB_APP, redo: true, display: "웹 앱으로 다시 보는 중" };
     }
-    const again = marksFirst(ctx, content, marked) || intoPriorFirst(ctx, request, title, content) || sumsFirst(ctx, request, content) || planDaysFirst(ctx, title, content) || blanksFirst(ctx, content) || partsFirst(ctx, request, content) || optionsFirst(ctx, request, content) || lengthFirst(ctx, request, content) || shorterFirst(ctx, request, content) || (!ctx.priorDoc && lessonsFirst(ctx, request, content));
+    const again = marksFirst(ctx, content, marked) || intoPriorFirst(ctx, request, title, content) || sumsFirst(ctx, request, content) || planDaysFirst(ctx, title, content) || blanksFirst(ctx, content) || partsFirst(ctx, request, content) || optionsFirst(ctx, request, content) || lengthFirst(ctx, request, content, title) || shorterFirst(ctx, request, content) || (!ctx.priorDoc && lessonsFirst(ctx, request, content));
     if (again) return again;
     if (ctx.priorDoc && isDocEdit(request, ctx.priorDoc, title, content)) {
       const { changes, problems } = editCheck({ prior: ctx.priorDoc, content, request });
