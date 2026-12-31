@@ -1,3 +1,3 @@
-/alter-eval set=office only=of-paper-bundle-sum
-code=29334d4ac7e023427900c66117176304521dc952
-# 글 여러 편에 셈 (2026-12-31T15:27:27Z)
+/alter-eval set=office only=of-missing-subject,of-rule-basis
+code=8788332adec68af62f70046497f46b4cb2e5b77d
+# 과목으로 부른 과제, 규정 (2026-12-31T15:38:55Z)
