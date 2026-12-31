@@ -13,7 +13,7 @@ type Props = {
   onLeave: () => void;
 };
 
-/** 열린 1:1·그룹 대화의 … 메뉴(고정, 내 파일, 보관, 나가기) */
+/** 열린 1:1·그룹 대화의 … 메뉴(고정, 내 파일, 보관). 나가기는 여럿이 있는 방에만 있다. */
 const ChatRoomMenu = ({ room, onPin, onShowStorage, onArchive, onLeave }: Props) => {
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -55,13 +55,15 @@ const ChatRoomMenu = ({ room, onPin, onShowStorage, onArchive, onLeave }: Props)
             <span>{i18n.t("common:msgr.myFiles")}</span>
           </div>
           <div className={style.menu_item} onClick={pick(onArchive)}>
-            <Svg type="archive" width="16px" height="16px" style={{ fill: "var(--accent-2)" }} />
-            <span>{i18n.t("common:msgr.toArchive")}</span>
+            <Svg type={room.isArchived ? "unarchive" : "archive"} width="16px" height="16px" style={{ fill: "var(--accent-2)" }} />
+            <span>{room.isArchived ? i18n.t("common:msgr.unarchive") : i18n.t("common:msgr.toArchive")}</span>
           </div>
-          <div className={`${style.menu_item} ${style.danger}`} onClick={pick(onLeave)}>
-            <Svg type="logout" width="16px" height="16px" />
-            <span>{i18n.t("common:msgr.leave")}</span>
-          </div>
+          {room.type !== "direct" && (
+            <div className={`${style.menu_item} ${style.danger}`} onClick={pick(onLeave)}>
+              <Svg type="logout" width="16px" height="16px" />
+              <span>{i18n.t("common:msgr.leave")}</span>
+            </div>
+          )}
         </div>
       )}
     </div>

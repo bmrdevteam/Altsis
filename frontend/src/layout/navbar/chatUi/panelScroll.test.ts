@@ -22,7 +22,7 @@ describe("대화 창은 안의 목록만 구른다", () => {
 
   it.each([
     ["Alter.module.scss", "body"],
-    ["chat.module.scss", "messages_container"],
+    ["../../pages/boards/altBoard/boardChat.module.scss", "messages_area"],
     ["chatUi/chatUi.module.scss", "listItems"],
   ])("%s의 .%s 목록은 숨긴 글을 제 안에 품는다", (file, selector) => {
     expect(rules(file, selector)).toMatch(/overflow-y: auto;/);
