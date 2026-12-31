@@ -5,7 +5,7 @@
  * 「수업 › 담당 수업」이라 답하면서 시간표 탭을 열었다(2026-12-31 피클 118묶음). 답에 처음 나온 길이 아는 화면이면 그 화면으로 바꾼다.
  * 모르는 길이면 안내가 정한 바로가기를 그대로 둔다. 이름은 안내 문서가 쓰는 메뉴·탭 이름이다.
  */
-import { canSeePage, DRIVE_PATH } from "./alterGuideLinks.js";
+import { canSeePage, DRIVE_PATH, GUIDE_LINK_MAP } from "./alterGuideLinks.js";
 
 const STEP = "›";
 const SCREENS = {
@@ -19,10 +19,20 @@ const SCREENS = {
   "수업›강의실 현황": { path: "/courses/classrooms" },
   "보드›할 일": { path: "/boards#todos" },
   "보드›드라이브": { path: DRIVE_PATH },
+  "양식›출력 양식": { path: "/forms#출력" },
+  "양식›출력": { path: "/forms#출력" },
   "설정›사용자 정보": { path: "/settings" },
   "설정›알림": { path: "/settings?tab=notification" },
   "설정›테마": { path: "/settings?tab=theme" },
   "설정›앱 설치": { path: "/settings?tab=app" },
+};
+
+/** SCREENS의 한 자리로 가는 바로가기. 이 사람이 열 수 없으면 null */
+const linkTo = (said, who) => {
+  const screen = SCREENS[said];
+  if (screen.open && !screen.open(who)) return null;
+  const page = screen.path === DRIVE_PATH ? screen.path : screen.path.split(/[#?]/)[0];
+  return canSeePage(page, who) ? { kind: "page", title: said.slice(said.indexOf(STEP) + 1), path: screen.path } : null;
 };
 
 /** 답에 처음 나온 메뉴 길(「**수업 › 담당 수업 › 평가**」)이 가리키는 화면. 모르는 길이거나 이 사람이 열 수 없으면 null */
@@ -31,10 +41,25 @@ export const answerPage = (text, who = {}) => {
   const at = plain.indexOf(STEP);
   if (at < 0) return null;
   const said = Object.keys(SCREENS).find((name) => plain.startsWith(name, at - name.indexOf(STEP)));
-  const screen = said && SCREENS[said];
-  if (!screen || (screen.open && !screen.open(who))) return null;
-  const page = screen.path === DRIVE_PATH ? screen.path : screen.path.split(/[#?]/)[0];
-  return canSeePage(page, who) ? { kind: "page", title: said.slice(said.indexOf(STEP) + 1), path: screen.path } : null;
+  return said ? linkTo(said, who) : null;
+};
+
+const squash = (text) => String(text || "").replace(/[^\p{L}\p{N}]+/gu, "");
+/**
+ * 사람이 부른 이름과 같은 화면. 「수강 현황」·「수업 수강 현황」·「테마 설정」은 메뉴 안의 탭이고 「양식」은 메뉴 자체다.
+ * 안내를 읽혀 고르게 하면 「수강 현황 화면 열어 줘」에 목표 안내의 같은 이름 줄을 읽고 목표 화면을 열었다(#3223 121묶음).
+ * @returns {{ kind: "page", title: string, path: string } | null} 이름이 꼭 같은 화면이 없거나 이 사람이 열 수 없으면 null
+ */
+export const pageNamed = (name, who = {}) => {
+  const wanted = squash(name);
+  if (!wanted) return null;
+  const said = Object.keys(SCREENS).find((key) => {
+    const [menu, tab] = key.split(STEP).map(squash);
+    return wanted === tab || wanted === menu + tab || wanted === tab + menu;
+  });
+  if (said) return linkTo(said, who);
+  const menu = Object.values(GUIDE_LINK_MAP).find((page) => page.pagePath && squash(page.pageTitle) === wanted);
+  return menu && canSeePage(menu.pagePath, who) ? { kind: "page", title: menu.pageTitle, path: menu.pagePath } : null;
 };
 
 /** 길을 「›」로 잇지 않고 「보드의 드라이브 탭」처럼 말한 답: 안내가 정한 화면에 있는 탭을 처음 말한 것이 가리킨다(#3223 119묶음). */

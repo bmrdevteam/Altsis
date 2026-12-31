@@ -12,24 +12,41 @@ const SCREEN = "화면";
 const OPEN = "열어";
 const TO_SCREEN = "화면으로 이동해";
 const TO_TAB = "탭으로 이동해";
+const TAB = "탭";
+const OBJECT = "을";
 /** 「교사 권한 바꾸는 화면 열어 줘」「평가 탭으로 이동해 줘」처럼 화면을 열라는 말. 그 안의 「바꾸는」을 시키는 말로 읽어 무엇을 바꿀지 되물었다(#3223 112묶음). */
 export const asksForScreen = (message = "") => {
   const text = String(message);
-  const at = text.lastIndexOf(SCREEN);
-  return text.includes(TO_SCREEN) || text.includes(TO_TAB) || (at > 0 && text.slice(at + SCREEN.length).trim().startsWith(OPEN));
+  return text.includes(TO_SCREEN) || text.includes(TO_TAB) || [SCREEN, TAB].some((noun) => opens(text, noun));
+};
+/** 「○○ 화면(을) 열어」「○○ 탭(을) 열어」 */
+const opens = (text, noun) => {
+  const at = text.lastIndexOf(noun);
+  const rest = text.slice(at + noun.length).trim();
+  return at > 0 && (rest.startsWith(OPEN) || (rest.startsWith(OBJECT) && rest.slice(OBJECT.length).trim().startsWith(OPEN)));
 };
 
 const BOARD = "보드";
 const MOVE = "로이동해";
-const BOARD_NAME_CHARS = 40;
+const NAME_CHARS = 40;
 const OPEN_TAIL_CHARS = 10;
+/** 「수강 현황 화면 열어 줘」가 부른 화면 이름. 그 말뿐인 짧은 부탁만 본다. 아니면 "" */
+export const screenAsked = (message = "") => {
+  const text = String(message || "").trim();
+  if (!asksForScreen(text)) return "";
+  const at = Math.max(text.lastIndexOf(SCREEN), text.lastIndexOf(TAB));
+  const tail = text.slice(at).replace(/[^\p{L}]+/gu, "");
+  const name = text.slice(0, at).trim();
+  return name.length <= NAME_CHARS && !/[\n.,]/.test(name) && tail.length <= SCREEN.length + OPEN_TAIL_CHARS ? name : "";
+};
+
 /** 「가정통신문 보드 열어 줘」가 부른 보드 이름. 그 말뿐인 짧은 부탁만 본다. 아니면 "" */
 export const boardAsked = (message = "") => {
   const text = String(message || "").trim();
   const at = text.lastIndexOf(BOARD);
   const tail = text.slice(at + BOARD.length).replace(/[^\p{L}]+/gu, "");
   const name = at > 0 ? text.slice(0, at).trim() : "";
-  return name.length <= BOARD_NAME_CHARS && !/[\n.,]/.test(name) && tail.length <= OPEN_TAIL_CHARS && (tail.includes(OPEN) || tail.startsWith(MOVE)) ? name : "";
+  return name.length <= NAME_CHARS && !/[\n.,]/.test(name) && tail.length <= OPEN_TAIL_CHARS && (tail.includes(OPEN) || tail.startsWith(MOVE)) ? name : "";
 };
 
 /** 요청 말고 다른 내용(수업 이름·주제)이 있는가. 있으면 그 말을 들고 가 바로 쓸 수 있다. */
