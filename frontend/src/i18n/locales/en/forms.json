@@ -573,6 +573,7 @@
     },
     "col": {
       "item": "Item",
+      "occurrence": "Round",
       "submittedAt": "Submitted",
       "formTitle": "Activity title",
       "respondent": "Respondent",
@@ -1234,7 +1235,8 @@
     "drawingSubmitted": "Drawing submitted"
   },
   "occurrence": {
-    "label": "Round {{n}} · {{startDow}} {{date}} · due {{endDow}} {{time}}"
+    "label": "Round {{n}} · {{startDow}} {{date}} · due {{endDow}} {{time}}",
+    "short": "Round {{n}} · {{date}}"
   },
   "tracker": {
     "notifyConfirm": "Send a reminder to {{n}} people who have not submitted?",

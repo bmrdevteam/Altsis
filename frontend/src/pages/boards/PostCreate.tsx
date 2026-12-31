@@ -854,6 +854,9 @@ const PostCreate = ({
         <button type="button" className={splitStyle.primaryBtn} onClick={() => { setLoadFailed(false); setIsLoading(true); }}>
           {t("compose.reload")}
         </button>
+        <button type="button" className={splitStyle.secondaryBtn} onClick={leaveUntouched}>
+          {t("compose.toList")}
+        </button>
       </div>
     );
   }

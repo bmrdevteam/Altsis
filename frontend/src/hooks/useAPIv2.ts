@@ -6323,7 +6323,7 @@ export default function useAPIv2() {
       DBoardWriterUser,
       DBoardLeave,
       RBoardMemberList,
-      DBoard,
+      DBoard: afterRowWrite(DBoard), // 지운 보드의 할 일·목표 수를 다시 읽는다(#2652)
       UBoardCoverImage,
       DBoardCoverImage,
     },

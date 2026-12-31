@@ -3566,6 +3566,11 @@
 .colQuiz {
   width: 90px;
 }
+.docViewOccurrence {
+  font-size: 12px;
+  color: var(--text-color-2);
+}
+
 .colSubmitted {
   width: 150px;
 }
@@ -3606,7 +3611,7 @@
     z-index: 3;
     user-select: none;
     height: 36px;
-    padding: 0;
+    padding: 0 10px;
     white-space: nowrap;
     vertical-align: middle;
     border-bottom: 1px solid var(--border-color);

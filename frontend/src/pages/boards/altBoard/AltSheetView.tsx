@@ -76,6 +76,7 @@ import {
   rowMatchesFieldFilters,
   SUBMITTED_AT_FILTER_KEY,
 } from "./sheetRowFilter";
+import { isBlankAddedRow, matchesOccurrence, OCCURRENCE_KEY, occurrenceLabelOf } from "./rowOccurrence";
 import SheetTimetableView, {
   getTimetableAxisFields,
 } from "./SheetTimetableView";
@@ -333,6 +334,8 @@ const AltSheetView = ({
     );
   });
   const appliedInitialRowRef = useRef<string | null>(null);
+  /** 활동 목록이 오기 전에 주소로 들어와, 어떤 활동인지 모른 채 보기를 정했는지(#2635) */
+  const modeUnsureRef = useRef(!!initialFormId && !forms.some((f) => f._id === initialFormId));
   const [approvalOpenRowId, setApprovalOpenRowId] = useState<string | null>(
     null
   );
@@ -428,6 +431,17 @@ const AltSheetView = ({
   const canManageSelected = selectedForm
     ? formAllowsAllRows(selectedForm)
     : canManage;
+  useEffect(() => {
+    if (!modeUnsureRef.current || !selectedForm) return;
+    modeUnsureRef.current = false;
+    if (selectedForm._id !== initialFormId) return;
+    setViewMode(
+      initialRowId
+        ? deepLinkViewMode(selectedForm, !!initialEdit)
+        : resolveViewMode(selectedForm._id, selectedForm, undefined, formAllowsAllRows(selectedForm))
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 활동이 처음 온 때 한 번만 정한다
+  }, [selectedForm]);
 
   const refreshSheetRows = () => {
     if (!selectedFormId) return;
@@ -776,6 +790,9 @@ const AltSheetView = ({
     setSortConfig(null);
   };
 
+  /** 「요일마다」 활동이면 응답의 회차 글(#2632), 아니면 null */
+  const occurrenceOf = useMemo(() => occurrenceLabelOf(selectedForm), [selectedForm]);
+
   const sheetFilterFields = useMemo(
     () => [
       ...allVisibleFields.map((f) => ({
@@ -783,9 +800,10 @@ const AltSheetView = ({
         label: f.label || t("sheet.col.item"),
         type: f.type,
       })),
+      ...(occurrenceOf ? [{ key: OCCURRENCE_KEY, label: t("sheet.col.occurrence"), type: "text" }] : []),
       { key: SUBMITTED_AT_FILTER_KEY, label: t("sheet.col.submittedAt"), type: "date" },
     ],
-    [allVisibleFields, t]
+    [allVisibleFields, occurrenceOf, t]
   );
 
   const toggleColumnVisibility = (fieldId: string) => {
@@ -801,6 +819,7 @@ const AltSheetView = ({
 
   const showRespondentCol = !hiddenColumns.has("_respondent");
   const showSubmittedAtCol = !hiddenColumns.has("_submittedAt");
+  const showOccurrenceCol = !!occurrenceOf && !hiddenColumns.has(OCCURRENCE_KEY);
   const showFormTitle = !hiddenColumns.has("_formTitle");
   const hidePrintFieldLabels = hideFieldLabelsOnPrint(showFormTitle);
   const fieldLabelPrintClass = sheetFieldLabelClass(
@@ -816,9 +835,10 @@ const AltSheetView = ({
         fieldId: f._id,
         label: f.label,
       })),
+      ...(occurrenceOf ? [{ fieldId: OCCURRENCE_KEY, label: t("sheet.col.occurrence") }] : []),
       { fieldId: "_submittedAt", label: t("sheet.col.submittedAt") },
     ],
-    [allVisibleFields, t]
+    [allVisibleFields, occurrenceOf, t]
   );
 
   const sortFieldOptions = useMemo(() => {
@@ -865,10 +885,12 @@ const AltSheetView = ({
   const orderedRows = useMemo(() => {
     let result = keywordRows;
     if (hasSheetFieldFilters(textFilters, dateFilters)) {
+      const { [OCCURRENCE_KEY]: occurrenceQuery = "", ...fieldTexts } = textFilters;
+      if (occurrenceOf) result = result.filter((row) => matchesOccurrence(occurrenceOf(row), occurrenceQuery));
       result = result.filter((row) =>
         rowMatchesFieldFilters(
           row,
-          textFilters,
+          fieldTexts,
           dateFilters,
           allVisibleFields,
           formatCellValue
@@ -917,7 +939,7 @@ const AltSheetView = ({
     }
 
     return result;
-  }, [keywordRows, sortConfig, allVisibleFields, textFilters, dateFilters]);
+  }, [keywordRows, sortConfig, allVisibleFields, textFilters, dateFilters, occurrenceOf]);
 
   // 시트: 넓은 화면에서 모든 응답을 고칠 수 있는 사람에게만. 나머지는 예전 표를 본다.
   const wideScreen = useWideScreen();
@@ -942,15 +964,17 @@ const AltSheetView = ({
       ...allVisibleFields.filter((f) => !hiddenColumns.has(f._id)).map(fieldColumn),
       ...(isQuiz ? [sheetColumn("_score", t("sheet.col.score"))] : []),
       ...(isAssessment ? [sheetColumn("_assessment", t("sheet.col.assessment"))] : []),
+      ...(showOccurrenceCol ? [sheetColumn(OCCURRENCE_KEY, t("sheet.col.occurrence"))] : []),
       ...(showSubmittedAtCol ? [sheetColumn("_submittedAt", t("sheet.col.submittedAt"))] : []),
     ],
-    [allVisibleFields, hiddenColumns, showRespondentCol, showSubmittedAtCol, isQuiz, isAssessment, t]
+    [allVisibleFields, hiddenColumns, showRespondentCol, showOccurrenceCol, showSubmittedAtCol, isQuiz, isAssessment, t]
   );
   /** 시트의 잠긴 열에 보일 글 (예전 표와 같은 글) */
   const sheetLockedText = (row: TAltSheetRow, key: string): string => {
     if (key === "_respondent") return row._respondentId ? `${nameOrSlot(row)} (${row._respondentId})` : nameOrSlot(row);
     if (key === "_score") return quizScoreCell(row.data);
     if (key === "_assessment") return assessmentStatusOf(row) || "-";
+    if (key === OCCURRENCE_KEY) return occurrenceOf?.(row) ?? "-";
     if (key === "_submittedAt") return row._submittedAt ? formatDateTimeWithWeekday(row._submittedAt) : "-";
     return truncatePreview(formatCellValue(row.data?.[key], selectedForm?.fields.find((f) => f._id === key)));
   };
@@ -2409,7 +2433,9 @@ const AltSheetView = ({
     return userLabel + filtered + rowExtra;
   };
 
-  const responseRows = filteredRows.filter((row) => !isOpenSlot(selectedForm, row));
+  /** 응답으로 세는 줄: 빈 예약 자리(#2624)와 값을 넣지 않은 「행 추가」(#2615)를 뺀다 */
+  const isResponse = (row: TAltSheetRow) => !isOpenSlot(selectedForm, row) && !isBlankAddedRow(row);
+  const responseRows = filteredRows.filter(isResponse);
 
   const submissionSummary = !needsFullRows
     ? approvalStats
@@ -2418,12 +2444,12 @@ const AltSheetView = ({
     : isLoading
     ? t("sheet.loading")
     : (() => {
-        const openSlots = filteredRows.length - responseRows.length; // 빈 예약 자리는 응답으로 세지 않는다(#2624)
+        const openSlots = filteredRows.filter((row) => isOpenSlot(selectedForm, row)).length; // 빈 예약 자리는 응답으로 세지 않는다(#2624)
         const uniqueUsers = new Set(
-          filteredRows.map((r) => r._respondent).filter(Boolean)
+          responseRows.map((r) => r._respondent).filter(Boolean)
         ).size;
         const totalUniqueUsers = new Set(
-          rows.map((r) => r._respondent).filter(Boolean)
+          rows.filter(isResponse).map((r) => r._respondent).filter(Boolean)
         ).size;
         const userLabel = t("sheet.summary.submitted", { n: uniqueUsers });
         const filtered =
@@ -2512,6 +2538,7 @@ const AltSheetView = ({
                   alignItems: "center",
                 }}
               >
+                {showOccurrenceCol && <span className={style.docViewOccurrence}>{occurrenceOf(currentDocRow)}</span>}
                 {showSubmittedAtCol && (
                   <span
                     style={{
@@ -2707,6 +2734,7 @@ const AltSheetView = ({
           ))}
           {isQuiz && <col className={style.colQuiz} />}
           {isAssessment && <col className={style.colQuiz} />}
+          {showOccurrenceCol && <col className={style.colSubmitted} />}
           {showSubmittedAtCol && <col className={style.colSubmitted} />}
           <col className={style.colAction} />
         </colgroup>
@@ -2726,6 +2754,7 @@ const AltSheetView = ({
             ))}
             {isQuiz && <th>{t("sheet.col.score")}</th>}
             {isAssessment && <th>{t("sheet.col.assessment")}</th>}
+            {showOccurrenceCol && <th>{t("sheet.col.occurrence")}</th>}
             {showSubmittedAtCol && <th>{t("sheet.col.submittedAt")}</th>}
             <th className={style.actionCell} />
           </tr>
@@ -2946,6 +2975,7 @@ const AltSheetView = ({
             {isAssessment && (
               <td>{assessmentStatusOf(row) || "-"}</td>
             )}
+            {showOccurrenceCol && <td>{occurrenceOf(row)}</td>}
             {showSubmittedAtCol && (
             <td>
               {row._submittedAt
@@ -3170,14 +3200,14 @@ const AltSheetView = ({
             setDateFilters((prev) => ({ ...prev, [key]: range }))
           }
           onClearKeywordAndFieldFilters={clearKeywordAndFieldFilters}
-          columns={viewMode === "approval" ? [] : columnChips} // 결재 보기는 목록 안의 정렬 하나만(#2663)
+          columns={viewMode === "approval" || viewMode === "timetable" ? [] : columnChips} // 결재 보기는 목록 안의 정렬 하나만(#2663), 시간표는 보일 항목을 안에서 고른다(#2615)
           hiddenColumns={hiddenColumns}
           onToggleColumn={toggleColumnVisibility}
           onShowAllColumns={showAllColumns}
           onClearSearchAndSort={clearSearchAndSort}
           hasSearchOrSort={!!docKeyword.trim() || !!sortConfig}
           open={sheetFilterOpen}
-          sortSlot={viewMode === "approval" ? undefined : (
+          sortSlot={viewMode === "approval" || viewMode === "timetable" ? undefined : (
             <div className={style.sheetSortControls}>
               <label className={style.sheetSortLabel} htmlFor="sheet-sort-field">
                 {t("sheet.sort.label")}
@@ -3269,13 +3299,7 @@ const AltSheetView = ({
         <SheetTimetableView
           formId={selectedFormId}
           rows={filteredRows}
-          fields={
-            hiddenColumns.size === 0
-              ? selectedForm.fields
-              : selectedForm.fields.filter(
-                  (f) => f.type === "content" || !hiddenColumns.has(f._id)
-                )
-          }
+          fields={selectedForm.fields}
           printRootRef={timetablePrintRootRef}
           printTitle={
             showFormTitle ? selectedForm?.title || t("sheet.list.title") : undefined
@@ -3458,6 +3482,7 @@ const AltSheetView = ({
                     </>
                   )}
                 </div>
+                {showOccurrenceCol && <span className={style.docViewOccurrence}>{occurrenceOf(row)}</span>}
                 {showSubmittedAtCol && (
                   <span
                     style={{
