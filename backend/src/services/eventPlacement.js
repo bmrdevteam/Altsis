@@ -21,7 +21,7 @@ const deny = (status, message) => ({ ok: false, status, message });
  * @param {unknown} calendarId 비어 있으면 기본 캘린더라 확인할 것이 없다
  * @returns {Promise<{ ok: true, calendar?: object } | { ok: false, status: number, message: string }>}
  */
-export const assignableCalendar = async (user, calendarId) => {
+const assignableCalendar = async (user, calendarId) => {
   if (!calendarId) return { ok: true };
   if (!mongoose.Types.ObjectId.isValid(calendarId)) return deny(400, FIELD_INVALID("calendarId"));
   const calendar = await UserCalendar(user.academyId).findById(calendarId);
@@ -67,6 +67,18 @@ export const resolvePlacement = async (user, event, body) => {
   if (scope === "school" && !canManageSchoolCalendar(user, event.school)) return deny(403, PERMISSION_DENIED);
   // 학교 일정을 개인 일정으로 옮기면 옮긴 사람의 것이 된다(만든 사람의 캘린더로 사라지지 않게)
   return { ok: true, placement: { scope, calendarId, user: scope === "personal" ? user._id : event.user } };
+};
+
+/**
+ * 새 일정을 어디에 두는지. 고칠 때와 같은 규칙이라, 캘린더를 골랐으면 scope는 그 캘린더를 따른다.
+ * @param {object} user req.user
+ * @param {{ scope: unknown, school: unknown, calendarId?: unknown }} body
+ */
+export const placeNewEvent = async (user, { scope, school, calendarId }) => {
+  if (!SCOPES.includes(scope)) return deny(400, FIELD_INVALID("scope"));
+  const placed = await resolvePlacement(user, { scope, school, user: user._id }, { calendarId });
+  if (placed.ok && placed.placement.scope === "school" && !canManageSchoolCalendar(user, school)) return deny(403, PERMISSION_DENIED);
+  return placed;
 };
 
 /**
