@@ -5,6 +5,8 @@
  */
 import { guideMenu } from "../../../services/alterGuideRetrieve.js";
 
+export { linksForAnswer } from "../../../services/alterAnswerPage.js";
+
 const MARK = ":";
 
 /** 이 사람이 볼 수 있는 안내의 제목 */

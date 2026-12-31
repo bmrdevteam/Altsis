@@ -14,7 +14,7 @@ import { allowListedTool } from "../../policy/skillGate.js";
 import { asksForScreen } from "../../routing/screenSkill.js";
 import { isQuestionOrComplaint } from "../../routing/rules/intent.js";
 import searchProductGuide from "../../tools/defs/searchProductGuide.tool.js";
-import { guideQuery, guideTitles } from "../../tools/lib/guidePick.js";
+import { guideQuery, guideTitles, linksForAnswer } from "../../tools/lib/guidePick.js";
 import { holdsRestylable } from "../../tools/lib/openDocument.js";
 import { runTool } from "../../tools/registry.js";
 import { replyWhy } from "./replyWhy.js";
@@ -96,5 +96,5 @@ export const answerFromGuide = async ({ prepared, skillGate, complete, guide, ru
   usage = addUsage(usage, reply?.usage);
   const answer = readGuideReply(reply?.text);
   if (answer.act !== "answer" || !answer.body) return { usage, why: replyWhy(answer.act === "answer" ? "empty" : answer.act, reply) };
-  return { text: answer.body, links: read.flatMap((one) => one?.links || []), usage, toolNames: [searchProductGuide.name] };
+  return { text: answer.body, links: linksForAnswer(answer.body, read.flatMap((one) => one?.links || []), ctx), usage, toolNames: [searchProductGuide.name] };
 };

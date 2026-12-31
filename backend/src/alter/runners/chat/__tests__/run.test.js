@@ -278,14 +278,14 @@ describe("챗봇이 받은 「화면 열어 줘」(quickOnly)", () => {
   };
   const say = (text) => ({ text, usage: { promptTokens: 1, candidatesTokens: 1, totalTokens: 2 } });
 
-  test("안내 스킬이 읽고 답하고, 그 안내의 화면을 첫 바로가기로 준다", async () => {
+  test("안내 스킬이 읽고 답하고, 답이 말한 화면을 첫 바로가기로 준다", async () => {
     const out = await ask(async ({ system }) => {
       if (!system.includes("<<<GUIDE>>>")) return say("<<<ANSWER>>>\n**수업 › 담당 수업**에서 엽니다.");
       return say(`<<<GUIDE>>> ${system.split("\n").find((line) => line.startsWith("- 출석부")).slice(2)}`);
     });
     expect(out.passed).toBeUndefined();
     expect(out.text).toContain("담당 수업");
-    expect(out.links[0]).toMatchObject({ kind: "page", path: "/courses" });
+    expect(out.links[0]).toMatchObject({ kind: "page", path: "/courses#mentoring" });
   });
 
   test("안내의 일이 아니라고 하면 넘기고 쓴 양을 남긴다", async () => {

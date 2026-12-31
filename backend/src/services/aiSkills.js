@@ -192,7 +192,7 @@ import { nothingToEdit, readUpTo } from "./aiDrafts/skills/document/longEdit.js"
 import { knownFacts, takeCheck, withCheck } from "./aiDrafts/skills/document/told.js";
 import { readStyled, STYLED_SYSTEM, styledRule } from "./aiDrafts/skills/document/styled.js";
 import { lostLines, RESTYLING } from "./aiDrafts/skills/document/restyle.js";
-import { activityExemplarNote, draftShape, exemplarNote, proposalBodyNote, say, syllabusExemplarNote, wantedBasis } from "./aiAlterPublic.js";
+import { activityExemplarNote, draftShape, exemplarNote, linksForAnswer, proposalBodyNote, say, syllabusExemplarNote, wantedBasis } from "./aiAlterPublic.js";
 import { activityShape, activityShapeGuide, LEARNING_ACTIVITY_TYPES, saidActivityShape } from "./activityShape.js";
 import { ACTIVITY_LINK_RULE, describeActivityLinks, linkActivityFields } from "./activityLinks.js";
 import { loadBoardMaterial, materialSection } from "./skillMaterials.js";
@@ -5781,7 +5781,7 @@ export const runAlterSkill = async ({
       draft: null,
       tokenUsage,
       citations: chatCitations,
-      links, nextAsk: await nextAsk.take({ text: safeText }),
+      links: linksForAnswer(safeText, links, { user, school, registration }), nextAsk: await nextAsk.take({ text: safeText }),
     };
   } catch (err) {
     if (!err.code) err.code = mapProviderError(err);
