@@ -67,7 +67,7 @@ export { retrieveAlterGuide } from "./alterGuideRetrieve.js";
 export { answerWithGuides, chatGuideNote } from "./alterChatGuide.js";
 export { linksForAnswer } from "./alterAnswerPage.js";
 export { buildAlterGuideLinks } from "./alterGuideLinks.js";
-export { ASK_FIRST_RULE, askFirstReply, asksFirst, firstRules, passesToAgent, readAskFirst } from "./alterFormResponseAsk.js";
+export { ASK_FIRST_RULE, askFirstReply, asksFirst, asksNothing, firstRules, passesToAgent, readAskFirst } from "./alterFormResponseAsk.js";
 export { missingDocFacts, reworksDoc } from "./alterDocResponseFacts.js";
 export { namesTopic, REQUEST_HEADING, topicAsk, topicAskRule } from "./alterSkillAskFirst.js";
 export { fixStrayScript } from "../alter/agent/strayScript.js";

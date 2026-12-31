@@ -7,7 +7,7 @@ jest.mock("../../src/services/aiProvider.js", () =>
 jest.mock("../../src/services/aiUsage.js", () => ({ logAIUsage: jest.fn() }));
 
 import { executeFormResponseDraftSkill } from "../../src/services/aiSkills.js";
-import { SAMPLE_NOTE, answeredMessage, answeredRequest, askAnsweredIn, askFirstReply, asksFirst, readAskFirst } from "../../src/services/alterFormResponseAsk.js";
+import { SAMPLE_NOTE, answeredMessage, answeredRequest, askAnsweredIn, askFirstReply, asksFirst, asksNothing, readAskFirst } from "../../src/services/alterFormResponseAsk.js";
 import { toSkillTurnResult } from "../../src/services/aiDrafts/registry.js";
 import { FILING_ASK_TAIL, FILING_SAMPLE_OPTION } from "../../src/alter/tools/lib/filingAsk.js";
 import { taskRequest } from "../../src/alter/routing/rules/taskRequest.js";
@@ -55,7 +55,28 @@ describe("묻는 블록 읽기", () => {
   });
 });
 
+const STAMP_ASK = "<<<ASK>>>\n- 담당자 이름\n- 부장 이름\n- 교감\n- 교장 성명\n<<<END_ASK>>>";
+
+test("결재선 이름은 물을 사실이 아니다", () => {
+  expect(readAskFirst(STAMP_ASK)).toBeNull();
+  expect(asksNothing(STAMP_ASK)).toBe(true);
+  expect(readAskFirst("<<<ASK>>>\n- 교감 이름\n- 받을 날짜\n- 신청자 이름\n<<<END_ASK>>>")).toEqual(["받을 날짜", "신청자 이름"]);
+  expect(asksNothing(ASK_REPLY)).toBe(false);
+  expect(asksNothing("<<<FIELD f type=text>>>")).toBe(false);
+});
+
 describe("응답 초안 실행기", () => {
+  test("결재선 이름만 물으면 묻기 규칙을 빼고 다시 써 초안을 낸다", async () => {
+    fakeProvider.reply(STAMP_ASK);
+    fakeProvider.reply(goodReply());
+    const out = await run(approvalContext(), "교재 24,300원 기안 올려 줘");
+    expect(fakeProvider.calls).toHaveLength(2);
+    expect(fakeProvider.userText(0)).toContain("## 먼저 묻기");
+    expect(fakeProvider.userText(1)).not.toContain("## 먼저 묻기");
+    expect(out.ask).toBeUndefined();
+    expect(out.draft).toBeTruthy();
+  });
+
   test("먼저 쓰는 턴에서 찾아볼 것이 있으면 묻지 않고 넘긴다", async () => {
     fakeProvider.reply("<<<AGENT>>>");
     expect(await run({ ...approvalContext(), mayPass: true }, "지난번 병원비 기안 보고 써 줘")).toMatchObject({ passed: true, draft: null });

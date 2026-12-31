@@ -6,7 +6,9 @@
 const DIGITS = ["", "일", "이", "삼", "사", "오", "육", "칠", "팔", "구"];
 const PLACES = ["", "십", "백", "천"];
 const UNITS = ["", "만", "억", "조"];
-const AMOUNT_LETTERS = new Set([...DIGITS, ...PLACES, ...UNITS].filter(Boolean));
+/** 0도 읽어 쓴 「금이십공만삼천칠백원」까지 한글 금액으로 본다. 몰라보면 틀린 금액이 그대로 결재에 오른다. */
+const ZERO_LETTERS = "공영";
+const AMOUNT_LETTERS = new Set([...DIGITS, ...PLACES, ...UNITS, ...ZERO_LETTERS].filter(Boolean));
 
 /** 145000 → 「일십사만오천」. */
 export const hangulAmount = (value) => {

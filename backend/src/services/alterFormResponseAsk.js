@@ -12,6 +12,7 @@ import crypto from "crypto";
 import { FILING_ASK_TAIL, FILING_SAMPLE_OPTION } from "../alter/tools/lib/filingAsk.js";
 import { lastAssistantText } from "../alter/agent/historyText.js";
 import { taskRequest } from "../alter/routing/rules/taskRequest.js";
+import { isStampName } from "./docForm/cells.js";
 
 const ASK_OPEN = "<<<ASK>>>";
 const ASK_CLOSE = "<<<END_ASK>>>";
@@ -51,6 +52,7 @@ ${ASK_OPEN}
 - 빠진 사실 하나(한 줄에 하나, ${MAX_ITEMS}개까지)
 ${ASK_CLOSE}
 - 작성 지침이나 학교 규칙에만 있고 칸 이름에는 없는 사실(구입 방법·업체 등)은 묻지 말고, 그 내용을 뺀 채 쓰세요.
+- 결재란의 직책 옆 이름과 시행·접수 번호는 결재가 돌면서 채워지는 칸입니다. 묻지 말고 비워 두세요.
 - 사실이 충분하거나 양식이 따로 사실을 요구하지 않으면 이 블록을 쓰지 말고 바로 FIELD 블록을 쓰세요.`;
 
 const PASS_MARK = "<<<AGENT>>>";
@@ -69,8 +71,7 @@ export const firstRules = (context = {}) => [context.mayPass ? PASS_RULE : "", a
 /** 스킬이 에이전트에게 넘겼는가. */
 export const passesToAgent = (text = "") => String(text || "").includes(PASS_MARK);
 
-/** 모델 답에 묻는 블록이 있으면 빠진 사실 목록, 없으면 null. */
-export const readAskFirst = (text = "") => {
+const askedItems = (text = "") => {
   const src = String(text || "");
   const start = src.indexOf(ASK_OPEN);
   if (start < 0) return null;
@@ -79,10 +80,18 @@ export const readAskFirst = (text = "") => {
   const items = body
     .split("\n")
     .map((line) => line.replace(/^\s*[-*•\d.)]+\s*/, "").trim())
-    .filter((line) => line && line.length <= 80)
-    .slice(0, MAX_ITEMS);
+    .filter((line) => line && line.length <= 80);
   return items.length ? items : null;
 };
+
+/** 모델 답에 묻는 블록이 있으면 빠진 사실 목록, 없으면 null. 결재선에 서는 사람 이름은 묻지 않는다. */
+export const readAskFirst = (text = "") => {
+  const items = (askedItems(text) || []).filter((item) => !isStampName(item)).slice(0, MAX_ITEMS);
+  return items.length ? items : null;
+};
+
+/** 결재선 이름만 물었는가. 물을 것이 없는데 초안도 없으니 묻기 규칙을 빼고 다시 쓴다(2026-12-31 스킬 측정: 담당자·부장·교감·교장 이름을 되물음). */
+export const asksNothing = (text = "") => Boolean(askedItems(text)) && !readAskFirst(text);
 
 /**
  * 묻는 결과(초안 없음). 글 끝은 FILING_ASK_TAIL이라 다음 턴에 다시 묻지 않고, 되묻기 카드는 재료 계약과 같은 모양이다.
