@@ -224,6 +224,13 @@ describe("quickFirst: 챗봇의 일정·설정 말은 묻지 않고 바로 카�
     expect(seen[0].context.quickOnly).toBe(true);
   });
 
+  test("이름을 말한 문서는 문서 스킬이 쓰고, 맡지 않으면 챗봇이 받는다(#2847 130묶음)", async () => {
+    const message = "중2 이차방정식 쪽지시험 5문항. 20점 만점이고 15분.";
+    const { run } = ran({ text: "썼습니다.", draft: { kind: "document", content: "# 쪽지시험" } });
+    expect((await quickFirst(run, { ...turn, message })).result).toMatchObject({ skill: "chat", draft: { kind: "document" } });
+    expect((await quickFirst(ran({ passed: true }).run, { ...turn, message })).result).toBeNull();
+  });
+
   test("에이전트 턴·다른 말·첨부는 돌려 보지 않는다", async () => {
     const { run, seen } = ran({ passed: true });
     await quickFirst(run, { ...turn, runAs: "agent" });

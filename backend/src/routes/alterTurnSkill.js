@@ -6,6 +6,7 @@ import { logger } from "../log/logger.js";
 import { HANDOFF_QUESTION, HANDOFF_STAY } from "../alter/core/handoffWords.js";
 import { addUsage } from "../alter/core/usage.js";
 import { quickAsk } from "../alter/routing/quickAsk.js";
+import { paperAsked } from "../alter/runners/chat/chatPapers.js";
 import { pickedWith, withMore } from "../alter/core/cardAnswer.js";
 import { chipSkillId, getSkill } from "../alter/skills/registry.js";
 import { SKILL_CATALOG, SKILL_IDS, detectSkillFromMessage } from "../services/aiSkills.js";
@@ -219,6 +220,7 @@ const asksForRecord = (message) => {
  * 에이전트 길의 접근 확인과 도구 권한을 그대로 지난다. 스킬이 맡지 않으면 null이고 예전처럼 넘김 카드나 챗봇이 받는다. spent: 맡지 않고 끝난 호출의 비용.
  * 「○○ 화면 열어 줘」는 안내 스킬이 답하고 화면을 연다(guideDelegate.js, openAsked).
  * 학생 기록을 묻는 말은 읽기 스킬이 바로 읽고 답한다(readDelegate.js).
+ * 이름을 말한 문서를 써 달라는 말과 앞 문서를 고치는 말은 문서 스킬이 쓴다(chatPapers.js).
  * 그림 한 장을 그려 달라는 말도 같다: 챗봇이든 글쓰기 칩(refusal.blocked)이든 모델 없이(Alt 0) 이미지 생성 카드를 낸다.
  * @param {(args: object) => Promise<object>} run runAlterSkill
  */
@@ -227,7 +229,7 @@ export const quickFirst = async (run, { runAs, aiTaskMode = null, message = "", 
   const chat = runAs === SKILL_IDS.CHAT;
   if (!(refusal ? refusal.blocked === IMAGE_SKILL : chat) || aiTaskMode || page.filesOnly || page.attachments?.length) return { result: null, spent: null };
   const image = Boolean(refusal) || routeTurn({ message }).skill === IMAGE_SKILL;
-  if (!image && !openCard && !asksForRecord(message) && !asksForScreen(message) && !boardAsked(message) && !boardsAsked(message) && !quickAsk({ message, history, pageContext: page })) return { result: null, spent: null };
+  if (!image && !openCard && !asksForRecord(message) && !paperAsked({ message, history, pageContext: page }) && !asksForScreen(message) && !boardAsked(message) && !boardsAsked(message) && !quickAsk({ message, history, pageContext: page })) return { result: null, spent: null };
   const out = await run({ ...args, skill: SKILL_IDS.AGENT, skillId: undefined, context: { ...page, quickOnly: true } }).catch((err) => {
     logger.warn(`alter quick skill: ${err?.message}`);
     return null;
