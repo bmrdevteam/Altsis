@@ -84,6 +84,14 @@ jobs:
         run: |
           guide=$(sed -n 's/^guide=//p' .github/alter-eval-local-request | head -1)
           [ -z "$guide" ] || node .github/scripts/alterEvalGuide.mjs "$guide" code
+      - name: 시계 맞추기
+        if: steps.req.outputs.ok == 'true'
+        run: |
+          at=$(sed -n 's/^at=//p' .github/alter-eval-local-request | head -1)
+          [ -n "$at" ] || exit 0
+          [[ "$at" =~ ^20[0-9]{2}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}\+09:00$ ]] || { echo "::error::at=을 읽지 못했어요"; exit 1; }
+          echo "EVAL_CLOCK_SHIFT=$(( ($(date -d "$at" +%s) - $(date +%s)) * 1000 ))" >> "$GITHUB_ENV"
+          echo "학교 시각 $at 에서 시작"
       - name: 가상 학교 만들고 서버 켜기
         if: steps.req.outputs.ok == 'true'
         working-directory: code/backend
@@ -95,6 +103,9 @@ jobs:
         run: |
           git log --oneline -1
           yarn install --frozen-lockfile --non-interactive
+          # 시계를 뒤로 돌리면 DB는 실제 시각으로 기한을 봐서 새 확인 카드를 바로 지운다. 이 DB는 끝나면 버린다.
+          [ -z "$EVAL_CLOCK_SHIFT" ] || node -e 'import("mongoose").then(async({default:m})=>{await m.connect(process.env.DB_URL);await m.connection.db.admin().command({setParameter:1,ttlMonitorEnabled:false});await m.disconnect()})'
+          export NODE_OPTIONS="-r $GITHUB_WORKSPACE/.github/scripts/alterEvalClock.cjs"
           node scripts/seedDayEvalSchool.js > /dev/null
           BACKEND_DIR=. node ../../.github/scripts/alterEvalLocalAdmin.mjs
           unset DAYEVAL_AI_KEY
