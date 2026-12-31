@@ -35,7 +35,7 @@ const ChatPanelShell = ({
     style.panel,
     expanded ? style.panelExpanded : "",
     fullscreen ? style.panelFullscreen : "",
-    tone === "assistant" ? chatAssistantScopeClass : "",
+    tone === "assistant" ? chatAssistantScopeClass : style.panelMessages,
     className || "",
   ]
     .filter(Boolean)
