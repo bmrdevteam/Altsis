@@ -5,7 +5,7 @@
  */
 import { say } from "../../core/say.js";
 import { allowListedTool } from "../../policy/skillGate.js";
-import { boardAsked, screenAsked } from "../../routing/screenSkill.js";
+import { asksForTab, boardAsked, screenAsked } from "../../routing/screenSkill.js";
 import readBoardPosts from "../../tools/defs/readBoardPosts.tool.js";
 import { loadReadableBoards } from "../../tools/lib/boardPosts.js";
 import { boardLabel, isOffList } from "../../tools/lib/boardTargets.js";
@@ -44,6 +44,6 @@ export const openScreen = ({ prepared, skillGate }) => {
   const { ctx = {}, input = {} } = prepared;
   const name = screenAsked(input.message);
   if (!name || input.writeTurn || input.files?.length || !allowListedTool(searchProductGuide, skillGate)) return null;
-  const page = pageNamed(name, ctx);
+  const page = pageNamed(name, ctx, { tab: asksForTab(input.message) });
   return page ? { text: say("say.turn.openScreen", { screen: page.title }).text, links: [page], toolNames: [] } : null;
 };
