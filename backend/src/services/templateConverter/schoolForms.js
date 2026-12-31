@@ -74,7 +74,9 @@ const recordFormOf = (raw) => {
   if (hasDuplicate(fields.map((field) => field.label))) throw bad();
   const auth = Object.fromEntries(Object.entries(RECORD_AUTH).map(([key, allowed]) => [key, pick(raw[key], allowed, "undefined")]));
   if (Object.values(auth).includes(null)) throw bad();
-  return { label: raw.label, dataType, fields, ...auth };
+  const keepFromAi = flag(raw.keepFromAi);
+  if (keepFromAi === null) throw bad();
+  return { label: raw.label, dataType, fields, ...auth, ...(keepFromAi ? { keepFromAi } : {}) };
 };
 
 /**

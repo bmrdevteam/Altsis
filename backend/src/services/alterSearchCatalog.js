@@ -36,6 +36,7 @@ import { SEARCH_TABLE_ROW_CAP, searchEventTimeText, searchTimeColumns, searchTim
 import { loadSchoolTimeZone } from "./academyTimeZone.js";
 import { withAccountGrade } from "./alterSearchAccountGrade.js";
 import { archiveTeacherAccess, managerCanUseArchive, studentCanViewArchive } from "../utils/archiveAccessLevels.js";
+import { isKeptFromAi } from "../utils/archiveKeptFromAi.js";
 import {
   BOARDS_TABLE,
   CALENDAR_TABLE,
@@ -483,8 +484,9 @@ const loadEnrollmentEvaluations = async ({
   });
 };
 
+/** Alter가 이 사람 대신 이 학생의 항목을 읽어도 되는지. AI에 보내지 않는 항목은 누구에게도 읽지 않는다. */
 export const canReadArchiveItem = (item, user, registration, studentReg, school) => {
-  if (!item) return false;
+  if (!item || isKeptFromAi(item)) return false;
   if (isStaff(user, school) && managerCanUseArchive(item)) return true;
   if (registration?.role === "teacher") {
     // 교사 권한은 「보기만」 값까지 범위로 본다(utils/archiveAccessLevels.js).
@@ -889,7 +891,7 @@ export const buildSearchCatalog = async ({
   });
   const gradeFilter = normalizeSearchGrade(grade);
   const archiveItems = Array.isArray(school?.formArchive)
-    ? school.formArchive.filter((item) => item?.label)
+    ? school.formArchive.filter((item) => item?.label && !isKeptFromAi(item))
     : [];
   const studentRegs = archiveItems.length > 0 && seasonIds.length
     ? await Registration(academyId)

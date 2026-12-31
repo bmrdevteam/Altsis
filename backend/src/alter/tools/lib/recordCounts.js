@@ -10,6 +10,7 @@
 
 import { quoteWith } from "../../core/particle.js";
 import { canReadArchiveItem, isPiiArchiveLabel } from "../../../services/alterSearchCatalog.js";
+import { isKeptFromAi, keptFromAiText } from "../../../utils/archiveKeptFromAi.js";
 import { withoutRowIds } from "../../../services/archiveMerge.js";
 import { nameHas } from "../../core/nameFilter.js";
 import { count, withMustSay } from "../../core/counts.js";
@@ -127,6 +128,7 @@ export const loadItemRecordCounts = async ({ academyId, schoolId, seasonId, user
   if (picked.ambiguous) return { error: `이름이 맞는 기록 항목이 여럿입니다: ${picked.ambiguous.join(", ")}. 어느 항목인지 정해 다시 부르세요.` };
   if (!picked.item) return { error: `「${said}」 이름의 기록 항목이 없습니다. 지금 항목: ${(picked.none || []).join(", ") || "없음"}.` };
   const { item } = picked;
+  if (isKeptFromAi(item)) return { error: keptFromAiText(item.label) };
   const regs = await Registration(academyId)
     .find({ season: seasonId, school: schoolId, role: "student" })
     .select("user userName grade group teacher teacherName subTeacher")

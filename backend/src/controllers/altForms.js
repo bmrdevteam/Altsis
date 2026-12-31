@@ -25,6 +25,7 @@ import { findLiveBoard, loadLiveFormBoard } from "../services/liveFormBoard.js";
 import { isOnBoardActivityList } from "../services/boardActivityList.js";
 import { buildApprovalAccessOr, sanitizeApprovalGroups } from "../utils/approvalLine.js";
 import { normalizeFormMembers, normalizeFormWriters } from "../utils/formAccess.js";
+import { aiUseOf } from "../utils/formAiUse.js";
 import { isBoardNotificationEnabled } from "../services/notifications.js";
 import { emitDomainEvent } from "../events/domainEvents.js";
 import { boardAccess } from "../services/boardAccess.js";
@@ -284,6 +285,7 @@ export const create = async (req, res) => {
     }
 
     const createSettings = req.body.settings || { allowResubmit: false };
+    createSettings.aiUse = aiUseOf(createSettings.aiUse);
     const wsErr = applyWeekdayScheduleNormalize(createSettings);
     if (wsErr.error) {
       return res.status(400).send({ message: wsErr.error, code: wsErr.code });
@@ -546,7 +548,9 @@ export const update = async (req, res) => {
       form.markModified("approvalGroups");
     }
     if ("settings" in req.body) {
-      Object.assign(form.settings, req.body.settings);
+      const { aiUse, ...sentSettings } = req.body.settings || {};
+      Object.assign(form.settings, sentSettings);
+      if (aiUse !== undefined) form.settings.aiUse = aiUseOf(aiUse); // null이면 지운다
       // 레거시 필드 정리
       form.settings.maxResponsesPerUser = undefined;
       form.settings.responseInterval = undefined;

@@ -10,6 +10,7 @@
  */
 
 import { Archive, Registration, School } from "../../../models/index.js";
+import { isKeptFromAi, keptFromAiText } from "../../../utils/archiveKeptFromAi.js";
 import { isSchoolManager } from "../../../utils/schoolManager.js";
 import { quoteWith } from "../../core/particle.js";
 import { archiveEditScope, inScope, isArrayItem, matchArchiveItem, writableArchiveFields } from "./archiveWrite.js";
@@ -104,8 +105,12 @@ export const loadArchiveDraftContext = async ({ academyId, schoolId, seasonId, u
     School(academyId).findById(schoolId).select("formArchive").lean(),
     Registration(academyId).findOne({ season: seasonId, school: schoolId, user: user._id, role: "teacher" }).select("_id").lean(),
   ]);
+  const said = squash(`${text} ${preferLabel}`);
+  const kept = (school?.formArchive || []).find((item) => isKeptFromAi(item) && said.includes(squash(item.label)));
+  if (kept) return { summary: keptFromAiText(kept.label) };
   const manager = isSchoolManager(user, schoolId);
   const items = (school?.formArchive || [])
+    .filter((item) => !isKeptFromAi(item))
     .map((item) => ({ item, scope: archiveEditScope(item, { manager, teacher: Boolean(teacherReg) }) }))
     .filter((one) => one.scope);
   const regs = items.length
