@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-e4e9ab60fc3a8ae8 -->
+<!-- guide-source-ko: sha256-5bc1f956ab0757d1 -->
 # Alter for students
 
 This opens Alter on students' screens too. It is not the same Alter that teachers have. Students use it to add their own events and reminders, and to ask how to use Altsis.
@@ -77,6 +77,10 @@ Check that both “Student mode” and “Student” under “Role permissions�
 ### Can teachers see what a student talked about with Alter?
 
 No. Only the student can see their Alter conversations. What teachers see is the conversation with the chatbot inside an activity. Tell students about this difference too.
+
+### What happens if a student writes about a hard time?
+
+Alter encourages the student to tell a trusted adult right away and gives phone numbers in Korea: 109 for suicide prevention, 1388 for youth counseling, and 117 for reporting school violence. The chatbot in an activity does the same. The AI does not tell a teacher on the student's behalf, so let students know this in advance.
 
 ### Can parents use Alter?
 
