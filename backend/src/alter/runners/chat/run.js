@@ -81,7 +81,7 @@ const EVALUATION_DRAFT = "evaluation-draft";
 const RULE_GUESS_DENIALS = new Set(["ROLE_DENIED", "STUDENT_DENIED", "SEASON_REQUIRED"]);
 
 /** 스킬이 제 일이 아니라고 넘긴 까닭들. 이 뒤에만 말로 답하는 스킬에 한 번 묻는다. */
-const TALK_AFTER = new Set(["doc:pass", "doc:pass-read", "doc:judge", "doc:judge-other", "doc:brief"]);
+const TALK_AFTER = new Set(["doc:pass", "doc:told", "doc:pass-read", "doc:judge", "doc:judge-other", "doc:brief"]);
 
 export const runChatAgent = (args = {}) =>
   guardAlterAgent(async () => {
@@ -254,7 +254,7 @@ export const runChatAgent = (args = {}) =>
     }
     // 아무 스킬도 맡지 않은 말 가운데 준 말만으로 답이 되는 것(답장·피드백·질문·앞 답을 두고 묻는 말). 스킬이 하다 만 일과 찾아 읽어야 하는 일은 에이전트가 한다.
     // 수를 적어 준 상담 부탁(「30점 중 발표 18점, …. 학부모께 뭐라고 할까」)은 셈 스킬이 제 일이 아니라고 넘긴 뒤에 여기서 한 번 더 본다(vs-v22 10 Alt).
-    const talk = small && (!data || handed.miss === "doc:pass") && (!handed.miss || TALK_AFTER.has(handed.miss)) ? findTalk({ prepared, skillGate: turned.skillGate, given }) : null;
+    const talk = small && (!data || handed.miss === "doc:pass") && (!handed.miss || TALK_AFTER.has(handed.miss)) ? findTalk({ prepared, skillGate: turned.skillGate, given: given || handed.miss === "doc:told" }) : null;
     if (talk) {
       const { made, usage, miss } = await byDocSkill(() => workOnData({ prepared, skillGate: turned.skillGate, complete: small, data: talk }), true);
       if (made) return withPlanUsage({ ...made, ...(handed.miss ? { planMiss: handed.trail || handed.miss } : {}) }, handed.usage, "handoff");

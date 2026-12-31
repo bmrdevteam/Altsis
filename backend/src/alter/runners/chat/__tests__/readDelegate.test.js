@@ -76,6 +76,14 @@ test("보낼 글을 쓰는 일을 넘기면 한 번 되묻고, 그래도 넘기�
   expect(told.seen).toHaveLength(1);
 });
 
+test("사정을 말에 다 적어 준 부탁이면 읽지 않고 대화 스킬에 넘긴다", async () => {
+  const prepared = turn(MIXED);
+  const reads = await findReads({ prepared });
+  const { seen, complete } = says("<<<TOLD>>>");
+  expect((await answerFromReads({ prepared, complete, reads, run: async () => ({}) })).why).toBe("told");
+  expect(seen).toHaveLength(1);
+});
+
 test("읽기만 묻는 말의 지시에는 글 쓰는 법과 규정 찾기를 넣지 않는다", async () => {
   const reads = await findReads({ prepared: turn("내 수업 평가 현황 알려 줘") });
   expect(reads.letters).toBeFalsy();

@@ -335,6 +335,12 @@ describe("먼저 받은 스킬이 넘기면 에이전트보다 다음 스킬이 
 
   test("활동 스킬이 넘긴 말을 읽기 스킬이 읽고 답한다", async () => expect((await ask(NOBODY, reader())).text).toBe("모두 냈습니다."));
 
+  test("읽을 것이 없는 답장 부탁은 대화 스킬이 답한다", async () => {
+    const message = "학부모한테 문자가 왔어. 과제를 우리 애만 혼자 했다고, 다른 애들이랑 활동 점수가 왜 같냐고 하셔. 점수는 사실 달라. 답장 써 줘.";
+    const out = await ask(message, async ({ system }) => (system.includes("이번에는 셈할 자료가 없는") ? say("<<<ANSWER>>>\n확인해 보겠습니다.") : say(system.includes("<<<TOLD>>>") ? "<<<TOLD>>>" : "<<<PASS>>>")));
+    expect(out.text).toBe("확인해 보겠습니다.");
+  });
+
   test("양식 내기가 넘긴 말도 읽기 스킬이 본다", async () => {
     const spy = jest.spyOn(await import("../filingDelegate.js"), "findFiling").mockResolvedValue({ message: NOBODY, sheet: "1. 이름" });
     const out = await ask(NOBODY, reader());
