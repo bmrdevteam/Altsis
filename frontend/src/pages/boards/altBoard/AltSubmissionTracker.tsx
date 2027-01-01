@@ -9,7 +9,7 @@ import ExamProgress from "./exam/ExamProgress";
 import useExamAttempts from "./exam/useExamAttempts";
 
 type Props = {
-  form: TAltForm;
+  form: Pick<TAltForm, "_id" | "title" | "settings">;
   onClose: () => void;
 };
 

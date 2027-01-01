@@ -17,7 +17,7 @@ export type TExamAttempts = {
 };
 
 /** 교사가 보는 응시 상황. 시험이 아니면 묻지 않는다. 열어 두는 동안 새로 읽는다. */
-export default function useExamAttempts(form: TAltForm): TExamAttempts {
+export default function useExamAttempts(form: Pick<TAltForm, "_id" | "settings">): TExamAttempts {
   const QuizExamAPI = useQuizExamAPI();
   const exam = examOf(form);
   const formId = exam ? form._id : "";
