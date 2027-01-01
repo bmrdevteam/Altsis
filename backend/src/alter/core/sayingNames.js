@@ -37,6 +37,7 @@ export const NAME_SAYINGS = {
   "say.setting.activity_visibility": { ko: "활동 공개 여부", en: "Activity visibility" },
   "say.setting.activity_closeAt": { ko: "활동 마감 시각", en: "Activity deadline" },
   "say.setting.activity_openAt": { ko: "활동 시작(공개) 시각", en: "Activity start (opening) time" },
+  "say.setting.activity_period": { ko: "활동 기간", en: "Activity dates" },
   "say.setting.activity_allowResubmit": { ko: "제출 뒤 응답 수정 허용", en: "Allow editing a response after submitting" },
   "say.setting.activity_allowMultipleResponses": { ko: "여러 번 응답 허용", en: "Allow multiple responses" },
   "say.setting.activity_shareResponses": { ko: "응답 서로 보기(공유)", en: "Let respondents see each other's responses (sharing)" },

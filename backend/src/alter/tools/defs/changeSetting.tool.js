@@ -38,6 +38,8 @@ const plan = async (ctx, data) => {
   // 그 대상에서 뜻이 없는 설정(퀴즈가 아닌 활동의 정답 공개 등)은 카드를 만들지 않는다.
   const blocked = typeof setting.check === "function" ? setting.check(ctx, target) : "";
   if (blocked) return { error: "INVALID_INPUT", summary: blocked };
+  const misfit = typeof setting.fits === "function" ? setting.fits(ctx, target, parsed.value) : "";
+  if (misfit) return { error: "INVALID_INPUT", summary: misfit };
   const current = await setting.read(ctx, target);
   return { setting, target, current, next: parsed.value };
 };

@@ -80,7 +80,10 @@ describe("send_direct_message", () => {
     const other = await tool().propose(ctxFor("다른학기학생에게 메시지 보내 줘"), { to: "다른학기학생", message: "x" });
     expect(other.error).toBe("NOT_FOUND");
     const parent = await tool().propose(ctxFor("학부모만에게 메시지 보내 줘"), { to: "학부모만", message: "x" });
-    expect(parent.error).toBe("NOT_FOUND");
+    expect(parent.error).toBe("INVALID_INPUT");
+    expect(parent.summary).toContain("학부모 전용 계정");
+    const byStudent = await tool().propose({ ...ctxFor("학부모만에게 메시지 보내 줘"), registration: { role: "student" } }, { to: "학부모만", message: "x" });
+    expect(byStudent.error).toBe("NOT_FOUND");
   });
 
   it("본인에게 보내려 하면 못 찾았다고 하지 않고 본인에게는 보낼 수 없다고 답한다", async () => {

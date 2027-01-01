@@ -52,7 +52,7 @@ export const pickPerson = (rows, text) => {
 
 /**
  * @param {{ academyId: string, seasonId: string, senderId: object, query: string }} input
- * @returns {Promise<{ match?: object, candidates: object[] }>}
+ * @returns {Promise<{ match?: object, candidates: object[], parent?: boolean }>} parent: 이름이 똑같은 사람이 학부모 전용 계정뿐이다
  */
 export const findRecipient = async ({ academyId, seasonId, senderId, query }) => {
   const text = String(query || "").trim().slice(0, 40);
@@ -67,7 +67,9 @@ export const findRecipient = async ({ academyId, seasonId, senderId, query }) =>
     .sort({ userName: 1, _id: 1 })
     .lean();
   const { parents } = await loadPeople(academyId, rows.map((row) => row.user));
-  return pickPerson(rows.filter((row) => !parents.has(String(row.user))), text);
+  const open = rows.filter((row) => !parents.has(String(row.user)));
+  const parent = !open.length && rows.some((row) => row.userId === text || row.userName === text);
+  return { ...pickPerson(open, text), ...(parent ? { parent } : {}) };
 };
 
 /** 확인 카드를 누를 때: 카드의 그 사람이 아직 이번 학기에 등록되어 있는가. */

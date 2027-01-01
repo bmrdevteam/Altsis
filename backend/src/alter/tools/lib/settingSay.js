@@ -30,6 +30,7 @@ export const settingValueSay = (setting, value) => {
     return { key: "say.value.onlyShown", params: { shownSays: keys(true), hiddenSays: keys(false) } };
   }
   if (["activity.closeAt", "activity.openAt"].includes(setting.id) && value && !Number.isNaN(new Date(value).getTime())) return { key: "say.value.at", params: { at: new Date(value).toISOString() } };
+  if (setting.id === "activity.period" && value?.openAt && value?.closeAt) return { key: "say.value.atRange", params: { at: new Date(value.openAt).toISOString(), to: new Date(value.closeAt).toISOString() } };
   if (setting.id === "academy.aiDailyUserAlts" && value?.enabled) return altLimitSay(value);
   return HANGUL.test(shown) ? null : { key: "say.value.plain", params: { value: shown } };
 };
