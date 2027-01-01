@@ -57,7 +57,7 @@
 
 .badge_ok {
   background: var(--status-success-bg, #f6ffed);
-  color: var(--status-success, #389e0d);
+  color: var(--status-success-text, #389e0d);
   border: 1px solid var(--status-success-border, #b7eb8f);
 }
 

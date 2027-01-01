@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import style from "./autoFill.module.scss";
 
 type Option = {
@@ -27,6 +27,7 @@ type Props = {
 };
 
 const Autofill = (props: Props) => {
+  const id = useId();
   const [inputValue, setInputValue] = useState<string>(() => {
     if (props.defaultValue) {
       const defaultOption = props.options.find(
@@ -108,12 +109,13 @@ const Autofill = (props: Props) => {
       ref={selectRef}
     >
       {props.label && (
-        <label className={style.label}>
+        <label className={style.label} htmlFor={id}>
           {props.label}
           {props.required && <span className={style.required}>*</span>}
         </label>
       )}
       <input
+        id={id}
         ref={inputRef}
         style={{
           borderRadius: props.style?.borderRadius,

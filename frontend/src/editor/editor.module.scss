@@ -151,7 +151,7 @@ $panel-label-col: minmax(52px, max-content);
             white-space: nowrap;
 
             &.dirty {
-                color: var(--status-error);
+                color: var(--status-error-text);
             }
         }
 
@@ -199,7 +199,7 @@ $panel-label-col: minmax(52px, max-content);
             transition: color 0.15s ease, fill 0.15s ease;
 
             &.save_dirty {
-                color: var(--status-error);
+                color: var(--status-error-text);
 
                 svg,
                 svg path {

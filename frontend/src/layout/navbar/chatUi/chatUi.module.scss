@@ -845,7 +845,7 @@
 }
 
 .actionMenuItemDanger {
-  color: var(--status-error, #f44336);
+  color: var(--status-error-text, #f44336);
 }
 
 .actionMenuWarn {
@@ -885,10 +885,10 @@
 }
 
 .actionBtnDanger {
-  color: var(--status-error, #f44336);
+  color: var(--status-error-text, #f44336);
 
   &:hover {
-    color: var(--status-error, #f44336);
+    color: var(--status-error-text, #f44336);
   }
 }
 

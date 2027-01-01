@@ -23,6 +23,8 @@ type Props = {
   gap?: number;
   minWidth?: number;
   maxWidth?: number;
+  /** 누른 칸보다 긴 글이 있으면 그 글이 다 보이게 넓힌다 */
+  fitContent?: boolean;
   /** 목록 높이 상한(px). 화면에 남은 자리가 더 작으면 그만큼 */
   maxHeight?: number;
   /** 아래도 위도 모자라면 누른 칸을 덮어서라도 다 보인다(메뉴). 칸에 글을 치며 고르는 목록에는 쓰지 않는다 */
@@ -47,6 +49,7 @@ const FloatingPanel = ({
   maxWidth,
   maxHeight,
   overlap,
+  fitContent,
 }: Props) => {
   const ownRef = useRef<HTMLDivElement | null>(null);
   const [place, setPlace] = useState<CSSProperties & { up?: boolean }>({
@@ -62,7 +65,7 @@ const FloatingPanel = ({
         anchor.getBoundingClientRect(),
         panel.scrollHeight + panel.offsetHeight - panel.clientHeight, // 테두리까지
         { width: window.innerWidth, height: window.innerHeight },
-        { gap, minWidth, maxWidth, maxHeight, overlap },
+        { gap, minWidth: fitContent ? Math.max(minWidth ?? 0, panel.scrollWidth + panel.offsetWidth - panel.clientWidth) : minWidth, maxWidth, maxHeight, overlap },
       );
       setPlace({ ...next, zIndex: layerAbove(anchor) });
     };
@@ -75,7 +78,7 @@ const FloatingPanel = ({
       window.removeEventListener("scroll", update, true);
       window.removeEventListener("resize", update);
     };
-  }, [anchorRef, gap, minWidth, maxWidth, maxHeight, overlap]);
+  }, [anchorRef, gap, minWidth, maxWidth, maxHeight, overlap, fitContent]);
 
   const { up, ...placeStyle } = place;
   return createPortal(

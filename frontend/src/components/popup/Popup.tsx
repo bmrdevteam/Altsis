@@ -27,10 +27,11 @@
  *
  */
 
-import { CSSProperties, ReactNode, useEffect, useId, useRef } from "react";
+import { CSSProperties, ReactNode, useId, useRef } from "react";
 import i18n from "i18n";
 import Svg from "../../assets/svg/Svg";
 import useDialogFocus from "./useDialogFocus";
+import useEscapeLayer from "./useEscapeLayer";
 import style from "./popup.module.scss";
 
 type Props = {
@@ -87,38 +88,14 @@ type Props = {
   </Popup>
   }
  */
-/** 열린 팝업 순서. ESC는 맨 위 팝업 하나만 닫는다(팝업 안 팝업). */
-const openPopups: number[] = [];
-let nextPopupId = 1;
-
 const Popup = (props: Props) => {
-  const setStateRef = useRef(props.setState);
-  setStateRef.current = props.setState;
-  const onEscapeRef = useRef(props.onEscape);
-  onEscapeRef.current = props.onEscape;
   const dialogRef = useRef<HTMLDivElement>(null);
   const keepTabInside = useDialogFocus(dialogRef);
   // 제목이 없는 창(기다리는 창)은 내용이 곧 이름이다
   const nameId = useId();
 
   // ESC로 닫는다. 바깥을 눌러 닫는 것과 같은 동작이다(#711: 캘린더 설정·일정 상세 팝업이 ESC로 닫히지 않음).
-  useEffect(() => {
-    const id = nextPopupId++;
-    openPopups.push(id);
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.isComposing || event.defaultPrevented) return;
-      if (openPopups[openPopups.length - 1] !== id) return;
-      event.preventDefault();
-      if (onEscapeRef.current) onEscapeRef.current();
-      else setStateRef.current(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      const at = openPopups.indexOf(id);
-      if (at >= 0) openPopups.splice(at, 1);
-    };
-  }, []);
+  useEscapeLayer(() => (props.onEscape ? props.onEscape() : props.setState(false)));
 
   /**
    * return the component

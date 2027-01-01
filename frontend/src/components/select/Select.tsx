@@ -127,6 +127,7 @@ const Select = (props: Props) => {
       id={`${baseId}-list`}
       gap={flat ? 6 : 0}
       maxHeight={165}
+      fitContent
       className={`${style.options} ${flat ? style.flatOptions : ""}`}
       style={{ borderRadius: props.style?.borderRadius }}
     >

@@ -430,13 +430,13 @@
 .routine_error {
   background: var(--status-error-bg, color-mix(in srgb, var(--alert-c1) 10%, transparent));
   border-color: var(--status-error-border, transparent);
-  color: var(--status-error, var(--alert-c1));
+  color: var(--status-error-text, var(--alert-c1));
 }
 
 .routine_notice {
   background: var(--status-success-bg, var(--component-color));
   border-color: var(--status-success-border, transparent);
-  color: var(--status-success, var(--accent-1));
+  color: var(--status-success-text, var(--accent-1));
 }
 
 .alter_note {
@@ -605,7 +605,7 @@
 
 .alter_badge_on {
   background: var(--status-success-bg, color-mix(in srgb, var(--primary-color) 12%, transparent));
-  color: var(--status-success, var(--primary-color));
+  color: var(--status-success-text, var(--primary-color));
 }
 
 .alter_badge_off {

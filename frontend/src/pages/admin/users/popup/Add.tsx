@@ -34,6 +34,7 @@ import style from "style/pages/admin/schools.module.scss";
 
 // components
 import Button from "components/button/Button";
+import { PanelButton } from "components/panel/Panel";
 import Input from "components/input/Input";
 import Select from "components/select/Select";
 import { AccountGrade, PARENT_GRADE, accountFromGrade } from "../parentAccount";
@@ -223,6 +224,11 @@ function Add(props: Props) {
       style={{ maxWidth: "480px", width: "100%" }}
       closeBtn
       title={i18n.t("admin:users.add.title")}
+      headActions={
+        <PanelButton kind="primary" onClick={addUserHandler}>
+          {i18n.t("admin:c.create")}
+        </PanelButton>
+      }
       contentScroll
     >
       <div className={style.popup}>
@@ -268,21 +274,15 @@ function Add(props: Props) {
                 }))
               );
             }}
+            // 너비의 합이 창(432px) 안에 들어야 머리글이 잘리지 않는다
             header={[
-              {
-                text: "No",
-                key: "tableRowIndex",
-                type: "text",
-                textAlign: "center",
-                width: "20px",
-              },
               {
                 text: i18n.t("admin:c.schoolName"),
                 key: "schoolName",
                 fontSize: "12px",
                 fontWeight: "600",
                 textAlign: "center",
-                width: "140px",
+                width: "120px",
                 type: "text",
               },
               {
@@ -291,7 +291,7 @@ function Add(props: Props) {
                 fontSize: "12px",
                 fontWeight: "600",
                 textAlign: "center",
-                width: "140px",
+                width: "100px",
                 type: "text",
               },
               {
@@ -308,7 +308,7 @@ function Add(props: Props) {
                 onClick: (e: any) => {
                   removeUserSchoolHandler(e.school);
                 },
-                width: "80px",
+                width: "72px",
                 textAlign: "center",
                 btnStyle: {
                   border: true,
@@ -396,19 +396,6 @@ function Add(props: Props) {
             }}
           />
         </div>
-
-        <Button
-          type={"ghost"}
-          onClick={addUserHandler}
-          style={{
-            borderRadius: "4px",
-            height: "32px",
-            boxShadow: "rgba(0, 0, 0, 0.1) 0px 1px 2px 0px",
-            marginTop: "24px",
-          }}
-        >
-          {i18n.t("admin:c.create")}
-        </Button>
       </div>
     </Popup>
   );

@@ -47,11 +47,11 @@
 }
 
 .toastSuccess {
-  color: var(--status-success);
+  color: var(--status-success-text);
 }
 
 .toastError {
-  color: var(--status-error);
+  color: var(--status-error-text);
 }
 
 .toastIcon {
@@ -295,7 +295,7 @@
 
   &:hover {
     opacity: 1;
-    color: var(--status-error);
+    color: var(--status-error-text);
     background: var(--status-error-bg);
   }
 
@@ -575,7 +575,7 @@
   padding: 2px 8px;
   border-radius: 3px;
   background: var(--status-error-bg);
-  color: var(--status-error);
+  color: var(--status-error-text);
   font-size: 12px;
   font-weight: 500;
 }
@@ -586,7 +586,7 @@
   padding: 2px 8px;
   border-radius: 3px;
   background: var(--status-success-bg);
-  color: var(--status-success);
+  color: var(--status-success-text);
   font-size: 12px;
   font-weight: 500;
 }
@@ -656,7 +656,7 @@
 }
 
 .requiredMark {
-  color: var(--status-error);
+  color: var(--status-error-text);
   margin-left: 2px;
   font-size: 18px;
 }
@@ -673,7 +673,7 @@
   align-items: center;
   gap: 4px;
   font-size: 13px;
-  color: var(--status-error);
+  color: var(--status-error-text);
   margin-top: 12px;
   font-weight: 500;
 }
@@ -1796,7 +1796,7 @@
 
 .importError {
   font-size: 13px;
-  color: var(--status-error);
+  color: var(--status-error-text);
   margin-top: 10px;
 }
 

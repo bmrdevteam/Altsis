@@ -109,14 +109,14 @@
 }
 
 .pinIconActive {
-  color: var(--status-error) !important;
+  color: var(--status-error-text) !important;
 
   svg {
     fill: var(--status-error) !important;
   }
 
   &:hover {
-    color: var(--status-error) !important;
+    color: var(--status-error-text) !important;
     background: var(--status-error-bg);
 
     svg {
@@ -174,7 +174,7 @@
 }
 
 .boardListSectionHeaderPin {
-  color: var(--status-error);
+  color: var(--status-error-text);
   display: inline-flex;
   align-items: center;
 
@@ -465,7 +465,7 @@
 }
 
 .headerActionItemDanger {
-  color: var(--status-error);
+  color: var(--status-error-text);
 
   svg {
     fill: var(--status-error);

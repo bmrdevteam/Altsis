@@ -567,7 +567,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
             type="ghost"
             onClick={handleDeleteConfirm}
             disabled={isDeleting}
-            style={{ color: "var(--status-error)" }}
+            style={{ color: "var(--status-error-text)" }}
           >
             {isDeleting ? t("activity.deleting") : t("activity.delete")}
           </Button>
@@ -661,7 +661,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
                               className={style.formCardBadge}
                               style={{
                                 background: "var(--status-info-bg)",
-                                color: "var(--status-info)",
+                                color: "var(--status-info-text)",
                               }}
                             >
                               {t("docs.chip.pinned")}

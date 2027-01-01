@@ -66,11 +66,11 @@
 }
 
 .right {
-  color: var(--status-success);
+  color: var(--status-success-text);
 }
 
 .wrong {
-  color: var(--status-error);
+  color: var(--status-error-text);
 }
 
 .scoreRow {
@@ -159,7 +159,7 @@
   padding: 5px 6px 5px 10px;
   border-radius: 7px;
   background: var(--status-success-bg);
-  color: var(--status-success);
+  color: var(--status-success-text);
   font-size: 13px;
   font-weight: 600;
 

@@ -2,14 +2,11 @@ import i18n from "i18n";
 import { shownEventDescription } from "components/calendarV2/syncedDescription";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import style from "./style.module.scss";
-import { create } from "zustand";
-
 import {
   EventItem,
   resolveEventColor,
   computeSpanningEvents,
 } from "components/calendarV2/calendarData";
-import { generateRandomId } from "functions/functions";
 import { hoursIntoDay, todayKey } from "../../calendarTime";
 import { pressProps } from "utils/pressProps";
 import { centerInScrollParent } from "utils/scrollParent";
@@ -104,22 +101,6 @@ function assignEventColumns(events: EventItem[]): ColumnAssignment[] {
   }));
 }
 
-interface ICalendarState {
-  events: EventItem[];
-  setEvents: (events: EventItem[]) => void;
-}
-
-const useStore = create<ICalendarState>()((set) => {
-  return {
-    events: [],
-    editor: false,
-    setEvents: (events) =>
-      set((state) => ({
-        events: events,
-      })),
-  };
-});
-
 const RowFunction = ({
   dateText,
   onClickCreate,
@@ -201,6 +182,54 @@ const Event = ({
   );
 };
 
+type DayEventsProps = {
+  dateText: string;
+  events: EventItem[];
+  isMounted: boolean;
+  onClickEvent: any;
+  customCategoryColors?: Record<string, string>;
+};
+
+/**
+ * 하루 칸의 시각 있는 일정들. 화면 밖(모듈)에 둔다: WeeklyView 안에서 만들면 다시 그릴 때마다 새 컴포넌트가 되어
+ * 일정 창을 닫을 때 초점이 돌아갈 칸이 사라졌다.
+ */
+const DayEvents = ({ dateText, events, isMounted, onClickEvent, customCategoryColors }: DayEventsProps) => {
+  const groups = useMemo(
+    () =>
+      groupOverlappingEvents(
+        events.filter(
+          (event) =>
+            !event.isAllday &&
+            !(event.duration && event.duration > 1) &&
+            event.endTimeText <= dateText + " 23:59:59" &&
+            event.startTimeText >= dateText
+        )
+      ),
+    [events, dateText]
+  );
+
+  return (
+    <div className={style.event_container}>
+      {groups.map((group, gIdx) => (
+        <React.Fragment key={`group-${gIdx}`}>
+          {assignEventColumns(group.events).map(({ event, column, totalColumns }, idx) => (
+            <Event
+              key={`${event.eventId || event.id}-${gIdx}-${idx}`}
+              data={event}
+              isMounted={isMounted}
+              onClickEvent={onClickEvent}
+              customCategoryColors={customCategoryColors}
+              column={column}
+              totalColumns={totalColumns}
+            />
+          ))}
+        </React.Fragment>
+      ))}
+    </div>
+  );
+};
+
 /** 지금 시각의 선. 오늘 칸에만 그린다 */
 const CurrentTime = () => {
   const [, update] = useState({});
@@ -253,22 +282,11 @@ const TimeLabels = () => {
 };
 
 function WeeklyView(props: Props) {
-  const { setEvents } = useStore();
-  const [eventMapKeys, setEventMapKeys] = useState<string[]>();
+  const { eventMap } = props;
+  const eventMapKeys = useMemo(() => eventMap && Array.from(eventMap.keys()), [eventMap]);
+  const events = useMemo(() => Array.from(eventMap?.values() ?? []).flat(), [eventMap]);
 
   const todayString = todayKey();
-
-  useEffect(() => {
-    if (props.eventMap) {
-      const events: EventItem[] = [];
-      const eventMapKeys = Array.from(props.eventMap.keys());
-      for (let dateText of eventMapKeys) {
-        events.push(...(props.eventMap.get(dateText) ?? []));
-      }
-      setEventMapKeys(eventMapKeys);
-      setEvents(events);
-    }
-  }, [props.eventMap]);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const calendarRef = useRef<HTMLDivElement>(null);
@@ -317,50 +335,6 @@ function WeeklyView(props: Props) {
       (event) => !event.isAllday && !!event.duration && event.duration > 1
     );
   }, [eventMapKeys, props.eventMap]);
-
-  const EventContainer = (props2: { dateText: string }) => {
-    const { events } = useStore();
-
-    const filteredEvents: EventItem[] = [];
-    for (let val of events) {
-      if (
-        !val.isAllday &&
-        !(val.duration && val.duration > 1) &&
-        val.endTimeText <= props2.dateText + " 23:59:59" &&
-        val.startTimeText >= props2.dateText
-      ) {
-        filteredEvents.push(val);
-      }
-    }
-
-    const groups = useMemo(
-      () => groupOverlappingEvents(filteredEvents),
-      [filteredEvents]
-    );
-
-    return (
-      <div className={style.event_container}>
-        {groups.map((group, gIdx) => {
-          const assignments = assignEventColumns(group.events);
-          return (
-            <React.Fragment key={`group-${gIdx}`}>
-              {assignments.map((a, idx) => (
-                <Event
-                  key={`${a.event.eventId || a.event.id}-${gIdx}-${idx}`}
-                  data={a.event}
-                  isMounted={props.isMounted}
-                  onClickEvent={props.onClickEvent}
-                  customCategoryColors={props.customCategoryColors}
-                  column={a.column}
-                  totalColumns={a.totalColumns}
-                />
-              ))}
-            </React.Fragment>
-          );
-        })}
-      </div>
-    );
-  };
 
   return (
     <div className={style.viewer}>
@@ -500,7 +474,13 @@ function WeeklyView(props: Props) {
                 <RowGrid />
                 {dateText === todayString && <CurrentTime />}
                 {eventMapKeys && (
-                  <EventContainer dateText={eventMapKeys[idx]} />
+                  <DayEvents
+                    dateText={eventMapKeys[idx]}
+                    events={events}
+                    isMounted={props.isMounted}
+                    onClickEvent={props.onClickEvent}
+                    customCategoryColors={props.customCategoryColors}
+                  />
                 )}
                 <RowFunction
                   dateText={dateText}
