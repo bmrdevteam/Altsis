@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-2035a9149f004c69 -->
+<!-- guide-source-ko: sha256-89a1f059cda70977 -->
 # Drive and sharing outside
 
 Drive is where files stay beside the work, not with a person. Camp files go on the camp board, and your own preparation goes in your own drive. When something has to leave the school, you send a link instead of the file.
@@ -216,4 +216,4 @@ No one else can open a teacher's My drive, so the files have to be moved to a bo
 - [Writing posts and documents](writing.md): How to edit files
 - [Boards](boards.md): Members and editors
 - [School management](../admin-guide/school-management.md): Turn on sharing outside
-- Lessons: [Send a file outside the school](../learn/share.md#external)
+- Lessons: [Send a file outside the school](../learn/files.md#external)

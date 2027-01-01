@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-aca52535c6476e2c -->
+<!-- guide-source-ko: sha256-6be0c524df73efdc -->
 # Writing posts and documents
 
 In a board's “Docs” tab, you write notices, budgets, and slides, and everyone reads them in the same place. Nobody has to send files back and forth by email, because you all look at the same page. Choose one of five types: document, sheet, slides, Hangul, or web page.
@@ -281,4 +281,4 @@ If you wrote it, tell Alter, “Move this post to the Winter camp board”. Pres
 - [Drive and sharing outside](drive.md): edit files together and send them outside
 - [Activities](forms.md): for writing that needs an answer
 - [Get a draft with a skill](alter-skills.md)
-- Lessons: [Edit docs, sheets, and slides](../learn/share.md#docs)
+- Lessons: [Edit docs, sheets, and slides](../learn/files.md#docs)

@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-1c54b4671e02a10b -->
+<!-- guide-source-ko: sha256-3298c48dc9f965a8 -->
 # Student record forms
 
 Your school decides what to keep for each student, such as counseling, volunteering, reading, and personal details, and which fields each record has. This document covers the admin's part: making the places to write. For how teachers write records, see [Student records](../user-guide/archive.md).
@@ -198,4 +198,4 @@ Each school has its own items. If you bundle the items of one school into a “P
 - [Student records](../user-guide/archive.md): Where teachers write records and look at the history
 - [Print forms, document numbers, and signatures](print-forms.md): Connect records to the student record book
 - [Start from a template](templates.md): The ready-made pack for the student record book
-- Lessons: [Create student record items](../learn/forms.md#recordform), [Keep student records](../learn/class.md#record)
+- Lessons: [Create student record items](../learn/forms.md#recordform), [Keep student records](../learn/grade.md#record)
