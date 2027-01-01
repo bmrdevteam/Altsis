@@ -1,6 +1,7 @@
 /** 준 자료로 셈하는 스킬: 무엇을 맡는지는 코드가, 셈은 run_code가, 답은 짧은 호출이 한다. */
 import { jest } from "@jest/globals";
 import { findData, findTalk, missedTargets, readData, strayNumbers, workOnData } from "../dataDelegate.js";
+import { readStudentList } from "../studentList.js";
 import { delegableKind, editableDoc } from "../docDelegate.js";
 
 const TABLE = "이름,반,점수\n가온,1,78\n나루,1,92\n다솜,2,45\n라온,2,88";
@@ -172,4 +173,40 @@ test("답 뒤에 표지를 한 번 더 쓰고 이어 적은 글을 버리지 않
   expect(readData(`<<<ANSWER>>>\n## 활동지\n1번 문제\n<<<TEACHER>>>\n${teacher}`).say).toContain("교사용 정답");
   // 같은 답을 처음부터 다시 쓴 것은 한 번만 보인다
   expect(readData(`<<<ANSWER>>>\n${teacher}\n<<<ANSWER>>>\n${teacher}`).say).toBe(teacher);
+});
+
+describe("학생 이름이 있어야 하는 일은 명단을 읽어서 한다(2027-01-01: 첨부가 없다며 팀을 짜지 않음)", () => {
+  const list = { file: { name: "학생 명단.csv", text: "이름,학년,반\n가온,2,1\n나루,2,2" }, note: "지금 학기에 등록된 학교 학생입니다.", tool: "search_school_users" };
+  const ask = turn("2학년 1반 2반 전원으로 2팀 짜 줘. 1월 4일 3교시야");
+
+  test("명단이 파일로 더해져 코드가 읽는다", async () => {
+    const { seen, complete } = says("<<<STUDENTS>>>\n2", "<<<CODE>>>\nconsole.log(FILES[0].name, FILES[0].text.split('\\n').length - 1)", "<<<ANSWER>>>\n1팀 가온, 2팀 나루입니다.");
+    const listStudents = jest.fn(async () => list);
+    const out = await workOnData({ prepared: ask, complete, data: { files: [] }, listStudents });
+    expect(listStudents.mock.calls[0][0].grade).toBe("2");
+    expect(seen[1].messages.at(-1).content).toContain("나루,2,2");
+    expect(seen[2].messages.at(-1).content).toContain("학생 명단.csv 2");
+    expect([out.text, out.toolNames]).toEqual(["1팀 가온, 2팀 나루입니다.", ["search_school_users", "run_code"]]);
+  });
+
+  test("읽지 못하면 까닭을 주고 답하게 하며, 두 번 읽지 않는다", async () => {
+    const { seen, complete } = says("<<<STUDENTS>>>", "<<<ANSWER>>>\n맡은 학생이 없어 이름을 읽지 못했습니다.");
+    const out = await workOnData({ prepared: ask, complete, data: { files: [] }, listStudents: async () => ({ miss: "맡은 학생 없음." }) });
+    expect(seen[1].messages.at(-1).content).toContain("맡은 학생 없음.");
+    expect(out.text).toContain("읽지 못했습니다");
+    const again = await workOnData({ prepared: ask, complete: says("<<<STUDENTS>>>", "<<<STUDENTS>>>").complete, data: { files: [] }, listStudents: async () => list });
+    expect(again.text).toBeUndefined();
+  });
+
+  test("관리자는 학교 학생을, 다른 교사는 맡은 학생만 읽는다", async () => {
+    const run = jest.fn(async (tool) => (tool.name === "search_school_users" ? { total: 3, users: [{ name: "가온", grade: "2", group: "1" }] } : { total: 1, students: [{ name: "나루", grade: "1", group: "2" }] }));
+    const school = { _id: "s1" };
+    const manager = await readStudentList({ ctx: { school, user: { auth: "admin" } }, grade: "2", run });
+    expect([manager.tool, manager.file.text]).toEqual(["search_school_users", "이름,학년,반\n가온,2,1"]);
+    expect(manager.note).toContain("3명 가운데 앞 1명만");
+    expect(run.mock.calls[0][2]).toMatchObject({ seasonRole: "student", grade: "2" });
+    const teacher = await readStudentList({ ctx: { school, user: { auth: "member", schools: [] } }, grade: "2", run });
+    expect([teacher.tool, teacher.file.text]).toEqual(["get_my_students", "이름,학년,반\n나루,1,2"]);
+    expect(teacher.note).toContain("맡은 학생");
+  });
 });
