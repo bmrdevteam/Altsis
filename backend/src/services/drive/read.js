@@ -54,12 +54,12 @@ export const readSpaces = async (ctx, { school, season }) => {
 };
 
 /** 자리 하나의 숫자: 사용량과 한도, 보드면 보는 사람 수. */
-export const readSpace = async (ctx, ref, { season }) => {
+export const readSpace = async (ctx, ref) => {
   const space = await openSpace(ctx, ref);
   const [used, limit, members] = await Promise.all([
     usedBytes(ctx.academyId, space),
     limitBytes(ctx.academyId, space, ctx.user),
-    space.board ? getBoardMembers(ctx.academyId, space.board, space.board.scope === "season" ? space.board.season : season) : null,
+    space.board ? getBoardMembers(ctx.academyId, space.board) : null,
   ]);
   return { ...viewSpace(space), used, limit, readers: members ? members.length : null };
 };

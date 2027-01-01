@@ -649,12 +649,11 @@ const AltFormBuilder = ({
     }
     BoardAPI.RBoardMemberList({
       params: { _id: board._id },
-      query: currentSeason?._id ? { season: currentSeason._id } : undefined,
     })
       .then(({ users }) => setBoardMembers(users || []))
       .catch(() => setBoardMembers([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- BoardAPI identity changes
-  }, [board._id, board.circulationCandidates, currentSeason?._id]);
+  }, [board._id, board.circulationCandidates]);
 
   const formWriterDraft = useMemo(
     () =>

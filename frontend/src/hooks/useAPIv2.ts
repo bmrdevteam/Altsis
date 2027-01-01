@@ -3929,12 +3929,9 @@ export default function useAPIv2() {
    */
   async function RBoardMemberList(props: {
     params: { _id: string };
-    query?: { season?: string };
   }) {
     const { users } = await database.R({
-      location:
-        `boards/${props.params._id}/members/list` +
-        QUERY_BUILDER(props.query),
+      location: `boards/${props.params._id}/members/list`,
     });
     return {
       users: users as TMemberUser[],

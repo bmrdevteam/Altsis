@@ -68,13 +68,13 @@ const DriveFolder = ({ space, folder, info, go, spaces, scope, create, version, 
       return undefined;
     }
     let live = true;
-    DriveAPI.RSpace(space, scope.season)
+    DriveAPI.RSpace(space)
       .then((next) => live && setDetail(next))
       .catch(() => live && setDetail(null));
     return () => {
       live = false;
     };
-  }, [space, scope.season]);
+  }, [space]);
 
   // 자리를 옮기면 고른 것과 검색을 비운다.
   useEffect(() => {

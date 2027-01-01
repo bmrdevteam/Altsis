@@ -51,12 +51,16 @@ afterAll(stopEvalMongo);
 test("a board open to teachers lists teachers, not students", async () => {
   const teachers = { manager: false, teacher: true, student: false, parent: false };
   expect(idsOf(await getBoardMembers(EVAL_ACADEMY, board(teachers)))).toEqual(["changed", "office", "teacher"]);
-  expect(idsOf(await getBoardMembers(EVAL_ACADEMY, board(teachers), String(now)))).toEqual(["changed", "office", "teacher"]);
 });
 
 test("a board open to students lists students, and both groups list everyone in school", async () => {
   expect(idsOf(await getBoardMembers(EVAL_ACADEMY, board({ student: true })))).toEqual(["office", "student"]);
   expect(idsOf(await getBoardMembers(EVAL_ACADEMY, board({ teacher: true, student: true })))).toEqual(["changed", "office", "student", "teacher"]);
+});
+
+test("a board without a season labels people with their current role, not one from another season", async () => {
+  const changed = (await getBoardMembers(EVAL_ACADEMY, board({ teacher: true }))).find((m) => m.userId === "changed");
+  expect(changed.role).toBe("teacher");
 });
 
 test("a season board follows the roles of its own season", async () => {
