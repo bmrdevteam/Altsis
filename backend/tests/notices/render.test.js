@@ -16,15 +16,15 @@ describe("renderNotice", () => {
     expect(renderNotice(stored, "ko")).toEqual({
       category: "수업 초대",
       title: "손으로 고친 제목",
-      description: "김하늘님이 미적분 수업에 초대하였습니다.",
+      description: "김하늘님이 「미적분」 수업에 초대하였습니다.",
     });
   });
 
   test("영어는 키와 값으로 사전에서 그린다", () => {
     expect(renderNotice(invited, "en")).toEqual({
       category: "Course invitation",
-      title: "You were invited to 미적분",
-      description: "김하늘 invited you to 미적분.",
+      title: 'You were invited to "미적분"',
+      description: '김하늘 invited you to "미적분".',
     });
   });
 
