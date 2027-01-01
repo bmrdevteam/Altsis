@@ -29,7 +29,7 @@ const plain = (text: string) =>
 
 /** 다섯 자리부터 쉼표를 찍는다. 연도와 학년은 그대로 두고 금액은 읽기 쉽게 */
 const GROUPED = 10000;
-const answerText = (field: TOutputField, value: any): string => {
+export const answerText = (field: TOutputField, value: any): string => {
   if (value === null || value === undefined) return "";
   if (field.type === "userSelect" || field.type === "circulation") {
     return (Array.isArray(value) ? value : [value]).map((person) => person?.userName || "").filter(Boolean).join(", ");
