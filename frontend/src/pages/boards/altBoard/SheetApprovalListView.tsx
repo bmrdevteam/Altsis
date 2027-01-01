@@ -477,8 +477,10 @@ const SheetApprovalView = ({
               );
             })}
           </div>
-          <label className={style.sheetSortLabel} htmlFor="approval-list-sort">
-            {t("approvalView.sort.label")}
+          <div className={style.sheetSortControls}>
+            <label className={style.sheetSortLabel} htmlFor="approval-list-sort">
+              {t("approvalView.sort.label")}
+            </label>
             <select
               id="approval-list-sort"
               className={style.sheetSortSelect}
@@ -493,7 +495,7 @@ const SheetApprovalView = ({
                 </option>
               ))}
             </select>
-          </label>
+          </div>
         </div>
 
         {selectedItems.length > 0 && (
