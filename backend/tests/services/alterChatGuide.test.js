@@ -1,7 +1,7 @@
 /** 챗봇이 안내 제목을 골라 읽고 다시 답하는 길(services/alterChatGuide.js). 묻는 꼴이 아니라 고른 제목으로 찾는다. */
 import { namedRecordItem, withRecordItems } from "../../src/services/schoolRecordItems.js";
-import { answerWithGuides, askedGuides, chatGuideNote } from "../../src/services/alterChatGuide.js";
-import { guideMenu, readGuides } from "../../src/services/alterGuideRetrieve.js";
+import { answerWithGuides, askedGuides, chatGuideNote, placesLeft } from "../../src/services/alterChatGuide.js";
+import { guideMenu, guidePlaces, readGuides } from "../../src/services/alterGuideRetrieve.js";
 import { buildAlterGuideLinks } from "../../src/services/alterGuideLinks.js";
 
 const teacher = { auth: "member", isSchoolManager: false };
@@ -66,6 +66,37 @@ describe("다시 답하기", () => {
     expect(await answerWithGuides(plain.args)).toEqual({ text: "안녕하세요.", hits: [] });
     expect(plain.systems).toHaveLength(1);
     expect((await answerWithGuides(turn(["[[안내: 평가]]", "[[안내: 평가]]"]).args)).text).toBe("");
+  });
+});
+
+describe("읽은 안내에 답이 없을 때", () => {
+  const manager = { auth: "member", isSchoolManager: true };
+  const query = "계정 없이 신청서 받으려면 어떻게 해?";
+
+  test("소제목 번호를 고르면 그곳을 읽고 다시 답한다", async () => {
+    const places = guidePlaces({ query, ...manager });
+    const n = places.findIndex((one) => one.heading === "계정이 없는 사람에게 받기") + 1;
+    expect(n).toBeGreaterThan(0);
+    const systems = [];
+    const texts = ["[[안내: 양식 관리]]", null, "링크를 만듭니다."];
+    const ask = async (system) => {
+      systems.push(system);
+      const listed = system.match(/(\d+)\. 활동 › 계정이 없는 사람에게 받기/);
+      return { text: texts[systems.length - 1] ?? `[[안내:${listed[1]}]]` };
+    };
+    const out = await answerWithGuides({ ask, systemInstruction: "처음", query, who: manager, withGuides: (hits) => hits.map((hit) => hit.content).join("\n") });
+    expect(systems).toHaveLength(3);
+    expect(systems[2]).toContain("링크를 받은 사람은 로그인하지 않고 답하고");
+    expect(systems[2]).not.toContain("다른 안내의 소제목");
+    expect(out.text).toBe("링크를 만듭니다.");
+    expect(out.hits[0].key).toBe("user-guide/forms.md");
+  });
+
+  test("이미 읽은 소제목은 빼고, 볼 수 없는 안내의 소제목은 주지 않는다", () => {
+    const first = guidePlaces({ query, ...manager })[0];
+    expect(placesLeft({ query, hits: [{ content: `## ${first.heading}\n본문` }], ...manager })).not.toContainEqual(first);
+    expect(guidePlaces({ query: "도입 비용과 토큰", ...manager }).some((one) => one.title.startsWith("도입 안내"))).toBe(true);
+    expect(guidePlaces({ query: "도입 비용과 토큰", ...teacher }).some((one) => one.title.startsWith("도입 안내"))).toBe(false);
   });
 });
 

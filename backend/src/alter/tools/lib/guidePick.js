@@ -3,14 +3,21 @@
  * 낱말로만 찾으면 「출결」로 물은 말이 「출석」이라 적은 학부모 안내를 놓치고, 맞는 안내를 찾아도 발췌에 답이 든 절이 빠졌다.
  * 에이전트가 두 번 찾고도 「안내에서 확인하지 못했다」고 답했다(2026-12-31 피클 112묶음). 찾은 결과에 제목 목록을 함께 주고, 고른 안내는 통째로 읽힌다.
  */
+import { placesLeft } from "../../../services/alterChatGuide.js";
 import { guideMenu } from "../../../services/alterGuideRetrieve.js";
 
+export { placeAt, placeList } from "../../../services/alterChatGuide.js";
 export { closedPlace, guideContentsPage, linksForAnswer, pageNamed } from "../../../services/alterAnswerPage.js";
 
 const MARK = ":";
 
+const readerOf = (ctx) => ({ auth: ctx.user?.auth, isSchoolManager: !!ctx.isSchoolManager });
+
+/** 읽은 안내(hits)에 없는 소제목 가운데 물은 말과 낱말이 맞는 것 */
+export const otherPlaces = (ctx, query, hits) => placesLeft({ query, hits: hits.map((hit) => ({ content: hit.excerpt })), ...readerOf(ctx) });
+
 /** 이 사람이 볼 수 있는 안내의 제목 */
-export const guideTitles = (ctx = {}) => guideMenu({ auth: ctx.user?.auth, isSchoolManager: !!ctx.isSchoolManager }).map((one) => one.title);
+export const guideTitles = (ctx = {}) => guideMenu(readerOf(ctx)).map((one) => one.title);
 
 /** 제목으로 고른 안내를 읽는 검색말 */
 export const guideQuery = (title, ask) => `${title}${MARK} ${ask}`;
