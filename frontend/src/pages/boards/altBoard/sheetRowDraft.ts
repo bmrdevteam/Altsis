@@ -58,32 +58,31 @@ export type TInProgressDraftItem =
   | { kind: "local" }
   | { kind: "row"; row: TAltSheetRow };
 
-/** 작성 목록: 맨 앞은 로컬/빈 칸, 그다음 서버 초안. */
+/** 브라우저에만 있는(또는 빈) 새 응답 칸 */
+export const LOCAL_DRAFT_ITEM: TInProgressDraftItem = { kind: "local" };
+
+/** 작성 목록: 새 응답 칸이 있으면 맨 앞, 그다음 서버 초안(최근 저장 순). 초안이 없으면 늘 새 응답 칸이다. */
 export const buildInProgressDraftList = (
-  rows: TAltSheetRow[] | null | undefined
+  rows: TAltSheetRow[] | null | undefined,
+  withLocal: boolean
 ): TInProgressDraftItem[] => {
-  const list: TInProgressDraftItem[] = [{ kind: "local" }];
-  for (const row of sortDraftRows(rows)) {
-    list.push({ kind: "row", row });
-  }
-  return list;
+  const drafts = sortDraftRows(rows).map((row): TInProgressDraftItem => ({ kind: "row", row }));
+  return withLocal || drafts.length === 0 ? [LOCAL_DRAFT_ITEM, ...drafts] : drafts;
 };
 
 /**
- * 쓰기 화면을 열 때 고를 칸(buildInProgressDraftList의 순번). 고른 초안이 있으면 그 초안,
+ * 쓰기 화면을 열 때 고를 칸. 고른 초안이 있으면 그 초안,
  * 「새 응답」 칸에 쓴 글이 없고 서버 초안이 있으면 가장 최근 초안을 연다. 빈 새 응답을 먼저 열면
  * 챗봇 대화·저장한 초안은 왼쪽 「임시 저장」을 눌러야 보여, 하던 일이 사라진 것처럼 보였다(#2702).
  */
-export const firstWriteIndex = (
+export const firstWriteItem = (
   drafts: TAltSheetRow[],
   pickedRowId: string | null | undefined,
   localHasContent: boolean
-): number => {
-  if (pickedRowId) {
-    const at = drafts.findIndex((r) => String(r._id) === String(pickedRowId));
-    if (at >= 0) return at + 1;
-  }
-  return !localHasContent && drafts.length > 0 ? 1 : 0;
+): TInProgressDraftItem => {
+  const picked = pickedRowId ? drafts.find((r) => String(r._id) === String(pickedRowId)) : undefined;
+  const row = picked ?? (localHasContent ? undefined : drafts[0]);
+  return row ? { kind: "row", row } : LOCAL_DRAFT_ITEM;
 };
 
 /** 목표 N이 있으면 제출+초안이 N을 넘지 않게. 없으면 제한 없음(음수 아님). */

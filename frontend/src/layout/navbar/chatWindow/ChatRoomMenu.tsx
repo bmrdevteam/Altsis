@@ -1,7 +1,7 @@
 import i18n from "i18n";
-import { useEffect, useRef, useState } from "react";
 import { TChatRoom } from "types/chat";
 import Svg from "assets/svg/Svg";
+import useOutsideClick from "hooks/useOutsideClick";
 import { chatUiStyle } from "../chatUi";
 import style from "../chat.module.scss";
 
@@ -15,19 +15,7 @@ type Props = {
 
 /** 열린 1:1·그룹 대화의 … 메뉴(고정, 내 파일, 보관). 나가기는 여럿이 있는 방에만 있다. */
 const ChatRoomMenu = ({ room, onPin, onShowStorage, onArchive, onLeave }: Props) => {
-  const [open, setOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const handleClickOutside = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [open]);
+  const { active: open, setActive: setOpen, RefObject: menuRef } = useOutsideClick();
 
   const pick = (action: () => void) => () => {
     setOpen(false);

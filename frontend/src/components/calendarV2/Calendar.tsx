@@ -276,7 +276,12 @@ const Calender = (props: Props) => {
   const { layoutRef, isNarrow, isOpen: isAgendaOpen, unreadCount, toggle: toggleAgenda, showCalendar } = useAgendaPanel(showAgenda);
   const agendaVisible = showAgenda && isAgendaOpen;
   const [agenda, setAgenda] = useState<Agenda>();
-  const [hasSynced, setHasSynced] = useState(false);
+  /** 지금 보는 학교와 학기. 바뀌면 일정을 새로 읽고, 늦게 온 앞 학기의 답은 버린다 */
+  const scope = `${currentSchool?._id ?? ""}|${currentRegistration?.season ?? ""}`;
+  const scopeRef = useRef(scope);
+  scopeRef.current = scope;
+  /** 수업 일정을 맞춰 본 학교와 학기 */
+  const syncedScopeRef = useRef("");
 
   const [mode, setMode] = useState<Mode>(loadViewMode);
 
@@ -460,8 +465,8 @@ const Calender = (props: Props) => {
     setIsLoading(false);
 
     // Background sync: update enrollment/syllabus/memo events without blocking UI
-    if (!hasSynced && currentRegistration?.season) {
-      setHasSynced(true);
+    if (syncedScopeRef.current !== scope && currentRegistration?.season) {
+      syncedScopeRef.current = scope;
       CalendarEventAPI.SyncCalendarEvents({
         data: {
           season: currentRegistration.season,
@@ -469,6 +474,7 @@ const Calender = (props: Props) => {
         },
       })
         .then(async (res) => {
+          if (scopeRef.current !== scope) return; // 그사이 학교나 학기를 바꿨다
           // Re-fetch only if sync actually changed something
           if (res.synced > 0 || res.updated > 0 || res.removed > 0) {
             try {
@@ -646,8 +652,13 @@ const Calender = (props: Props) => {
     );
 
   useEffect(() => {
-    updateCalendar(dateItem, mode);
+    rawEventsRef.current = [];
+    cachedRangeRef.current = null;
+    updateCalendar(currentDateRef.current, currentModeRef.current, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 학교나 학기가 바뀔 때만
+  }, [scope]);
 
+  useEffect(() => {
     // Load calendar settings from backend
     CalendarSettingAPI.RCalendarSettings()
       .then((settings) => {

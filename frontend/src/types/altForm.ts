@@ -250,8 +250,9 @@ export type TQuizSettings = {
 };
 
 export type TAltFormSettings = {
-  openAt?: string;
-  closeAt?: string;
+  /** 보낼 때 null이면 지운다 */
+  openAt?: string | null;
+  closeAt?: string | null;
   /** 제출한 응답 수정·삭제 허용. 복수 응답과 함께 쓰면 내 응답에서 건별로 적용 */
   allowResubmit: boolean;
   allowMultipleResponses?: boolean;

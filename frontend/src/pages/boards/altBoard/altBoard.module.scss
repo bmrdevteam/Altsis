@@ -6181,10 +6181,10 @@ tbody tr:hover .actionCell {
   background: var(--background-color);
 }
 
-.assessmentSaveBlock {
+.assessmentActions {
   display: flex;
-  flex-direction: column;
   gap: 8px;
+  margin-left: auto;
 }
 
 /* ─── Print (영역 격리는 global.scss body.altsis-printing) ─── */

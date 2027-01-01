@@ -659,6 +659,8 @@
     "closed": "열 수 없는 링크입니다."
   },
   "sheet": {
+    "sidePanel": "시트 옆 창",
+    "sidePanelClose": "옆 창 닫기",
     "loading": "시트 여는 중…",
     "engineFailed": "시트를 열지 못했습니다.",
     "retry": "다시 시도",

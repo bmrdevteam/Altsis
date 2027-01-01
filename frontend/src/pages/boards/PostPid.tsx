@@ -20,6 +20,7 @@ import useRegisterAlterSnapshot from "hooks/useRegisterAlterSnapshot";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 
+import { profileBackground } from "utils/avatarFallback";
 import style from "style/pages/enrollment.module.scss";
 
 import Button from "components/button/Button";
@@ -539,15 +540,9 @@ const PostPid = ({
         <div className={splitStyle.docMeta}>
           <span
             className={splitStyle.avatar}
-            style={
-              post.authorProfile
-                ? { backgroundImage: `url(${post.authorProfile})` }
-                : undefined
-            }
+            style={profileBackground(post.authorProfile, post.authorName, post.author)}
             aria-hidden
-          >
-            {!post.authorProfile && post.authorName?.charAt(0)}
-          </span>
+          />
           <span className={splitStyle.docAuthor}>{post.authorName}</span>
           {isSplit && post.authorId && (
             <span className={splitStyle.docFaint}>{post.authorId}</span>

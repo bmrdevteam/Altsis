@@ -56,7 +56,7 @@ jest.mock("components/select/Select", () => ({
 jest.mock("pages/admin/forms/FormIssuePopup", () => ({ __esModule: true, default: () => <div>발급 설정 창</div> }));
 jest.mock("./DocNumberPopup", () => ({ __esModule: true, default: () => <div>번호와 서명 창</div> }));
 jest.mock("./ApprovalList", () => ({ __esModule: true, default: () => <div>결재 목록</div> }));
-jest.mock("./IssueList", () => ({ __esModule: true, default: () => <div>발급본 목록</div> }));
+jest.mock("./IssueList", () => ({ __esModule: true, default: ({ onShown }: any) => <div onClick={() => onShown(true)}>발급본 목록</div> }));
 jest.mock("./RequestSheet", () => ({ __esModule: true, default: () => null }));
 
 const kid = (id: string, userName: string) => ({ _id: id, user: `u-${id}`, userId: id, userName, role: "student", grade: "1학년" });
@@ -100,6 +100,15 @@ describe("문서 화면", () => {
     fireEvent.click(screen.getByText("김솔"));
     await waitFor(() => expect(screen.getByTestId("paper").textContent).toBe("f1:자료"));
     expect(mockDocData).toHaveBeenCalledWith({ form: "f1", registration: "r2" });
+  });
+
+  test("발급본 탭에서는 발급본이 펼쳐져야 「인쇄」를 누를 수 있다", async () => {
+    await show({ docTab: "issued", docForm: "f2", docStudent: "u-r2" });
+    await waitFor(() => expect(screen.getByText("발급본 목록")).toBeTruthy());
+    const print = screen.getByRole("button", { name: "인쇄" });
+    expect(print).toBeDisabled();
+    fireEvent.click(screen.getByText("발급본 목록"));
+    expect(print).toBeEnabled();
   });
 
   test("결과 알림으로 들어오면 그 양식과 학생의 발급본이 열린다(#2368)", async () => {

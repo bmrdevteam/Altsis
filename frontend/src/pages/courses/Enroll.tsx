@@ -203,10 +203,10 @@ const CourseEnroll = (props: Props) => {
   useEffect(() => {
     if (!currentRegistration) {
       alert(i18n.t("courses:c.noSeason"));
-      navigate("/");
+      navigate("/", { replace: true });
     } else if (!currentRegistration?.permissionEnrollmentV2) {
       alert(i18n.t("courses:enroll.noPermission"));
-      navigate("/courses");
+      navigate("/courses", { replace: true });
     } else {
       setIsLoadingCourseList(true);
       setIsLoadingEnrolledCourseList(true);

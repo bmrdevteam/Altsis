@@ -36,7 +36,7 @@ const ArchiveField = (props: Props) => {
         auth === "undefined"
       ) {
         alert(i18n.t("pages:archive.access.denied"));
-        navigate("/");
+        navigate("/", { replace: true });
         return;
       }
       if (auth === "view" || auth === "viewAndEdit") {

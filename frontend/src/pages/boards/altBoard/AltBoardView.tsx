@@ -69,6 +69,7 @@ import {
 } from "utils/boardTabs";
 import { useBoardActivityHash } from "./useBoardActivityHash";
 import { useBoardTodoCounts } from "./useBoardTodoCounts";
+import { useTodosVersion } from "pages/boards/schoolTodosCache";
 
 export type { TAltBoardSurface };
 
@@ -223,6 +224,13 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     loadDocsUnread();
   };
   useEffect(() => onAlterRefresh("boards", () => alterRefreshRef.current()), []);
+
+  // 응답을 내거나 지우면 「활동」 탭의 미제출 수도 바로 맞춘다.
+  const todosVersion = useTodosVersion();
+  useEffect(() => {
+    if (todosVersion > 0) loadForms(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 할 일 신호가 올 때만
+  }, [todosVersion]);
 
   // 채팅을 연 순간: 늦게 온 첫 로드가 뱃지를 되살리지 않게 하고, 모든 방을 읽음 처리한다.
   const openChat = () => {
@@ -524,6 +532,13 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     navigateBackToActivityList();
   };
 
+  // 상세 화면에서 켜진 「활동」 탭을 다시 누르면 목록으로 돌아간다.
+  const handleTabReselect = (tabKey: string) => {
+    if (tabKey !== BOARD_TAB.activities || isActivityListUrl(searchParams)) return;
+    if (urlSheetId) handleBackToSheetList();
+    else handleBackToList();
+  };
+
   const clearFormUnread = useCallback((formId: string) => {
     setForms((prev) =>
       prev.map((f) =>
@@ -632,6 +647,11 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
   const rendererMode = embedded
     ? embeddedRendererMode
     : urlModeToViewMode(urlMode);
+  /**
+   * 그릴 양식 화면. 주소가 있는 화면에서는 주소가 가리키는 양식만 그린다: 목록 주소로 바뀐 뒤에도 한 번 더 그리면
+   * 빠진 mode를 「작성」으로 읽은 양식 화면이 낸 응답을 다시 열며 주소를 되돌려, 목록으로 나갈 수 없었다.
+   */
+  const shownRendererFormId = embedded || rendererFormId === urlFormId ? rendererFormId : null;
 
   const renderActivityPanel = () => {
     let content: ReactNode;
@@ -653,22 +673,22 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
           }}
         />
       );
-    } else if (rendererFormId) {
+    } else if (shownRendererFormId) {
       content = (
         <AltFormRenderer
           // 같은 양식에서 작성/내 응답만 바꿀 때는 초안(재사용·수정)을 유지
-          key={rendererFormId}
+          key={shownRendererFormId}
           board={board}
-          formId={rendererFormId}
+          formId={shownRendererFormId}
           onBack={handleBackToList}
           initialViewMode={rendererMode}
           initialReviewRowId={urlRowId}
           onViewModeChange={handleRendererViewModeChange}
           initialReuseData={
-            reuseSeed?.formId === rendererFormId ? reuseSeed.data : null
+            reuseSeed?.formId === shownRendererFormId ? reuseSeed.data : null
           }
           initialReuseNotice={
-            reuseSeed?.formId === rendererFormId ? reuseSeed.notice : null
+            reuseSeed?.formId === shownRendererFormId ? reuseSeed.notice : null
           }
         />
       );
@@ -806,6 +826,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
         defaultTab={BOARD_TAB.activities}
         badges={tabBadges}
         onTabChange={handleTabChange}
+        onTabReselect={embedded ? undefined : handleTabReselect}
       />
       {linkCopiedPopup}
     </>

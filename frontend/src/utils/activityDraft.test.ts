@@ -1,4 +1,5 @@
 import {
+  isPeriodBackwards,
   formatActivityAccessGroups,
   normalizeActivityDraftAccess,
   normalizeActivityDraftBundle,
@@ -87,4 +88,11 @@ describe("normalizeActivityDraftBundle", () => {
       writers: "board",
     });
   });
+});
+
+test("활동 기간은 시작이 마감보다 앞서야 한다(한쪽이 비면 보지 않는다)", () => {
+  expect(isPeriodBackwards({ openAt: "2026-12-31T09:00", closeAt: "2026-12-01T09:00" })).toBe(true);
+  expect(isPeriodBackwards({ openAt: "2026-12-01T09:00", closeAt: "2026-12-01T09:00" })).toBe(true);
+  expect(isPeriodBackwards({ openAt: "2026-12-01T09:00", closeAt: "2026-12-31T09:00" })).toBe(false);
+  expect(isPeriodBackwards({ openAt: "2026-12-31T09:00", closeAt: "" })).toBe(false);
 });

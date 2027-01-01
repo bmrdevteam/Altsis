@@ -27,10 +27,12 @@
  */
 
 import { useEffect, useRef, useState } from "react";
+import useEscapeLayer from "components/popup/useEscapeLayer";
 
 /**
  *
- * React hook to detect whether the click event has occurred outside the element
+ * React hook to detect whether the click event has occurred outside the element.
+ * 펼친 동안 Esc를 눌러도 닫힌다(뒤에 열린 창은 그대로 둔다).
  *
  *
  * @params
@@ -88,6 +90,8 @@ export default function useOutsideClick() {
       document.removeEventListener("mousedown", handleMousedown);
     };
   }, []);
+
+  useEscapeLayer(() => setActive(false), active);
 
   /**
    * return

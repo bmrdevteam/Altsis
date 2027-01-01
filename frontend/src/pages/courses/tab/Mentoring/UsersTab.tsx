@@ -11,6 +11,7 @@ import Svg from "assets/svg/Svg";
 import courseStyle from "style/pages/courses/course.module.scss";
 import AttendanceBoard from "./AttendanceBoard";
 import AttendanceSummary from "./AttendanceSummary";
+import EmptyStudents from "./EmptyStudents";
 import ViewSwitch from "../ViewSwitch";
 
 type Props = {
@@ -130,6 +131,7 @@ const UsersTab = (props: Props) => {
           onChange={props.onTableChange}
           header={props.header}
         />
+        {!props.isLoading && props.rows.length === 0 && <EmptyStudents />}
       </div>
     </div>
   );

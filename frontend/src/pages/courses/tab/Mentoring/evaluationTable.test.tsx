@@ -75,7 +75,7 @@ const item = (label: string, type: TFormEvaluation[number]["type"], options: str
 });
 const file = (name: string) => ({ originalName: name, key: `k/${name}`, mimeType: "application/pdf", size: 1 });
 
-const open = async () => {
+const open = async (until = "김하늘") => {
   window.history.replaceState(null, "", "/courses/mentoring/c1#evaluation");
   const view = render(
     <MemoryRouter initialEntries={["/courses/mentoring/c1#evaluation"]}>
@@ -84,7 +84,7 @@ const open = async () => {
       </Routes>
     </MemoryRouter>
   );
-  await screen.findByText("김하늘");
+  await screen.findByText(until);
   return view;
 };
 
@@ -136,4 +136,14 @@ test("파일을 올리면 그 항목만 바로 저장하고, 쓰던 점수는 �
   });
   expect(scores(container)[1].value).toBe("70");
   expect(screen.getByText("사진.pdf")).toBeInTheDocument();
+});
+
+test("수강생이 없으면 없다고 하고, 찾은 학생이 없는 것과 가른다", async () => {
+  mockEnrollments = [];
+  const { unmount } = await open("아직 수강생이 없어요.");
+  unmount();
+  mockEnrollments = [{ _id: "e1", studentName: "김하늘", studentId: "haneul", studentGrade: "1학년", evaluation: {} }];
+  await open();
+  fireEvent.change(screen.getAllByRole("searchbox")[0], { target: { value: "없는 이름" } });
+  expect(await screen.findByText("조건에 맞는 학생이 없습니다.")).toBeInTheDocument();
 });

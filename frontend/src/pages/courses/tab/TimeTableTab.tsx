@@ -48,7 +48,7 @@ const Timetable = (props: Props) => {
   useEffect(() => {
     if (!currentRegistration) {
       alert(i18n.t("courses:c.noSeason"));
-      navigate("/");
+      navigate("/", { replace: true });
     }
     return () => {};
   }, [currentRegistration]);

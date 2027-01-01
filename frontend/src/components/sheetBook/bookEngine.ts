@@ -38,6 +38,7 @@ import { LOOKS, TLookId } from "components/samples/looks";
 import { dressedCells } from "components/samples/render/sheetDress";
 import { TBook, TBookCell, TBookRange } from "./book";
 import { isWritingOutside, keepFocus } from "./keepFocus";
+import { nameSidebar } from "./nameSidebar";
 import type { TSheetDraft, TSheetPlaced } from "./sheetDraft";
 import { ownStyle } from "./ownStyle";
 import { trimPictureMenu } from "./pictureMenu";
@@ -141,6 +142,7 @@ export const mountBook = ({ host, book, colors, language, focusOnOpen, onEdit, o
   root.style.cssText = "width:100%;height:100%";
   host.appendChild(root);
   const releaseFocus = keepFocus(root);
+  const releaseNames = nameSidebar(root);
 
   const { univer, api } = startUniver({
     language,
@@ -252,6 +254,7 @@ export const mountBook = ({ host, book, colors, language, focusOnOpen, onEdit, o
     setDark: (dark) => api.toggleDarkMode(dark),
     dispose: () => {
       releaseFocus();
+      releaseNames();
       listeners.forEach((listener) => listener.dispose());
       tools.dispose();
       // 엔진이 자기 React 뿌리를 지우므로, 바깥 화면이 그리는 중이 아닐 때 치운다
