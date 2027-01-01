@@ -1,17 +1,17 @@
-<!-- guide-source-ko: sha256-470cb3c821e365d8 -->
+<!-- guide-source-ko: sha256-ece84719fc157e5c -->
 # Alter direct messages, web search, and image generation
 
 Alter can send a message for you, read the messages you received, look things up outside the school, and draw a picture. All four are off at first, and each academy turns them on one by one.
 
 - **Who**: Teachers and school admins. Students do not use them
-- **Where**: The star button at the top of the screen › Agent. For pictures, “Image” under “Skills”
+- **Where**: The star button at the top of the screen › Agent. You can also send a message from Chatbot. For pictures, “Image” under “Skills”
 - **First**: An academy admin turns on “Direct messages”, “Read direct messages”, “Web search”, and “Image generation” under “Alter features”, in “Plan” ([AI and usage](../admin-guide/ai-settings.md))
 
 ## Send a direct message with Alter
 
 The meeting time has changed, and someone needs to know. Leave that one line to Alter. The message goes out in your name, to your direct chat with that person.
 
-1. Write to the agent, “Send Eunho Lee a message that tomorrow's meeting has moved to 10”.
+1. Write to Alter, “Send Eunho Lee a message that tomorrow's meeting has moved to 10”.
 2. On the card, check who will receive it and read the message to the end.
 3. If it is right, press “Send”. Press “Cancel”, and nothing is sent.
 

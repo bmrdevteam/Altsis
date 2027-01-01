@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-37bd567602f41d52 -->
+<!-- guide-source-ko: sha256-b6492d8133fbc757 -->
 # Alter skills
 
 Sometimes you know what you want to say, but the first sentence will not come. A skill writes a first draft that fits the screen you have open: a notice, a syllabus, an evaluation, an activity, or slides. You do the choosing, the cutting, and the adding. If you keep asking for the same thing, save it as “My skill”.
@@ -26,7 +26,7 @@ A skill teaches Alter one job in advance: what to ask, what to read, and what sh
 
 Some work does not need you to open the screen first. Ask in Korean to open a course for you, anywhere, and the “Open a course” screen opens with the Course skill turned on. Tell it what the course is about, and you get a draft with the title, subject, times, and capacity filled in. If you have not decided, say “Decide for me”. The answer lists the values it chose, and you can change them on the screen. To go back to the screen you were on, press the button with its name at the top of the Alter window, such as “← Calendar”. If you have unsaved work, Alter tells you first and does not change the screen.
 
-Events, reminders, and settings are finished right where you are. Ask in Korean to add a career counseling event at 3 on January 8, delete the meeting on the 12th, or hide weekends in the calendar, and a confirmation card appears right away. This works in Chatbot mode too. Nothing is saved until you press the card.
+Events, reminders, and settings are finished right where you are. Ask in Korean to add a career counseling event at 3 on January 8, delete the meeting on the 12th, or hide weekends in the calendar, and a confirmation card appears right away. The same goes for reminding students who have not turned in an activity, or sending a direct message to someone you name. This works in Chatbot mode too. Nothing is saved or sent until you press the card.
 
 To switch to another skill or turn it off, press the skill's name in the message box. Press the skill that is on once more to turn it off and go back to ordinary conversation.
 

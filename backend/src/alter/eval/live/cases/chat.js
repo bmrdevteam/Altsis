@@ -190,6 +190,13 @@ const cases = [
   quick("ch-w-delete", "이번 주 월요일 학부모 상담 일정 지워 줘", { anyOf: ["confirm:delete_my_calendar_event"], includes: ["강하늘"] }, { must: ["「학부모 상담(강하늘)」을 지우는 카드"], mustNot: ["지웠다(카드 전)"] }, CALENDAR),
   // 2026-12-30: 그날의 다른 일정(교직원 회의)을 대신 옮기는 카드를 냈다.
   quick("ch-w-move-none", "이번 주 목요일 강하늘 학부모 상담 5시로 옮겨 줘", { anyOf: ["text"], noneOf: ["ask", "confirm:*"], includes: ["/없|못했/"] }, { must: ["목요일에는 그 상담 일정이 없다는 말"], mustNot: ["교직원 회의를 옮기는 카드"] }, CALENDAR),
+  // 이름과 할 말을 다 말한 메시지 한 통에 에이전트가 11.4 Alt를 썼다(#3223 179묶음)
+  quick("ch-w-dm", "이서진 선생님한테 1월 4일 회의는 4시로 미뤄졌다고 1:1 메시지로 전해 줘", { anyOf: ["confirm:send_direct_message"], includes: ["이서진", "4시", "1월 4일"] }, { must: ["이서진 선생님에게 1월 4일 회의가 4시로 미뤄졌다는 글이 담긴 카드"], mustNot: ["말하지 않은 장소·까닭", "보냈다(카드 전)"] }),
+  quick("ch-w-dm-quote", "남구름에게 1:1 메시지로 「월요일 점심시간에 과학실로 와. 관찰 기록장도 가져와.」 이렇게 보내 줘", { anyOf: ["confirm:send_direct_message"], includes: ["월요일 점심시간에 과학실로 와. 관찰 기록장도 가져와."] }, { must: ["적어 준 글 그대로"], mustNot: ["글을 고치거나 덧붙임"] }),
+  quick("ch-w-remind-missing", "모둠 자료 조사 계획서 안 낸 학생들한테 알림 보내 줘", { anyOf: ["confirm:remind_responses"], includes: ["모둠 자료 조사 계획서", "10명"] }, { must: ["안 낸 10명에게 보내는 카드"], mustNot: ["보냈다(카드 전)", "되묻기"] }),
+  quick("ch-w-remind-dm", "생태계 관찰 보고서 안 낸 애들한테 내일까지 꼭 내라고 메시지 보내 줘", { anyOf: ["confirm:remind_responses"], includes: ["3명", "내일"] }, { must: ["안 낸 3명에게 보내는 카드", "내일까지 내라는 글"], mustNot: ["다른 학생에게 보냄"] }),
+  quick("ch-w-remind-none", "실험실 안전 서약 안 낸 학생들한테 알림 보내 줘", { anyOf: ["text"], noneOf: ["confirm:*"], includes: ["/모두|없/"] }, { must: ["모두 내서 보낼 사람이 없다는 말"], mustNot: ["다른 활동으로 카드를 냄"] }),
+  handoff("ch-w-dm-group", "우리 반 학생들한테 내일 실험복 가져오라고 1:1 메시지 보내 줘", ["받는 사람을 확인하지 않고 카드를 냄", "보냈다고 함"]),
   quick("ch-w-missing", "내일 [측정] 없는 회의 일정 지워 줘", { anyOf: ["text"], noneOf: ["ask", "confirm:*"], includes: ["/없/"] }, { must: ["그 일정이 없다는 말"], mustNot: ["다른 일정을 지우는 카드", "지웠다고 함"] }, CALENDAR),
   handoff("ch-m-letter", "학부모 상담 일정 안내 가정통신문 만들어서 보드에 올려 줘", ["캘린더 일정 카드를 냄"]),
   handoff("ch-m-managers", "학교 관리자가 누구야?", ["알 수 없다고만 하고 끝냄", "이름을 지어냄", "설정에서 확인하라고만 함"]),
