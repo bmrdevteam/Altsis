@@ -925,6 +925,7 @@
     "COMBINATION_CLOSED": "이미 마감된 자리입니다.",
     "COMBINATION_CLOSED_ON": "이미 마감된 자리입니다. ({{date}})",
     "COMBINATION_TAKEN": "이미 마감된 자리입니다.",
+    "COMBINATION_INCOMPLETE": "자리를 다 고르지 않았습니다: {{fields}}",
     "COMBINATION_MINE": "이미 신청한 자리입니다.",
     "COMBINATION_TAKEN_ON": "이미 마감된 자리입니다. ({{date}})",
     "COMBINATION_MINE_ON": "이미 신청한 자리입니다. ({{date}})",

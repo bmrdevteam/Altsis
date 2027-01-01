@@ -1511,7 +1511,9 @@
     "noSlots": "아직 열린 자리가 없습니다.",
     "taken": "방금 마감됐어요: {{what}}",
     "mine": "이미 신청한 자리예요: {{what}}",
-    "pickAnother": "다른 자리를 골라 주세요."
+    "pickAnother": "다른 자리를 골라 주세요.",
+    "incomplete": "자리를 다 고르지 않았어요: {{what}}",
+    "pickRest": "남은 칸도 골라 주세요."
   },
   "deposit": {
     "label": "입금 계좌",

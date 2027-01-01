@@ -183,6 +183,11 @@ const useSignupSeats = ({ form, data, setData, setErrors, editable, mine }: Prop
   /** 자리 때문에 거절됐으면 화면에 알리고 자리를 다시 읽는다. 다른 까닭이면 false. */
   const showRejection = (err: unknown): boolean => {
     const code = codeOf(err);
+    if (code === "COMBINATION_INCOMPLETE") {
+      const what = String((err as any).response.data.params?.fields ?? "");
+      setNotice({ title: i18n.t("forms:seat.incomplete", { what }), hint: i18n.t("forms:seat.pickRest") });
+      return true;
+    }
     if (!/^COMBINATION_(TAKEN|CLOSED|MINE)(_ON)?$/.test(code)) return false;
     const date = (err as any)?.response?.data?.params?.date;
     const what = fields

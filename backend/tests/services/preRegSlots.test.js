@@ -1,4 +1,4 @@
-import { keepSlotOpen, preRegResubmit, releaseSlots, responseRowFilter } from "../../src/services/preRegSlots.js";
+import { keepSlotOpen, preRegResubmit, releaseSlots, responseRowFilter, slotPickOf } from "../../src/services/preRegSlots.js";
 
 // #2662: 복수 날짜 예약이 뒤 날짜에서 거절돼도 앞 날짜 자리가 잡힌 채 남았다.
 test("거절할 때 잡은 자리를 비운 자리로 되돌린다(예약 칸은 그대로)", async () => {
@@ -36,6 +36,11 @@ const rowsOf = (list) => {
       return { modifiedCount: row ? 1 : 0 };
     },
     create: async (doc) => (list.push(doc), doc),
+    findOneAndDelete: async (filter) => {
+      const at = list.findIndex((one) => hit(one, filter));
+      return at < 0 ? null : list.splice(at, 1)[0];
+    },
+    deleteOne: async (filter) => void list.splice(list.findIndex((one) => hit(one, filter)), 1),
   };
 };
 const empty = (period) => ({ _id: "slot2", form: "f1", _respondent: null, data: { date: "30", period, room: "202호" } });
@@ -85,4 +90,45 @@ describe("예약을 지울 때", () => {
 test("빈 자리는 응답으로 세지 않는다. 다른 활동의 응답자 없는 줄은 그대로 센다(#2624)", () => {
   expect(responseRowFilter(form)).toMatchObject({ isActive: true, _respondent: { $ne: null } });
   expect(responseRowFilter({ fields: [dup("date", "free")] })._respondent).toBeUndefined();
+});
+
+describe("예약 칸을 비운 응답", () => {
+  const named = { ...form, fields: form.fields.map((f) => ({ ...f, label: { date: "날짜", period: "교시" }[f._id] || f._id })) };
+  const blankRow = () => ({ ...mine(), data: { memo: "a", date: null, period: "" } });
+
+  test("모두 비우면 자리를 잡지 않고, 일부만 비우면 비운 칸을 말한다", () => {
+    const pick = (data, of = named) => slotPickOf(of, (id) => data[id]);
+    expect(pick({ date: [""] })).toEqual({ none: true, missing: [] });
+    expect(pick({ date: "30" })).toEqual({ none: false, missing: ["교시"] });
+    expect(pick({ date: "30", period: "1교시" })).toEqual({ none: false, missing: [] });
+    expect(pick({}, { fields: [dup("date", "free")] })).toBeNull();
+  });
+
+  test("나중에 자리를 고르면 그 빈 줄이 없어지고, 되돌리면 다시 생긴다", async () => {
+    const existing = blankRow();
+    const Rows = rowsOf([empty("2교시")]);
+    const out = await preRegResubmit({ Rows, form: named, existing, previousData: existing.data, nextData: { memo: "a", date: "30", period: "2교시" } });
+    expect(out.slotInfo).toEqual({ room: "202호" });
+    expect(Rows.list).toEqual([]);
+    await out.undo();
+    expect(Rows.list).toEqual([empty("2교시")]);
+  });
+
+  test("잡은 자리를 비우면 그 자리의 빈 줄이 생기고, 되돌리면 없어진다", async () => {
+    const existing = mine();
+    const Rows = rowsOf([]);
+    const out = await preRegResubmit({ Rows, form: named, existing, previousData: existing.data, nextData: { memo: "a", date: null, period: null } });
+    expect(Rows.list).toMatchObject([{ _respondent: null, data: { date: "30", period: "1교시" } }]);
+    await out.undo();
+    expect(Rows.list).toEqual([]);
+  });
+
+  test("일부만 비워 고치면 거절하고, 비운 채로 고치면 손대지 않는다", async () => {
+    const existing = mine();
+    const Rows = rowsOf([empty("2교시")]);
+    expect(await preRegResubmit({ Rows, form: named, existing, previousData: existing.data, nextData: { date: "30", period: "" } })).toEqual({ error: "PART", params: { fields: "교시" } });
+    const still = blankRow();
+    expect(await preRegResubmit({ Rows, form: named, existing: still, previousData: still.data, nextData: { date: "", period: null } })).toBeNull();
+    expect(Rows.list).toEqual([empty("2교시")]);
+  });
 });

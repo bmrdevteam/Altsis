@@ -1511,7 +1511,9 @@
     "noSlots": "There are no open slots yet.",
     "taken": "Just filled up: {{what}}",
     "mine": "You already signed up: {{what}}",
-    "pickAnother": "Choose another one."
+    "pickAnother": "Choose another one.",
+    "incomplete": "Your slot is not complete: {{what}}",
+    "pickRest": "Choose the rest too."
   },
   "deposit": {
     "label": "Bank account",

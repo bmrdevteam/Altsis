@@ -1214,11 +1214,10 @@ const AltFormBuilder = ({
   };
 
   const addOption = (fieldIndex: number) => {
-    setFields((prev) =>
-      prev.map((f, i) =>
-        i === fieldIndex ? insertOptions(f, f.options?.length || 0, [t("builder.option", { n: (f.options?.length || 0) + 1 })]) : f
-      )
-    );
+    const { _id: fieldId, options = [] } = fields[fieldIndex];
+    const added = [t("builder.option", { n: options.length + 1 })];
+    pendingOptionFocusRef.current = { fieldId, optionIndex: options.length }; // 바로 쓸 수 있게 새 보기로 커서를 옮긴다
+    setFields((prev) => prev.map((f, i) => (i === fieldIndex ? insertOptions(f, options.length, added) : f)));
   };
 
   // 보기를 고치거나 지우면 정답(#2621)과 표시 조건(#2676)도 따라간다
@@ -1307,7 +1306,7 @@ const AltFormBuilder = ({
     onChange: (value: any) => void
   ) => {
     if (["isEmpty", "isNotEmpty"].includes(cond.operator)) return null;
-    const inputStyle = { fontSize: "12px", padding: "3px 6px", flex: 1 };
+    const inputStyle = { fontSize: "12px", padding: "3px 6px", flex: 1, minWidth: "110px" };
 
     if (cond.fieldId === "_system_date") {
       return (
@@ -1335,7 +1334,7 @@ const AltFormBuilder = ({
       return (
         <select
           className={style.selectInput}
-          style={{ ...inputStyle, width: "60px", flex: "0 0 auto" }}
+          style={{ ...inputStyle, minWidth: "60px", flex: "0 0 auto" }}
           value={cond.value ?? ""}
           onChange={(e) => onChange(e.target.value)}
         >
@@ -1401,7 +1400,7 @@ const AltFormBuilder = ({
           <div
             key={ci}
             style={{
-              display: "flex",
+              display: "flex", flexWrap: "wrap", // 좁으면 다음 줄로. 칸이 카드 밖으로 나가지 않게
               gap: "4px",
               alignItems: "center",
               marginBottom: "4px",
@@ -1409,7 +1408,7 @@ const AltFormBuilder = ({
           >
             <select
               className={style.selectInput}
-              style={{ fontSize: "12px", padding: "3px 6px", flex: 1 }}
+              style={{ fontSize: "12px", padding: "3px 6px", flex: 1, minWidth: "110px" }}
               value={cond.fieldId}
               onChange={(e) => {
                 const newConds = [...dc.conditions];
@@ -1440,7 +1439,7 @@ const AltFormBuilder = ({
             </select>
             <select
               className={style.selectInput}
-              style={{ fontSize: "12px", padding: "3px 6px", width: "80px" }}
+              style={{ fontSize: "12px", padding: "3px 6px", minWidth: "80px" }}
               value={cond.operator}
               onChange={(e) => {
                 const newConds = [...dc.conditions];

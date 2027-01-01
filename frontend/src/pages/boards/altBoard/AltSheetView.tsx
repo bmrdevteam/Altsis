@@ -33,6 +33,7 @@ import { useSheetRows } from "./useSheetRows";
 import { useDocViewRow } from "./useDocViewRow";
 import { TAltSheetRow, TApprovalListStats } from "types/altSheet";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import { messageFromResponse } from "hooks/_message";
 import useSheetCellsAPI from "hooks/useSheetCellsAPI";
 import { useAuth } from "contexts/authContext";
 import useOutsideClick from "hooks/useOutsideClick";
@@ -1323,15 +1324,11 @@ const AltSheetView = ({
         },
       });
       setRows((prev) => prev.map((r) => (r._id === row._id ? row : r)));
-      if (opts?.finalize) {
-        alert(t("sheet.assess.finalizedAlert"));
-      } else if (opts?.unfinalize) {
-        alert(t("sheet.assess.unfinalizedAlert"));
-      } else {
-        alert(t("sheet.assess.savedAlert"));
-      }
+      if (opts?.finalize) alert(t("sheet.assess.finalizedAlert"));
+      else if (opts?.unfinalize) alert(t("sheet.assess.unfinalizedAlert"));
+      else alert(t("sheet.assess.savedAlert"));
     } catch (err) {
-      ALERT_ERROR(err);
+      alert(messageFromResponse(err)); // 채점하지 않은 항목 등 까닭만
     } finally {
       setIsSavingGrade(false);
     }
