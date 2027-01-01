@@ -38,7 +38,7 @@ const contentFields = (page) =>
 /** 표·태그·꾸밈을 뺀 글자와 숫자만. */
 const letters = (value) =>
   String(value ?? "")
-    .replace(/<[^>]+>/g, "")
+    .replace(/<[^<>]+>/g, "")
     .replace(/&[a-z]+;/gi, "")
     .replace(/[^\p{L}\p{N}]/gu, "");
 
@@ -55,7 +55,7 @@ const pageMaterial = (page = {}) => {
 /** 칸 앞의 이름: 같은 줄에서 칸 바로 앞 표 칸(또는 글)의 글자. 표·HTML 꾸밈은 뺀다. */
 const nameBefore = (src, slot) => {
   const lineStart = src.lastIndexOf("\n", slot.start - 1) + 1;
-  const before = src.slice(lineStart, slot.start).replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ");
+  const before = src.slice(lineStart, slot.start).replace(/<[^<>]+>/g, " ").replace(/&nbsp;/gi, " ");
   const cells = before.split("|").map((cell) => cell.replace(/[*_:：#>\-]+/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean);
   const last = cells[cells.length - 1] || "";
   return last.length <= 20 ? last : "";

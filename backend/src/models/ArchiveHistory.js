@@ -8,9 +8,9 @@
  * | archive_1_label_1_createdAt_-1  | COMPOUND      |
  */
 import mongoose from "mongoose";
-import encrypt from "mongoose-encryption";
 import { conn } from "../_database/mongodb/index.js";
 import { encryptedProjection } from "../utils/encryptedProjection.js";
+import { encryptedFieldsPlugin } from "../utils/encryptedFields.js";
 
 /**
  * @memberof Models.ArchiveHistory
@@ -43,10 +43,6 @@ archiveHistorySchema.index({ archive: 1, label: 1, createdAt: -1 });
 archiveHistorySchema.index({ school: 1, label: 1 });
 
 archiveHistorySchema.plugin(encryptedProjection, { encryptedFields: ["entries"] });
-archiveHistorySchema.plugin(encrypt, {
-  encryptionKey: process.env["ENCKEY_A"],
-  signingKey: process.env["SIGKEY_A"],
-  encryptedFields: ["entries"],
-});
+archiveHistorySchema.plugin(encryptedFieldsPlugin, { keySet: "A", encryptedFields: ["entries"] });
 
 export const ArchiveHistory = (dbName) => conn[dbName].model("ArchiveHistory", archiveHistorySchema);

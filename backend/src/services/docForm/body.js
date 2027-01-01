@@ -5,11 +5,12 @@
  * <br>로 이어 표가 「| 품명 | 수량 |」 글자로 남았다. 자리가 단락 하나를 통째로 차지하면 줄마다 같은 서식의 단락으로,
  * 마크다운 표는 진짜 표로 넣는다. 편집기는 칸 안의 표를 그대로 읽고 쓴다.
  */
+import { replaceTagPairs } from "../../utils/htmlPairs.js";
 import { plainText } from "./tables.js";
 
 const RULE = /^\|?\s*:?-{2,}:?\s*(?:\|\s*:?-{2,}:?\s*)*\|?$/;
 const isRow = (line) => /^\s*\|.*\|\s*$/.test(line);
-const EDGE_OPEN = /<(p|div)\b[^>]*>((?:\s*<(?:span|strong|em|b|i|u)\b[^>]*>)*)\s*$/i;
+const EDGE_OPEN = /<(p|div)\b[^<>]*>((?:\s*<(?:span|strong|em|b|i|u)\b[^<>]*>)*)\s*$/i;
 const EDGE_CLOSE = /^\s*(?:<\/(?:span|strong|em|b|i|u)>\s*)*<\/(p|div)>/i;
 const CELL = "border: 1px solid currentcolor; padding: 4px 6px;";
 
@@ -95,11 +96,15 @@ export const flatTables = (text) => {
 export const bodyText = (html) => {
   const text = String(html || "");
   if (!/<\/?(?:p|div|table|tr|td)\b/i.test(text)) return text;
-  return text
-    .replace(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi, (_, inner) => `\n| ${[...inner.matchAll(/<t([dh])\b[^>]*>([\s\S]*?)<\/t\1>/gi)].map((m) => plainText(m[2])).join(" | ")} |\n`)
+  const cells = (row) => {
+    const values = [];
+    replaceTagPairs(row, "td|th", ({ inner }) => String(values.push(plainText(inner))));
+    return values.join(" | ");
+  };
+  return replaceTagPairs(text, "tr", ({ inner }) => `\n| ${cells(inner)} |\n`)
     .replace(/<(?:strong|b)>([^<]*)<\/(?:strong|b)>/gi, "**$1**")
     .replace(/<\/(?:p|div|li)>|<br\s*\/?>/gi, "\n")
-    .replace(/<[^>]+>/g, "")
+    .replace(/<[^<>]+>/g, "")
     .replace(/&nbsp;/gi, " ")
     .replace(/&lt;/gi, "<")
     .replace(/&gt;/gi, ">")

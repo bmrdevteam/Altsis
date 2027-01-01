@@ -102,9 +102,8 @@ export const loginLocal = async (req, res) => {
   }
   passport.authenticate("local2", (authError, user, academyId) => {
     try {
-      if (authError) {
-        return res.status(401).send({ message: authError.message });
-      }
+      if (authError?.isRateLimited) return fail(res, 429, "loginRateLimited");
+      if (authError) return res.status(401).send({ message: authError.message });
       return req.login({ user, academyId }, (loginError) => {
         if (loginError) throw loginError;
         return res.status(200).send();

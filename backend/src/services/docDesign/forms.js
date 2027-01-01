@@ -11,7 +11,7 @@ export const sharedForms = (before, after) => {
 };
 
 const LINK = /\[([^\]\n]*)\]\([^)\s]*\)/g;
-const wordsOf = (text) => String(text || "").replace(LINK, "$1").replace(/<[^>]*>|&\w+;/g, " ").match(/\p{L}{2,}/gu) ?? [];
+const wordsOf = (text) => String(text || "").replace(LINK, "$1").replace(/<[^<>]*>|&\w+;/g, " ").match(/\p{L}{2,}/gu) ?? [];
 
 const ENOUGH = 0.8;
 /** 쓴 글(said)의 낱말이 결과(whole)에 다 있는가. 한두 낱말은 머리 줄을 빼며 줄 수 있다 */

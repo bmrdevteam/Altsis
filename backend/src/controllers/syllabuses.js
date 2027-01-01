@@ -40,7 +40,7 @@ import { getCourseTodosForUser } from "../services/schoolCourseTodos.js";
 import { buildSyllabusListQuery } from "../utils/syllabusListQuery.js";
 import { listStudentCoursesFor } from "../services/enrollmentQueries.js";
 import { hasSubject } from "../services/evaluationSiblings.js";
-import { buildSyllabusTeachers } from "../utils/syllabusTeachers.js";
+import { isSeasonTeacher, resolveSyllabusTeachers } from "../services/syllabusTeachers.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import { deleteSyllabus } from "../services/syllabusDelete.js";
 import { resolveFormEvaluation } from "../utils/evaluationForm.js";
@@ -150,12 +150,6 @@ export const create = async (req, res) => {
       }
     }
 
-    /* 새 강의계획서의 교사는 모두 승인 전으로 시작한다(요청의 confirmed는 받지 않는다). */
-    const teachersResult = buildSyllabusTeachers([], req.body.teachers);
-    if (!teachersResult.ok) {
-      return res.status(400).send({ message: teachersResult.message });
-    }
-
     const user = req.user;
 
     /* 권한 확인 */
@@ -168,6 +162,15 @@ export const create = async (req, res) => {
     }
     if (!registration?.permissionSyllabusV2) {
       return res.status(403).send({ message: PERMISSION_DENIED });
+    }
+
+    /* 담당 교사는 이 학기의 교사만. 모두 승인 전으로 시작한다(요청의 confirmed는 받지 않는다). */
+    const teachersResult = await resolveSyllabusTeachers(user.academyId, {
+      season: registration.season,
+      requested: req.body.teachers,
+    });
+    if (!teachersResult.ok) {
+      return res.status(400).send({ message: teachersResult.message });
     }
 
     /* 강의실 중복 확인 */
@@ -345,6 +348,10 @@ export const confirm = async (req, res) => {
     );
     if (!syllabus) {
       return res.status(404).send({ message: __NOT_FOUND("syllabus") });
+    }
+    // 목록에 이름이 있어도, 이 학기의 교사일 때만 담당 교사로 승인한다.
+    if (!(await isSeasonTeacher(req.user.academyId, syllabus.season, req.user._id))) {
+      return res.status(403).send({ message: PERMISSION_DENIED });
     }
     for (let i = 0; i < syllabus.teachers.length; i++) {
       if (syllabus.teachers[i]._id.equals(req.user._id)) {
@@ -598,12 +605,13 @@ export const updateV2 = async (req, res) => {
 
     /*
      * 교사 목록: 요청에서는 누가 교사인지만 받고, 승인(confirmed)·캘린더 숨김은
-     * 저장된 같은 교사의 값을 이어받는다. 새로 추가된 교사만 승인 전으로 시작한다.
+     * 저장된 같은 교사의 값을 이어받는다. 새로 추가된 교사는 이 학기의 교사여야 하고 승인 전으로 시작한다.
      */
-    const teachersResult = buildSyllabusTeachers(
-      syllabus.teachers,
-      req.body.teachers
-    );
+    const teachersResult = await resolveSyllabusTeachers(user.academyId, {
+      season: syllabus.season,
+      current: syllabus.teachers,
+      requested: req.body.teachers,
+    });
     if (!teachersResult.ok) {
       return res.status(400).send({ message: teachersResult.message });
     }
@@ -1632,10 +1640,8 @@ export const importEvaluationFromBoard = async (req, res) => {
       return fail(res, 400, "courseBoardMissing");
     }
 
-    const isCreator = isMaker(req.user, syllabus.user);
-    const isMentor = isCourseTeacher(req.user, syllabus);
-    const isManager = isSchoolManager(req.user, syllabus.school);
-    if (!isCreator && !isMentor && !isManager) {
+    // 평가를 쓰는 길은 평가 저장(services/evaluationAccess.js)과 같다: 담당 교사와 학교 관리자. 개설만 한 사람(학생일 수 있다)은 아니다.
+    if (!isCourseStaff(req.user, syllabus)) {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
@@ -1692,10 +1698,8 @@ export const importEvaluationFromCsvHandler = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("syllabus") });
     }
 
-    const isCreator = isMaker(req.user, syllabus.user);
-    const isMentor = isCourseTeacher(req.user, syllabus);
-    const isManager = isSchoolManager(req.user, syllabus.school);
-    if (!isCreator && !isMentor && !isManager) {
+    // 평가를 쓰는 길은 평가 저장(services/evaluationAccess.js)과 같다: 담당 교사와 학교 관리자. 개설만 한 사람(학생일 수 있다)은 아니다.
+    if (!isCourseStaff(req.user, syllabus)) {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 

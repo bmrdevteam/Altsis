@@ -31,6 +31,7 @@ import {
 import { createNonOverlappingRunner } from "./nonOverlapping.js";
 import { notifiesWholeSchool } from "./schoolNotifications.js";
 import { isFormNotice, sendFormNotice, syncFormNotices } from "./formNotices.js";
+import { kickKeyRotation } from "./keyRotationJob.js";
 
 let runAlterScheduleTick = () => Promise.resolve();
 
@@ -429,6 +430,7 @@ export const initializeScheduler = async () => {
   // 매분 실행: Redis Sorted Set에서 도래한 항목만 처리
   cron.schedule("* * * * *", async () => {
     kickAlterScheduleTick();
+    kickKeyRotation();
     if (schedulerTickRunning) {
       logger.warn("Scheduler tick skipped: previous tick still running");
       return;

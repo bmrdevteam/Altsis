@@ -14,7 +14,7 @@ const DATA_OR_LONG = /^(data:image\/|https?:\/\/\S{180,})/i;
 /** HTML <img>의 data URL·아주 긴 주소를 <<KEEP_IMAGE_n>> 자리로. start는 앞서 바꾼 마크다운 그림 수. */
 export const redactHtmlImages = (html, start = 0) => {
   let i = start;
-  return String(html || "").replace(/<img\b[^>]*>/gi, (tag) => {
+  return String(html || "").replace(/<img\b[^<>]*>/gi, (tag) => {
     const src = tag.match(/\bsrc\s*=\s*(["'])([\s\S]*?)\1/i);
     if (!src || !DATA_OR_LONG.test(src[2])) return tag;
     i += 1;

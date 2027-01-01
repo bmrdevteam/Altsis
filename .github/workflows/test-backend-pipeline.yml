@@ -148,6 +148,11 @@ jobs:
           echo "SIGKEY_E= ${{secrets.SIGKEY_E}}" >> .env
           echo "ENCKEY_A= ${{secrets.ENCKEY_A}}" >> .env
           echo "SIGKEY_A= ${{secrets.SIGKEY_A}}" >> .env
+          # 보안 키를 바꾸는 동안만 옛 키를 둔다(documentation/deployment/security.md). 비어 있으면 쓰지 않는다
+          echo "ENCKEY_E_OLD=${{secrets.ENCKEY_E_OLD}}" >> .env
+          echo "SIGKEY_E_OLD=${{secrets.SIGKEY_E_OLD}}" >> .env
+          echo "ENCKEY_A_OLD=${{secrets.ENCKEY_A_OLD}}" >> .env
+          echo "SIGKEY_A_OLD=${{secrets.SIGKEY_A_OLD}}" >> .env
           echo "s3_accessKeyId2 = ${{secrets.S3_ACCESSKEYID2}}" >> .env
           echo "s3_secretAccessKey2= ${{secrets.S3_SECRETACCESSKEY2}}" >> .env
           echo "s3_bucket2=${{secrets.S3_BUCKET2}}" >> .env
