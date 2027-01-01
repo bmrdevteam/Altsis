@@ -9,12 +9,12 @@ const TABS = [
   ["settings", "builder.tab.settings"],
 ] as const;
 
-/** 활동 만들기의 양식·출력 양식·설정. 보드 탭과 같은 밑줄 모양이다. */
-const BuilderTabBar = ({ value, onChange }: { value: TBuilderTab; onChange: (next: TBuilderTab) => void }) => {
+/** 활동 만들기의 양식·출력 양식(설정에서 켰을 때만)·설정. 보드 탭과 같은 밑줄 모양이다. */
+const BuilderTabBar = ({ value, withOutput, onChange }: { value: TBuilderTab; withOutput: boolean; onChange: (next: TBuilderTab) => void }) => {
   const { t } = useTranslation("forms");
   return (
     <div className={style.builderTabBar} role="tablist">
-      {TABS.map(([key, label]) => (
+      {TABS.filter(([key]) => key !== "output" || withOutput).map(([key, label]) => (
         <button
           key={key}
           type="button"

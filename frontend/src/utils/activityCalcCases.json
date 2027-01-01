@@ -1,0 +1,202 @@
+[
+  {
+    "name": "수량과 단가로 금액을, 금액으로 합계를",
+    "fields": [
+      {
+        "_id": "t",
+        "type": "docResponse",
+        "validation": {
+          "table": {
+            "product": {
+              "left": "수량",
+              "right": "단가",
+              "target": "금액"
+            }
+          }
+        }
+      },
+      {
+        "_id": "s",
+        "type": "number",
+        "validation": {
+          "calc": {
+            "op": "sum",
+            "field": "t",
+            "column": "금액"
+          }
+        }
+      }
+    ],
+    "data": {
+      "t": "| 품목 | 수량 | 단가 | 금액 |\n| --- | --- | --- | --- |\n| 비커 | 10개 | 4,200 | 1 |\n| 장갑 | 4 | 9000원 |   |\n|   |   |   |   |"
+    },
+    "want": {
+      "t": "| 품목 | 수량 | 단가 | 금액 |\n| --- | --- | --- | --- |\n| 비커 | 10개 | 4,200 | 42,000 |\n| 장갑 | 4 | 9000원 | 36,000 |\n|   |   |   |   |",
+      "s": "78000"
+    }
+  },
+  {
+    "name": "손으로 넣은 합계는 셈한 값으로 바뀐다",
+    "fields": [
+      {
+        "_id": "t",
+        "type": "docResponse",
+        "validation": {
+          "table": {}
+        }
+      },
+      {
+        "_id": "s",
+        "type": "number",
+        "validation": {
+          "calc": {
+            "op": "sum",
+            "field": "t",
+            "column": "금액"
+          }
+        }
+      }
+    ],
+    "data": {
+      "t": "| 항목 | 금액 |\n| --- | --- |\n| 책 | 0.1 |\n| 종이 | 0.2 |",
+      "s": "999"
+    },
+    "want": {
+      "s": "0.3"
+    }
+  },
+  {
+    "name": "차이가 합계보다 앞에 있어도 맞는다",
+    "fields": [
+      {
+        "_id": "d",
+        "type": "number",
+        "validation": {
+          "calc": {
+            "op": "minus",
+            "left": "p",
+            "right": "s"
+          }
+        }
+      },
+      {
+        "_id": "p",
+        "type": "number"
+      },
+      {
+        "_id": "t",
+        "type": "docResponse",
+        "validation": {
+          "table": {}
+        }
+      },
+      {
+        "_id": "s",
+        "type": "number",
+        "validation": {
+          "calc": {
+            "op": "sum",
+            "field": "t",
+            "column": "금액"
+          }
+        }
+      }
+    ],
+    "data": {
+      "p": "1000",
+      "t": "| 금액 |\n| --- |\n| 1,200 |"
+    },
+    "want": {
+      "s": "1200",
+      "d": "-200"
+    }
+  },
+  {
+    "name": "아직 셀 것이 없으면 비운다",
+    "fields": [
+      {
+        "_id": "t",
+        "type": "docResponse",
+        "content": "| 금액 |\n| --- |\n|   |",
+        "validation": {
+          "table": {}
+        }
+      },
+      {
+        "_id": "s",
+        "type": "number",
+        "validation": {
+          "calc": {
+            "op": "sum",
+            "field": "t",
+            "column": "금액"
+          }
+        }
+      }
+    ],
+    "data": {
+      "s": "5"
+    },
+    "want": {
+      "s": ""
+    }
+  },
+  {
+    "name": "표를 읽지 못하거나 가리키는 문항이 없으면 쓴 값을 둔다",
+    "fields": [
+      {
+        "_id": "t",
+        "type": "docResponse",
+        "validation": {
+          "table": {}
+        }
+      },
+      {
+        "_id": "s",
+        "type": "number",
+        "validation": {
+          "calc": {
+            "op": "sum",
+            "field": "t",
+            "column": "금액"
+          }
+        }
+      },
+      {
+        "_id": "g",
+        "type": "number",
+        "validation": {
+          "calc": {
+            "op": "minus",
+            "left": "x",
+            "right": "s"
+          }
+        }
+      }
+    ],
+    "data": {
+      "t": "글과\n| 금액 |\n| --- |\n| 3 |",
+      "s": "7",
+      "g": "1"
+    },
+    "want": {
+      "s": "7",
+      "g": "1"
+    }
+  },
+  {
+    "name": "셈이 없는 활동은 그대로다",
+    "fields": [
+      {
+        "_id": "n",
+        "type": "number"
+      }
+    ],
+    "data": {
+      "n": "3"
+    },
+    "want": {
+      "n": "3"
+    }
+  }
+]

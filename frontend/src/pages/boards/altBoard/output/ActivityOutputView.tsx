@@ -7,8 +7,8 @@ import { OutputApproval, OutputField } from "components/markdown/extensions/outp
 import type { TActivityOutput } from "types/altForm";
 import { PAGE_SETUP_ATTR } from "utils/pageSetup";
 import { NO_PRINT_CLASS } from "utils/printArea";
-import { fillOutput, TOutputField, TSubmitterClass } from "utils/activityOutput/fill";
-import { outputLocale, outputWord } from "utils/activityOutput/locale";
+import { fillOutput, TOutputField } from "utils/activityOutput/fill";
+import { outputLocale, outputWord, TSubmitterClass } from "utils/activityOutput/locale";
 import FormFileAnswerList from "../FormFileAnswerList";
 import type { TFormFileRef } from "../formFilePreview";
 import useAnswerImages from "./useAnswerImages";

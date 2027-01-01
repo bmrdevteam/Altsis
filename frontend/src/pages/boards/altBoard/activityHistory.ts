@@ -74,7 +74,7 @@ export function removeHiddenActivityParams(
 }
 
 /** 활동 탭의 상세 화면만 쓰는 주소 파라미터. 다른 탭으로 옮기면 지운다. */
-export const ACTIVITY_PARAMS = ["sheet", "form", "mode", "approval", "row", "edit"] as const;
+export const ACTIVITY_PARAMS = ["sheet", "form", "mode", "approval", "row", "edit", "from"] as const;
 
 /**
  * 주소에서 파라미터를 지운다. 지운 것이 있으면 true.

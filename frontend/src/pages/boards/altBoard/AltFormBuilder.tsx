@@ -90,6 +90,10 @@ import FilePreviewModal from "./FilePreviewModal";
 import MemberInvitePicker from "./MemberInvitePicker";
 import EditorFieldSettings from "./editorField/EditorFieldSettings";
 import OutputEditor from "./output/OutputEditor";
+import OutputSetting from "./output/OutputSetting";
+import type { TNextActivity } from "types/activityLink";
+import { CalcSettings, PeopleSettings, TableSettings } from "./answers/FieldAnswerSettings";
+import NextSettings from "./carry/NextSettings";
 import BuilderTabBar, { TBuilderTab } from "./BuilderTabBar";
 import useWideScreen from "./output/useWideScreen";
 import useSchoolApprovers from "./useSchoolApprovers";
@@ -249,6 +253,7 @@ type Settings = {
   showOwnResponse: boolean;
   aiUse?: TAiUse | null;
   approverRange?: "board" | "school";
+  next?: TNextActivity | null;
 };
 
 const defaultAssessmentSettings = (): TAssessmentSettings => ({
@@ -369,7 +374,8 @@ const AltFormBuilder = ({
   // Google Forms style: active field (expanded) + builder tab
   const [activeFieldId, setActiveFieldId] = useState<string | null>(null);
   const [expandedField, setExpandedField] = useState<string | null>(null);
-  const [builderTab, setBuilderTab] = useState<TBuilderTab>("form");
+  const [pickedTab, setBuilderTab] = useState<TBuilderTab>("form");
+  const builderTab = pickedTab === "output" && !output ? "settings" : pickedTab; // 출력 양식을 끄면 탭도 없다
   const builderBodyRef = useRef<HTMLDivElement>(null);
   const isModernStyle = useTheme().designStyle === "modern";
   /** 새 디자인 목차에서 고른 곳 — 탭이 바뀌어 그려진 뒤 그리로 스크롤 */
@@ -561,6 +567,7 @@ const AltFormBuilder = ({
       showOwnResponse: form.settings.showOwnResponse !== false,
       aiUse: form.settings.aiUse ?? null,
       ...(form.settings.approverRange ? { approverRange: form.settings.approverRange } : {}),
+      ...(form.settings.next ? { next: form.settings.next } : {}),
     };
     const nextRubrics = form.rubrics || [];
     const nextApprovalGroups = sanitizeApprovalGroups(form.approvalGroups);
@@ -834,6 +841,7 @@ const AltFormBuilder = ({
           showOwnResponse: settings.showOwnResponse,
           aiUse: settings.aiUse ?? null,
           approverRange: settings.approverRange,
+          next: settings.next ?? null,
         },
         isDraft: asDraft,
         season: currentSeason?._id,
@@ -1705,6 +1713,7 @@ const AltFormBuilder = ({
         <DepositSettings field={field} onChange={(next) => updateField(fieldIndex, next)} onRename={(at, text) => updateOption(fieldIndex, at, text)} />
       );
     }
+    const answerSettings = { field, fields, onChange: (validation: TAltFormField["validation"]) => updateField(fieldIndex, { validation }) };
     if (editorOf(field)) {
       return (
         <EditorFieldSettings
@@ -1725,6 +1734,7 @@ const AltFormBuilder = ({
                 minHeight="220px"
                 onImageUpload={source ? undefined : handleEditorImageUpload}
               />
+              <TableSettings {...answerSettings} />
             </>
           }
           resources={renderDocResources(fieldIndex)}
@@ -1732,6 +1742,10 @@ const AltFormBuilder = ({
       );
     }
     switch (field.type) {
+      case "userSelect":
+        return <PeopleSettings {...answerSettings} />;
+      case "number":
+        return <CalcSettings {...answerSettings} />;
       case "content":
         return (
           <div style={{ marginTop: "8px" }}>
@@ -2928,7 +2942,7 @@ const AltFormBuilder = ({
           </span>
         </button>
       ))}
-      <button
+      {output && <button
         type="button"
         className={`${style.builderOutlineHeading} ${style.builderOutlineHeadingBtn} ${style.builderOutlineDivider} ${builderTab === "output" ? style.builderOutlineHeadingActive : ""}`}
         aria-pressed={builderTab === "output"}
@@ -2939,7 +2953,7 @@ const AltFormBuilder = ({
         }}
       >
         {t("output.tab")}
-      </button>
+      </button>}
       {builderTab === "output" && <div ref={setPaletteHost} />}
       <button
         type="button"
@@ -3024,7 +3038,7 @@ const AltFormBuilder = ({
           )}
         </div>
 
-        <BuilderTabBar value={builderTab} onChange={setBuilderTab} />
+        <BuilderTabBar withOutput={!!output} value={builderTab} onChange={setBuilderTab} />
 
         {builderTab === "output" && (
           <OutputEditor paletteHost={isModernStyle && outlineShown ? paletteHost : undefined} title={title} fields={fields} value={output} onChange={setOutput} onImageUpload={source ? undefined : handleEditorImageUpload} />
@@ -3380,6 +3394,8 @@ const AltFormBuilder = ({
                       </span>
                     </div>
                   </div>
+                  <OutputSetting title={title} fields={fields} value={output} onChange={setOutput} />
+                  <NextSettings boardId={board._id} formId={currentFormId} fields={fields} value={settings.next} onChange={(next) => setSettings((s) => ({ ...s, next }))} />
                 </div>
               </section>
 

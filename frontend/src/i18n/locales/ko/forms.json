@@ -353,6 +353,46 @@
       "confirm": "<b>{{title}}</b> 양식을 정말 삭제하시겠습니까?",
       "fallbackTitle": "양식",
       "note": "연결된 응답·기록 데이터도 함께 삭제됩니다. 이 작업은 되돌릴 수 없습니다."
+    },
+    "people": {
+      "label": "고르는 사람",
+      "anyone": "모든 사람",
+      "student": "학생"
+    },
+    "calc": {
+      "label": "값",
+      "write": "직접 쓰기",
+      "sum": "표의 합계",
+      "minus": "두 칸의 차이",
+      "column": "합계를 낼 표의 칸",
+      "left": "앞 칸",
+      "right": "뺄 칸",
+      "pick": "고르기"
+    },
+    "table": {
+      "only": "표로 쓰기",
+      "product": "금액 자동 계산",
+      "left": "수량 칸",
+      "right": "단가 칸",
+      "target": "금액 칸",
+      "name": {
+        "left": "수량",
+        "right": "단가",
+        "target": "금액"
+      }
+    },
+    "next": {
+      "label": "이어 쓸 활동",
+      "hint": "낸 사람이 이 응답의 답을 옮겨 다음 활동을 씁니다. 지출 품의에서 지출 정산을 쓰는 것과 같습니다.",
+      "none": "없음",
+      "gone": "{{title}} (이 보드에 없음)",
+      "button": "단추 이름",
+      "buttonPlaceholder": "「{{title}}」 쓰기",
+      "when": "나오는 때",
+      "submitted": "내면 바로",
+      "approved": "결재가 끝나면",
+      "map": "옮길 답",
+      "skip": "옮기지 않음"
     }
   },
   "renderer": {
@@ -1636,7 +1676,9 @@
       "group": "{{n}}반",
       "approval": "결재",
       "signature": "(서명)"
-    }
+    },
+    "classOf": "{{label}} 학년·반",
+    "settingHint": "낸 답을 문서 한 장으로 봅니다. 켜면 문항으로 문서를 만들고, 「출력 양식」 탭에서 고칩니다."
   },
   "guest": {
     "title": "계정 없이 받기",
@@ -1670,5 +1712,31 @@
     "cancelConfirm": "제출한 내용을 지울까요? 되돌릴 수 없습니다.",
     "cancelled": "제출을 취소하고 내용을 지웠습니다.",
     "receiptNote": "접수번호 {{n}} · 이 주소로 다시 볼 수 있습니다. {{day}}까지 보관합니다."
+  },
+  "student": {
+    "search": "학생 이름",
+    "typeName": "이름을 쓰면 찾습니다.",
+    "none": "찾은 학생이 없습니다.",
+    "range": "찾는 범위",
+    "mine": "우리 반",
+    "all": "전체 학생",
+    "clear": "다시 고르기"
+  },
+  "table": {
+    "addRow": "줄 추가",
+    "removeRow": "{{n}}번째 줄 지우기",
+    "cell": "{{n}}번째 줄 {{column}}",
+    "auto": "자동"
+  },
+  "carry": {
+    "approved": "결재 완료",
+    "submitted": "제출 완료",
+    "write": "「{{title}}」 쓰기",
+    "see": "「{{title}}」 보기",
+    "open": "열기",
+    "change": "바꾸기",
+    "pick": "가져오기",
+    "used": "이미 이어 씀",
+    "replace": "쓰던 글이 있습니다. 지우고 새로 쓸까요?"
   }
 }

@@ -51,6 +51,21 @@ describe("표", () => {
 describe("채우기", () => {
   const fill = (content: string, data: Record<string, any>, more = {}) => fillOutput(content, { fields, data, ...more });
 
+  test("고른 학생의 학년과 반이 들어가고, 낸 문서에서 적혀 있지 않으면 그 쌍이 빠진다", () => {
+    const pupil = [{ _id: "p", label: "학생", type: "userSelect" }];
+    const at = markHtml({ kind: "class", fieldId: "p" }, "학생 학년·반");
+    const table = `<table><tbody><tr><th>학생</th><td>${markHtml({ kind: "field", fieldId: "p" }, "학생")}</td><th>학년·반</th><td>${at}</td></tr></tbody></table>`;
+    const filled = (person: object) => fillOutput(table, { fields: pupil, data: { p: person }, submittedAt: "2027-01-01T00:00:00Z" });
+    expect(readMark("class:p")).toEqual({ kind: "class", fieldId: "p" });
+    expect(filled({ userName: "이도윤", grade: "2", group: "1" })).toContain("<td>2학년 1반</td>");
+    expect(filled({ userName: "박교사" })).not.toContain("학년·반");
+  });
+
+  test("셈한 금액에는 늘 쉼표를 찍는다", () => {
+    const calc = [{ _id: "c", label: "남은 금액", type: "number", validation: { calc: { op: "minus", left: "a", right: "b" } } }];
+    expect(fillOutput(markHtml({ kind: "field", fieldId: "c" }, "남은 금액"), { fields: calc, data: { c: "4500" } })).toBe("4&#44;500");
+  });
+
   test("답에 적힌 HTML·마크다운은 글자 그대로 보인다", () => {
     const { box } = see(fill(`<p>${mark("field", "t")}</p>\n\n| ${mark("field", "t")} |\n| --- |\n| 칸 |`, { t: "<img src=x onerror=alert(1)> **굵게** | [링크](http://a.b)" }));
     expect(box.querySelector("img, strong, a")).toBeNull();

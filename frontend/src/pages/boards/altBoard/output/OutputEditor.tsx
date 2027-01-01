@@ -36,6 +36,8 @@ type Props = {
   paletteHost?: HTMLElement | null;
 };
 
+const isStudentField = (field: TAltFormField) =>
+  field.type === "userSelect" && field.validation?.people === "student";
 const NOT_PLACED = ["aiChat"];
 const WITH_BOXES = ["radio", "select", "checkbox", "multiSelect"];
 
@@ -64,6 +66,7 @@ const OutputEditor = ({
     if (label === undefined) return null;
     if (mark.kind === "boxes") return t("output.boxes", { label });
     if (mark.kind === "sum") return t("output.sum", { column: mark.column });
+    if (mark.kind === "class") return t("output.classOf", { label });
     return mark.kind === "won"
       ? t("output.won", { column: mark.column || label })
       : label;
@@ -177,6 +180,8 @@ const OutputEditor = ({
               korean &&
                 field.type === "number" &&
                 item({ kind: "won", fieldId: field._id }, style.sub),
+              isStudentField(field) &&
+                item({ kind: "class", fieldId: field._id }, style.sub),
               WITH_BOXES.includes(field.type) &&
                 item({ kind: "boxes", fieldId: field._id }, style.sub),
               field.type === "docResponse" &&

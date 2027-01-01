@@ -12,10 +12,11 @@ import { dayKeyBriefLabel, dayKeyLabel, isDayKey } from "pages/boards/altBoard/f
 import { isFormImageAnswer } from "pages/boards/altBoard/formSpecialAnswer";
 import { APPROVAL_HTML, MARK_HTML, readMark, TOutputMark } from "./marks";
 import { columnSum, koreanNumber, numberIn, tidyAnswerTables } from "./tables";
-import { OUTPUT_INTL, outputLocale, TOutputLocale, outputWord } from "./locale";
+import { classText, OUTPUT_INTL, outputLocale, TOutputLocale, outputWord } from "./locale";
+import type { TSubmitterClass } from "./locale";
 import { dropUnanswered } from "./unanswered";
 
-export type TOutputField = { _id: string; label: string; type: string } & Partial<Pick<TAltFormField, "options" | "content" | "approvalLine" | "permission" | "displayCondition">>;
+export type TOutputField = { _id: string; label: string; type: string } & Partial<Pick<TAltFormField, "options" | "validation" | "content" | "approvalLine" | "permission" | "displayCondition">>;
 export type TOutputAnswers = {
   fields: TOutputField[];
   data: Record<string, any>;
@@ -27,24 +28,19 @@ export type TOutputAnswers = {
   /** 서명·그림 답의 볼 수 있는 주소(문항 id → 주소) */
   images?: Record<string, string>;
 };
-export type TSubmitterClass = { grade?: string; group?: string };
 export type TApprovalMark = { label: string; name: string; status: "waiting" | "pending" | "approved" | "rejected"; date: string };
-
-/** 「2」 「1」 → 「2학년 1반」. 학교가 이름을 붙인 학년·반은 그대로 쓴다 */
-const classText = ({ grade = "", group = "" }: TSubmitterClass, locale: TOutputLocale) =>
-  [/^\d+$/.test(grade) ? outputWord(locale, "grade", grade) : grade, /^\d+$/.test(group) ? outputWord(locale, "group", group) : group].filter(Boolean).join(" ");
 
 const plain = (text: string) =>
   text.replace(/[^\p{L}\p{N}\s]/gu, (letter) => `&#${letter.codePointAt(0)};`).replace(/\r?\n/g, "<br>");
 
-/** 다섯 자리부터 쉼표를 찍는다. 연도와 학년은 그대로 두고 금액은 읽기 쉽게 */
+/** 다섯 자리부터 쉼표를 찍는다. 연도와 학년은 그대로 두고 금액은 읽기 쉽게. 셈한 값은 늘 찍는다 */
 const GROUPED = 10000;
 export const answerText = (field: TOutputField, value: any, locale: TOutputLocale = outputLocale("")): string => {
   if (value === null || value === undefined) return "";
   if (field.type === "userSelect" || field.type === "circulation") {
     return (Array.isArray(value) ? value : [value]).map((person) => person?.userName || "").filter(Boolean).join(", ");
   }
-  if (field.type === "number" && value !== "" && Number.isFinite(Number(value)) && Math.abs(Number(value)) >= GROUPED) return Number(value).toLocaleString("en-US");
+  if (field.type === "number" && value !== "" && Number.isFinite(Number(value)) && (field.validation?.calc || Math.abs(Number(value)) >= GROUPED)) return Number(value).toLocaleString("en-US");
   // 서류의 날짜에는 연도가 있어야 한다
   if (field.type === "date" && isDayKey(value)) return dayKeyLabel(value, OUTPUT_INTL[locale]);
   if (field.type === "multiDate" && Array.isArray(value) && isDayKey(value[0])) {
@@ -94,6 +90,7 @@ export const fillOutput = (template: string, answers: TOutputAnswers): string =>
   const isUnanswered = (mark: TOutputMark) => {
     if (!("fieldId" in mark)) return mark.kind === "submitterClass" && !classText(answers.submitterClass || {}, locale);
     if (isHidden(mark.fieldId)) return true;
+    if (mark.kind === "class" && !classText(answers.data?.[mark.fieldId] || {}, locale)) return !!answers.submittedAt;
     // 쓰는 동안에는 아직 비었을 뿐이라 보인다. 고르지 않은 네모는 받는 사람이 표시할 자리다
     return !!answers.submittedAt && mark.kind !== "boxes" && isBlankAnswer(answers.data?.[mark.fieldId]);
   };
@@ -109,6 +106,7 @@ export const fillOutput = (template: string, answers: TOutputAnswers): string =>
     if (!field) return "";
     const value = answers.data?.[mark.fieldId];
     if (mark.kind === "boxes") return plain(boxes(field, value));
+    if (mark.kind === "class") return plain(classText(value || {}, locale));
     if (mark.kind === "sum" || mark.kind === "won") {
       // 열을 적지 않은 「한글 금액」은 숫자 칸의 답을 읽는다
       const sum = mark.column ? columnSum(String(value ?? ""), mark.column) : numberIn(String(value ?? ""));

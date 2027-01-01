@@ -1,3 +1,5 @@
+import type { TCarriedFrom } from "types/activityLink";
+
 export type TAltSheet = {
   _id: string;
   form: string;
@@ -15,6 +17,8 @@ export type TAltSheetRowSaveData = {
   data: Record<string, any>;
   /** 응답 수정·저장본 갱신: 기존 행 _id (본인 행) */
   row?: string;
+  /** 이어 쓴 앞 응답의 _id */
+  from?: string;
   /** 요일마다 회차 키 (출제일 KST YYYY-MM-DD) */
   weekdayOccurrenceKey?: string;
   /** 불러온 행의 _updatedAt. 그사이 다른 저장이 있으면 409 ROW_CONFLICT */
@@ -33,6 +37,8 @@ export type TAltSheetRow = {
   _respondentName?: string;
   /** 낼 때의 학년과 반 */
   _respondentClass?: { grade?: string; group?: string };
+  /** 이어 쓴 앞 응답 */
+  _from?: TCarriedFrom;
   /** 계정 없이 낸 응답. no는 접수번호 */
   _guest?: { no: number };
   data: Record<string, any>;
