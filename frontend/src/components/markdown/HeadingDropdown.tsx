@@ -2,6 +2,7 @@ import i18n from "i18n";
 import type { EditorKey } from "./editorKey";
 import { useEffect, useRef } from "react";
 import { Editor } from "@tiptap/react";
+import { useKeepInView } from "./hooks/useKeepInView";
 import style from "./markdown.module.scss";
 
 type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
@@ -28,6 +29,7 @@ const OPTIONS: {
 
 const HeadingDropdown = ({ editor, onClose }: Props) => {
   const ref = useRef<HTMLDivElement>(null);
+  useKeepInView(ref);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {

@@ -1,5 +1,6 @@
 import i18n from "i18n";
 import { useEffect, useRef } from "react";
+import { useKeepInView } from "./hooks/useKeepInView";
 import style from "./markdown.module.scss";
 import { FONT_OPTIONS, canonicalFontFamily } from "./editorFonts";
 
@@ -11,6 +12,7 @@ type Props = {
 
 const FontFamilyDropdown = ({ currentFamily, onSelect, onClose }: Props) => {
   const ref = useRef<HTMLDivElement>(null);
+  useKeepInView(ref);
   const active = canonicalFontFamily(currentFamily);
 
   useEffect(() => {

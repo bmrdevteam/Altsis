@@ -1,7 +1,7 @@
 import i18n from "i18n";
 import React from "react";
 import style from "../editor.module.scss";
-import { formatChartValue, valueDomain } from "../functions/chartData";
+import { axisSettings, formatChartValue, valueDomain } from "../functions/chartData";
 import { fitLabel, polar, seriesColor, textWidth } from "./chartGeometry";
 import { ChartBodyProps, FONT_SIZE } from "./chartShared";
 
@@ -32,8 +32,7 @@ const RadarChart = ({
 
   const domain = valueDomain(data, {
     includeZero: true,
-    min: config.min,
-    max: config.max,
+    ...axisSettings(config),
   });
   const longest = Math.max(...categories.map((c) => textWidth(c)), 0);
   const pad = Math.min(longest, width * 0.2) + 12;
