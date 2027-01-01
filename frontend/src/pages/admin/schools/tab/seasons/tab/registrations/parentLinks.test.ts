@@ -63,6 +63,10 @@ describe("학부모·자녀 연결", () => {
   test("고를 수 있는 학부모: 학부모 등록 먼저, 그다음 선생님. 학생은 없다", () => {
     expect(parentOptions(list).map((o) => o.user)).toEqual(["p1", "p2", "p3", "t1"]);
   });
+
+  test("고치는 사람 자신은 고를 수 없다(학부모를 학생으로 바꿀 때)", () => {
+    expect(parentOptions(list, ["p2", "t1"]).map((o) => o.user)).toEqual(["p1", "p3"]);
+  });
 });
 
 describe("일괄 수정 본문", () => {

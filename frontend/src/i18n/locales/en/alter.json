@@ -2631,7 +2631,8 @@
         "member": "Members"
       },
       "noneMatch": "No school users match",
-      "noneAtAll": "No users belong to this school"
+      "noneAtAll": "No users belong to this school",
+      "noManager": "No one is set as a school manager"
     },
     "eval": {
       "mine": "My courses: {{n}}.",
