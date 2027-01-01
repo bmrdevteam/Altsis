@@ -15,14 +15,14 @@ describe("발급 정보", () => {
   });
 
   test("발급하기 전에는 번호와 서명이 없다", () => {
-    const info = draftIssueInfo(new Date("2026-12-28T21:00:00Z"));
+    const info = draftIssueInfo({ at: new Date("2026-12-28T21:00:00Z"), schoolName: "별빛학교" });
     expect(info.draft).toBe(true);
     expect(info).not.toHaveProperty("no");
     expect(info).not.toHaveProperty("sign");
   });
 
   test("발급본은 번호와 서명을 담는다", () => {
-    expect(issuedInfo({ at: new Date("2026-12-28T21:00:00Z"), no: "2026-207", signs: { 직인: { key: "k" } } })).toMatchObject({ date: "2026년 12월 29일", no: "2026-207", sign: { 직인: { key: "k" } } });
+    expect(issuedInfo({ at: new Date("2026-12-28T21:00:00Z"), no: "2026-207", schoolName: "별빛학교", signs: { 직인: { key: "k" } } })).toMatchObject({ date: "2026년 12월 29일", no: "2026-207", school: "별빛학교", sign: { 직인: { key: "k" } } });
   });
 });
 

@@ -138,58 +138,153 @@
         "data": [
           {
             "id": "ust000000001",
-            "type": "paragraph",
-            "data": {
-              "text": "[School Name]",
-              "fontSize": "20px",
-              "fontWeight": 700,
-              "textAlign": "center"
-            }
-          },
-          {
-            "id": "ust000000002",
-            "type": "paragraph",
-            "data": {
-              "text": "[Street Address, City, State ZIP] · [Phone]",
-              "fontSize": "12px",
-              "textAlign": "center"
-            }
-          },
-          {
-            "id": "ust000000003",
-            "type": "paragraph",
-            "data": {
-              "text": "High School Transcript",
-              "fontSize": "16px",
-              "fontWeight": 600,
-              "textAlign": "center"
-            }
-          },
-          {
-            "id": "ust000000004",
             "type": "table",
             "data": {
               "columns": [
-                1,
-                2,
-                1,
-                2
+                3,
+                1
               ],
               "table": [
                 [
                   {
-                    "id": "ust000000004-c00000000001",
-                    "type": "paragraph",
+                    "id": "ust000000001-c00000000001",
+                    "type": "data",
                     "data": {
-                      "text": "Legal Name"
+                      "text": ""
                     },
-                    "isHeader": true,
-                    "align": "center",
-                    "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//issue//school"
+                      }
+                    ],
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "15px",
+                    "fontWeight": 700
                   },
                   {
-                    "id": "ust000000004-c00000000002",
+                    "id": "ust000000001-c00000000002",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Date issued"
+                    },
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "align": "right",
+                    "fontSize": "13px"
+                  }
+                ],
+                [
+                  {
+                    "id": "ust000000001-c00000000003",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "High School Transcript"
+                    },
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "27px",
+                    "fontWeight": 700
+                  },
+                  {
+                    "id": "ust000000001-c00000000004",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//issue//dateEn"
+                      }
+                    ],
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "align": "right",
+                    "fontSize": "17px",
+                    "fontWeight": 700
+                  }
+                ],
+                [
+                  {
+                    "id": "ust000000001-c00000000005",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "[Street Address, City, State ZIP] · [Phone]"
+                    },
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "12px"
+                  },
+                  {
+                    "id": "ust000000001-c00000000006",
+                    "type": "paragraph",
+                    "data": {
+                      "text": ""
+                    },
+                    "borderStyle": "none",
+                    "borderWidth": 0
+                  }
+                ]
+              ],
+              "borderStyle": "none",
+              "borderWidth": 0
+            }
+          },
+          {
+            "id": "ust000000002",
+            "type": "divider",
+            "data": {
+              "thickness": 3,
+              "color": "#26304f"
+            }
+          },
+          {
+            "id": "ust000000003",
+            "type": "table",
+            "data": {
+              "columns": [
+                1.6,
+                1,
+                1
+              ],
+              "table": [
+                [
+                  {
+                    "id": "ust000000003-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Student"
+                    },
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "12px"
+                  },
+                  {
+                    "id": "ust000000003-c00000000002",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Student ID"
+                    },
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "12px"
+                  },
+                  {
+                    "id": "ust000000003-c00000000003",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Date of birth"
+                    },
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "12px"
+                  }
+                ],
+                [
+                  {
+                    "id": "ust000000003-c00000000004",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -199,21 +294,14 @@
                         "tag": "DATA",
                         "location": "{{schoolId}}//archive//Student Information//Legal Name"
                       }
-                    ]
+                    ],
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "16px",
+                    "fontWeight": 700
                   },
                   {
-                    "id": "ust000000004-c00000000003",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "Student ID"
-                    },
-                    "isHeader": true,
-                    "align": "center",
-                    "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
-                  },
-                  {
-                    "id": "ust000000004-c00000000004",
+                    "id": "ust000000003-c00000000005",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -223,20 +311,112 @@
                         "tag": "DATA",
                         "location": "{{schoolId}}//archive//Student Information//Student ID"
                       }
-                    ]
+                    ],
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "16px",
+                    "fontWeight": 700
+                  },
+                  {
+                    "id": "ust000000003-c00000000006",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//Student Information//Date of Birth"
+                      }
+                    ],
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "16px",
+                    "fontWeight": 700
+                  }
+                ]
+              ],
+              "rowHeight": 20,
+              "borderStyle": "none",
+              "borderWidth": 0
+            }
+          },
+          {
+            "id": "ust000000004",
+            "type": "table",
+            "data": {
+              "columns": [
+                1.6,
+                1,
+                1
+              ],
+              "table": [
+                [
+                  {
+                    "id": "ust000000004-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Diploma"
+                    },
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "12px"
+                  },
+                  {
+                    "id": "ust000000004-c00000000002",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Entered"
+                    },
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "12px"
+                  },
+                  {
+                    "id": "ust000000004-c00000000003",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Graduated"
+                    },
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "12px"
                   }
                 ],
                 [
                   {
-                    "id": "ust000000004-c00000000005",
-                    "type": "paragraph",
+                    "id": "ust000000004-c00000000004",
+                    "type": "data",
                     "data": {
-                      "text": "Date of Birth"
+                      "text": ""
                     },
-                    "isHeader": true,
-                    "align": "center",
-                    "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//Student Information//Diploma Type"
+                      }
+                    ],
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "16px",
+                    "fontWeight": 700
+                  },
+                  {
+                    "id": "ust000000004-c00000000005",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//Student Information//Entry Date"
+                      }
+                    ],
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "16px",
+                    "fontWeight": 700
                   },
                   {
                     "id": "ust000000004-c00000000006",
@@ -247,86 +427,19 @@
                     "dataText": [
                       {
                         "tag": "DATA",
-                        "location": "{{schoolId}}//archive//Student Information//Date of Birth"
-                      }
-                    ]
-                  },
-                  {
-                    "id": "ust000000004-c00000000007",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "Entry Date"
-                    },
-                    "isHeader": true,
-                    "align": "center",
-                    "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
-                  },
-                  {
-                    "id": "ust000000004-c00000000008",
-                    "type": "data",
-                    "data": {
-                      "text": ""
-                    },
-                    "dataText": [
-                      {
-                        "tag": "DATA",
-                        "location": "{{schoolId}}//archive//Student Information//Entry Date"
-                      }
-                    ]
-                  }
-                ],
-                [
-                  {
-                    "id": "ust000000004-c00000000009",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "Graduation Date"
-                    },
-                    "isHeader": true,
-                    "align": "center",
-                    "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
-                  },
-                  {
-                    "id": "ust000000004-c00000000010",
-                    "type": "data",
-                    "data": {
-                      "text": ""
-                    },
-                    "dataText": [
-                      {
-                        "tag": "DATA",
                         "location": "{{schoolId}}//archive//Student Information//Graduation Date"
                       }
-                    ]
-                  },
-                  {
-                    "id": "ust000000004-c00000000011",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "Diploma Type"
-                    },
-                    "isHeader": true,
-                    "align": "center",
-                    "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
-                  },
-                  {
-                    "id": "ust000000004-c00000000012",
-                    "type": "data",
-                    "data": {
-                      "text": ""
-                    },
-                    "dataText": [
-                      {
-                        "tag": "DATA",
-                        "location": "{{schoolId}}//archive//Student Information//Diploma Type"
-                      }
-                    ]
+                    ],
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "16px",
+                    "fontWeight": 700
                   }
                 ]
-              ]
+              ],
+              "rowHeight": 20,
+              "borderStyle": "none",
+              "borderWidth": 0
             }
           },
           {
@@ -343,6 +456,7 @@
                 [
                   {
                     "id": "ust000000005-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "Unweighted GPA"
@@ -350,10 +464,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "ust000000005-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "Weighted GPA"
@@ -361,10 +476,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "ust000000005-c00000000003",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "Cumulative Credits"
@@ -372,10 +488,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "ust000000005-c00000000004",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "As of"
@@ -383,12 +500,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
                     "id": "ust000000005-c00000000005",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -403,6 +521,7 @@
                   },
                   {
                     "id": "ust000000005-c00000000006",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -417,6 +536,7 @@
                   },
                   {
                     "id": "ust000000005-c00000000007",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -431,6 +551,7 @@
                   },
                   {
                     "id": "ust000000005-c00000000008",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -475,6 +596,7 @@
                 [
                   {
                     "id": "ust000000007-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "School Year"
@@ -482,11 +604,12 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6",
+                    "backgroundColor": "#f1f2f4",
                     "rowSpan": 2
                   },
                   {
                     "id": "ust000000007-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "Grade Level"
@@ -494,11 +617,12 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6",
+                    "backgroundColor": "#f1f2f4",
                     "rowSpan": 2
                   },
                   {
                     "id": "ust000000007-c00000000003",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "Subject"
@@ -506,11 +630,12 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6",
+                    "backgroundColor": "#f1f2f4",
                     "rowSpan": 2
                   },
                   {
                     "id": "ust000000007-c00000000004",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "Course"
@@ -518,11 +643,12 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6",
+                    "backgroundColor": "#f1f2f4",
                     "rowSpan": 2
                   },
                   {
                     "id": "ust000000007-c00000000005",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "Level"
@@ -530,11 +656,12 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6",
+                    "backgroundColor": "#f1f2f4",
                     "rowSpan": 2
                   },
                   {
                     "id": "ust000000007-c00000000006",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "Semester 1"
@@ -542,11 +669,12 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6",
+                    "backgroundColor": "#f1f2f4",
                     "colSpan": 2
                   },
                   {
                     "id": "ust000000007-c00000000007",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": ""
@@ -554,6 +682,7 @@
                   },
                   {
                     "id": "ust000000007-c00000000008",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "Semester 2"
@@ -561,11 +690,12 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6",
+                    "backgroundColor": "#f1f2f4",
                     "colSpan": 2
                   },
                   {
                     "id": "ust000000007-c00000000009",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": ""
@@ -575,6 +705,7 @@
                 [
                   {
                     "id": "ust000000007-c00000000010",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": ""
@@ -582,6 +713,7 @@
                   },
                   {
                     "id": "ust000000007-c00000000011",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": ""
@@ -589,6 +721,7 @@
                   },
                   {
                     "id": "ust000000007-c00000000012",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": ""
@@ -596,6 +729,7 @@
                   },
                   {
                     "id": "ust000000007-c00000000013",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": ""
@@ -603,6 +737,7 @@
                   },
                   {
                     "id": "ust000000007-c00000000014",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": ""
@@ -610,6 +745,7 @@
                   },
                   {
                     "id": "ust000000007-c00000000015",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "Grade"
@@ -617,10 +753,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "ust000000007-c00000000016",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "Credits"
@@ -628,10 +765,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "ust000000007-c00000000017",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "Grade"
@@ -639,10 +777,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "ust000000007-c00000000018",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "Credits"
@@ -650,12 +789,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
                     "id": "ust000000007-c00000000019",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -670,6 +810,7 @@
                   },
                   {
                     "id": "ust000000007-c00000000020",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -684,6 +825,7 @@
                   },
                   {
                     "id": "ust000000007-c00000000021",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -697,6 +839,7 @@
                   },
                   {
                     "id": "ust000000007-c00000000022",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -710,6 +853,7 @@
                   },
                   {
                     "id": "ust000000007-c00000000023",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -724,6 +868,7 @@
                   },
                   {
                     "id": "ust000000007-c00000000024",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -738,6 +883,7 @@
                   },
                   {
                     "id": "ust000000007-c00000000025",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -752,6 +898,7 @@
                   },
                   {
                     "id": "ust000000007-c00000000026",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -766,6 +913,7 @@
                   },
                   {
                     "id": "ust000000007-c00000000027",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -878,6 +1026,7 @@
                 [
                   {
                     "id": "ust000000008-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "Semester 1 credits earned"
@@ -885,10 +1034,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "ust000000008-c00000000002",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -956,6 +1106,7 @@
                 [
                   {
                     "id": "ust000000009-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "Semester 2 credits earned"
@@ -963,10 +1114,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "ust000000009-c00000000002",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -1046,6 +1198,7 @@
                 [
                   {
                     "id": "ust000000011-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "School"
@@ -1053,10 +1206,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "ust000000011-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "School Year"
@@ -1064,10 +1218,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "ust000000011-c00000000003",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "Course"
@@ -1075,10 +1230,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "ust000000011-c00000000004",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "Grade"
@@ -1086,10 +1242,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "ust000000011-c00000000005",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "Credits"
@@ -1097,12 +1254,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
                     "id": "ust000000011-c00000000006",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -1116,6 +1274,7 @@
                   },
                   {
                     "id": "ust000000011-c00000000007",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -1130,6 +1289,7 @@
                   },
                   {
                     "id": "ust000000011-c00000000008",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -1143,6 +1303,7 @@
                   },
                   {
                     "id": "ust000000011-c00000000009",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -1157,6 +1318,7 @@
                   },
                   {
                     "id": "ust000000011-c00000000010",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -1211,6 +1373,7 @@
                 [
                   {
                     "id": "ust000000013-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "Grade"
@@ -1218,10 +1381,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "ust000000013-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "Percent"
@@ -1229,10 +1393,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "ust000000013-c00000000003",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "Regular"
@@ -1240,10 +1405,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "ust000000013-c00000000004",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "Honors"
@@ -1251,10 +1417,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "ust000000013-c00000000005",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "AP / Dual Enrollment"
@@ -1262,12 +1429,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
                     "id": "ust000000013-c00000000006",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "A"
@@ -1276,6 +1444,7 @@
                   },
                   {
                     "id": "ust000000013-c00000000007",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "90–100"
@@ -1284,6 +1453,7 @@
                   },
                   {
                     "id": "ust000000013-c00000000008",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "4.0"
@@ -1292,6 +1462,7 @@
                   },
                   {
                     "id": "ust000000013-c00000000009",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "4.5"
@@ -1300,6 +1471,7 @@
                   },
                   {
                     "id": "ust000000013-c00000000010",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "5.0"
@@ -1310,6 +1482,7 @@
                 [
                   {
                     "id": "ust000000013-c00000000011",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "B"
@@ -1318,6 +1491,7 @@
                   },
                   {
                     "id": "ust000000013-c00000000012",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "80–89"
@@ -1326,6 +1500,7 @@
                   },
                   {
                     "id": "ust000000013-c00000000013",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "3.0"
@@ -1334,6 +1509,7 @@
                   },
                   {
                     "id": "ust000000013-c00000000014",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "3.5"
@@ -1342,6 +1518,7 @@
                   },
                   {
                     "id": "ust000000013-c00000000015",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "4.0"
@@ -1352,6 +1529,7 @@
                 [
                   {
                     "id": "ust000000013-c00000000016",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "C"
@@ -1360,6 +1538,7 @@
                   },
                   {
                     "id": "ust000000013-c00000000017",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "70–79"
@@ -1368,6 +1547,7 @@
                   },
                   {
                     "id": "ust000000013-c00000000018",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "2.0"
@@ -1376,6 +1556,7 @@
                   },
                   {
                     "id": "ust000000013-c00000000019",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "2.5"
@@ -1384,6 +1565,7 @@
                   },
                   {
                     "id": "ust000000013-c00000000020",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "3.0"
@@ -1394,6 +1576,7 @@
                 [
                   {
                     "id": "ust000000013-c00000000021",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "D"
@@ -1402,6 +1585,7 @@
                   },
                   {
                     "id": "ust000000013-c00000000022",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "60–69"
@@ -1410,6 +1594,7 @@
                   },
                   {
                     "id": "ust000000013-c00000000023",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "1.0"
@@ -1418,6 +1603,7 @@
                   },
                   {
                     "id": "ust000000013-c00000000024",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "1.5"
@@ -1426,6 +1612,7 @@
                   },
                   {
                     "id": "ust000000013-c00000000025",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "2.0"
@@ -1436,6 +1623,7 @@
                 [
                   {
                     "id": "ust000000013-c00000000026",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "F"
@@ -1444,6 +1632,7 @@
                   },
                   {
                     "id": "ust000000013-c00000000027",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "0–59"
@@ -1452,6 +1641,7 @@
                   },
                   {
                     "id": "ust000000013-c00000000028",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "0.0"
@@ -1460,6 +1650,7 @@
                   },
                   {
                     "id": "ust000000013-c00000000029",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "0.0"
@@ -1468,6 +1659,7 @@
                   },
                   {
                     "id": "ust000000013-c00000000030",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "0.0"
@@ -1492,6 +1684,7 @@
                 [
                   {
                     "id": "ust000000014-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "Symbol"
@@ -1499,10 +1692,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "ust000000014-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "Meaning"
@@ -1510,12 +1704,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
                     "id": "ust000000014-c00000000003",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "P"
@@ -1524,6 +1719,7 @@
                   },
                   {
                     "id": "ust000000014-c00000000004",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "Pass, not in GPA"
@@ -1533,6 +1729,7 @@
                 [
                   {
                     "id": "ust000000014-c00000000005",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "I"
@@ -1541,6 +1738,7 @@
                   },
                   {
                     "id": "ust000000014-c00000000006",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "Incomplete"
@@ -1550,6 +1748,7 @@
                 [
                   {
                     "id": "ust000000014-c00000000007",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "W"
@@ -1558,6 +1757,7 @@
                   },
                   {
                     "id": "ust000000014-c00000000008",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "Withdrawn"
@@ -1567,6 +1767,7 @@
                 [
                   {
                     "id": "ust000000014-c00000000009",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "AP"
@@ -1575,6 +1776,7 @@
                   },
                   {
                     "id": "ust000000014-c00000000010",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "Advanced Placement"
@@ -1584,6 +1786,7 @@
                 [
                   {
                     "id": "ust000000014-c00000000011",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "Dual Enrollment"
@@ -1592,6 +1795,7 @@
                   },
                   {
                     "id": "ust000000014-c00000000012",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "College course for high school credit"
@@ -1608,95 +1812,90 @@
             "type": "table",
             "data": {
               "columns": [
-                1,
-                2,
-                1,
-                2
+                1
               ],
               "table": [
                 [
                   {
                     "id": "ust000000015-c00000000001",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "Student"
-                    },
-                    "isHeader": true,
-                    "align": "center",
-                    "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
-                  },
-                  {
-                    "id": "ust000000015-c00000000002",
                     "type": "data",
                     "data": {
                       "text": ""
                     },
                     "dataText": [
+                      "Official transcript of ",
                       {
                         "tag": "DATA",
                         "location": "{{schoolId}}//archive//Student Information//Legal Name"
                       }
-                    ]
-                  },
-                  {
-                    "id": "ust000000015-c00000000003",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "Authorized Signature"
-                    },
-                    "isHeader": true,
-                    "align": "center",
-                    "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
-                  },
-                  {
-                    "id": "ust000000015-c00000000004",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "\n\n"
-                    }
-                  }
-                ],
-                [
-                  {
-                    "id": "ust000000015-c00000000005",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "Date"
-                    },
-                    "isHeader": true,
-                    "align": "center",
-                    "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
-                  },
-                  {
-                    "id": "ust000000015-c00000000006",
-                    "type": "paragraph",
-                    "data": {
-                      "text": ""
-                    }
-                  },
-                  {
-                    "id": "ust000000015-c00000000007",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "Name and Title"
-                    },
-                    "isHeader": true,
-                    "align": "center",
-                    "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
-                  },
-                  {
-                    "id": "ust000000015-c00000000008",
-                    "type": "paragraph",
-                    "data": {
-                      "text": ""
-                    }
+                    ],
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "13px"
                   }
                 ]
-              ]
+              ],
+              "borderStyle": "none",
+              "borderWidth": 0
+            }
+          },
+          {
+            "id": "ust000000016",
+            "type": "paragraph",
+            "data": {
+              "text": "",
+              "fontSize": "20px"
+            }
+          },
+          {
+            "id": "ust000000017",
+            "type": "divider",
+            "data": {
+              "width": 33.333333333333336,
+              "color": "#444444"
+            }
+          },
+          {
+            "id": "ust000000018",
+            "type": "divider",
+            "data": {
+              "width": 33.333333333333336,
+              "color": "#444444"
+            }
+          },
+          {
+            "id": "ust000000019",
+            "type": "divider",
+            "data": {
+              "width": 33.333333333333336,
+              "color": "#444444"
+            }
+          },
+          {
+            "id": "ust000000020",
+            "type": "paragraph",
+            "data": {
+              "text": "Authorized signature",
+              "width": 33.333333333333336,
+              "fontSize": "13px"
+            }
+          },
+          {
+            "id": "ust000000021",
+            "type": "paragraph",
+            "data": {
+              "text": "Name and title",
+              "width": 33.333333333333336,
+              "fontSize": "13px"
+            }
+          },
+          {
+            "id": "ust000000022",
+            "type": "paragraph",
+            "data": {
+              "text": "Date",
+              "width": 33.333333333333336,
+              "fontSize": "13px"
             }
           }
         ]

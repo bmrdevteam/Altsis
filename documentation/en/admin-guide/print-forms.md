@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-c9cba139b6d6d60d -->
+<!-- guide-source-ko: sha256-8240bad509514e3a -->
 # Print forms, document numbers, and signatures
 
 Report cards, student record books, and certificates of enrollment are papers that go out in your school's name. You make them with print forms. This document covers drawing a form, setting the number and signature, and choosing who can issue it. For how to issue a document from a finished form, see [Issuing documents](../user-guide/docs.md).
@@ -20,13 +20,17 @@ You make report cards and certificates in the “Print” tab of **Manage › Fo
 
 | No. | Name | What it does |
 |---|---|---|
-| ① | Block | Puts text, tables, dividers, images, and charts on the paper. |
-| ② | Issue info | Press one to put a number, date, or signature in the cell you chose. |
+| ① | Block | Puts text, tables, dividers, a page border, images, and charts on the paper. |
+| ② | Issue info | Press one to put a number, school name, date, or signature in the cell you chose. |
 | ③ | Table / Cell | Sets the font, borders, background, and width of tables and cells. |
 | ④ | Cell type | Chooses what goes into the cell. |
 | ⑤ | Save | Changes color when something is not saved. |
 
 Tables are the frame of a document. All text that differs from student to student, such as names and scores, goes into table cells. A table without borders does not look like a table on paper, so even for a single name in the middle of the page, use a table with one cell. Text that is always the same, such as a title or “This is to certify that the student named above is enrolled at this school”, goes into a text block.
+
+For a certificate or an award, add one “Page border” block. It puts a double line around one sheet of paper and spreads the blocks evenly from the number down to the principal's name. Press the block to change the line and the color. A larger “Row height” gives a table more room. Enter 4 in “Level boxes” on a data cell, and a score of 3 also shows as three filled boxes out of four.
+
+In print, a row is never cut in half. When a table runs onto the next page, its header row prints again.
 
 The editor does not save by itself. When you see “Unsaved changes” at the top, press the save button. If someone else saved the same form first, you are told at that point. Press “Preview”, the eye icon, to hide the editing lines and see the page as it will look on paper. The editor's keyboard shortcuts are in [Form management](form-management.md#form-editor-shortcuts).
 
@@ -46,7 +50,7 @@ A document can take text from only three places: issue info, records, and evalua
 
 | Branch | What is in it |
 |---|---|
-| Issue info | Document number, date, and the signatures you registered |
+| Issue info | Document number, school name, date, and the signatures you registered |
 | Archive | Record items and their fields. Sums and running totals show here too if they are on |
 | Evaluation | School year, grade, area and subject, and the evaluation items and credits of each season |
 

@@ -50,7 +50,9 @@ for (const spec of PACK_SCHOOLS) {
     // 문서 번호와 서명은 발급할 때 채워지므로 뺀다.
     const paths = JSON.stringify(form.data).match(/"location":"[^"]+"/g).map((one) => one.slice(12, -1)).filter((one) => !one.includes("//issue//"));
     const names = new Set(paths.map((one) => one.split("//").pop().replace(/\[(누계)?합산\]$/, "")));
-    const missing = [...names].filter((one) => !text.includes(`"${one}":`));
+    // 그림 칸(사진)은 시험 값에 넣지 않는다.
+    const files = new Set(pack.formArchive.flatMap((one) => one.fields).filter((one) => /file/.test(one.type)).map((one) => one.label));
+    const missing = [...names].filter((one) => !text.includes(`"${one}":`) && !files.has(one));
     must(title, "출력 양식이 읽는 이름이 자료에 있음", missing.length === 0, missing.join(", "));
     console.log(`본 것  ${title}: 이름 ${names.size}가지`);
   }

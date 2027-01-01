@@ -99,6 +99,12 @@
 }
 
 /* 관리자 양식(시간표·강의계획서·출력): 글 블록과 표 */
+/* 종이 테두리를 두른 양식(증명서, 상장) */
+.lookFramed {
+  padding: 32px 28px;
+  white-space: pre-line;
+}
+
 .lookHeading {
   margin: 0;
   font-size: 14px;

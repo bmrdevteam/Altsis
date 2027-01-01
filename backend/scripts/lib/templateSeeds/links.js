@@ -19,7 +19,7 @@ const CREDIT = "단위수";
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
 /** 발급할 때 시스템이 채우는 자리(services/docIssueInfo.js의 ISSUE_FIELDS)와 서명 */
-const ISSUE = /^\{\{schoolId\}\}\/\/issue\/\/(no|date|dateDot|dateEn|year|month|day|sign\/\/[^/]+)$/;
+const ISSUE = /^\{\{schoolId\}\}\/\/issue\/\/(no|school|date|dateDot|dateEn|year|month|day|sign\/\/[^/]+)$/;
 
 /** 경로를 자리표시·갈래·나머지로 가른다. 자리표시로 시작하지 않으면 null. */
 const partsOf = (path) => {

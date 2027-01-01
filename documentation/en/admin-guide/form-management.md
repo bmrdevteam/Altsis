@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-85d17e1052a1dfab -->
+<!-- guide-source-ko: sha256-4db6d482570543b5 -->
 # Form management
 
 Your school decides what its timetable, syllabus, and evaluation items look like. An admin sets them up once, and from then on teachers only fill in the cells when they open a course or write evaluations. This document shows how to make timetable forms, syllabus forms, and evaluation forms, and what is hard to change once people start using them.
@@ -98,7 +98,7 @@ Leave out the subject, course name, teacher, classroom, time, credits, and capac
 | ② | Preview | Shows the form without the editing lines and buttons. Press it again to go back. |
 | ③ | Save | Turns red when there are changes to save. |
 | ④ | Form settings | Rename, copy, archive, or download the form. |
-| ⑤ | Block | Adds text, a table, a divider, an image, or a chart. |
+| ⑤ | Block | Adds text, a table, a divider, a page border, an image, or a chart. |
 | ⑥ | Table / Cell | Switches between “Whole table” and “Selected cells”. |
 | ⑦ | Cell type | Decides what the chosen cell is. |
 | ⑧ | Required | When it is on, a course cannot be created with this cell empty. |
@@ -327,6 +327,7 @@ A print form has places for a document number, a date, and the school's signatur
 | Item | In an issued document | Before it is issued |
 |---|---|---|
 | Document no. | A number that follows your school's rules | Only the name shows, in light gray, and it prints blank. |
+| School name | The school name on the day it was issued | The current school name |
 | Date, year, month, day | The day it was issued | Today |
 | Signature | The seal or signature picture you registered | Only the name shows, in light gray, and it prints blank. |
 

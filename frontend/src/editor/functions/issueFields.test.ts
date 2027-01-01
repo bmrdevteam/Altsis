@@ -18,7 +18,8 @@ it("발급본은 저장된 값, 발급 전은 오늘 날짜와 흐린 이름", (
   expect(readIssueValue(issued, signLocation(S, "직인"))).toEqual({ kind: "sign", sign, issueId: "i1" });
   expect(readIssueValue(issued, signLocation(S, "없는 서명"))).toEqual({ kind: "none" });
 
-  const live = { [S]: { issue: { date: "2024년 3월 4일", draft: true } } };
+  const live = { [S]: { issue: { date: "2024년 3월 4일", school: "별빛학교", draft: true } } };
+  expect(readIssueValue(live, issueLocation(S, "school"))).toEqual({ kind: "text", text: "별빛학교" });
   expect(readIssueValue(live, issueLocation(S, "date"))).toEqual({ kind: "text", text: "2024년 3월 4일" });
   expect(readIssueValue(live, issueLocation(S, "no"))).toEqual({ kind: "slot", label: "문서번호" });
   expect(readIssueValue(undefined, signLocation(S, "직인"))).toEqual({ kind: "slot", label: "서명: 직인" });

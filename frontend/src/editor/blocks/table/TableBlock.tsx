@@ -262,7 +262,7 @@ const TableBlock = (props: Props) => {
             data.table.map((value: any, index: number) => {
               const keys = cellKeys(value);
               return (
-                <tr key={index}>
+                <tr key={index} style={{ height: data.rowHeight }}>
                   {value.map((val: any, ind: number) => {
                     if (covered[index]?.[ind]) {
                       return null;

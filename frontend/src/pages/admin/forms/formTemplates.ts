@@ -63,9 +63,9 @@ const dataName = (location: unknown) =>
     : "";
 
 /** 자료를 잇는 칸의 조각들. 글은 그대로, 연결은 자료의 이름으로 */
-export const linkedPieces = (cell: any): { text: string; isData: boolean }[] =>
+export const linkedPieces = (cell: any): { text: string; isData: boolean; location?: string }[] =>
   (Array.isArray(cell?.dataText) ? cell.dataText : []).map((piece: any) =>
-    typeof piece === "string" ? { text: piece, isData: false } : { text: dataName(piece?.location), isData: true },
+    typeof piece === "string" ? { text: piece, isData: false } : { text: dataName(piece?.location), isData: true, location: piece?.location },
   );
 
 /** 표 칸 하나의 글: 직접 쓴 글, 자료 연결이면 연결한 항목 이름, 입력 칸이면 칸 이름 */

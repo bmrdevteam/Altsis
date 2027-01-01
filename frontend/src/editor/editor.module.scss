@@ -1276,8 +1276,8 @@ $panel-label-col: minmax(52px, max-content);
     min-height: 0;
 
     .line {
-        height: 1px;
-        background-color: var(--border-default-color);
+        width: 100%;
+        border-color: var(--border-default-color);
     }
 }
 
@@ -1391,6 +1391,22 @@ parsed block
     .parsed_block .table {
         overflow: visible;
         break-inside: auto;
+
+        // 글이 줄 가운데에서 잘려 다음 쪽으로 넘어가지 않게
+        tr {
+            break-inside: avoid;
+        }
+    }
+
+    // 반복하지 않는 짧은 표(기준표, 서명)는 통째로, 제목은 다음 것과 함께 넘어간다.
+    .parsed_block.whole {
+        break-inside: avoid;
+    }
+
+    .parsed_block.line,
+    .parsed_block.text_block {
+        break-inside: avoid;
+        break-after: avoid;
     }
 }
 
@@ -1413,12 +1429,42 @@ parsed block
     align-items: flex-start;
 }
 
+/* 종이 테두리: 종이 한 장을 채우고 블록을 위아래로 고르게 놓는다. 글이 길면 늘어난다. */
+.framed {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 794px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: space-evenly;
+    line-height: 1.5;
+    aspect-ratio: 190 / 272;
+    min-height: min-content;
+    padding: 3%;
+    // 쪽(297mm)에서 여백과 화면 틀이 남기는 자리를 뺀 높이. 넘으면 빈 둘째 쪽이 나온다.
+    @media print {
+        aspect-ratio: auto;
+        max-width: none;
+        margin: 0 6mm;
+        width: auto;
+        min-height: 256mm;
+        padding: 6mm 8mm;
+    }
+}
+
+.frame_tag {
+    width: 100%;
+    font-size: 12px;
+    color: var(--accent-3);
+}
+
 .parsed_block.line {
     min-height: 0;
 
     .line {
-        height: 1px;
-        background-color: var(--border-default-color);
+        width: 100%;
+        border-color: var(--border-default-color);
     }
 }
 

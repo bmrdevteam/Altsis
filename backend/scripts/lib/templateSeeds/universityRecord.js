@@ -2,7 +2,7 @@
  * 양식 세트 「대학교 성적증명서」: 학적, 학기별 성적, 평점을 담는 성적증명서와 9교시 시간표, 15주 강의계획서.
  * 등급표는 여러 대학이 쓰는 4.5 만점이다. 문서 그리기는 평점평균을 셈하지 못해 「성적 요약」에 손으로 적는다.
  */
-import { archivePath, blank, createBlocks, data, differs, evaluationPath, head, notEmpty, text } from "./blocks.js";
+import { archivePath, blank, createBlocks, data, differs, evaluationPath, head, issuePath, notEmpty, text } from "./blocks.js";
 import { evaluation, input, number, record, select } from "./recordFields.js";
 import { buildTimetable } from "./timetable.js";
 
@@ -24,6 +24,7 @@ const SCALE = Object.freeze([
 ]);
 const NO_CREDIT = Object.freeze(["F", "NP"]);
 const center = { align: "center" };
+const bare = { borderStyle: "none", borderWidth: 0 };
 const PERSON_FIELDS = Object.freeze(["성명", "생년월일", "학번", "소속 대학", "학과·전공", "복수·부전공", "입학 연월일", "졸업 연월일", "학위"]);
 const SUMMARY_FIELDS = Object.freeze(["총 취득학점", "평점평균(4.5 만점)", "백분위 점수", "기준일"]);
 
@@ -35,7 +36,7 @@ const recordForms = () => [
 ];
 
 const transcript = () => {
-  const { paragraph, table, section, recordTable } = createBlocks("unv");
+  const { paragraph, rule, table, section, recordTable } = createBlocks("unv");
   const person = (field) => data(archivePath(PERSON, field));
   const cell = (key, extra) => data(evaluationPath(key), extra);
   const pairs = (...names) => names.flatMap((name) => [head(name), person(name)]);
@@ -45,7 +46,9 @@ const transcript = () => {
     type: "print",
     title: "성적증명서",
     data: [
-      paragraph("성적증명서", { fontSize: "22px", fontWeight: 700, ...middle }),
+      table({ columns: [1, 1], rows: [[data(issuePath("school"), { ...bare, fontSize: "15px", fontWeight: 700 }), data(["제 ", { location: issuePath("no") }, " 호"], { ...bare, align: "right", fontSize: "13px" })]], ...bare }),
+      rule({ thickness: 2, color: "#111111" }),
+      paragraph("성 적 증 명 서", { fontSize: "28px", fontWeight: 700, ...middle }),
       table({ columns: [1, 2, 1, 2, 1, 2], rows: [pairs("성명", "생년월일", "학번"), pairs("소속 대학", "학과·전공", "복수·부전공"), pairs("입학 연월일", "졸업 연월일", "학위")], fontSize: "12px" }),
       table({ columns: SUMMARY_FIELDS.map(() => 1), rows: [SUMMARY_FIELDS.map((name) => head(name)), SUMMARY_FIELDS.map((name) => data(archivePath(SUMMARY, name), center))] }),
       ...perTerm((of, term) => [
@@ -74,8 +77,16 @@ const transcript = () => {
       section("등급과 평점"),
       table({ columns: [1, ...SCALE.map(() => 0.8)], rows: [["등급", 0], ["평점", 1], ["점수", 2]].map(([name, at]) => [head(name), ...SCALE.map((row) => text(row[at], center))]), fontSize: "11px" }),
       paragraph("P(통과)와 NP(미통과)는 평점에 넣지 않습니다.", { fontSize: "12px" }),
-      paragraph("위 사실을 증명합니다.", { fontSize: "14px", ...middle }),
-      table({ columns: [1, 2, 1, 2], rows: [[head("발급일"), text(), head("발급 책임자"), text("\n\n")]] }),
+      table({
+        columns: [1],
+        rows: [
+          [text("위 사실을 증명합니다.", { ...bare, align: "center", fontSize: "15px" })],
+          [data(issuePath("date"), { ...bare, align: "center", fontSize: "15px" })],
+          [data([{ location: issuePath("school") }, "총장", { location: issuePath("sign//직인") }], { ...bare, align: "center", fontSize: "22px", fontWeight: 700 })],
+        ],
+        ...bare,
+        rowHeight: 48,
+      }),
     ],
   };
 };

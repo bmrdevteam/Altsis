@@ -1917,6 +1917,7 @@
                 [
                   {
                     "id": "prj000000003-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "성명"
@@ -1924,10 +1925,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "prj000000003-c00000000002",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -1941,6 +1943,7 @@
                   },
                   {
                     "id": "prj000000003-c00000000003",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "성별"
@@ -1948,10 +1951,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "prj000000003-c00000000004",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -1965,6 +1969,7 @@
                   },
                   {
                     "id": "prj000000003-c00000000005",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -1982,6 +1987,7 @@
                 [
                   {
                     "id": "prj000000003-c00000000006",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "생년월일"
@@ -1989,10 +1995,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "prj000000003-c00000000007",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2006,6 +2013,7 @@
                   },
                   {
                     "id": "prj000000003-c00000000008",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "졸업대장 번호"
@@ -2013,10 +2021,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "prj000000003-c00000000009",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2030,6 +2039,7 @@
                   },
                   {
                     "id": "prj000000003-c00000000010",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": ""
@@ -2039,6 +2049,7 @@
                 [
                   {
                     "id": "prj000000003-c00000000011",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "주소"
@@ -2046,10 +2057,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "prj000000003-c00000000012",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2064,6 +2076,7 @@
                   },
                   {
                     "id": "prj000000003-c00000000013",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": ""
@@ -2071,6 +2084,7 @@
                   },
                   {
                     "id": "prj000000003-c00000000014",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": ""
@@ -2078,6 +2092,7 @@
                   },
                   {
                     "id": "prj000000003-c00000000015",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": ""
@@ -2087,6 +2102,7 @@
                 [
                   {
                     "id": "prj000000003-c00000000016",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학적 사항"
@@ -2094,10 +2110,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "prj000000003-c00000000017",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2112,6 +2129,7 @@
                   },
                   {
                     "id": "prj000000003-c00000000018",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": ""
@@ -2119,6 +2137,7 @@
                   },
                   {
                     "id": "prj000000003-c00000000019",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": ""
@@ -2126,6 +2145,7 @@
                   },
                   {
                     "id": "prj000000003-c00000000020",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": ""
@@ -2135,6 +2155,7 @@
                 [
                   {
                     "id": "prj000000003-c00000000021",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "특기 사항"
@@ -2142,10 +2163,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "prj000000003-c00000000022",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2160,6 +2182,7 @@
                   },
                   {
                     "id": "prj000000003-c00000000023",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": ""
@@ -2167,6 +2190,7 @@
                   },
                   {
                     "id": "prj000000003-c00000000024",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": ""
@@ -2174,6 +2198,7 @@
                   },
                   {
                     "id": "prj000000003-c00000000025",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": ""
@@ -2205,6 +2230,7 @@
                 [
                   {
                     "id": "prj000000005-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학년"
@@ -2212,10 +2238,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "prj000000005-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학번"
@@ -2223,10 +2250,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "prj000000005-c00000000003",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "담임"
@@ -2234,12 +2262,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
                     "id": "prj000000005-c00000000004",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2254,6 +2283,7 @@
                   },
                   {
                     "id": "prj000000005-c00000000005",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2268,6 +2298,7 @@
                   },
                   {
                     "id": "prj000000005-c00000000006",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2311,26 +2342,27 @@
             "type": "table",
             "data": {
               "columns": [
-                1,
-                1.2,
-                0.8,
-                0.8,
-                0.8,
-                0.8,
-                0.8,
-                0.8,
-                0.8,
-                0.8,
-                0.8,
-                0.8,
-                0.8,
-                0.8,
-                3
+                0.9,
+                1.3,
+                0.95,
+                0.95,
+                0.95,
+                0.95,
+                0.95,
+                0.95,
+                0.95,
+                0.95,
+                0.95,
+                0.95,
+                0.95,
+                0.95,
+                2.4
               ],
               "table": [
                 [
                   {
                     "id": "prj000000007-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학년"
@@ -2338,11 +2370,12 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6",
+                    "backgroundColor": "#f1f2f4",
                     "rowSpan": 2
                   },
                   {
                     "id": "prj000000007-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "수업일수"
@@ -2350,11 +2383,12 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6",
+                    "backgroundColor": "#f1f2f4",
                     "rowSpan": 2
                   },
                   {
                     "id": "prj000000007-c00000000003",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "결석"
@@ -2362,11 +2396,12 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6",
+                    "backgroundColor": "#f1f2f4",
                     "colSpan": 3
                   },
                   {
                     "id": "prj000000007-c00000000004",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": ""
@@ -2374,6 +2409,7 @@
                   },
                   {
                     "id": "prj000000007-c00000000005",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": ""
@@ -2381,6 +2417,7 @@
                   },
                   {
                     "id": "prj000000007-c00000000006",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "지각"
@@ -2388,11 +2425,12 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6",
+                    "backgroundColor": "#f1f2f4",
                     "colSpan": 3
                   },
                   {
                     "id": "prj000000007-c00000000007",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": ""
@@ -2400,6 +2438,7 @@
                   },
                   {
                     "id": "prj000000007-c00000000008",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": ""
@@ -2407,6 +2446,7 @@
                   },
                   {
                     "id": "prj000000007-c00000000009",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "조퇴"
@@ -2414,11 +2454,12 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6",
+                    "backgroundColor": "#f1f2f4",
                     "colSpan": 3
                   },
                   {
                     "id": "prj000000007-c00000000010",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": ""
@@ -2426,6 +2467,7 @@
                   },
                   {
                     "id": "prj000000007-c00000000011",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": ""
@@ -2433,6 +2475,7 @@
                   },
                   {
                     "id": "prj000000007-c00000000012",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "결과"
@@ -2440,11 +2483,12 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6",
+                    "backgroundColor": "#f1f2f4",
                     "colSpan": 3
                   },
                   {
                     "id": "prj000000007-c00000000013",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": ""
@@ -2452,6 +2496,7 @@
                   },
                   {
                     "id": "prj000000007-c00000000014",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": ""
@@ -2459,6 +2504,7 @@
                   },
                   {
                     "id": "prj000000007-c00000000015",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "특기 사항"
@@ -2466,13 +2512,14 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6",
+                    "backgroundColor": "#f1f2f4",
                     "rowSpan": 2
                   }
                 ],
                 [
                   {
                     "id": "prj000000007-c00000000016",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": ""
@@ -2480,6 +2527,7 @@
                   },
                   {
                     "id": "prj000000007-c00000000017",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": ""
@@ -2487,6 +2535,7 @@
                   },
                   {
                     "id": "prj000000007-c00000000018",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "질병"
@@ -2494,10 +2543,12 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4",
+                    "fontSize": "10px"
                   },
                   {
                     "id": "prj000000007-c00000000019",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "미인정"
@@ -2505,10 +2556,12 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4",
+                    "fontSize": "10px"
                   },
                   {
                     "id": "prj000000007-c00000000020",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "기타"
@@ -2516,10 +2569,12 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4",
+                    "fontSize": "10px"
                   },
                   {
                     "id": "prj000000007-c00000000021",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "질병"
@@ -2527,10 +2582,12 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4",
+                    "fontSize": "10px"
                   },
                   {
                     "id": "prj000000007-c00000000022",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "미인정"
@@ -2538,10 +2595,12 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4",
+                    "fontSize": "10px"
                   },
                   {
                     "id": "prj000000007-c00000000023",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "기타"
@@ -2549,10 +2608,12 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4",
+                    "fontSize": "10px"
                   },
                   {
                     "id": "prj000000007-c00000000024",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "질병"
@@ -2560,10 +2621,12 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4",
+                    "fontSize": "10px"
                   },
                   {
                     "id": "prj000000007-c00000000025",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "미인정"
@@ -2571,10 +2634,12 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4",
+                    "fontSize": "10px"
                   },
                   {
                     "id": "prj000000007-c00000000026",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "기타"
@@ -2582,10 +2647,12 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4",
+                    "fontSize": "10px"
                   },
                   {
                     "id": "prj000000007-c00000000027",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "질병"
@@ -2593,10 +2660,12 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4",
+                    "fontSize": "10px"
                   },
                   {
                     "id": "prj000000007-c00000000028",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "미인정"
@@ -2604,10 +2673,12 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4",
+                    "fontSize": "10px"
                   },
                   {
                     "id": "prj000000007-c00000000029",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "기타"
@@ -2615,10 +2686,12 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4",
+                    "fontSize": "10px"
                   },
                   {
                     "id": "prj000000007-c00000000030",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": ""
@@ -2628,6 +2701,7 @@
                 [
                   {
                     "id": "prj000000007-c00000000031",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2642,6 +2716,7 @@
                   },
                   {
                     "id": "prj000000007-c00000000032",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2656,6 +2731,7 @@
                   },
                   {
                     "id": "prj000000007-c00000000033",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2670,6 +2746,7 @@
                   },
                   {
                     "id": "prj000000007-c00000000034",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2684,6 +2761,7 @@
                   },
                   {
                     "id": "prj000000007-c00000000035",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2698,6 +2776,7 @@
                   },
                   {
                     "id": "prj000000007-c00000000036",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2712,6 +2791,7 @@
                   },
                   {
                     "id": "prj000000007-c00000000037",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2726,6 +2806,7 @@
                   },
                   {
                     "id": "prj000000007-c00000000038",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2740,6 +2821,7 @@
                   },
                   {
                     "id": "prj000000007-c00000000039",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2754,6 +2836,7 @@
                   },
                   {
                     "id": "prj000000007-c00000000040",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2768,6 +2851,7 @@
                   },
                   {
                     "id": "prj000000007-c00000000041",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2782,6 +2866,7 @@
                   },
                   {
                     "id": "prj000000007-c00000000042",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2796,6 +2881,7 @@
                   },
                   {
                     "id": "prj000000007-c00000000043",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2810,6 +2896,7 @@
                   },
                   {
                     "id": "prj000000007-c00000000044",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2824,6 +2911,7 @@
                   },
                   {
                     "id": "prj000000007-c00000000045",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2878,6 +2966,7 @@
                 [
                   {
                     "id": "prj000000009-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학년"
@@ -2885,10 +2974,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "prj000000009-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "수상명"
@@ -2896,10 +2986,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "prj000000009-c00000000003",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "등위"
@@ -2907,10 +2998,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "prj000000009-c00000000004",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "수상 연월일"
@@ -2918,10 +3010,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "prj000000009-c00000000005",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "수여 기관"
@@ -2929,10 +3022,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "prj000000009-c00000000006",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "참가 대상"
@@ -2940,12 +3034,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
                     "id": "prj000000009-c00000000007",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2960,6 +3055,7 @@
                   },
                   {
                     "id": "prj000000009-c00000000008",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2973,6 +3069,7 @@
                   },
                   {
                     "id": "prj000000009-c00000000009",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2986,6 +3083,7 @@
                   },
                   {
                     "id": "prj000000009-c00000000010",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2999,6 +3097,7 @@
                   },
                   {
                     "id": "prj000000009-c00000000011",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3012,6 +3111,7 @@
                   },
                   {
                     "id": "prj000000009-c00000000012",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3063,6 +3163,7 @@
                 [
                   {
                     "id": "prj000000011-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "명칭 또는 종류"
@@ -3070,10 +3171,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "prj000000011-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "번호 또는 내용"
@@ -3081,10 +3183,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "prj000000011-c00000000003",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "취득 연월일"
@@ -3092,10 +3195,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "prj000000011-c00000000004",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "발급 기관"
@@ -3103,12 +3207,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
                     "id": "prj000000011-c00000000005",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3122,6 +3227,7 @@
                   },
                   {
                     "id": "prj000000011-c00000000006",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3135,6 +3241,7 @@
                   },
                   {
                     "id": "prj000000011-c00000000007",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3148,6 +3255,7 @@
                   },
                   {
                     "id": "prj000000011-c00000000008",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3191,6 +3299,7 @@
                 [
                   {
                     "id": "prj000000013-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학년"
@@ -3198,10 +3307,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "prj000000013-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "영역"
@@ -3209,10 +3319,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "prj000000013-c00000000003",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "시간"
@@ -3220,10 +3331,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "prj000000013-c00000000004",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "특기 사항"
@@ -3231,12 +3343,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
                     "id": "prj000000013-c00000000005",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3251,6 +3364,7 @@
                   },
                   {
                     "id": "prj000000013-c00000000006",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3265,6 +3379,7 @@
                   },
                   {
                     "id": "prj000000013-c00000000007",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3279,6 +3394,7 @@
                   },
                   {
                     "id": "prj000000013-c00000000008",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3332,6 +3448,7 @@
                 [
                   {
                     "id": "prj000000015-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학년"
@@ -3339,10 +3456,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "prj000000015-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "일자 또는 기간"
@@ -3350,10 +3468,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "prj000000015-c00000000003",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "장소 또는 주관 기관"
@@ -3361,10 +3480,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "prj000000015-c00000000004",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "활동 내용"
@@ -3372,10 +3492,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "prj000000015-c00000000005",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "시간"
@@ -3383,10 +3504,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "prj000000015-c00000000006",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "누계"
@@ -3394,12 +3516,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
                     "id": "prj000000015-c00000000007",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3414,6 +3537,7 @@
                   },
                   {
                     "id": "prj000000015-c00000000008",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3427,6 +3551,7 @@
                   },
                   {
                     "id": "prj000000015-c00000000009",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3440,6 +3565,7 @@
                   },
                   {
                     "id": "prj000000015-c00000000010",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3453,6 +3579,7 @@
                   },
                   {
                     "id": "prj000000015-c00000000011",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3467,6 +3594,7 @@
                   },
                   {
                     "id": "prj000000015-c00000000012",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3508,6 +3636,7 @@
                 [
                   {
                     "id": "prj000000016-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "시간 합계"
@@ -3515,10 +3644,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "prj000000016-c00000000002",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3574,6 +3704,7 @@
                 [
                   {
                     "id": "prj000000019-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학년도"
@@ -3581,10 +3712,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "prj000000019-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학년"
@@ -3592,10 +3724,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "prj000000019-c00000000003",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "교과"
@@ -3603,10 +3736,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "prj000000019-c00000000004",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "점수"
@@ -3614,10 +3748,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "prj000000019-c00000000005",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "평가"
@@ -3625,10 +3760,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "prj000000019-c00000000006",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "자기평가"
@@ -3636,12 +3772,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
                     "id": "prj000000019-c00000000007",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3656,6 +3793,7 @@
                   },
                   {
                     "id": "prj000000019-c00000000008",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3670,6 +3808,7 @@
                   },
                   {
                     "id": "prj000000019-c00000000009",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3683,6 +3822,7 @@
                   },
                   {
                     "id": "prj000000019-c00000000010",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3697,6 +3837,7 @@
                   },
                   {
                     "id": "prj000000019-c00000000011",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3711,6 +3852,7 @@
                   },
                   {
                     "id": "prj000000019-c00000000012",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3764,6 +3906,7 @@
                 [
                   {
                     "id": "prj000000021-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학년도"
@@ -3771,10 +3914,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "prj000000021-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학년"
@@ -3782,10 +3926,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "prj000000021-c00000000003",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "교과"
@@ -3793,10 +3938,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "prj000000021-c00000000004",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "점수"
@@ -3804,10 +3950,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "prj000000021-c00000000005",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "평가"
@@ -3815,10 +3962,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "prj000000021-c00000000006",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "자기평가"
@@ -3826,12 +3974,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
                     "id": "prj000000021-c00000000007",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3846,6 +3995,7 @@
                   },
                   {
                     "id": "prj000000021-c00000000008",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3860,6 +4010,7 @@
                   },
                   {
                     "id": "prj000000021-c00000000009",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3873,6 +4024,7 @@
                   },
                   {
                     "id": "prj000000021-c00000000010",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3887,6 +4039,7 @@
                   },
                   {
                     "id": "prj000000021-c00000000011",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3901,6 +4054,7 @@
                   },
                   {
                     "id": "prj000000021-c00000000012",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3952,6 +4106,7 @@
                 [
                   {
                     "id": "prj000000023-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학년도"
@@ -3959,10 +4114,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "prj000000023-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학년"
@@ -3970,10 +4126,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "prj000000023-c00000000003",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "교과"
@@ -3981,10 +4138,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "prj000000023-c00000000004",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "멘토평가"
@@ -3992,12 +4150,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
                     "id": "prj000000023-c00000000005",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -4012,6 +4171,7 @@
                   },
                   {
                     "id": "prj000000023-c00000000006",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -4026,6 +4186,7 @@
                   },
                   {
                     "id": "prj000000023-c00000000007",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -4039,6 +4200,7 @@
                   },
                   {
                     "id": "prj000000023-c00000000008",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -4089,6 +4251,7 @@
                 [
                   {
                     "id": "prj000000025-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학년"
@@ -4096,10 +4259,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "prj000000025-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "과목 또는 공통"
@@ -4107,10 +4271,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "prj000000025-c00000000003",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "독서활동 상황"
@@ -4118,12 +4283,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
                     "id": "prj000000025-c00000000004",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -4138,6 +4304,7 @@
                   },
                   {
                     "id": "prj000000025-c00000000005",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -4151,6 +4318,7 @@
                   },
                   {
                     "id": "prj000000025-c00000000006",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -4200,6 +4368,7 @@
                 [
                   {
                     "id": "prj000000027-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학년"
@@ -4207,10 +4376,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "prj000000027-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "행동특성 및 종합의견"
@@ -4218,12 +4388,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
                     "id": "prj000000027-c00000000003",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -4238,6 +4409,7 @@
                   },
                   {
                     "id": "prj000000027-c00000000004",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -4288,6 +4460,7 @@
                 [
                   {
                     "id": "prj000000029-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학년"
@@ -4295,10 +4468,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "prj000000029-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "진로 희망"
@@ -4306,10 +4480,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "prj000000029-c00000000003",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "희망 사유"
@@ -4317,12 +4492,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
                     "id": "prj000000029-c00000000004",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -4337,6 +4513,7 @@
                   },
                   {
                     "id": "prj000000029-c00000000005",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -4350,6 +4527,7 @@
                   },
                   {
                     "id": "prj000000029-c00000000006",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""

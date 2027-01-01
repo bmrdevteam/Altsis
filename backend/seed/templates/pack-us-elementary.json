@@ -172,22 +172,85 @@
         "data": [
           {
             "id": "use000000001",
-            "type": "paragraph",
+            "type": "table",
             "data": {
-              "text": "[School Name]",
-              "fontSize": "20px",
-              "fontWeight": 700,
-              "textAlign": "center"
+              "columns": [
+                3,
+                1
+              ],
+              "table": [
+                [
+                  {
+                    "id": "use000000001-c00000000001",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//issue//school"
+                      }
+                    ],
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "15px",
+                    "fontWeight": 700
+                  },
+                  {
+                    "id": "use000000001-c00000000002",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "School year"
+                    },
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "align": "right",
+                    "fontSize": "13px"
+                  }
+                ],
+                [
+                  {
+                    "id": "use000000001-c00000000003",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Elementary Report Card"
+                    },
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "27px",
+                    "fontWeight": 700
+                  },
+                  {
+                    "id": "use000000001-c00000000004",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//Student//School Year"
+                      }
+                    ],
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "align": "right",
+                    "fontSize": "17px",
+                    "fontWeight": 700
+                  }
+                ]
+              ],
+              "borderStyle": "none",
+              "borderWidth": 0
             }
           },
           {
             "id": "use000000002",
-            "type": "paragraph",
+            "type": "divider",
             "data": {
-              "text": "Elementary Report Card",
-              "fontSize": "16px",
-              "fontWeight": 600,
-              "textAlign": "center"
+              "thickness": 3,
+              "color": "#26304f"
             }
           },
           {
@@ -195,10 +258,11 @@
             "type": "table",
             "data": {
               "columns": [
+                1.6,
+                0.7,
                 1,
-                2,
-                1,
-                2
+                1.3,
+                1.3
               ],
               "table": [
                 [
@@ -206,25 +270,21 @@
                     "id": "use000000003-c00000000001",
                     "type": "paragraph",
                     "data": {
-                      "text": "Student Name"
+                      "text": "Student"
                     },
-                    "isHeader": true,
-                    "align": "center",
-                    "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "12px"
                   },
                   {
                     "id": "use000000003-c00000000002",
-                    "type": "data",
+                    "type": "paragraph",
                     "data": {
-                      "text": ""
+                      "text": "Grade"
                     },
-                    "dataText": [
-                      {
-                        "tag": "DATA",
-                        "location": "{{schoolId}}//archive//Student//Student Name"
-                      }
-                    ]
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "12px"
                   },
                   {
                     "id": "use000000003-c00000000003",
@@ -232,37 +292,32 @@
                     "data": {
                       "text": "Student ID"
                     },
-                    "isHeader": true,
-                    "align": "center",
-                    "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "12px"
                   },
                   {
                     "id": "use000000003-c00000000004",
-                    "type": "data",
+                    "type": "paragraph",
                     "data": {
-                      "text": ""
+                      "text": "Homeroom"
                     },
-                    "dataText": [
-                      {
-                        "tag": "DATA",
-                        "location": "{{schoolId}}//archive//Student//Student ID"
-                      }
-                    ]
-                  }
-                ],
-                [
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "12px"
+                  },
                   {
                     "id": "use000000003-c00000000005",
                     "type": "paragraph",
                     "data": {
-                      "text": "Grade Level"
+                      "text": "Principal"
                     },
-                    "isHeader": true,
-                    "align": "center",
-                    "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
-                  },
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "12px"
+                  }
+                ],
+                [
                   {
                     "id": "use000000003-c00000000006",
                     "type": "data",
@@ -272,20 +327,30 @@
                     "dataText": [
                       {
                         "tag": "DATA",
-                        "location": "{{schoolId}}//archive//Student//Grade Level"
+                        "location": "{{schoolId}}//archive//Student//Student Name"
                       }
-                    ]
+                    ],
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "16px",
+                    "fontWeight": 700
                   },
                   {
                     "id": "use000000003-c00000000007",
-                    "type": "paragraph",
+                    "type": "data",
                     "data": {
-                      "text": "Homeroom Teacher"
+                      "text": ""
                     },
-                    "isHeader": true,
-                    "align": "center",
-                    "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//Student//Grade Level"
+                      }
+                    ],
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "16px",
+                    "fontWeight": 700
                   },
                   {
                     "id": "use000000003-c00000000008",
@@ -296,22 +361,30 @@
                     "dataText": [
                       {
                         "tag": "DATA",
-                        "location": "{{schoolId}}//archive//Student//Homeroom Teacher"
+                        "location": "{{schoolId}}//archive//Student//Student ID"
                       }
-                    ]
-                  }
-                ],
-                [
+                    ],
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "16px",
+                    "fontWeight": 700
+                  },
                   {
                     "id": "use000000003-c00000000009",
-                    "type": "paragraph",
+                    "type": "data",
                     "data": {
-                      "text": "School Year"
+                      "text": ""
                     },
-                    "isHeader": true,
-                    "align": "center",
-                    "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//Student//Homeroom Teacher"
+                      }
+                    ],
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "16px",
+                    "fontWeight": 700
                   },
                   {
                     "id": "use000000003-c00000000010",
@@ -322,45 +395,29 @@
                     "dataText": [
                       {
                         "tag": "DATA",
-                        "location": "{{schoolId}}//archive//Student//School Year"
-                      }
-                    ]
-                  },
-                  {
-                    "id": "use000000003-c00000000011",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "Principal"
-                    },
-                    "isHeader": true,
-                    "align": "center",
-                    "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
-                  },
-                  {
-                    "id": "use000000003-c00000000012",
-                    "type": "data",
-                    "data": {
-                      "text": ""
-                    },
-                    "dataText": [
-                      {
-                        "tag": "DATA",
                         "location": "{{schoolId}}//archive//Student//Principal"
                       }
-                    ]
+                    ],
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "16px",
+                    "fontWeight": 700
                   }
                 ]
-              ]
+              ],
+              "rowHeight": 20,
+              "borderStyle": "none",
+              "borderWidth": 0
             }
           },
           {
             "id": "use000000004",
             "type": "paragraph",
             "data": {
-              "text": "Learning Progress",
+              "text": "Learning progress",
               "fontSize": "16px",
-              "fontWeight": 600
+              "fontWeight": 600,
+              "color": "#26304f"
             }
           },
           {
@@ -378,6 +435,7 @@
                 [
                   {
                     "id": "use000000005-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "Subject"
@@ -385,10 +443,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "use000000005-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "Standard"
@@ -396,10 +455,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "use000000005-c00000000003",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "Trimester 1"
@@ -407,10 +467,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "use000000005-c00000000004",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "Trimester 2"
@@ -418,10 +479,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "use000000005-c00000000005",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "Trimester 3"
@@ -429,12 +491,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
                     "id": "use000000005-c00000000006",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -448,6 +511,7 @@
                   },
                   {
                     "id": "use000000005-c00000000007",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -461,6 +525,7 @@
                   },
                   {
                     "id": "use000000005-c00000000008",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -471,10 +536,12 @@
                         "location": "{{schoolId}}//evaluation//Trimester 1/Level"
                       }
                     ],
-                    "align": "center"
+                    "align": "center",
+                    "levelMax": 4
                   },
                   {
                     "id": "use000000005-c00000000009",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -485,10 +552,12 @@
                         "location": "{{schoolId}}//evaluation//Trimester 2/Level"
                       }
                     ],
-                    "align": "center"
+                    "align": "center",
+                    "levelMax": 4
                   },
                   {
                     "id": "use000000005-c00000000010",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -499,7 +568,8 @@
                         "location": "{{schoolId}}//evaluation//Trimester 3/Level"
                       }
                     ],
-                    "align": "center"
+                    "align": "center",
+                    "levelMax": 4
                   }
                 ]
               ],
@@ -528,17 +598,38 @@
             "id": "use000000006",
             "type": "paragraph",
             "data": {
-              "text": "Work Habits",
-              "fontSize": "16px",
-              "fontWeight": 600
+              "text": "4 Goes beyond the standard&nbsp;&nbsp;&nbsp; 3 Meets the standard&nbsp;&nbsp;&nbsp; 2 Getting close to the standard&nbsp;&nbsp;&nbsp; 1 Needs more support",
+              "fontSize": "12px"
             }
           },
           {
             "id": "use000000007",
+            "type": "paragraph",
+            "data": {
+              "text": "Work habits",
+              "fontSize": "16px",
+              "fontWeight": 600,
+              "color": "#26304f",
+              "width": 55
+            }
+          },
+          {
+            "id": "use000000008",
+            "type": "paragraph",
+            "data": {
+              "text": "Attendance",
+              "fontSize": "16px",
+              "fontWeight": 600,
+              "color": "#26304f",
+              "width": 45
+            }
+          },
+          {
+            "id": "use000000009",
             "type": "table",
             "data": {
               "columns": [
-                3,
+                1.9,
                 1,
                 1,
                 1
@@ -546,18 +637,20 @@
               "table": [
                 [
                   {
-                    "id": "use000000007-c00000000001",
+                    "id": "use000000009-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
-                      "text": "Habit"
+                      "text": ""
                     },
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
-                    "id": "use000000007-c00000000002",
+                    "id": "use000000009-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "Trimester 1"
@@ -565,10 +658,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
-                    "id": "use000000007-c00000000003",
+                    "id": "use000000009-c00000000003",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "Trimester 2"
@@ -576,10 +670,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
-                    "id": "use000000007-c00000000004",
+                    "id": "use000000009-c00000000004",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "Trimester 3"
@@ -587,12 +682,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
-                    "id": "use000000007-c00000000005",
+                    "id": "use000000009-c00000000005",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -605,7 +701,8 @@
                     ]
                   },
                   {
-                    "id": "use000000007-c00000000006",
+                    "id": "use000000009-c00000000006",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -619,7 +716,8 @@
                     "align": "center"
                   },
                   {
-                    "id": "use000000007-c00000000007",
+                    "id": "use000000009-c00000000007",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -633,7 +731,8 @@
                     "align": "center"
                   },
                   {
-                    "id": "use000000007-c00000000008",
+                    "id": "use000000009-c00000000008",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -648,6 +747,9 @@
                   }
                 ]
               ],
+              "fontSize": "11px",
+              "width": 55,
+              "rowHeight": 24,
               "dataRepeat": {
                 "by": "{{schoolId}}//archive//Work Habits",
                 "index": 1,
@@ -656,20 +758,11 @@
             }
           },
           {
-            "id": "use000000008",
-            "type": "paragraph",
-            "data": {
-              "text": "Attendance",
-              "fontSize": "16px",
-              "fontWeight": 600
-            }
-          },
-          {
-            "id": "use000000009",
+            "id": "use000000010",
             "type": "table",
             "data": {
               "columns": [
-                1,
+                1.4,
                 1,
                 1,
                 1
@@ -677,53 +770,58 @@
               "table": [
                 [
                   {
-                    "id": "use000000009-c00000000001",
+                    "id": "use000000010-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
-                      "text": "Period"
+                      "text": ""
                     },
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
-                    "id": "use000000009-c00000000002",
+                    "id": "use000000010-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
-                      "text": "Days Enrolled"
+                      "text": "Enrolled"
                     },
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
-                    "id": "use000000009-c00000000003",
+                    "id": "use000000010-c00000000003",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
-                      "text": "Days Absent"
+                      "text": "Absent"
                     },
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
-                    "id": "use000000009-c00000000004",
+                    "id": "use000000010-c00000000004",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
-                      "text": "Days Tardy"
+                      "text": "Tardy"
                     },
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
-                    "id": "use000000009-c00000000005",
+                    "id": "use000000010-c00000000005",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -733,11 +831,11 @@
                         "tag": "DATA",
                         "location": "{{schoolId}}//archive//Attendance//Period"
                       }
-                    ],
-                    "align": "center"
+                    ]
                   },
                   {
-                    "id": "use000000009-c00000000006",
+                    "id": "use000000010-c00000000006",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -751,7 +849,8 @@
                     "align": "center"
                   },
                   {
-                    "id": "use000000009-c00000000007",
+                    "id": "use000000010-c00000000007",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -765,7 +864,8 @@
                     "align": "center"
                   },
                   {
-                    "id": "use000000009-c00000000008",
+                    "id": "use000000010-c00000000008",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -780,6 +880,9 @@
                   }
                 ]
               ],
+              "fontSize": "11px",
+              "width": 45,
+              "rowHeight": 24,
               "dataRepeat": {
                 "by": "{{schoolId}}//archive//Attendance",
                 "index": 1,
@@ -787,7 +890,7 @@
               },
               "dataOrder": [
                 {
-                  "key": "use000000009-s1",
+                  "key": "use000000010-s1",
                   "by": "Period",
                   "priority": "",
                   "order": "asc"
@@ -796,16 +899,25 @@
             }
           },
           {
-            "id": "use000000010",
+            "id": "use000000011",
             "type": "paragraph",
             "data": {
-              "text": "Teacher Comments",
-              "fontSize": "16px",
-              "fontWeight": 600
+              "text": "C Consistently&nbsp;&nbsp;&nbsp; U Usually&nbsp;&nbsp;&nbsp; S Sometimes&nbsp;&nbsp;&nbsp; R Rarely",
+              "fontSize": "12px"
             }
           },
           {
-            "id": "use000000011",
+            "id": "use000000012",
+            "type": "paragraph",
+            "data": {
+              "text": "From the teacher",
+              "fontSize": "16px",
+              "fontWeight": 600,
+              "color": "#26304f"
+            }
+          },
+          {
+            "id": "use000000013",
             "type": "table",
             "data": {
               "columns": [
@@ -815,7 +927,8 @@
               "table": [
                 [
                   {
-                    "id": "use000000011-c00000000001",
+                    "id": "use000000013-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "Period"
@@ -823,10 +936,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
-                    "id": "use000000011-c00000000002",
+                    "id": "use000000013-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "Comment"
@@ -834,12 +948,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
-                    "id": "use000000011-c00000000003",
+                    "id": "use000000013-c00000000003",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -853,7 +968,8 @@
                     "align": "center"
                   },
                   {
-                    "id": "use000000011-c00000000004",
+                    "id": "use000000013-c00000000004",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -867,6 +983,7 @@
                   }
                 ]
               ],
+              "rowHeight": 24,
               "dataRepeat": {
                 "by": "{{schoolId}}//archive//Teacher Comments",
                 "index": 1,
@@ -874,7 +991,7 @@
               },
               "dataOrder": [
                 {
-                  "key": "use000000011-s1",
+                  "key": "use000000013-s1",
                   "by": "Period",
                   "priority": "",
                   "order": "asc"
@@ -883,228 +1000,62 @@
             }
           },
           {
-            "id": "use000000012",
+            "id": "use000000014",
             "type": "paragraph",
             "data": {
-              "text": "Key",
-              "fontSize": "16px",
-              "fontWeight": 600
-            }
-          },
-          {
-            "id": "use000000013",
-            "type": "table",
-            "data": {
-              "columns": [
-                1,
-                5
-              ],
-              "table": [
-                [
-                  {
-                    "id": "use000000013-c00000000001",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "4"
-                    },
-                    "align": "center"
-                  },
-                  {
-                    "id": "use000000013-c00000000002",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "Goes beyond the standard"
-                    }
-                  }
-                ],
-                [
-                  {
-                    "id": "use000000013-c00000000003",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "3"
-                    },
-                    "align": "center"
-                  },
-                  {
-                    "id": "use000000013-c00000000004",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "Meets the standard"
-                    }
-                  }
-                ],
-                [
-                  {
-                    "id": "use000000013-c00000000005",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "2"
-                    },
-                    "align": "center"
-                  },
-                  {
-                    "id": "use000000013-c00000000006",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "Getting close to the standard"
-                    }
-                  }
-                ],
-                [
-                  {
-                    "id": "use000000013-c00000000007",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "1"
-                    },
-                    "align": "center"
-                  },
-                  {
-                    "id": "use000000013-c00000000008",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "Needs more support"
-                    }
-                  }
-                ]
-              ],
-              "fontSize": "11px",
-              "width": 50
-            }
-          },
-          {
-            "id": "use000000014",
-            "type": "table",
-            "data": {
-              "columns": [
-                1,
-                5
-              ],
-              "table": [
-                [
-                  {
-                    "id": "use000000014-c00000000001",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "C"
-                    },
-                    "align": "center"
-                  },
-                  {
-                    "id": "use000000014-c00000000002",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "Consistently"
-                    }
-                  }
-                ],
-                [
-                  {
-                    "id": "use000000014-c00000000003",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "U"
-                    },
-                    "align": "center"
-                  },
-                  {
-                    "id": "use000000014-c00000000004",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "Usually"
-                    }
-                  }
-                ],
-                [
-                  {
-                    "id": "use000000014-c00000000005",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "S"
-                    },
-                    "align": "center"
-                  },
-                  {
-                    "id": "use000000014-c00000000006",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "Sometimes"
-                    }
-                  }
-                ],
-                [
-                  {
-                    "id": "use000000014-c00000000007",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "R"
-                    },
-                    "align": "center"
-                  },
-                  {
-                    "id": "use000000014-c00000000008",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "Rarely"
-                    }
-                  }
-                ]
-              ],
-              "fontSize": "11px",
-              "width": 50
+              "text": "",
+              "fontSize": "20px"
             }
           },
           {
             "id": "use000000015",
-            "type": "table",
+            "type": "divider",
             "data": {
-              "columns": [
-                1.2,
-                2,
-                0.6,
-                1
-              ],
-              "table": [
-                [
-                  {
-                    "id": "use000000015-c00000000001",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "Family Signature"
-                    },
-                    "isHeader": true,
-                    "align": "center",
-                    "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
-                  },
-                  {
-                    "id": "use000000015-c00000000002",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "\n\n"
-                    }
-                  },
-                  {
-                    "id": "use000000015-c00000000003",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "Date"
-                    },
-                    "isHeader": true,
-                    "align": "center",
-                    "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
-                  },
-                  {
-                    "id": "use000000015-c00000000004",
-                    "type": "paragraph",
-                    "data": {
-                      "text": ""
-                    }
-                  }
-                ]
-              ]
+              "width": 33.333333333333336,
+              "color": "#444444"
+            }
+          },
+          {
+            "id": "use000000016",
+            "type": "divider",
+            "data": {
+              "width": 33.333333333333336,
+              "color": "#444444"
+            }
+          },
+          {
+            "id": "use000000017",
+            "type": "divider",
+            "data": {
+              "width": 33.333333333333336,
+              "color": "#444444"
+            }
+          },
+          {
+            "id": "use000000018",
+            "type": "paragraph",
+            "data": {
+              "text": "Teacher",
+              "width": 33.333333333333336,
+              "fontSize": "13px"
+            }
+          },
+          {
+            "id": "use000000019",
+            "type": "paragraph",
+            "data": {
+              "text": "Principal",
+              "width": 33.333333333333336,
+              "fontSize": "13px"
+            }
+          },
+          {
+            "id": "use000000020",
+            "type": "paragraph",
+            "data": {
+              "text": "Parent or guardian",
+              "width": 33.333333333333336,
+              "fontSize": "13px"
             }
           }
         ]

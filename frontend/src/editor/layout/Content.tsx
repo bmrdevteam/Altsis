@@ -1,6 +1,7 @@
 import React from "react";
 import Block from "../blocks/Block";
 import style from "../editor.module.scss";
+import { frameStyle } from "../functions/paperLook";
 import useEditorStore from "../store/useEditorStore";
 import BlockAddMenu from "./BlockAddMenu";
 
@@ -15,6 +16,9 @@ const Content = () => {
     }
   };
 
+  const frame = frameStyle(blocks);
+  const list = blocks.map((block, index: number) => <Block key={block.id} blockId={block.id} index={index} />);
+
   return (
     <div
       className={`${style.content_container} ${mode === "preview" ? style.preview : ""}`}
@@ -24,9 +28,7 @@ const Content = () => {
         id={"editorPage"}
         onClick={handleContentClick}
       >
-        {blocks.map((block, index: number) => (
-          <Block key={block.id} blockId={block.id} index={index} />
-        ))}
+        {frame ? <div className={style.framed} style={frame}>{list}</div> : list}
         {mode === "edit" && blocks.length === 0 && (
           <BlockAddMenu insertIndex={0} variant="button" />
         )}

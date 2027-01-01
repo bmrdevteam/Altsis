@@ -62,7 +62,7 @@ const latestOf = (...dates) =>
  */
 const loadSources = async (academyId, studentReg) => {
   const [school, archive, enrollments, seasons] = await Promise.all([
-    School(academyId).findById(studentReg.school).select("schoolId formArchive subjectItems").lean(),
+    School(academyId).findById(studentReg.school).select("schoolId schoolName formArchive subjectItems").lean(),
     Archive(academyId).findOne({ school: studentReg.school, user: studentReg.user }),
     // evaluation은 암호화 칸이라 lean 없이 읽어야 풀린다(암호문 칸 _ct·_ac도 함께 읽힌다).
     Enrollment(academyId)

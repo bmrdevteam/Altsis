@@ -7,6 +7,7 @@ import ParagraphPanel from "./panels/ParagraphPanel";
 import InputPanel from "./panels/InputPanel";
 import ImagePanel from "./panels/ImagePanel";
 import ChartPanel from "./panels/ChartPanel";
+import LinePanel from "./panels/LinePanel";
 import IssuePanel from "./panels/IssuePanel";
 
 const Sidebar = () => {
@@ -26,6 +27,7 @@ const Sidebar = () => {
         {formType === "print" && <IssuePanel />}
         {blockType === "table" && <TableCellPanel />}
         {blockType === "paragraph" && <ParagraphPanel />}
+        {(blockType === "divider" || blockType === "frame") && <LinePanel />}
         {blockType === "input" && <InputPanel />}
         {blockType === "image" && <ImagePanel />}
         {blockType === "chart" && <ChartPanel />}
