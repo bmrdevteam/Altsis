@@ -28,7 +28,7 @@ describe("hrefForGoalItem", () => {
       hrefForGoalItem({
         sectionKey: "board",
         itemId: "board:전체 할 일",
-        label: "전체 할 일",
+        label: "필수 활동",
       })
     ).toBe("/boards#todos");
     expect(

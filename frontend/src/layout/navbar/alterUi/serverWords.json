@@ -33,7 +33,6 @@
     "일시": "when",
     "일정명": "eventName",
     "저장할 곳": "saveTo",
-    "전체 할 일": "allTodos",
     "제목": "title",
     "종류": "type",
     "지금 있는 곳": "nowIn",
@@ -84,7 +83,8 @@
     "비율": "imageRatio",
     "쓸 곳": "imageUse",
     "새 글 알림": "notifyNewPost",
-    "활동 마감 일정 등록": "deadlineCalendar"
+    "활동 마감 일정 등록": "deadlineCalendar",
+    "필수 활동": "requiredActivities"
   },
   "confirmTitle": {
     "수업 승인": "confirmCourse",

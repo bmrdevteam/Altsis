@@ -42,7 +42,7 @@ const evaluationItems = (section, labels = []) =>
   labels.map((label) => ({ id: `${section}:eval:${label}`, label, allowTarget: false }));
 
 const boardItems = (forms = []) => [
-  { id: "board:전체 할 일", label: "전체 할 일", allowTarget: false },
+  { id: "board:전체 할 일", label: "필수 활동", allowTarget: false },
   ...forms.map((form) => ({ id: `board:form:${form.formId}`, label: form.title || "양식", allowTarget: false })),
 ];
 

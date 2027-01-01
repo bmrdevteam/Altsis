@@ -228,7 +228,7 @@
       "students": "총 수강생",
       "capacity": "총 정원",
       "confirmed": "승인 완료",
-      "todos": "전체 할 일",
+      "required": "필수 활동",
       "form": "양식"
     },
     "unit": {

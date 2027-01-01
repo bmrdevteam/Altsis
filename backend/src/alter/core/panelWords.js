@@ -54,7 +54,7 @@ export const PANEL_WORDS = {
     when: { ko: "일시", en: "Date & time" },
     eventName: { ko: "일정명", en: "Event name" },
     saveTo: { ko: "저장할 곳", en: "Save to" },
-    allTodos: { ko: "전체 할 일", en: "All to-dos" },
+    requiredActivities: { ko: "필수 활동", en: "Required activities" },
     title: { ko: "제목", en: "Title" },
     template: { ko: "템플릿", en: "Template" },
     blanks: { ko: "빈칸", en: "Blanks" },

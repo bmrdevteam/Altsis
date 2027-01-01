@@ -297,7 +297,6 @@
       "when": "일시",
       "eventName": "일정명",
       "saveTo": "저장할 곳",
-      "allTodos": "전체 할 일",
       "title": "제목",
       "type": "종류",
       "nowIn": "지금 있는 곳",
@@ -348,7 +347,8 @@
       "imageBrief": "그림 설명",
       "imageStyle": "그림체",
       "imageRatio": "비율",
-      "imageUse": "쓸 곳"
+      "imageUse": "쓸 곳",
+      "requiredActivities": "필수 활동"
     },
     "title": {
       "confirmCourse": "수업 승인",

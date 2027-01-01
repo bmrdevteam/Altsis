@@ -28,9 +28,9 @@ export const archiveRows = (archive = []) =>
     return { id, label: row.label, value: row.count > 0 ? "입력됨(1/1)" : "미입력(0/1)", current: row.count > 0 ? 1 : 0, total: 1 };
   });
 
-/** 보드 섹션 줄: 전체 할 일, 양식마다 낸 수/내야 할 수. */
+/** 보드 섹션 줄: 필수 활동의 합계, 양식마다 낸 수/내야 할 수. */
 export const boardRows = (board) => [
-  { id: "board:전체 할 일", label: "전체 할 일", value: `${board?.submitted ?? 0}/${board?.total ?? 0}`, current: board?.submitted ?? 0, total: board?.total ?? 0 },
+  { id: "board:전체 할 일", label: "필수 활동", value: `${board?.submitted ?? 0}/${board?.total ?? 0}`, current: board?.submitted ?? 0, total: board?.total ?? 0 },
   ...(board?.forms || []).map((form) => ({
     id: `board:form:${form.formId}`,
     label: form.title || "양식",

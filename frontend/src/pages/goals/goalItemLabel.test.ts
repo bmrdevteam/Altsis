@@ -7,7 +7,7 @@ import {
   computeMentoringBaseSummary,
   withItemIds,
 } from "utils/computeCourseSummaries";
-import { applyGoalTargets, buildStudentSections, buildTeacherSections, parseSummaryCurrent } from "./goalItemCatalog";
+import { applyGoalTargets, buildStudentSections, buildTeacherSections, filterSummaryItems, parseSummaryCurrent } from "./goalItemCatalog";
 import { goalChipLabels, goalItemLabel, goalItemValue, goalSectionLabel } from "./goalItemLabel";
 
 afterEach(async () => {
@@ -66,7 +66,7 @@ describe("목표 항목의 화면 이름", () => {
     expect(goalItemLabel("enrolled:총 학점", "총 학점")).toBe("Total credits");
     expect(goalItemLabel("created:총 학점", "총 학점")).toBe("Total credits");
     expect(goalItemLabel("mentoring:담당 수업", "담당 수업")).toBe("Courses taught");
-    expect(goalItemLabel("board:전체 할 일", "전체 할 일")).toBe("All to-dos");
+    expect(goalItemLabel("board:전체 할 일", "필수 활동")).toBe("Required activities");
     expect(goalItemLabel("총 정원")).toBe("Total capacity");
     expect(goalItemLabel("board:form:f2", "양식")).toBe("Form");
     expect(goalSectionLabel("enrolled", "수강 현황")).toBe("Enrollment");
@@ -120,4 +120,11 @@ test("사이드바에서 이름이 겹치는 항목에만 묶음 이름을 붙�
   expect(labels.get("created:총 학점")).toBe(`${goalSectionLabel("created")} · 총 학점`);
   expect(labels.get("mentoring:총 학점")).toBe(`${goalSectionLabel("mentoring")} · 총 학점`);
   expect(labels.get("created:개설 수업")).toBe("개설 수업");
+});
+
+test("필수 활동의 합계는 이름이 바뀌기 전에 저장한 스위치를 그대로 따른다", () => {
+  const items = computeBoardSummary({ submitted: 0, total: 1, forms: [{ formId: "f1", title: "필수 활동", submitted: 0, required: 1 }] });
+  const shownIds = (saved: Record<string, boolean>) => filterSummaryItems({ items: saved }, "board", items).map(({ id }) => id);
+  expect(shownIds({ "board:전체 할 일": false })).toEqual(["board:form:f1"]);
+  expect(shownIds({ "board:__unsubmitted_by_form__": false })).toEqual(["board:전체 할 일"]);
 });
