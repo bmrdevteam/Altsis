@@ -7,6 +7,9 @@ export type TAltsisPage = (typeof ALTSIS_PAGES)[number];
 
 /** Altsis 페이지의 첫 주소 */
 export const ALTSIS_BASE = "/guide";
+/** Altsis 페이지 안에서 읽는 안내 문서. 같은 문서라도 앱에서 열면 앱 안(/guide?doc=)에서 보인다 */
+export const SITE_DOCS_BASE = `${ALTSIS_BASE}/docs`;
+export const isSiteDocs = (pathname: string) => pathname.replace(/\/+$/, "") === SITE_DOCS_BASE;
 
 export const pageHref = (base: string, page?: TAltsisPage, id = "") => `${base}${page ? `/${page}` : ""}${id ? `#${id}` : ""}`;
 
@@ -17,16 +20,16 @@ export const pageOfPath = (pathname: string): TAltsisPage | null | undefined => 
   return name ? ALTSIS_PAGES.find((page) => page === name) : null;
 };
 
-/** 앱의 메뉴 없이 따로 여는 Altsis 페이지의 주소인가. 문서를 가리키는 주소(?doc=)는 앱 안에서 연다 */
+/** 앱의 메뉴 없이 따로 여는 Altsis 페이지의 주소인가. 앱에서 연 문서(/guide?doc=)는 앱 안에서 보인다 */
 export const isAltsisPageUrl = (pathname: string, search: string) =>
-  (pathname === ALTSIS_BASE || pathname.startsWith(`${ALTSIS_BASE}/`)) && !new URLSearchParams(search).has(GUIDE_DOC_QUERY);
+  isSiteDocs(pathname) || ((pathname === ALTSIS_BASE || pathname.startsWith(`${ALTSIS_BASE}/`)) && !new URLSearchParams(search).has(GUIDE_DOC_QUERY));
 
 /** 문서 사이 링크를 화면 주소로: 강의와 기능은 그 쪽의 자리, 나머지는 안내 문서 */
 export const docLinkHref = (base: string, { path, id }: TDocLink) => {
   const key = path.replace(/^(?:\.\.?\/)+/, "");
   if (key.startsWith("learn/")) return pageHref(base, "learn", id);
   if (key.startsWith("features/")) return pageHref(base, "features", id);
-  return guideHref(base, key, id ? `#${id}` : "");
+  return guideHref(SITE_DOCS_BASE, key, id ? `#${id}` : "");
 };
 
 /** 새 소식이 가리키는 곳: 「learn#signup」, 「features」 */
@@ -44,6 +47,7 @@ export const innerHref = (base: string, href: string): string | null => {
   const url = new URL(href, "http://local.invalid");
   if (url.origin !== "http://local.invalid") return null;
   if (url.pathname === "/login") return "/login";
+  if (isSiteDocs(url.pathname) || (url.pathname === ALTSIS_BASE && url.searchParams.has(GUIDE_DOC_QUERY))) return `${SITE_DOCS_BASE}${url.search}${url.hash}`;
   const page = pageOfPath(url.pathname);
   if (!url.pathname.startsWith("/guide") || page === undefined) return null;
   return `${pageHref(base, page ?? undefined)}${url.search}${url.hash}`;
