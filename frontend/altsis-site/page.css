@@ -378,6 +378,8 @@ section:not(.hero) {
 
   .showcase {
     display: grid;
+    width: auto;
+    margin: 52px var(--side) 0;
     grid-template-columns: 250px minmax(0, 1fr);
     grid-template-rows: auto auto 1fr;
     column-gap: 24px;
@@ -972,7 +974,6 @@ a:focus-visible {
   justify-self: start;
   padding: 6px 9px 7px;
   font-size: 0.75rem;
-  color: var(--ink);
 }
 
 .news-list a {
@@ -1024,10 +1025,8 @@ a:focus-visible {
 #keys {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin: 0 auto 26px;
+  margin: 0 0 18px;
   gap: 10px;
-  max-width: none;
-  margin-bottom: 18px;
 }
 
 #keys button {
