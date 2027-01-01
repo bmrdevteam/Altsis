@@ -1536,6 +1536,7 @@ parsed block
 }
 
 .chart {
+    position: relative; /* 화면 낭독용 숨은 표가 문서 밖으로 늘어나지 않게 */
     width: 100%;
     color: var(--accent-1);
     break-inside: avoid;
@@ -1569,6 +1570,9 @@ parsed block
     height: 10px;
     border-radius: 2px;
     flex-shrink: 0;
+    /* 배경 인쇄를 끄고 뽑아도 범례 색은 남긴다 */
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
 }
 
 .chart_box {
@@ -1668,7 +1672,7 @@ parsed block
     z-index: 5;
     transform: translate(-50%, calc(-100% - 10px));
     min-width: 120px;
-    max-width: 240px;
+    max-width: min(240px, 100%);
     padding: 8px 10px;
     border: var(--border-default);
     border-radius: 8px;
@@ -1729,7 +1733,8 @@ parsed block
     }
 }
 
-/* Numbers for screen readers when the visible table is off */
+/* Numbers for screen readers when the visible table is off.
+   표가 아니라 감싼 칸에 준다: 표는 너비를 1px로 정해도 글만큼 넓어진다. */
 .chart_sr_only {
     position: absolute;
     width: 1px;
@@ -1813,7 +1818,7 @@ parsed block
 .chart_series_row,
 .chart_filter_row {
     display: grid;
-    grid-template-columns: $panel-label-col 1fr 24px;
+    grid-template-columns: $panel-label-col minmax(0, 1fr) 24px;
     align-items: center;
     gap: 4px 8px;
     min-height: 36px;
@@ -1826,7 +1831,7 @@ parsed block
 }
 
 .chart_filter_row {
-    grid-template-columns: $panel-label-col 1fr 76px 24px;
+    grid-template-columns: $panel-label-col minmax(0, 1fr) 76px 24px;
 
     .chart_series_name {
         grid-column: 2 / 4;
@@ -1835,6 +1840,8 @@ parsed block
 
 .chart_series_name {
     grid-column: 2 / 3;
+    width: 100%;
+    min-width: 0;
     height: 26px;
     padding: 0 8px;
     border: none;

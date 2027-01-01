@@ -10,6 +10,7 @@ import {
 } from "../functions/chartData";
 import { seriesColor } from "./chartGeometry";
 import { ChartHover } from "./chartShared";
+import ChartTooltip from "./ChartTooltip";
 import CartesianChart from "./CartesianChart";
 import PieChart from "./PieChart";
 import RadarChart from "./RadarChart";
@@ -89,6 +90,31 @@ const ChartView = ({ data, config, emptyMessage }: Props) => {
   const title = config.title?.trim();
   const description = title || shown.series.map((s) => s.label).join(", ");
 
+  const numbers = (
+    <table className={style.chart_table}>
+      <thead>
+        <tr>
+          <th>{config.categoryField || i18n.t("editor:chart.category")}</th>
+          {shown.series.map((s) => (
+            <th key={s.field}>{s.label}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {shown.categories.map((c, i) => (
+          <tr key={`${c}-${i}`}>
+            <td>{c}</td>
+            {shown.series.map((s) => (
+              <td key={s.field}>
+                {formatChartValue(s.values[i], config.unit)}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+
   return (
     <div className={style.chart}>
       {title && <div className={style.chart_title}>{title}</div>}
@@ -122,59 +148,11 @@ const ChartView = ({ data, config, emptyMessage }: Props) => {
           </svg>
         )}
         {hover && !empty && (
-          <div
-            className={style.chart_tooltip}
-            style={{
-              left: `${(hover.x / drawWidth) * 100}%`,
-              top: `${(hover.y / height) * 100}%`,
-            }}
-          >
-            <div className={style.chart_tooltip_title}>{hover.title}</div>
-            {hover.rows.map((row, i) => (
-              <div key={i} className={style.chart_tooltip_row}>
-                {row.color ? (
-                  <span
-                    className={style.chart_swatch}
-                    style={{ backgroundColor: row.color }}
-                  />
-                ) : (
-                  <span className={style.chart_swatch_blank} />
-                )}
-                <span>{row.label}</span>
-                <span className={style.chart_tooltip_value}>{row.value}</span>
-              </div>
-            ))}
-          </div>
+          <ChartTooltip hover={hover} width={drawWidth} height={height} />
         )}
       </div>
-      {!empty && (
-        <table
-          className={`${style.chart_table} ${
-            config.showTable ? "" : style.chart_sr_only
-          }`}
-        >
-          <thead>
-            <tr>
-              <th>{config.categoryField || i18n.t("editor:chart.category")}</th>
-              {shown.series.map((s) => (
-                <th key={s.field}>{s.label}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {shown.categories.map((c, i) => (
-              <tr key={`${c}-${i}`}>
-                <td>{c}</td>
-                {shown.series.map((s) => (
-                  <td key={s.field}>
-                    {formatChartValue(s.values[i], config.unit)}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      {!empty &&
+        (config.showTable ? numbers : <div className={style.chart_sr_only}>{numbers}</div>)}
     </div>
   );
 };
