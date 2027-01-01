@@ -1254,6 +1254,7 @@ const AltFormRenderer = ({
         return;
       }
       setResetArmed(false);
+      seats.clearNotice();
       clearSavedLocalDrafts(currentUser?._id, form._id, []);
       editorAnswers.clear();
       setComposeDirty(false);

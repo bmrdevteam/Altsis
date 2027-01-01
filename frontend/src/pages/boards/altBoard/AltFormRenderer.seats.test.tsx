@@ -115,4 +115,8 @@ test("정한 자리: 일부만 고르고 내면 남은 칸을 알려 준다", as
   await submit();
   expect((await screen.findByRole("alert")).textContent).toContain("자리를 다 고르지 않았어요: 교시");
   expect(mockAlert).not.toHaveBeenCalled();
+  // 「새로 작성」으로 비우면 앞 응답의 안내도 사라진다
+  fireEvent.click(screen.getAllByRole("button", { name: /새로 작성/ })[0]);
+  fireEvent.click(screen.getAllByRole("button", { name: /한 번 더 누르면|지우기 확인/ })[0]);
+  expect(screen.queryByRole("alert")).toBeNull();
 });
