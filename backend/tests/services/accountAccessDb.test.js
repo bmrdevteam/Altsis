@@ -50,10 +50,12 @@ describe("세션", () => {
     expect(user.academyId).toBe(academyId);
   });
 
-  test("학부모로만 등록된 계정은 표시가 없었어도 학부모 전용으로 이어진다", async () => {
+  test("학부모로만 등록된 계정은 표시가 없었어도 학부모 전용으로 이어지고, 계정은 고치지 않는다", async () => {
     await Registration(academyId).collection.insertOne({ user: teacher._id, role: "parent" });
-    expect((await restoreSessionAccount(stamp)).isParent).toBe(true);
-    expect((await User(academyId).findById(teacher._id)).isParent).toBe(true);
+    const user = await restoreSessionAccount(stamp);
+    expect(user.isParent).toBe(true);
+    await user.save();
+    expect((await User(academyId).findById(teacher._id)).isParent).toBe(false);
     await Registration(academyId).deleteMany({ user: teacher._id });
   });
 

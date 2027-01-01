@@ -58,18 +58,28 @@ test("표시는 어긋난 계정만 고친다", async () => {
   expect(mockDb.updates).toHaveLength(2);
 });
 
-test("접속한 계정은 받은 문서까지 맞추고, 잠깐 동안은 등록을 다시 읽지 않는다", async () => {
-  const user = { ...account("login", ["parent"]) };
-  await settleParentAccount("a", user);
-  expect(user.isParent).toBe(true);
-  expect(flagOf("login")).toBe(true);
-  await settleParentAccount("a", user);
+test("접속한 계정은 받은 문서만 맞추고, 잠깐 동안은 등록을 다시 읽지 않는다", async () => {
+  account("login", ["parent"]);
+  const settle = async () => {
+    const user = { ...mockDb.users[0] };
+    await settleParentAccount("a", user);
+    return user.isParent === true;
+  };
+  expect(await settle()).toBe(true);
+  expect(await settle()).toBe(true);
   expect(mockDb.reads).toBe(1);
+  expect(mockDb.updates).toEqual([]);
 
-  const now = jest.spyOn(Date, "now").mockReturnValue(Date.now() + 11 * 60 * 1000);
+  // 등록을 바꾸는 길이 표시를 맞추면 바로 따른다
   mockDb.registrations.push({ user: "login", role: "teacher" });
-  await settleParentAccount("a", user);
-  expect(user.isParent).toBe(false);
+  await syncParentAccountFlags("a", ["login"]);
+  expect(await settle()).toBe(false);
+
+  // 이 서버 밖에서 바뀐 등록은 다시 볼 때 따른다
+  mockDb.registrations.pop();
+  expect(await settle()).toBe(false);
+  const now = jest.spyOn(Date, "now").mockReturnValue(Date.now() + 11 * 60 * 1000);
+  expect(await settle()).toBe(true);
   now.mockRestore();
 });
 
