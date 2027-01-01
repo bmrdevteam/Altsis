@@ -5,8 +5,8 @@
  */
 import { attributeText } from "components/markdown/extensions/attributeText";
 
-/** field: 답 · boxes: 보기를 모두 적고 고른 것에 표시 · sum: 표의 열 합계 · won: 합계를 한글 금액으로 */
-export const FIELD_KINDS = ["field", "boxes", "sum", "won"] as const;
+/** field: 답 · boxes: 보기를 모두 적고 고른 것에 표시 · sum: 표의 열 합계 · won: 합계를 한글 금액으로 · class: 고른 학생의 학년과 반 */
+export const FIELD_KINDS = ["field", "boxes", "sum", "won", "class"] as const;
 /** 문항이 아닌 자리 */
 export const AUTO_KINDS = ["school", "submitter", "submitterClass", "submittedAt"] as const;
 export type TFieldKind = (typeof FIELD_KINDS)[number];

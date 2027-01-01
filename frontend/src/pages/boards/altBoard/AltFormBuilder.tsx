@@ -90,6 +90,9 @@ import FilePreviewModal from "./FilePreviewModal";
 import MemberInvitePicker from "./MemberInvitePicker";
 import EditorFieldSettings from "./editorField/EditorFieldSettings";
 import OutputEditor from "./output/OutputEditor";
+import type { TNextActivity } from "types/activityLink";
+import { CalcSettings, PeopleSettings, TableSettings } from "./answers/FieldAnswerSettings";
+import NextSettings from "./carry/NextSettings";
 import BuilderTabBar, { TBuilderTab } from "./BuilderTabBar";
 import useWideScreen from "./output/useWideScreen";
 import useSchoolApprovers from "./useSchoolApprovers";
@@ -249,6 +252,7 @@ type Settings = {
   showOwnResponse: boolean;
   aiUse?: TAiUse | null;
   approverRange?: "board" | "school";
+  next?: TNextActivity | null;
 };
 
 const defaultAssessmentSettings = (): TAssessmentSettings => ({
@@ -561,6 +565,7 @@ const AltFormBuilder = ({
       showOwnResponse: form.settings.showOwnResponse !== false,
       aiUse: form.settings.aiUse ?? null,
       ...(form.settings.approverRange ? { approverRange: form.settings.approverRange } : {}),
+      ...(form.settings.next ? { next: form.settings.next } : {}),
     };
     const nextRubrics = form.rubrics || [];
     const nextApprovalGroups = sanitizeApprovalGroups(form.approvalGroups);
@@ -834,6 +839,7 @@ const AltFormBuilder = ({
           showOwnResponse: settings.showOwnResponse,
           aiUse: settings.aiUse ?? null,
           approverRange: settings.approverRange,
+          next: settings.next ?? null,
         },
         isDraft: asDraft,
         season: currentSeason?._id,
@@ -1705,6 +1711,7 @@ const AltFormBuilder = ({
         <DepositSettings field={field} onChange={(next) => updateField(fieldIndex, next)} onRename={(at, text) => updateOption(fieldIndex, at, text)} />
       );
     }
+    const answerSettings = { field, fields, onChange: (validation: TAltFormField["validation"]) => updateField(fieldIndex, { validation }) };
     if (editorOf(field)) {
       return (
         <EditorFieldSettings
@@ -1725,6 +1732,7 @@ const AltFormBuilder = ({
                 minHeight="220px"
                 onImageUpload={source ? undefined : handleEditorImageUpload}
               />
+              <TableSettings {...answerSettings} />
             </>
           }
           resources={renderDocResources(fieldIndex)}
@@ -1732,6 +1740,10 @@ const AltFormBuilder = ({
       );
     }
     switch (field.type) {
+      case "userSelect":
+        return <PeopleSettings {...answerSettings} />;
+      case "number":
+        return <CalcSettings {...answerSettings} />;
       case "content":
         return (
           <div style={{ marginTop: "8px" }}>
@@ -3380,6 +3392,7 @@ const AltFormBuilder = ({
                       </span>
                     </div>
                   </div>
+                  <NextSettings boardId={board._id} formId={currentFormId} fields={fields} value={settings.next} onChange={(next) => setSettings((s) => ({ ...s, next }))} />
                 </div>
               </section>
 

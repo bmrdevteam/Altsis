@@ -45,8 +45,11 @@ const isBlank = (value) => value === undefined || value === null || value === ""
 const answered = (field) => field.permission === "respondent" && field.type !== "content";
 const supported = (field) => Object.hasOwn(READERS, field.type) && !field.deposit;
 
+/** 셈한 값이 들어가는 칸은 쓰는 칸이 아니다 */
+const written = (field) => !field.validation?.calc;
+
 /** 밖에서 답하는 칸 */
-export const guestFieldsOf = (form) => form.fields.filter((field) => answered(field) && supported(field));
+export const guestFieldsOf = (form) => form.fields.filter((field) => answered(field) && supported(field) && written(field));
 /** 답하는 칸이지만 계정이 있어야 쓸 수 있어 밖에 보이지 않는 칸 */
 export const leftOutFields = (form) => form.fields.filter((field) => answered(field) && !supported(field) && field.type !== "counter");
 

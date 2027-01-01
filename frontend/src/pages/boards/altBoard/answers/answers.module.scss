@@ -1,0 +1,351 @@
+// 답하는 칸: 학생 고르기, 표로 쓰기, 셈한 값
+$line: 1px solid var(--border-default-color, var(--border-color));
+
+@mixin focus {
+  outline: 2px solid var(--accent-1);
+  outline-offset: -1px;
+}
+
+.iconButton {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--accent-3);
+  cursor: pointer;
+
+  svg {
+    fill: currentColor;
+  }
+
+  &:hover:not(:disabled) {
+    background-image: var(--hover-layer);
+  }
+
+  &:disabled {
+    visibility: hidden;
+  }
+
+  &:focus-visible {
+    @include focus;
+  }
+}
+
+.student {
+  position: relative;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  height: 44px;
+  padding: 0 14px;
+  border: $line;
+  border-radius: 8px;
+  background: var(--background-color);
+  color: var(--accent-3);
+
+  &:focus-within {
+    @include focus;
+  }
+
+  svg {
+    flex: none;
+    fill: currentColor;
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: none;
+    color: var(--accent-1);
+    font: inherit;
+    font-size: 15px;
+  }
+}
+
+.found {
+  box-sizing: border-box;
+  max-height: 340px;
+  margin-top: 6px;
+  padding: 8px;
+  overflow-y: auto;
+  border: $line;
+  border-radius: 12px;
+  background: var(--card-bg, var(--background-color));
+}
+
+.scopes {
+  margin-bottom: 6px;
+}
+
+.studentRow,
+.picked {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--accent-1);
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+
+  b {
+    font-weight: 600;
+  }
+
+  small {
+    margin-left: auto;
+    color: var(--accent-3);
+    font-size: 13px;
+  }
+}
+
+.studentRow {
+  cursor: pointer;
+
+  &[aria-selected="true"] {
+    background: color-mix(in srgb, var(--primary-color) 14%, transparent);
+  }
+}
+
+.picked {
+  border: $line;
+  background: var(--background-color);
+
+  small {
+    margin-left: 0;
+  }
+
+  button {
+    margin-left: auto;
+  }
+}
+
+.face {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--primary-color) 16%, transparent);
+  color: var(--accent-1);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.none {
+  margin: 0;
+  padding: 10px;
+  color: var(--accent-3);
+  font-size: 14px;
+}
+
+.table {
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: auto;
+  }
+
+  th,
+  td {
+    height: 40px;
+    padding: 0;
+    border: $line;
+    color: var(--accent-1);
+    font-size: 15px;
+    text-align: left;
+  }
+
+  th {
+    padding: 0 8px;
+    background: color-mix(in srgb, var(--accent-1) 5%, transparent);
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  thead td,
+  .rowEnd {
+    width: 32px;
+    border: 0;
+  }
+
+  input,
+  output {
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    min-width: 44px;
+    height: 40px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+  }
+
+  input:focus {
+    @include focus;
+  }
+
+  output {
+    line-height: 40px;
+    font-weight: 600;
+  }
+
+  [data-number] {
+    text-align: right;
+
+    input {
+      text-align: right;
+    }
+  }
+
+  td:first-child {
+    width: 32%;
+  }
+
+  td[data-number] {
+    width: 16%;
+  }
+
+  [data-auto] {
+    background: color-mix(in srgb, var(--primary-color) 8%, transparent);
+  }
+}
+
+.addRow {
+  min-height: 40px;
+  margin-top: 4px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--accent-1);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    background-image: var(--hover-layer);
+  }
+
+  &:focus-visible {
+    @include focus;
+  }
+}
+
+.calculated {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid color-mix(in srgb, var(--primary-color) 45%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--primary-color) 8%, transparent);
+  color: var(--accent-1);
+  font-size: 16px;
+  font-weight: 700;
+
+  small {
+    margin-left: auto;
+    color: var(--accent-3);
+    font-size: 13px;
+    font-weight: 600;
+  }
+}
+
+// 휴대폰: 한 줄이 카드 하나. 글 칸은 둘씩, 수량·단가·금액은 한 줄에 셋
+@media (max-width: 600px) {
+  .table {
+    table,
+    tbody {
+      display: block;
+    }
+
+    thead {
+      display: none;
+    }
+
+    tr {
+      position: relative;
+      display: grid;
+      grid-auto-flow: dense;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 1px;
+      margin-bottom: 10px;
+      overflow: hidden;
+      border: $line;
+      border-radius: 10px;
+      background: color-mix(in srgb, var(--accent-1) 18%, transparent);
+    }
+
+    td,
+    td:first-child,
+    td[data-number] {
+      display: flex;
+      flex-direction: column;
+      grid-column: span 3;
+      width: auto;
+      height: auto;
+      border: 0;
+      background: var(--card-bg, var(--background-color));
+
+      &::before {
+        content: attr(data-label);
+        padding: 6px 10px 0;
+        color: var(--accent-3);
+        font-size: 12px;
+        text-align: left;
+      }
+    }
+
+    td[data-number] {
+      grid-column: span 2;
+    }
+
+    td[data-auto] {
+      background: color-mix(in srgb, var(--primary-color) 10%, var(--card-bg, var(--background-color)));
+    }
+
+    input,
+    output {
+      height: 36px;
+      line-height: 36px;
+    }
+
+    .rowEnd {
+      position: absolute;
+      top: 0;
+      right: 0;
+      background: none;
+
+      &::before {
+        display: none;
+      }
+    }
+  }
+}

@@ -65,8 +65,9 @@ describe("보드 활동: 템플릿으로 내보내기", () => {
     expect(JSON.stringify(weekly)).not.toContain("2031-");
   });
 
-  test("비공개 여부·멤버 제한·작성 권한과 응답은 싣지 않는다", () => {
-    expect(Object.keys(template).sort()).toEqual(["approvalGroups", "description", "fields", "kind", "rubrics", "settings", "title"]);
+  test("비공개 여부·작성 권한과 응답은 싣지 않고, 멤버 제한은 역할 묶음만 남는다", () => {
+    expect(Object.keys(template).sort()).toEqual(["approvalGroups", "description", "fields", "kind", "members", "rubrics", "settings", "title"]);
+    expect(template.members.users).toEqual([]);
   });
 
   test("목록 안 번호(_id)는 칸 id만 남는다", () => {

@@ -1,0 +1,68 @@
+// 만드는 화면의 칸 설정 줄
+.rows {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  margin-top: 6px;
+  color: var(--accent-1);
+  font-size: 14px;
+
+  .rows & {
+    margin-top: 0;
+  }
+
+  > span:first-child {
+    min-width: 104px;
+    color: var(--accent-3);
+  }
+
+  select,
+  input {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    height: 38px;
+    padding: 0 10px;
+    border: 1px solid var(--border-default-color, var(--border-color));
+    border-radius: 8px;
+    background: var(--background-color);
+    color: var(--accent-1);
+    font: inherit;
+    font-size: 14px;
+
+    &:focus-visible {
+      outline: 2px solid var(--accent-1);
+      outline-offset: -1px;
+    }
+  }
+}
+
+.next {
+  padding: 12px 16px;
+}
+
+.map {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr);
+  flex: 1 1 320px;
+  gap: 6px 8px;
+  align-items: center;
+
+  > em {
+    color: var(--accent-3);
+    font-style: normal;
+    text-align: center;
+  }
+
+  > span {
+    overflow-wrap: anywhere;
+  }
+}

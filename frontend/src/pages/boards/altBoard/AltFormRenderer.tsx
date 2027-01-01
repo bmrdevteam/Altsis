@@ -9,6 +9,13 @@ import {
 } from "types/altForm";
 import { TAltSheetRow } from "types/altSheet";
 import useFormResponseGuard from "./useFormResponseGuard";
+import PersonAnswer from "./answers/PersonAnswer";
+import TableAnswer from "./answers/TableAnswer";
+import answerStyle from "./answers/answers.module.scss";
+import CarryCard from "./carry/CarryCard";
+import NextCard from "./carry/NextCard";
+import type { TOpenActivity } from "./carry/openActivity";
+import useCarry, { carriedFrom, FROM_KEY, splitCarried } from "./carry/useCarry";
 import EditorAnswerField from "./editorField/EditorAnswerField";
 import { editorOf, extraFilesOf } from "./editorField/fieldEditor";
 import useEditorAnswers from "./editorField/useEditorAnswers";
@@ -20,8 +27,6 @@ import SeatBadge from "./SeatBadge";
 import SeatNotice from "./SeatNotice";
 import SignupChoice from "./SignupChoice";
 import useSignupSeats from "./useSignupSeats";
-import useBoardPeople from "../useBoardPeople";
-import { TChatUser } from "types/chat";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import useRegisterAlterFormResponse from "hooks/useRegisterAlterFormResponse";
 import useRegisterAlterSnapshot from "hooks/useRegisterAlterSnapshot";
@@ -39,6 +44,8 @@ import ExamStart from "./exam/ExamStart";
 import { examOf } from "./exam/examRules";
 import useExam from "./exam/useExam";
 import { isFieldVisible } from "./fieldVisible";
+import type { TCarryItem } from "types/activityLink";
+import { isCalculated, isTableField, readTable, withCalculated } from "utils/activityCalc";
 import {
   formHasCirculationField,
   getApprovalCirculation,
@@ -72,7 +79,6 @@ import FieldRubricPanel, {
 import AssessmentResultBanner from "./AssessmentResultBanner";
 import FilePreviewModal from "./FilePreviewModal";
 import OrphanAnswers from "./OrphanAnswers";
-import { nameWithLoginId } from "utils/personId";
 import ApprovalCirculationPicker, {
   ApprovalUserSearchInput,
   CirculationUserChips,
@@ -177,6 +183,10 @@ type Props = {
   initialViewMode?: TFormViewMode;
   /** mode=responses일 때 이 행을 연다. 작성 중이면 해당 초안 칸. */
   initialReviewRowId?: string | null;
+  /** 이 응답(앞 활동에 낸 내 응답)에서 이어 쓴다 */
+  initialFrom?: string | null;
+  /** 이어 쓸 다음 활동이나 앞 응답을 연다 */
+  onOpenLinked?: (formId: string, opening: TOpenActivity) => void;
   /** standalone에서 URL mode 동기화 */
   onViewModeChange?: (mode: TFormViewMode) => void;
   /** 문서 보기에서 복사해 온 새 응답 초안 */
@@ -216,7 +226,7 @@ const withFormFieldDefaults = (
       next[field._id] = field.content ?? "";
     }
   }
-  return seedComposePickDefaults(next, fields, pickCandidateIdsFromForm(form, board));
+  return seedComposePickDefaults(withCalculated(fields, next), fields, pickCandidateIdsFromForm(form, board));
 };
 
 /** 쓰는 자리. 바뀌면 다른 응답을 쓰는 것이다. */
@@ -228,13 +238,14 @@ const AltFormRenderer = ({
   onBack,
   initialViewMode = "compose",
   initialReviewRowId,
+  initialFrom,
+  onOpenLinked,
   onViewModeChange,
   initialReuseData,
   initialReuseNotice,
 }: Props) => {
   const { t } = useTranslation("forms");
   const { AltFormAPI, AltSheetRowAPI, FileAPI, PostAPI } = useAPIv2();
-  const { searchPeople } = useBoardPeople();
   const { currentSchool, currentRegistration, currentUser, currentSeason } =
     useAuth();
   const isModernStyle = useTheme().designStyle === "modern";
@@ -272,7 +283,14 @@ const AltFormRenderer = ({
   const outputRef = useRef<HTMLDivElement>(null);
   // 새 디자인은 왼쪽에 목차가 있어 더 넓어야 셋이 나란히 선다
   const wideEnough = useWideScreen(isModernStyle ? 1440 : 1200);
-  const [data, setData] = useState<Record<string, any>>({});
+  const [data, setPlainData] = useState<Record<string, any>>({});
+  const fieldsRef = useRef<TAltFormField[]>([]);
+  fieldsRef.current = form?.fields || [];
+  /** 답이 바뀔 때마다 금액과 합계를 다시 셈한다. 저장할 때 서버가 같은 셈을 다시 한다 */
+  const setData = useCallback<typeof setPlainData>(
+    (action) => setPlainData((prev) => withCalculated(fieldsRef.current, typeof action === "function" ? action(prev) : action)),
+    []
+  );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [activeQuestionId, setActiveQuestionId] = useState<string | null>(null);
   const [reuseDroppedNotice, setReuseDroppedNotice] = useState<string | null>(
@@ -305,14 +323,6 @@ const AltFormRenderer = ({
   const ogFetchTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>(
     {}
   );
-
-  // userSelect / approval 용 사용자 검색
-  const [userSearchQuery, setUserSearchQuery] = useState<
-    Record<string, string>
-  >({});
-  const [userSearchResults, setUserSearchResults] = useState<
-    Record<string, TChatUser[]>
-  >({});
 
   /** 재사용·수정 등 내부 전환 직후, URL initialViewMode가 따라올 때까지 덮어쓰지 않음 */
   const skipNextExternalViewMode = useRef(false);
@@ -412,32 +422,6 @@ const AltFormRenderer = ({
         onBack();
       });
   }, [formId, reloadKey]);
-
-  // 사용자 검색 디바운스
-  const searchUsers = useCallback(
-    async (fieldId: string, query: string) => {
-      if (!query.trim()) {
-        setUserSearchResults((prev) => ({ ...prev, [fieldId]: [] }));
-        return;
-      }
-      try {
-        const users = await searchPeople(board, query);
-        setUserSearchResults((prev) => ({ ...prev, [fieldId]: users }));
-      } catch {
-        /* ignore */
-      }
-    },
-    [currentSchool?.school, board] // eslint-disable-line react-hooks/exhaustive-deps
-  );
-
-  useEffect(() => {
-    const timers: NodeJS.Timeout[] = [];
-    for (const [fieldId, query] of Object.entries(userSearchQuery)) {
-      const timer = setTimeout(() => searchUsers(fieldId, query), 300);
-      timers.push(timer);
-    }
-    return () => timers.forEach(clearTimeout);
-  }, [userSearchQuery, searchUsers]);
 
   // 응답 화면: 문서(content) + 응답자 필드를 순서대로
   const respondentFields = useMemo(
@@ -819,6 +803,30 @@ const AltFormRenderer = ({
     }
   };
 
+  /* ── 이어 쓰기: 앞 활동에 낸 응답의 답을 옮겨 쓴다 ── */
+  const carry = useCarry(form?._id, isComposeMode && !!form && !examSettings);
+  const linkedFrom = data[FROM_KEY] || activeRow?._from;
+  const pickCarried = (item: TCarryItem) => {
+    setComposeDirty(true);
+    setErrors({});
+    setData((prev) => ({ ...prev, ...item.data, [FROM_KEY]: carriedFrom(item) }));
+  };
+  const openLinked = (id: string, opening: TOpenActivity) => responseGuard.confirmLeave() && onOpenLinked?.(id, opening);
+  const startedFrom = useRef<string | null>(null);
+  useEffect(() => {
+    if (!form || !initialFrom || startedFrom.current === initialFrom) return;
+    const item = carry?.items.find(({ row }) => row === initialFrom);
+    if (!item) return;
+    startedFrom.current = initialFrom;
+    const local = readLocalNewData();
+    if (nothingLeftToWrite || local[FROM_KEY]?.row === initialFrom) return; // 새로 고침: 쓰던 것을 그대로 둔다
+    if (hasLocalNew && !window.confirm(t("carry.replace"))) return;
+    openWriteSlot(LOCAL_DRAFT_ITEM, true);
+    setData(applyFieldDefaults(form.fields, { ...item.data, [FROM_KEY]: carriedFrom(item) }));
+    setComposeDirty(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 이어 쓸 응답을 읽었을 때 한 번
+  }, [carry, form, initialFrom]);
+
   const importer = useImportResponse(form, data, setData, setComposeDirty);
   const localDraftKey =
     currentUser?._id &&
@@ -1170,7 +1178,7 @@ const AltFormRenderer = ({
           AltSheetRowAPI.CAltSheetRow({
             data: {
               form: form._id,
-              data: submitData,
+              ...splitCarried(submitData),
               ...(editingExisting && targetRow ? { row: targetRow._id } : {}),
               ...(!editingExisting && selectedOccurrenceKey
                 ? { weekdayOccurrenceKey: selectedOccurrenceKey }
@@ -1233,7 +1241,7 @@ const AltFormRenderer = ({
         AltSheetRowAPI.CAltSheetRowDraft({
           data: {
             form: form._id,
-            data: saveData,
+            ...splitCarried(saveData),
             ...(draftRow ? { row: draftRow._id } : {}),
             ...(!draftRow && selectedOccurrenceKey
               ? { weekdayOccurrenceKey: selectedOccurrenceKey }
@@ -1400,7 +1408,7 @@ const AltFormRenderer = ({
                     const { row } = await AltSheetRowAPI.CAltSheetRowDraft({
                       data: {
                         form: currentForm._id,
-                        data: saveData,
+                        ...splitCarried(saveData),
                         ...(myRow && isDraftSheetRow(myRow)
                           ? { row: myRow._id }
                           : {}),
@@ -1450,6 +1458,14 @@ const AltFormRenderer = ({
             </div>
           );
         }
+        if (isTableField(field) && readTable(docValue)) {
+          return (
+            <div className={style.docResponseField}>
+              <TableAnswer field={field} value={docValue} onChange={(md) => setValue(field._id, md)} />
+              {resources}
+            </div>
+          );
+        }
         return (
           <div className={style.docResponseField}>
             <MarkdownEditor
@@ -1466,6 +1482,14 @@ const AltFormRenderer = ({
       }
 
       case "number":
+        if (isCalculated(field, form?.fields || [], data)) {
+          return (
+            <output className={answerStyle.calculated}>
+              {value === "" || value === undefined ? "" : Number(value).toLocaleString("en-US")}
+              <small>{t("table.auto")}</small>
+            </output>
+          );
+        }
         return (
           <input
             className={style.textInput}
@@ -1894,90 +1918,8 @@ const AltFormRenderer = ({
         );
       }
 
-      case "userSelect": {
-        const selectedUser = value as
-          | { user: string; userId: string; userName: string }
-          | undefined;
-        const searchQuery = userSearchQuery[field._id] || "";
-        const results = userSearchResults[field._id] || [];
-
-        if (disabled && selectedUser?.userName) {
-          return (
-            <div className={style.userSelectDisplay}>
-              {nameWithLoginId(selectedUser, " ")}
-            </div>
-          );
-        }
-
-        return (
-          <div className={style.userSelectContainer}>
-            {selectedUser?.userName ? (
-              <div className={style.userSelectSelected}>
-                <span>
-                  {nameWithLoginId(selectedUser, " ")}
-                </span>
-                {!disabled && (
-                  <button
-                    type="button"
-                    className={style.removeBtn}
-                    onClick={() => {
-                      setValue(field._id, undefined);
-                      setUserSearchQuery((p) => ({
-                        ...p,
-                        [field._id]: "",
-                      }));
-                    }}
-                  >
-                    ×
-                  </button>
-                )}
-              </div>
-            ) : (
-              <>
-                <input
-                  className={style.textInput}
-                  placeholder={t("builder.approval.search")}
-                  value={searchQuery}
-                  onChange={(e) =>
-                    setUserSearchQuery((p) => ({
-                      ...p,
-                      [field._id]: e.target.value,
-                    }))
-                  }
-                  disabled={disabled}
-                />
-                {results.length > 0 && (
-                  <div className={style.userSearchDropdown}>
-                    {results.map((u) => (
-                      <div
-                        key={u._id}
-                        className={style.userSearchItem}
-                        onClick={() => {
-                          setValue(field._id, {
-                            user: u._id,
-                            userId: u.userId,
-                            userName: u.userName,
-                          });
-                          setUserSearchQuery((p) => ({
-                            ...p,
-                            [field._id]: "",
-                          }));
-                          setUserSearchResults((p) => ({
-                            ...p,
-                            [field._id]: [],
-                          }));
-                        }}
-                      >
-                        {nameWithLoginId(u, " ")}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-        );
-      }
+      case "userSelect":
+        return <PersonAnswer board={board} formId={formId} field={field} value={value || undefined} disabled={disabled} onChange={(person) => setValue(field._id, person)} />;
 
       case "approval": {
         const lineSteps = getEffectiveApprovalLineSteps(field, value);
@@ -3112,6 +3054,12 @@ const AltFormRenderer = ({
 
       {importer.popup}
       <SeatNotice notice={seats.notice} />
+      {reading && form.settings.next && activeRow && onOpenLinked && (
+        <NextCard rowId={activeRow._id} afterApproval={form.settings.next.when === "approved"} onOpen={openLinked} />
+      )}
+      {(isComposeMode || reading || editingSubmitted) && (
+        <CarryCard sources={carry?.sources || []} items={carry?.items || []} from={linkedFrom} editable={isComposeMode && canSubmit} onPick={pickCarried} onOpen={openLinked} />
+      )}
       {(showLocalBanner || isServerDraftSlot) && (
         <div className={style.readonlyBanner}>
           <div className={style.readonlyBannerText}>

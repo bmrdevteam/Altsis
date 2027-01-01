@@ -353,6 +353,41 @@
       "confirm": "Delete the form <b>{{title}}</b>?",
       "fallbackTitle": "Untitled",
       "note": "Its responses and records are deleted too. This cannot be undone."
+    },
+    "people": {
+      "label": "Who can be picked",
+      "anyone": "Anyone",
+      "student": "Students"
+    },
+    "calc": {
+      "label": "Value",
+      "write": "Typed in",
+      "sum": "Table total",
+      "minus": "Difference",
+      "column": "Column to total",
+      "left": "First item",
+      "right": "Item to subtract",
+      "pick": "Choose"
+    },
+    "table": {
+      "only": "Fill in as a table",
+      "product": "Calculate amounts",
+      "left": "Quantity column",
+      "right": "Unit price column",
+      "target": "Amount column"
+    },
+    "next": {
+      "label": "Next activity",
+      "hint": "The person who submitted carries answers from this response into the next activity, such as writing an expense report from a purchase request.",
+      "none": "None",
+      "gone": "{{title}} (not on this board)",
+      "button": "Button name",
+      "buttonPlaceholder": "Write “{{title}}”",
+      "when": "Shown",
+      "submitted": "Once submitted",
+      "approved": "Once approved",
+      "map": "Answers to carry",
+      "skip": "Do not carry"
     }
   },
   "renderer": {
@@ -1636,7 +1671,8 @@
       "group": "Class {{n}}",
       "approval": "Approval",
       "signature": "(signed)"
-    }
+    },
+    "classOf": "{{label}} grade and class"
   },
   "guest": {
     "title": "Accept without an account",
@@ -1670,5 +1706,31 @@
     "cancelConfirm": "Delete what you submitted? This cannot be undone.",
     "cancelled": "Your submission was withdrawn and deleted.",
     "receiptNote": "Receipt no. {{n}} · You can come back to this link. Kept until {{day}}."
+  },
+  "student": {
+    "search": "Student name",
+    "typeName": "Type a name to search.",
+    "none": "No students found.",
+    "range": "Search in",
+    "mine": "My class",
+    "all": "All students",
+    "clear": "Choose again"
+  },
+  "table": {
+    "addRow": "Add row",
+    "removeRow": "Delete row {{n}}",
+    "cell": "Row {{n}}, {{column}}",
+    "auto": "Auto"
+  },
+  "carry": {
+    "approved": "Approved",
+    "submitted": "Submitted",
+    "write": "Write “{{title}}”",
+    "see": "View “{{title}}”",
+    "open": "Open",
+    "change": "Change",
+    "pick": "Bring in",
+    "used": "Already used",
+    "replace": "You have unsaved writing. Clear it and start new?"
   }
 }

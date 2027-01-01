@@ -1,5 +1,5 @@
 /** Default board activities for English-speaking schools (locale "en"), second set: staff work, family sign-ups and one class routine. */
-import { PRIVATE, REPEATED, REPLY, REQUIRED, WEEKDAYS, approval, choice, field, limit, when } from "./fields.js";
+import { PRIVATE, REPEATED, REPLY, REQUIRED, WEEKDAYS, approval, choice, field, limit, when, student } from "./fields.js";
 
 const EN = { locale: "en" };
 const SIGNED = [field("text", "Parent or guardian name", REQUIRED), field("signature", "Parent or guardian signature", REQUIRED)];
@@ -12,7 +12,7 @@ export const ENGLISH_MORE_ACTIVITIES = Object.freeze({
     category: "request",
     settings: REPEATED,
     fields: [
-      field("text", "Student name and grade", REQUIRED),
+      student("Student", REQUIRED),
       field("text", "Medication", REQUIRED),
       field("text", "Dose and how it is given", REQUIRED),
       choice("multiSelect", "When to give it", ["Before lunch", "After lunch", "As needed", "Other"], REQUIRED),
@@ -32,7 +32,7 @@ export const ENGLISH_MORE_ACTIVITIES = Object.freeze({
     category: "request",
     settings: { allowResubmit: true, showOwnResponse: true },
     fields: [
-      field("text", "Student name and grade", REQUIRED),
+      student("Student", REQUIRED),
       field("date", "Date", { ...REQUIRED, ...WEEKDAYS, ...limit(1) }),
       choice("radio", "Time", ["3:00 PM", "3:20 PM", "3:40 PM", "4:00 PM", "4:20 PM", "4:40 PM", "5:00 PM"], { ...REQUIRED, ...limit(1) }),
       choice("radio", "How to meet", ["In person", "Phone", "Video"], REQUIRED),
@@ -110,7 +110,7 @@ export const ENGLISH_MORE_ACTIVITIES = Object.freeze({
     settings: REPEATED,
     fields: [
       field("text", "Your name", REQUIRED),
-      field("text", "Student name and grade", REQUIRED),
+      student("Student", REQUIRED),
       field("text", "Phone or email", REQUIRED),
       choice("multiSelect", "Ways to help", ["Classroom", "Library", "Field trips", "Events", "Lunch and recess", "From home"], REQUIRED),
       choice("multiSelect", "Good days", ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], REQUIRED),

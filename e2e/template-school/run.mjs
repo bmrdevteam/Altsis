@@ -42,8 +42,21 @@ const nextWeekday = () => {
 const picture = { originalName: "a.png", key: "demo/forms/a.png", mimeType: "image/png", size: 10 };
 const APPROVERS = ["teacher1", "admin1", "teacher1"];
 
+/** 표에 두 줄을 쓴다. 셈하는 금액 칸은 비워 서버가 채우는지 본다: 2 × 1,500 + 3 × 1,000 = 6,000 */
+const PRICED = { 수량: ["2", "3"], 단가: ["1,500", "1,000"], 금액: ["", ""] };
+const tableAnswer = (content) => {
+  const [head, rule] = content.split("\n");
+  const names = head.split("|").slice(1, -1).map((name) => name.trim());
+  return [head, rule, ...[0, 1].map((at) => `| ${names.map((name) => PRICED[name]?.[at] ?? `시험 ${at + 1}`).join(" | ")} |`)].join("\n");
+};
+/** 「학생」 질문에서 고를 사람. 사람마다 자기에게 보이는 학생 가운데 첫 학생이다(trial이 채운다) */
+let pupil;
+
 const answerOf = (field, choices) => {
+  if (field.validation?.calc) return undefined; // 서버가 셈한다
+  if (field.validation?.table) return tableAnswer(field.content);
   switch (field.type) {
+    case "userSelect": return pupil;
     case "text": return "시험 답";
     case "textarea": return "시험으로 적은 자세한 글입니다.";
     case "docResponse": return `${field.content || ""}\n\n시험으로 채운 글`;
@@ -66,13 +79,21 @@ const answerOf = (field, choices) => {
 const shows = (field, data) => {
   const rule = field.displayCondition;
   if (!rule?.enabled) return true;
-  const hits = rule.conditions.map((one) => [data[one.fieldId]].flat().includes(one.value));
+  const answered = (one) => data[one.fieldId] !== undefined && data[one.fieldId] !== "";
+  const TESTS = { isNotEmpty: answered, notEquals: (one) => String(data[one.fieldId]) !== one.value };
+  const hits = rule.conditions.map((one) => TESTS[one.operator]?.(one) ?? [data[one.fieldId]].flat().includes(one.value));
   return rule.logic === "or" ? hits.some(Boolean) : hits.every(Boolean);
 };
 const respondentFields = (form) => form.fields.filter((field) => field.permission !== "owner" && field.type !== "content");
 const filled = (form, choices = {}) => {
   const data = {};
-  for (const field of respondentFields(form)) if (shows(field, data)) data[field._id] = answerOf(field, choices);
+  for (const field of respondentFields(form)) {
+    if (!shows(field, data)) continue;
+    const value = answerOf(field, choices);
+    if (value !== undefined) data[field._id] = value;
+  }
+  // 남은 금액은 서버가 셈하므로, 그 값을 보고 나타나는 칸도 함께 적는다
+  for (const field of respondentFields(form)) if (field.displayCondition?.conditions?.some((one) => one.operator === "notEquals")) data[field._id] = answerOf(field, choices);
   return data;
 };
 
@@ -95,6 +116,18 @@ const trial = async (template) => {
   const fields = form.fields;
   const owned = fields.filter((field) => field.permission === "owner");
   const asked = respondentFields(form);
+  const picker = asked.find((field) => field.validation?.people === "student");
+  if (picker) {
+    const search = async (who, q = "") => (await people[who]("GET", `/alt-sheet-rows/students?form=${id}${q && `&q=${encodeURIComponent(q)}`}`)).body;
+    const found = await search(by, by.startsWith("parent") ? "" : profile.student2.userName);
+    pupil = by.startsWith("parent") ? found.mine?.[0] : found.students?.[0];
+    must("학생을 찾아 고름", !!pupil?.userName && !!pupil?.grade, JSON.stringify(found).slice(0, 120));
+    if (by.startsWith("parent")) {
+      const names = (await search(by, profile.student2.userName)).students?.map((one) => one.userName) ?? [];
+      must("학부모는 남의 자녀를 못 찾음", !names.includes(profile.student2.userName), names.join(", "));
+    }
+  }
+  const sums = asked.filter((field) => field.validation?.calc?.op === "sum");
   const direct = !!form.settings?.directInputMode;
   const effort = { required: asked.filter((f) => f.required && !f.displayCondition?.enabled).length, all: asked.length, writing: asked.filter((f) => f.required && !f.displayCondition?.enabled && ["textarea", "docResponse"].includes(f.type)).length };
 
@@ -146,7 +179,10 @@ const trial = async (template) => {
     const res = await people[by]("POST", "/alt-sheet-rows", { form: id, data: sent, ...(rows.length && !form.settings.allowMultipleResponses ? { row: rows[0]._id } : {}) });
     if (ai) { must("AI 대화 없이는 못 냄", res.status === 400); break; }
     must(`제출 ${Object.values(choices)[0] ?? "기본"}`, res.status === 200, JSON.stringify(res.body).slice(0, 160));
-    if (res.status === 200) rows.push(res.body.row);
+    if (res.status === 200) {
+      rows.push(res.body.row);
+      must("합계를 서버가 셈함", sums.every((field) => res.body.row.data[field._id] === "6000"), JSON.stringify(sums.map((field) => res.body.row.data[field._id])));
+    }
   }
   if (rows.length) {
     // 한 번만 내는 활동은 갈래마다 같은 응답을 고쳐 냈으므로 마지막 것이 지금 응답이다.
@@ -190,12 +226,32 @@ const trial = async (template) => {
       must("같은 자리는 한 번만", res.status >= 400, `${res.status}`);
     }
   }
-  return { title: template.title, category: template.category, role, by, english, id, effort, fails, passed };
+  return { title: template.title, category: template.category, role, by, english, id, effort, fails, passed, row: rows[0]?._id, next: form.settings.next };
 };
 
 const { templates } = (await people.admin1("GET", "/templates")).body;
 const results = [];
 for (const template of templates.filter((one) => one.kind === "boardActivity")) results.push(await trial(template));
+
+/** 결재가 끝난 응답에서 다음 활동을 이어 쓴다(지출 품의 → 지출 정산) */
+const carryOn = async (result) => {
+  const target = results.find((one) => one.title === result.next.title);
+  const must = (name, ok, detail = "") => (ok ? result.passed.push(name) : result.fails.push(`${name}: ${detail}`));
+  const me = people[result.by];
+  const read = async (who) => (await who("GET", `/alt-sheet-rows/next?row=${result.row}`)).body.next;
+  const ready = await read(me);
+  must("이어 쓸 활동이 나옴", ready?.ready && ready.form === target.id, JSON.stringify(ready));
+  must("남에게는 안 나옴", (await read(people.teacher1)) === null);
+  const { items } = (await me("GET", `/alt-sheet-rows/carry?form=${target.id}`)).body;
+  const item = items.find((one) => one.row === result.row);
+  must("답이 이어짐", Object.keys(item?.data ?? {}).length === result.next.map.length, JSON.stringify(item?.data));
+  const form = (await me("GET", `/alt-forms/${target.id}`)).body.form;
+  const made = await me("POST", "/alt-sheet-rows", { form: target.id, data: { ...filled(form), ...item?.data }, from: result.row });
+  must("이어 쓴 응답을 냄", made.status === 200 && made.body.row._from?.row === result.row, JSON.stringify(made.body).slice(0, 160));
+  must("이미 쓴 것을 앎", (await read(me))?.made === made.body.row?._id);
+};
+for (const result of results.filter((one) => one.next && one.row)) await carryOn(result);
+
 fs.writeFileSync(out, JSON.stringify(results, null, 2));
 for (const one of results) console.log(`${one.fails.length ? "탈락" : "통과"}  ${one.title}  확인 ${one.passed.length}  필수 ${one.effort?.required}/${one.effort?.all} 글 ${one.effort?.writing}${one.fails.map((f) => `\n      - ${f}`).join("")}`);
 console.log(`\n통과 ${results.filter((one) => !one.fails.length).length} / ${results.length}`);

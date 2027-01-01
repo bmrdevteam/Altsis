@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-7cb912d9a5bb4332 -->
+<!-- guide-source-ko: sha256-985fa3f8c9f12387 -->
 # Activities
 
 With an activity, you write questions, publish them, and read the responses in a table. Club sign-ups, meeting times, field trip fees, short quizzes, and reflection papers are all activities. An activity closes by itself when the seats run out, and it shows you the names of those who have not submitted.
@@ -80,6 +80,23 @@ For a date question, you set the start, the end, and the allowed days. Turn on �
 
 Under an “Info document” or a “Response document”, you can attach files and links for reference. Each file can be up to 20MB. If a “Response document” is required, it cannot be submitted with your pre-filled text left just as it was.
 
+### Pick a student
+
+In a “User picker” question, change “Who can be picked” to “Students”, and a few letters of a name are enough. When the field opens, homeroom teachers see their own class first and parents see their children. Type a name to find a student from another class, anywhere in the school. Parent accounts find only their own children, plus the students on the board if the board shows its members to parents.
+
+The student's grade and class are kept with the answer. Place them in a print form and the document shows them too.
+
+### Calculate amounts and totals
+
+For a table of items, quantities, and unit prices, leave the arithmetic to Altsis.
+
+1. In a “Response document” question, make a table and name the columns in the first row.
+2. Turn on “Fill in as a table”. People type straight into the cells, and can paste cells copied from Excel.
+3. Turn on “Calculate amounts” and choose the quantity, unit price, and amount columns.
+4. In the “Number” question for the total, press “Table total” and choose the column to add up.
+
+“Difference” in a number question subtracts the second item from the first. Use it for the gap between what was requested and what was spent. People cannot edit a calculated field.
+
 ### Cells the teacher fills in
 
 Each question also lets you choose “Filled by respondent” or “Filled by admin”. Respondents cannot write in a cell that an admin fills. Use it for what a teacher adds later, such as the outcome of a meeting or the room someone was given. At first, respondents do not see it. Turn on “Visible to respondent” in the question to show that one cell, or “Show admin fields” in “Settings” to show them all.
@@ -117,6 +134,17 @@ When you need an answer from everyone, turn on “Required” and set a due date
 An approval cell usually offers only people who can write on that board. If a class board needs the vice principal's approval, turn on “Choose approvers from the whole school” under “Approval & circulation” in “Settings”. Every teacher and school admin at the school then comes up.
 
 People chosen this way see only the responses sent to them. The board's other activities and posts stay hidden ([Approvals](approval.md)).
+
+### Carry a response into the next activity
+
+A purchase request leads to an expense report, and a field trip leads to a write-up. Link the two activities and no one writes the same thing twice.
+
+1. In the first activity, open “Settings” and choose the “Next activity” under “Submissions”. Only activities on the same board are listed.
+2. Name the button. Something like “Write expense report” is easy to recognize.
+3. If there is an approval question, choose whether the button is shown “Once approved” or “Once submitted”.
+4. Under “Answers to carry”, choose which answer goes into each field of the next activity. Fields with the same name are linked already.
+
+The person who submitted presses that button in “My responses”. If they have already used it, the button opens that response. If they open the next activity first, “Bring in” at the top lets them choose an earlier response. Only their own responses can be brought in.
 
 ### Set how far students may use AI
 
@@ -185,6 +213,7 @@ If an activity needs approval or goes into a paper file, it helps to see each re
 | Add total | The sum of a column you choose from a table in a “Response document”. |
 | Approval | The approval box, at the top of the document. |
 | School name, Submitted by, Date submitted | Filled in for you. |
+| A student question's grade and class | The grade and class of the student who was picked. |
 | Grade and class | The student's grade and class at the time of submitting. The document stays the same when the student moves up a grade. |
 
 A submitted document leaves out the cells no one answered. For a blank to fill in by hand, keep a cell without a question in it. Empty lines take up the space left on the page. Dates and the approval box follow the language the document is written in.

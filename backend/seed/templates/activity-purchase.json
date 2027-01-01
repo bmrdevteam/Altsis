@@ -51,6 +51,15 @@
         "type": "docResponse",
         "required": true,
         "content": "| 품목 | 규격 | 수량 | 단가 | 금액 |\n| --- | --- | --- | --- | --- |\n|   |   |   |   |   |\n|   |   |   |   |   |\n|   |   |   |   |   |\n|   |   |   |   |   |",
+        "validation": {
+          "table": {
+            "product": {
+              "left": "수량",
+              "right": "단가",
+              "target": "금액"
+            }
+          }
+        },
         "order": 4
       },
       {
@@ -58,7 +67,14 @@
         "label": "합계(원)",
         "type": "number",
         "required": true,
-        "order": 5
+        "order": 5,
+        "validation": {
+          "calc": {
+            "op": "sum",
+            "field": "f5",
+            "column": "금액"
+          }
+        }
       },
       {
         "_id": "f7",
@@ -148,7 +164,26 @@
     "settings": {
       "allowResubmit": true,
       "allowMultipleResponses": true,
-      "showOwnResponse": true
+      "showOwnResponse": true,
+      "next": {
+        "title": "지출 정산",
+        "label": "정산 쓰기",
+        "when": "approved",
+        "map": [
+          {
+            "from": "f1",
+            "toLabel": "품의 제목"
+          },
+          {
+            "from": "f5",
+            "toLabel": "쓴 내역"
+          },
+          {
+            "from": "f6",
+            "toLabel": "품의한 금액(원)"
+          }
+        ]
+      }
     },
     "kind": "form"
   }
