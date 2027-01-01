@@ -107,6 +107,11 @@ describe("search_school_users(#1159)", () => {
     // 학교 전체 수는 요약에만 있고 답에 꼭 넣을 사실(answerFacts)에는 없다(#1460 재검증: 지시문이 답에 옮겨짐).
     expect(mustSayLines(managers.mustSay).join(" ")).not.toContain("7명");
     expect(managers.summary).toContain("학교에 속한 계정 전체(모든 역할)는 7명으로, 학교 관리자 수와 다릅니다");
+    // 아카데미 관리자도 이 학교를 관리한다: 지정한 학교 관리자가 있든 없든 함께 적는다.
+    expect(managers.summary).toContain("이 학교를 함께 관리하는 아카데미 관리자 1명: 박원장");
+    const unset = await run(manager, { level: "manager" }, { loadSchoolUserRows: async () => USERS.filter((row) => !["u2", "u6"].includes(row._id)) });
+    expect(unset.summary).toMatch(/^따로 지정한 학교 관리자는 없습니다\(2026학년도 2학기 기준\)\. 이 학교를 함께 관리하는 아카데미 관리자 1명: 박원장/);
+    expect(mustSayLines(unset.mustSay).join(" ")).toContain("박원장");
     const none = await run(manager, { query: "없는사람" });
     expect(none.total).toBe(0);
     expect(none.summary).toMatch(/^학교 사용자 7명 중 이름·아이디에 「없는사람」이 들어간 사람은 없습니다\(2026학년도 2학기 기준\)\./);
