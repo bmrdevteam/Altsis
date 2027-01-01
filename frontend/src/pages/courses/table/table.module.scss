@@ -332,21 +332,24 @@
     }
   }
 
-  .sticky {
+  /* 머리 칸은 .item_container의 position: relative보다 앞서야 본문과 함께 남는다 */
+  .header .sticky,
+  tbody .sticky {
     position: sticky;
     left: 0;
     background: var(--background-color);
+  }
 
-    /* 밑으로 지나가는 칸과의 경계. 표와 같은 선이라 고대비에서도 같은 굵기다 */
-    &::before {
-      content: "";
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      left: 100%;
-      border-left: var(--border-default);
-      pointer-events: none;
-    }
+  /* 밑으로 지나가는 칸이 있는 동안만(useStickyEnd) 긋는 경계. 표와 같은 선이라 고대비에서도 같은 굵기다.
+     본문 칸은 넘치는 것을 자르므로 칸 안쪽에 둔다 */
+  &[data-sticky-start-edge] .sticky::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 0;
+    border-left: var(--border-default);
+    pointer-events: none;
   }
 
   .header .sticky {

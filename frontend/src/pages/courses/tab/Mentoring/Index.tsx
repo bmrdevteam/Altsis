@@ -825,7 +825,7 @@ const CoursePid = (props: Props) => {
         width: "72px",
         textAlign: "center",
         type: "status",
-        stickyEnd: true,
+        stickyEnd: !isNarrow, // 휴대폰에서는 쓰는 자리가 먼저다(칸을 벗어나면 저절로 저장된다)
         status: {
           false: { text: i18n.t("courses:c.save"), color: "gray" },
           true: {
