@@ -41,6 +41,29 @@ const bySeason = (a, b) =>
   String(a.year).localeCompare(String(b.year), "ko", { numeric: true }) ||
   String(a.term).localeCompare(String(b.term), "ko", { numeric: true });
 
+/** 앞 학기부터 차례로. 시작일을 적은 학기끼리는 시작일로 견준다. */
+const byStart = (a, b) =>
+  (a.period?.start && b.period?.start && a.period.start.localeCompare(b.period.start)) || bySeason(a, b);
+
+/**
+ * 「지난 학기 대비」로 견줄 학기. 활성 학기보다 앞선 학기 가운데 가장 나중 것을 학교마다 하나씩 고른다.
+ * 활성 학기가 둘이면(1·2학기) 그중 앞 학기보다도 앞선 것이다. 활성 학기가 없으면 가장 나중 학기의 앞 학기다.
+ * @param {{ _id: unknown, school: unknown, year: string, term: string, isActivated?: boolean, period?: { start?: string } }[]} seasons
+ * @returns {object[]}
+ */
+export const previousSeasonsOf = (seasons) => {
+  const bySchool = new Map();
+  for (const season of [...seasons].sort(byStart)) {
+    const key = String(season.school);
+    bySchool.set(key, [...(bySchool.get(key) || []), season]);
+  }
+  const hasActive = seasons.some((season) => season.isActivated);
+  return [...bySchool.values()].flatMap((own) => {
+    const at = hasActive ? own.findIndex((season) => season.isActivated) : own.length - 1;
+    return at > 0 ? [own[at - 1]] : [];
+  });
+};
+
 /**
  * 학년별 학생 수. 학년을 적지 않은 학생은 grade가 빈 글자다.
  * 여러 학기에 등록된 학생은 가장 나중 학기의 학년으로 한 번만 센다.

@@ -16,7 +16,7 @@ import { clip, compact } from "./compact.js";
 import { missingByClass } from "./missingByClass.js";
 import { nearForms, withNear } from "./nearForms.js";
 import { formChoiceOf, formChoiceText } from "./formChoice.js";
-import { outsideTargets, submissionCounts, targetFacts } from "./submissionTargets.js";
+import { cutNote, outsideTargets, submissionCounts, targetFacts } from "./submissionTargets.js";
 
 export { targetFacts };
 import { allDayDate, wallStamp } from "./wallTime.js";
@@ -232,10 +232,7 @@ const projectPairs = async (academyId, pairs) => {
   for (const pair of (pairs || []).slice(0, FORM_CAP)) {
     rows.push(await projectFormStatus(academyId, pair.form, pair.board));
   }
-  const total = (pairs || []).length;
-  // 앞의 것만 읽었으면 전체 수를 함께 준다. 줄인 목록을 전부로 세지 않게 한다.
-  const cut = total > rows.length ? { total, note: `활동 ${total}개 가운데 앞 ${rows.length}개의 현황만 담았습니다. 나머지는 활동 이름으로 다시 읽으세요.` } : {};
-  return { ...summarizeRows(rows), ...cut };
+  return { ...summarizeRows(rows), ...cutNote(rows.length, pairs?.length || 0) };
 };
 
 /** owned class, other teacher's class, or a team/staff board with no syllabus. */

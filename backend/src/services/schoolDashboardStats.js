@@ -18,6 +18,7 @@ import {
   countStudentsByGrade,
   getDateKeys,
   getPreviousDateKeys,
+  previousSeasonsOf,
 } from "./schoolDashboard.js";
 
 /**
@@ -79,35 +80,19 @@ export const buildSchoolDashboard = async (academyId, schoolId, { period, scope,
     0
   );
 
-  // Previous season comparison (seasons sorted year desc — next entry is older)
   let previousSummary = null;
-  const comparisonBase = activeSeasons[0] || seasons[0] || null;
-  if (comparisonBase) {
-    const baseIdx = seasons.findIndex(
-      (s) => s._id.toString() === comparisonBase._id.toString()
-    );
-    const prevSeason =
-      baseIdx >= 0 && baseIdx < seasons.length - 1
-        ? seasons[baseIdx + 1]
-        : null;
-
-    if (prevSeason) {
-      const prevRegs = registrations.filter(
-        (r) => r.season.toString() === prevSeason._id.toString()
-      );
-      const prevSyllabuses = await Syllabus(academyId)
-        .find({ season: prevSeason._id })
-        .select("count")
-        .lean();
-      previousSummary = {
-        ...countStudentsAndTeachers(prevRegs),
-        totalCourses: prevSyllabuses.length,
-        totalEnrollments: prevSyllabuses.reduce(
-          (s, syl) => s + (syl.count || 0),
-          0
-        ),
-      };
-    }
+  const previousIds = previousSeasonsOf(seasons).map((s) => s._id);
+  if (previousIds.length > 0) {
+    const previousKeys = new Set(previousIds.map(String));
+    const prevSyllabuses = await Syllabus(academyId)
+      .find({ season: { $in: previousIds } })
+      .select("count")
+      .lean();
+    previousSummary = {
+      ...countStudentsAndTeachers(registrations.filter((r) => previousKeys.has(String(r.season)))),
+      totalCourses: prevSyllabuses.length,
+      totalEnrollments: prevSyllabuses.reduce((s, syl) => s + (syl.count || 0), 0),
+    };
   }
 
   // ── 2. Traffic Stats (academy-wide; RequestStat has no school field) ──

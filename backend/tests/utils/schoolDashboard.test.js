@@ -10,6 +10,7 @@ import {
   getPreviousDateKeys,
   parseDashboardQuery,
   percentDelta,
+  previousSeasonsOf,
 } from "../../src/services/schoolDashboard.js";
 
 describe("parseDashboardQuery", () => {
@@ -155,3 +156,27 @@ describe("aggregateAiPeriodDetails", () => {
   });
 });
 
+describe("previousSeasonsOf", () => {
+  const season = (_id, year, term, isActivated = false, rest = {}) => ({ _id, school: "s1", year, term, isActivated, ...rest });
+  const ids = (seasons) => previousSeasonsOf(seasons).map((s) => s._id);
+
+  test("2학기가 활성이면 같은 해 1학기와 견준다", () => {
+    expect(ids([season("a", "2026", "1학기"), season("b", "2026", "2학기", true), season("c", "2025", "1학기")])).toEqual(["a"]);
+  });
+
+  test("1·2학기가 모두 활성이면 지난해 마지막 학기와 견준다", () => {
+    expect(
+      ids([season("a", "2026", "1학기", true), season("b", "2026", "2학기", true), season("c", "2025", "1학기"), season("d", "2025", "2학기")])
+    ).toEqual(["d"]);
+  });
+
+  test("학기 이름이 차례와 달라도 시작일을 따른다", () => {
+    const period = (start) => ({ period: { start } });
+    expect(ids([season("a", "2026", "하반기", true, period("2026-08-20")), season("b", "2026", "상반기", false, period("2026-03-02")), season("c", "2026", "방학", false, period("2026-07-20"))])).toEqual(["c"]);
+  });
+
+  test("아카데미 범위에서는 학교마다 그 학교의 앞 학기를 고르고, 앞 학기가 없으면 견주지 않는다", () => {
+    expect(ids([season("a", "2026", "2학기", true), season("b", "2026", "1학기"), season("x", "2026", "2학기", true, { school: "s2" })])).toEqual(["b"]);
+    expect(ids([])).toEqual([]);
+  });
+});

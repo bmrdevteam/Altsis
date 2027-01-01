@@ -107,9 +107,7 @@ function Add(props: Props) {
   const addUserSchoolHandler = () => {
     if (selectedSchoolTextRef.current === "") return;
 
-    const { _id, schoolId, schoolName } = JSON.parse(
-      selectedSchoolTextRef.current
-    );
+    const { _id, schoolId, schoolName } = JSON.parse(selectedSchoolTextRef.current);
     if (_.find(schools, (_school) => _school.school === _id)) return;
 
     setSchools([
@@ -137,20 +135,10 @@ function Add(props: Props) {
     const userId = inputRef.current.userId.trim();
     const userName = inputRef.current.userName.trim();
     const password = inputRef.current.password.trim();
-    const tel =
-      inputRef.current.tel.trim() !== ""
-        ? inputRef.current.tel.trim()
-        : undefined;
-    const email =
-      inputRef.current.email.trim() !== ""
-        ? inputRef.current.email.trim()
-        : undefined;
-    const snsId = {
-      google:
-        inputRef.current.snsId.google.trim() !== ""
-          ? inputRef.current.snsId.google.trim()
-          : undefined,
-    };
+    const filled = (text: string) => text.trim() || undefined;
+    const tel = filled(inputRef.current.tel);
+    const email = filled(inputRef.current.email);
+    const snsId = { google: filled(inputRef.current.snsId.google) };
 
     /* validate */
 
