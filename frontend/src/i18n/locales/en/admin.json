@@ -1,6 +1,6 @@
 {
   "c": {
-    "grade": "Grade",
+    "grade": "Role",
     "admin": "Admin",
     "manager": "Manager",
     "member": "Member",
@@ -89,7 +89,7 @@
       "passwordHint": "8–26 characters with at least one special character (!@#$%^&*())",
       "google": "Google sign-in",
       "thisUser": "this user",
-      "gradeConfirm": "Change {{name}}'s grade to “{{grade}}”?",
+      "gradeConfirm": "Change {{name}}'s role to “{{grade}}”?",
       "managerOnConfirm": "Make {{name}} an admin of “{{school}}”?",
       "managerOffConfirm": "Remove {{name}} as an admin of “{{school}}”?",
       "nameRequired": "Enter a name.",
@@ -424,6 +424,8 @@
     "noStorage": "No storage data.",
     "bySeason": "By season",
     "loading": "Loading",
+    "students": "Students",
+    "teachers": "Teachers",
     "courses": "Courses",
     "enrollments": "Enrollments",
     "unitPeople": "",

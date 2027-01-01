@@ -308,7 +308,7 @@ export const SAYING_TABLE = {
   "say.summary.schoolManagerUnset": { ko: "{{n}}명을 이 학교의 구성원으로 바꿉니다(학교 관리자 해제): {{names}}.", en: "Change {{n}} people to members of this school (removing school manager): {{names}}.", enOne: "Change {{n}} person to a member of this school (removing school manager): {{names}}." },
   "say.note.schoolManagerCan": { ko: "이 학교의 학기·등록·양식·보드를 관리하고 학교 사용자 명단을 볼 수 있게 됩니다.", en: "They will be able to manage this school's seasons, registrations, forms, and boards and see its user list." },
   "say.note.schoolManagerCannot": { ko: "이 학교 관리 화면(학기·등록·양식·보드 관리)을 더 쓰지 못합니다. 학기 등록과 수업은 그대로입니다.", en: "They can no longer use this school's admin screens (seasons, registrations, forms, boards). Their registrations and courses stay as they are." },
-  "say.note.academyAdminsSkipped": { ko: "아카데미 관리자는 모든 학교를 관리하므로 학교 등급을 바꾸지 않습니다: {{names}}.", en: "Academy admins manage every school, so their school level isn't changed: {{names}}." },
+  "say.note.academyAdminsSkipped": { ko: "아카데미 관리자는 모든 학교를 관리하므로 학교 등급을 바꾸지 않습니다: {{names}}.", en: "Academy admins manage every school, so their school role isn't changed: {{names}}." },
   "say.note.alreadyManagerSkipped": { ko: "이미 학교 관리자라 건너뜁니다: {{names}}.", en: "Already school managers, skipped: {{names}}." },
   "say.note.alreadyMemberSkipped": { ko: "이미 구성원이라 건너뜁니다: {{names}}.", en: "Already members, skipped: {{names}}." },
   "say.summary.registrationsCopy": { ko: "{{from}}의 등록 {{n}}명(교사 {{teachers}}명, 학생 {{students}}명)을 학년·반·담임 그대로 {{season}}에 복사합니다.", en: "Copy {{n}} registrations ({{teachers}} teachers, {{students}} students) from {{from}} to {{season}}, keeping grade, class, and homeroom teacher." },

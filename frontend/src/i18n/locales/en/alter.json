@@ -1735,7 +1735,7 @@
       "targetScreenInstead": "Nothing matched the name “{{name}}”, so the activity on the open screen was used.",
       "schoolManagerCan": "They will be able to manage this school's seasons, registrations, forms, and boards and see its user list.",
       "schoolManagerCannot": "They can no longer use this school's admin screens (seasons, registrations, forms, boards). Their registrations and courses stay as they are.",
-      "academyAdminsSkipped": "Academy admins manage every school, so their school level isn't changed: {{names}}.",
+      "academyAdminsSkipped": "Academy admins manage every school, so their school role isn't changed: {{names}}.",
       "alreadyManagerSkipped": "Already school managers, skipped: {{names}}.",
       "alreadyMemberSkipped": "Already members, skipped: {{names}}.",
       "activeSeasonVisible": "The season is active, so teachers and students see it right away.",

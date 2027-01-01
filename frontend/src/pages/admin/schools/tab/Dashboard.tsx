@@ -259,7 +259,7 @@ const SummaryCards = ({
     deltaKey: keyof TDashboardDeltas["summary"];
   }[] = [
     {
-      label: i18n.t("admin:goals.student"),
+      label: i18n.t("admin:dashboard.students"),
       value: summary.totalStudents,
       unit: i18n.t("admin:dashboard.unitPeople"),
       icon: "users",
@@ -267,7 +267,7 @@ const SummaryCards = ({
       deltaKey: "totalStudents",
     },
     {
-      label: i18n.t("admin:goals.teacher"),
+      label: i18n.t("admin:dashboard.teachers"),
       value: summary.totalTeachers,
       unit: i18n.t("admin:dashboard.unitPeople"),
       icon: "user",
@@ -678,7 +678,7 @@ const SeasonChart = ({ seasonStats }: { seasonStats: TSeasonStat[] }) => {
           </div>
           <div className={style.dualBarGroup}>
             <div className={style.dualBarRow}>
-              <span className={style.dualBarLabel}>{i18n.t("admin:goals.student")}</span>
+              <span className={style.dualBarLabel}>{i18n.t("admin:dashboard.students")}</span>
               <div className={style.barTrack}>
                 <div
                   className={style.barFill}
@@ -690,7 +690,7 @@ const SeasonChart = ({ seasonStats }: { seasonStats: TSeasonStat[] }) => {
               <span className={style.barValue}>{i18n.t("admin:c.people", { n: season.studentCount })}</span>
             </div>
             <div className={style.dualBarRow}>
-              <span className={style.dualBarLabel}>{i18n.t("admin:goals.teacher")}</span>
+              <span className={style.dualBarLabel}>{i18n.t("admin:dashboard.teachers")}</span>
               <div className={style.barTrack}>
                 <div
                   className={`${style.barFill} ${style.barFillSecondary}`}

@@ -52,7 +52,7 @@ You choose the people who will help you in the same window. They need an account
 3. If it is not registered yet, choose the school in ①, turn on ②, and press “Register”.
 4. Ask that person to refresh the screen. “Manage” appears in their left menu.
 
-To take it back, turn the switch off. The account stays as it is, and only “Manage” goes away. Do not mix this up with “Delete”, which takes the person out of the school altogether. To see who is a school admin, look in “Users” on the school's settings screen for people whose grade says “Manager”.
+To take it back, turn the switch off. The account stays as it is, and only “Manage” goes away. Do not mix this up with “Delete”, which takes the person out of the school altogether. To see who is a school admin, look in “Users” on the school's settings screen for people whose role says “Manager”.
 
 ## A look around the school's settings screen
 

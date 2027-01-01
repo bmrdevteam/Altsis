@@ -424,6 +424,8 @@
     "noStorage": "저장 데이터가 없습니다.",
     "bySeason": "학기별 현황",
     "loading": "로딩 중",
+    "students": "학생",
+    "teachers": "교사",
     "courses": "수업",
     "enrollments": "수강",
     "unitPeople": "명",
