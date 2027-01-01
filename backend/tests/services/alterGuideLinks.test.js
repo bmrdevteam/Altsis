@@ -1,5 +1,9 @@
+import { readFileSync } from "fs";
+import { join } from "path";
+import { pageNamed } from "../../src/services/alterAnswerPage.js";
 import {
   buildAlterGuideLinks,
+  canSeePage,
   carryAsk,
   guideDocPath,
   isSafeAppPath,
@@ -89,6 +93,36 @@ describe("buildAlterGuideLinks", () => {
     });
     expect(links.some((l) => l.path === "/myArchive")).toBe(true);
     expect(links.some((l) => l.path === "/archive")).toBe(false);
+  });
+});
+
+describe("관리 화면 바로가기는 화면 길과 같은 사람에게만", () => {
+  const school = { _id: "s1" };
+  const admin = { user: { auth: "admin" }, school };
+  const manager = { user: { auth: "member", schools: [{ school: "s1", schoolAuth: "manager" }] }, school };
+  const member = { user: { auth: "member", schools: [{ school: "s1", schoolAuth: "member" }] }, school };
+
+  /** 학교 주소 아래 관리 화면의 길과 RequireAuth의 등급(frontend/src/routes/RouterPage.tsx) */
+  const adminRoutes = () => {
+    const source = readFileSync(join(process.cwd(), "../frontend/src/routes/RouterPage.tsx"), "utf8");
+    const block = source.slice(source.indexOf('<Route path="admin">'), source.indexOf('<Route path="dev">'));
+    return [...block.matchAll(/path="([^"]+)"\s*element=\{\s*<RequireAuth auth=\{\[([^\]]*)\]\}/g)].map(([, path, grades]) => ({
+      path: `/admin/${path.replace(":pid", "s1")}`,
+      manager: grades.includes('"manager"'),
+    }));
+  };
+
+  test("학교 관리자에게 여는 길이 라우터와 같다", () => {
+    const routes = adminRoutes();
+    expect(routes.length).toBeGreaterThanOrEqual(9);
+    expect(routes.filter((route) => canSeePage(route.path, manager) !== route.manager)).toEqual([]);
+    expect(routes.filter((route) => !canSeePage(route.path, admin) || canSeePage(route.path, member))).toEqual([]);
+  });
+
+  test("「사용자」는 아카데미 관리자에게 사용자 화면, 학교 관리자에게 학교 관리의 탭", () => {
+    const pathOf = (who) => buildAlterGuideLinks([{ key: "admin-guide/user-management.md" }], who).find((link) => link.kind === "page")?.path;
+    expect([pathOf(admin), pathOf(manager), pathOf(member)]).toEqual(["/admin/users", "/admin/schools/s1#사용자", undefined]);
+    expect([admin, manager, member].map((who) => pageNamed("사용자", who)?.path)).toEqual(["/admin/users", "/admin/schools/s1#사용자", undefined]);
   });
 });
 

@@ -85,7 +85,7 @@ Everyone in one file goes into the same school, so keep separate files for a mid
 You do not need to open Excel for one student who transfers in partway through the season. In **Academy admin › Users**, press “Add” and choose “+ Create one user”.
 
 1. Under “Schools”, choose a school and press “Register” next to it. The person is in only when the school shows in the table below.
-2. Choose the “Grade”, which here means the account level. Teachers and students are “Member”, and parents are “Parent”.
+2. Choose the “Role”, which here means the account level. Teachers and students are “Member”, and parents are “Parent”.
 3. Enter an ID, a name, and a password. The rules are the same as in Excel.
 4. Press “Create”. That person's window opens next.
 

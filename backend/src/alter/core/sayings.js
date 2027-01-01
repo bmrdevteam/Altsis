@@ -127,6 +127,7 @@ export const SAYING_TABLE = {
   "say.turn.openCourseAsk": { ko: "수업 개설 화면을 열었습니다. 아래 카드의 「쓰기」를 누르면 말씀하신 내용으로 수업명·교과목·시간·정원과 강의계획서를 채웁니다.", en: "I opened the “Open a course” screen. Press “Write” on the card below and I'll fill in the title, subject, times, capacity, and syllabus from what you said." },
   "say.turn.openCoursePlain": { ko: "수업 개설 화면을 열었습니다. 칸을 채우고 저장해 주세요.", en: "I opened the “Open a course” screen. Fill in the fields and save." },
   "say.turn.openCourseDenied": { ko: "이번 학기 수업 개설 권한이 없어 수업을 개설할 수 없습니다. 학교 관리자에게 학기 설정의 강의계획서 권한을 열어 달라고 요청해 주세요. 권한이 열리면 바로 이어서 도와드리겠습니다.", en: "You don't have permission to open courses this term. Ask a school admin to turn on the syllabus permission in the term settings, and I can continue from there." },
+  "say.turn.schoolLevelDenied": { ko: "학교 관리자(매니저) 지정과 해제는 아카데미 관리자만 할 수 있습니다. 아카데미 관리자에게 부탁해 주세요.", en: "Only an academy admin can make someone a school admin or remove that role. Please ask an academy admin." },
   "say.ask.whichOne": { ko: "어느 것인지 골라 주세요.", en: "Which one do you mean?" },
   "say.ask.matches": { ko: "맞는 것이 {{n}}개입니다.", en: "Matches found: {{n}}" },
   // 생각 과정 단계 글
@@ -307,7 +308,7 @@ export const SAYING_TABLE = {
   "say.summary.schoolManagerUnset": { ko: "{{n}}명을 이 학교의 구성원으로 바꿉니다(학교 관리자 해제): {{names}}.", en: "Change {{n}} people to members of this school (removing school manager): {{names}}.", enOne: "Change {{n}} person to a member of this school (removing school manager): {{names}}." },
   "say.note.schoolManagerCan": { ko: "이 학교의 학기·등록·양식·보드를 관리하고 학교 사용자 명단을 볼 수 있게 됩니다.", en: "They will be able to manage this school's seasons, registrations, forms, and boards and see its user list." },
   "say.note.schoolManagerCannot": { ko: "이 학교 관리 화면(학기·등록·양식·보드 관리)을 더 쓰지 못합니다. 학기 등록과 수업은 그대로입니다.", en: "They can no longer use this school's admin screens (seasons, registrations, forms, boards). Their registrations and courses stay as they are." },
-  "say.note.academyAdminsSkipped": { ko: "아카데미 관리자는 모든 학교를 관리하므로 학교 등급을 바꾸지 않습니다: {{names}}.", en: "Academy admins manage every school, so their school level isn't changed: {{names}}." },
+  "say.note.academyAdminsSkipped": { ko: "아카데미 관리자는 모든 학교를 관리하므로 학교 등급을 바꾸지 않습니다: {{names}}.", en: "Academy admins manage every school, so their school role isn't changed: {{names}}." },
   "say.note.alreadyManagerSkipped": { ko: "이미 학교 관리자라 건너뜁니다: {{names}}.", en: "Already school managers, skipped: {{names}}." },
   "say.note.alreadyMemberSkipped": { ko: "이미 구성원이라 건너뜁니다: {{names}}.", en: "Already members, skipped: {{names}}." },
   "say.summary.registrationsCopy": { ko: "{{from}}의 등록 {{n}}명(교사 {{teachers}}명, 학생 {{students}}명)을 학년·반·담임 그대로 {{season}}에 복사합니다.", en: "Copy {{n}} registrations ({{teachers}} teachers, {{students}} students) from {{from}} to {{season}}, keeping grade, class, and homeroom teacher." },
