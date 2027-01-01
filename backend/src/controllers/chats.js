@@ -29,6 +29,7 @@ import {
 import { findChatPeople, loadChatPartners } from "../services/chatPeople.js";
 import { boardChatLook } from "../services/boardChatIcon.js";
 import { boardAccessJudge } from "../services/boardAccess.js";
+import { boardRosterJudge } from "../services/parentRoster.js";
 import {
   emitChatEvent,
   serializeReactions,
@@ -229,7 +230,7 @@ export const findBoardRooms = async (req, res) => {
     const boards = await Board(req.user.academyId)
       .find(boardQuery)
       .select(
-        "_id name chatEnabled syllabus scope season school coverColor coverImage chatIcon schoolId creator altBoardRole isDefault members permissionRead"
+        "_id name chatEnabled syllabus scope season school coverColor coverImage chatIcon schoolId creator altBoardRole isDefault members permissionRead parentsSeeMembers"
       )
       .lean();
     // 참여자로 남아 있어도 지금 그 보드를 볼 수 없으면 방도 보이지 않는다(보드 화면과 같은 판정).
@@ -304,6 +305,7 @@ export const findBoardRooms = async (req, res) => {
       return true;
     };
 
+    const rosterOf = boardRosterJudge(req.user.academyId, req.user);
     const roomsWithUnread = await Promise.all(
       rooms
         .filter((room) => {
@@ -312,6 +314,7 @@ export const findBoardRooms = async (req, res) => {
           return isBoardInCurrentSeason(b);
         })
         .map(async (room) => {
+          const roster = await rosterOf(boardById[String(room.board)]);
           const participant = room.participants.find(
             (p) => p.user.toString() === req.user._id.toString()
           );
@@ -321,7 +324,7 @@ export const findBoardRooms = async (req, res) => {
           );
           const boardDoc = boardById[String(room.board)];
           return {
-            ...toMyRoomView(room, req.user._id),
+            ...roster.room(toMyRoomView(room, req.user._id)),
             board: room.board ? String(room.board) : undefined,
             boardName: boardDoc?.name,
             ...boardChatLook(boardDoc),

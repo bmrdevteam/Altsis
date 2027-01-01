@@ -201,7 +201,7 @@ export const makeQuickCard = async ({ prepared, skillGate, complete, quick, run 
     usage = addUsage(usage, reply?.usage);
     const { act, calls, range, ask, say } = readQuick(reply?.text);
     const back = (content) => messages.push({ role: "assistant", content: String(reply.text) }, { role: "user", content });
-    if (act === "tell") return { text: say, usage, toolNames: used };
+    if (act === "tell") return { text: say.endsWith("?") ? `${say} ${QUICK_ASK_TAIL}` : say, usage, toolNames: used }; // 물었으면 답한 말을 처음 부탁과 합쳐 읽는다
     if (act === "ask") {
       const out = await run(askUser, at, { question: ask.question, options: ask.options.map((label) => ({ label: String(label) })), allowText: true });
       return out?.ask ? { text: out.ask.question, ask: out.ask, usage, toolNames: used } : { usage, why: "ask" };

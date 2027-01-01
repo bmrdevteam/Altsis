@@ -1,4 +1,4 @@
-import { changeLine, editCheck, asksNewDoc, hedgeSentences, isDocEdit, priorDocFromHistory, renamedFrom } from "../draftEdit.js";
+import { changeLine, editCheck, asksNewDoc, hedgeSentences, isDocEdit, priorDocFromHistory, renamedFrom, wantsInAnswer } from "../draftEdit.js";
 import { lessonTimingGap } from "../docContracts.js";
 
 const plan = ({ intro = 5, b1 = 8, b2 = 10, b3 = 15, close = 7, extra = "" } = {}) =>
@@ -175,4 +175,9 @@ test("숫자로 시작하는 새 제목도 카드 이름이 된다. 번호 붙�
   const prior = { title: "3학년 숲 체험 현수막 문구", content: "# 3학년 숲 체험 현수막 문구\n\n숲에서 만나요" };
   expect(renamedFrom({ title: prior.title, content: "# 3학년 과학관 체험 현수막 문구\n\n과학관에서 만나요" }, prior)).toBe("3학년 과학관 체험 현수막 문구");
   expect(renamedFrom({ title: prior.title, content: "## 1. 체험 문구\n\n과학관에서 만나요" }, prior)).toBe("");
+});
+
+test("「기말고사」에 든 「말고」는 문서를 만들지 말라는 말이 아니다", () => {
+  expect(wantsInAnswer("기말고사 안내 문서 써 줘. 학생들이 낸 답에 맞춰서")).toBe(false);
+  expect(wantsInAnswer("기말고사 문서는 만들지 말고 답에 바로 써 줘")).toBe(true);
 });

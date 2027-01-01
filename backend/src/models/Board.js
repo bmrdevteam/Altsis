@@ -225,6 +225,12 @@ const boardSchema = mongoose.Schema(
       default: false,
     },
 
+    // 학부모에게 멤버 명단 보이기. 끄면 학부모에게는 교직원만 보인다(services/parentRoster.js)
+    parentsSeeMembers: {
+      type: Boolean,
+      default: false,
+    },
+
     // 보드 알림 이벤트 설정
     notificationEvents: {
       type: {

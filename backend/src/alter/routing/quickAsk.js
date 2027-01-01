@@ -39,6 +39,7 @@ export const namesCalendar = (message) => [CALENDAR, NOTIFY, ALERT, REMINDER].so
 export const quickAsk = ({ message: said = "", history = [], pageContext = null } = {}) => {
   const message = taskRequest(said, history);
   if (!message || message.length > MAX_CHARS || (asksOnly(message) && !message.includes(REMIND)) || asksForScreen(message) || screenSkillFor({ message, pageContext })) return null;
+  const answers = message !== String(said).trim(); // 「아 마감을 잘못 썼다. 15일이야」는 불만이 아니라 되물은 값에 답한 말이다
   const { families } = routeTurn({ message });
   if (families.some((one) => OWN_TOOLS.includes(one))) return null;
   // 「「학습 계획 설문」 활동 기간을 바꿔 줘」의 「계획」은 문서가 아니라 활동의 이름이다. 설정은 따옴표 밖의 말로만 가린다.
@@ -47,6 +48,6 @@ export const quickAsk = ({ message: said = "", history = [], pageContext = null 
   const alert = [NOTIFY, ALERT, REMINDER].some((word) => message.includes(word));
   const onlySchedule = families.length === 1 && families[0] === SCHEDULE;
   const calendar = !document && ((alert && families.includes(SCHEDULE)) || (acts && (alert || onlySchedule || message.includes(EVENT) || message.includes(CALENDAR))));
-  const settings = !namesDocument(withoutQuoted(message)) && !message.includes(MAKE) && !isQuestionOrComplaint(message) && matchSettings(withoutQuoted(message)).length > 0;
+  const settings = !namesDocument(withoutQuoted(message)) && !message.includes(MAKE) && (answers || !isQuestionOrComplaint(message)) && matchSettings(withoutQuoted(message)).length > 0;
   return calendar || settings ? { message, calendar, settings } : null;
 };

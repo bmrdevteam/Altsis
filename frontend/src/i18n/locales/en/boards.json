@@ -300,6 +300,8 @@
     "writers": "Editors",
     "noWriters": "No editors selected.",
     "pickMembersFirst": "Select members first.",
+    "parentsSeeMembers": "Show the member list to parents",
+    "parentsSeeMembersHint": "When off, parents see only school staff. Login IDs stay hidden either way.",
     "notifTitle": "Notifications",
     "chatTitle": "Chat",
     "chatOn": "Enable chat"
