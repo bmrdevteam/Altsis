@@ -1,0 +1,127 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "학교 방문 신청",
+  "description": "방문할 날과 만날 사람을 받고, 확인하면 방문 확인증이 됩니다.",
+  "category": "request",
+  "payload": {
+    "title": "학교 방문 신청",
+    "description": "방문할 날과 만날 사람을 받고, 확인하면 방문 확인증이 됩니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "방문하는 사람",
+        "type": "text",
+        "required": true,
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "소속 또는 학생과의 관계",
+        "type": "text",
+        "required": true,
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "연락처",
+        "type": "text",
+        "required": true,
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "방문하는 날",
+        "type": "date",
+        "required": true,
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "오는 시각",
+        "type": "time",
+        "required": true,
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "만날 사람 또는 부서",
+        "type": "text",
+        "required": true,
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "방문하는 까닭",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "입학 상담",
+          "학부모 상담",
+          "업무",
+          "행사",
+          "공사·납품",
+          "기타"
+        ],
+        "order": 6
+      },
+      {
+        "_id": "f8",
+        "label": "함께 오는 사람 수",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "없음",
+          "1명",
+          "2명",
+          "3명",
+          "4명"
+        ],
+        "order": 7
+      },
+      {
+        "_id": "f9",
+        "label": "차량 번호",
+        "type": "text",
+        "required": false,
+        "order": 8
+      },
+      {
+        "_id": "f10",
+        "label": "방문 확인",
+        "type": "select",
+        "required": false,
+        "options": [
+          "확인 중",
+          "오셔도 됩니다",
+          "날짜를 다시 정해요"
+        ],
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 9
+      },
+      {
+        "_id": "f11",
+        "label": "방문증 번호",
+        "type": "text",
+        "required": false,
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 10
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "output": {
+      "content": "<h1 style=\"text-align: center\">학교 방문 확인증</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>방문증 번호</p></th><td colwidth=\"228\"><p><span data-output=\"field:f11\">방문증 번호</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>확인</p></th><td colwidth=\"228\"><p><span data-output=\"field:f10\">방문 확인</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>이름</p></th><td colwidth=\"228\"><p><span data-output=\"field:f1\">방문하는 사람</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>소속, 관계</p></th><td colwidth=\"228\"><p><span data-output=\"field:f2\">소속 또는 학생과의 관계</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>연락처</p></th><td colwidth=\"228\"><p><span data-output=\"field:f3\">연락처</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>차량 번호</p></th><td colwidth=\"228\"><p><span data-output=\"field:f9\">차량 번호</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>날짜</p></th><td colwidth=\"228\"><p><span data-output=\"field:f4\">방문하는 날</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>시각</p></th><td colwidth=\"228\"><p><span data-output=\"field:f5\">오는 시각</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>만날 곳</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f6\">만날 사람 또는 부서</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>까닭</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f7\">방문하는 까닭</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>함께 온 사람</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f8\">함께 오는 사람 수</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\">학교에 있는 동안 이 확인증을 지니고 다닙니다.</p>\n\n<p></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span></h2>"
+    },
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

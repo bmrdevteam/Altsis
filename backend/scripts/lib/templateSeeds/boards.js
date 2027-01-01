@@ -20,13 +20,13 @@ const groups = (...on) => ({ groups: Object.fromEntries(ROLE_GROUPS.map((role) =
 export const BOARD_TEMPLATES = Object.freeze({
   "boards-staff.json": {
     name: "교무 행정 보드",
-    description: "결재, 근무 신청, 예약, 수리, 사고 보고를 모은 교직원 보드",
+    description: "결재, 근무 신청, 예약, 수리, 사고 보고, 상장을 모은 교직원 보드",
     boardType: "official",
     coverColor: "#3b82f6",
     chatIcon: "editNote",
     members: ["manager", "teacher"],
     writers: ["manager"],
-    activities: ["기안", "지출 품의", "지출 정산", "근무 신청", "시설·기자재 예약", "고장 수리 요청", "안전사고 보고"],
+    activities: ["기안", "지출 품의", "지출 정산", "근무 신청", "시설·기자재 예약", "고장 수리 요청", "안전사고 보고", "상장 추천", "상장"],
     docs: ["staffGuide", "meetingNotes"],
   },
   "boards-class.json": {
@@ -96,6 +96,17 @@ export const BOARD_TEMPLATES = Object.freeze({
     writers: [],
     activities: ["학부모 상담 예약", "민원·건의", "행사·체험학습 참가 동의서", "투약 의뢰서", "증명서 발급 신청"],
     docs: ["parentLetter"],
+  },
+  "boards-admission.json": {
+    name: "입학 보드",
+    description: "설명회 신청, 학교 방문, 입학 원서를 한곳에서 받는 입학 담당 보드",
+    boardType: "user",
+    coverColor: "#0ea5e9",
+    chatIcon: "school",
+    members: [],
+    writers: [],
+    activities: ["입학 설명회 신청", "학교 방문 신청", "입학 원서"],
+    docs: ["admissionGuide"],
   },
   "boards-safety.json": {
     name: "보건·안전 보드",

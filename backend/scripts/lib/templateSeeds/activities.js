@@ -15,6 +15,8 @@
 import { REQUIRED, REPLY, PRIVATE, field, choice, guide, paper, approval, circulation, when, limit, WEEKDAYS, GRADES, table, REPEATED, ONCE, journal, ASSESSED, rubric, graded, GUARDIAN, student, priced, total, nextActivity, STAFF_ONLY } from "./fields.js";
 import { OPERATIONS_ACTIVITIES } from "./activitiesOperations.js";
 import { CARE_ACTIVITIES } from "./activitiesCare.js";
+import { OFFICE_ACTIVITIES } from "./activitiesOffice.js";
+import { ADMISSION_ACTIVITIES } from "./activitiesAdmission.js";
 import { ENGLISH_ACTIVITIES } from "./activitiesEnglish.js";
 import { ENGLISH_MORE_ACTIVITIES } from "./activitiesEnglishMore.js";
 import { SCHOOL_LIFE_ACTIVITIES } from "./activitiesSchoolLife.js";
@@ -411,9 +413,15 @@ export const ACTIVITY_TEMPLATES = Object.freeze({
   ...OPERATIONS_ACTIVITIES,
   ...CARE_ACTIVITIES,
   ...SCHOOL_LIFE_ACTIVITIES,
+  ...OFFICE_ACTIVITIES,
+  ...ADMISSION_ACTIVITIES,
   ...ENGLISH_ACTIVITIES,
   ...ENGLISH_MORE_ACTIVITIES,
 });
+
+/** 교감·교장은 보드의 사람이 아닐 때가 많아, 그 결재가 있는 활동은 결재자를 학교 전체에서 고른다 */
+const LEADERS = ["교감", "교장", "행정실장", "Principal", "Vice Principal"];
+const needsLeaders = (fields) => fields.some(({ approvalLine }) => approvalLine?.steps.some(({ label }) => LEADERS.includes(label)));
 
 /** 활동 하나를 옮길 모양으로(templateConverter/boardActivity.js의 「템플릿」 쓰임이 내는 모양). 칸 번호는 순서대로 붙인다 */
 export const buildActivityPayload = ({ title, description, settings, fields, rubrics = [], locale, members }, output) => {
@@ -444,7 +452,7 @@ export const buildActivityPayload = ({ title, description, settings, fields, rub
     rubrics,
     approvalGroups: [],
     ...(output ? { output: renderOutput(output, idOf, locale) } : {}),
-    settings: { ...kept, ...(next ? { next: { ...next, map: Object.entries(next.map).map(([from, toLabel]) => ({ from: idOf(from), toLabel })) } } : {}) },
+    settings: { ...kept, ...(needsLeaders(fields) ? { approverRange: "school" } : {}), ...(next ? { next: { ...next, map: Object.entries(next.map).map(([from, toLabel]) => ({ from: idOf(from), toLabel })) } } : {}) },
     kind: "form",
     ...(members ? { members } : {}),
   };

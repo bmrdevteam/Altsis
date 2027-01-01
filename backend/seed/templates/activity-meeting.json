@@ -1,0 +1,124 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "회의록",
+  "description": "회의에서 정한 것과 할 일을 남기고 참석한 사람에게 돌립니다.",
+  "category": "record",
+  "payload": {
+    "title": "회의록",
+    "description": "회의에서 정한 것과 할 일을 남기고 참석한 사람에게 돌립니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "회의 이름",
+        "type": "text",
+        "required": true,
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "회의한 날",
+        "type": "date",
+        "required": true,
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "시작한 시각",
+        "type": "time",
+        "required": true,
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "회의한 곳",
+        "type": "text",
+        "required": true,
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "참석한 사람",
+        "type": "text",
+        "required": true,
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "안건과 나눈 이야기",
+        "type": "docResponse",
+        "required": true,
+        "content": "| 안건 | 논의 | 결정 |\n| --- | --- | --- |\n|   |   |   |\n|   |   |   |\n|   |   |   |",
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "할 일",
+        "type": "docResponse",
+        "required": false,
+        "content": "| 할 일 | 맡은 사람 | 기한 |\n| --- | --- | --- |\n|   |   |   |\n|   |   |   |\n|   |   |   |",
+        "order": 6
+      },
+      {
+        "_id": "f8",
+        "label": "회의 자료",
+        "type": "file",
+        "required": false,
+        "order": 7
+      },
+      {
+        "_id": "f9",
+        "label": "확인",
+        "type": "approval",
+        "required": true,
+        "approvalLine": {
+          "steps": [
+            {
+              "order": 0,
+              "label": "부장",
+              "mode": "pick"
+            }
+          ],
+          "circulation": {
+            "mode": "off",
+            "users": []
+          }
+        },
+        "order": 8
+      },
+      {
+        "_id": "f10",
+        "label": "회람",
+        "type": "circulation",
+        "required": false,
+        "circulation": {
+          "mode": "pick",
+          "users": []
+        },
+        "order": 9
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "output": {
+      "content": "<div data-output-approval=\"f9\"></div>\n\n<h1 style=\"text-align: center\">회의록</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>회의 이름</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f1\">회의 이름</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>날짜</p></th><td colwidth=\"228\"><p><span data-output=\"field:f2\">회의한 날</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>시각</p></th><td colwidth=\"228\"><p><span data-output=\"field:f3\">시작한 시각</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>곳</p></th><td colwidth=\"228\"><p><span data-output=\"field:f4\">회의한 곳</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>쓴 사람</p></th><td colwidth=\"228\"><p><span data-output=\"submitter\">낸 사람</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>참석한 사람</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f5\">참석한 사람</span></p></td></tr></tbody></table>\n\n### 안건과 나눈 이야기\n\n<span data-output=\"field:f6\">안건과 나눈 이야기</span>\n\n### 할 일\n\n<span data-output=\"field:f7\">할 일</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>붙임</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f8\">회의 자료</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>회람</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f10\">회람</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span></h2>"
+    },
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true
+    },
+    "kind": "form",
+    "members": {
+      "groups": {
+        "manager": true,
+        "teacher": true,
+        "student": false,
+        "parent": false
+      },
+      "users": []
+    }
+  }
+}

@@ -12,6 +12,14 @@
   {
     "kind": "boardActivity",
     "locale": "en",
+    "title": "Application for Admission",
+    "prints": [
+      "540e2bb24113e45d"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "en",
     "title": "Conference Sign-Up",
     "prints": [
       "9e1a8aa07906b454"
@@ -70,7 +78,8 @@
     "prints": [
       "a39836b074f2a43c",
       "45827bbc350d293c",
-      "e98cb58946462a28"
+      "e98cb58946462a28",
+      "4d76c54dcaa8f437"
     ]
   },
   {
@@ -101,7 +110,8 @@
     "prints": [
       "ea4f4e1c56e7d78b",
       "00eb11176be2c0cc",
-      "158abde09e19f416"
+      "158abde09e19f416",
+      "b9f9e22f2bc01128"
     ]
   },
   {
@@ -126,9 +136,34 @@
   {
     "kind": "boardActivity",
     "locale": "ko",
+    "title": "강사 수당 청구",
+    "prints": [
+      "bdf26ce5455c1775"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "강사 지원서",
+    "prints": [
+      "af7d22e683c7f5dd",
+      "39ea51f8de0db750"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
     "title": "강의실 신청",
     "prints": [
       "5b9ba06b1db2c224"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "개인 프로젝트 계획서",
+    "prints": [
+      "954d61867a9ca416"
     ]
   },
   {
@@ -147,7 +182,8 @@
     "prints": [
       "35ef9a08605d5a8f",
       "977123c2bf1bf2a7",
-      "4b7342f490c89f3b"
+      "4b7342f490c89f3b",
+      "7a1633afe4c90097"
     ]
   },
   {
@@ -160,6 +196,14 @@
       "30e9f6784ce9c88e",
       "ca26105d3324624a",
       "f153bb54b4d66fa0"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "고장 수리 요청",
+    "prints": [
+      "08d44ce400a15abe"
     ]
   },
   {
@@ -191,7 +235,8 @@
       "f226d3ea8dc4edea",
       "e08d2bd35ed9f754",
       "34885656f87775d7",
-      "a74e879804d54427"
+      "a74e879804d54427",
+      "156286d757302c06"
     ]
   },
   {
@@ -203,7 +248,8 @@
       "dda7b0057ba9a1a4",
       "13c0ef3162ac023e",
       "10e584f3567594d7",
-      "1c39cf3e16b66ee1"
+      "1c39cf3e16b66ee1",
+      "1eabe35e0a07c5d4"
     ]
   },
   {
@@ -213,7 +259,8 @@
     "prints": [
       "bb2b170636b72478",
       "751e41f6360fa726",
-      "15782651c97bf227"
+      "15782651c97bf227",
+      "00035fd3bc95920f"
     ]
   },
   {
@@ -228,7 +275,8 @@
       "8600c45417f8e9e6",
       "03a3f32cb8d57584",
       "be73fb9b99c3df5f",
-      "7482224669eac25e"
+      "7482224669eac25e",
+      "83a1b6ba96e67a5a"
     ]
   },
   {
@@ -266,7 +314,8 @@
     "locale": "ko",
     "title": "민원·건의",
     "prints": [
-      "d611571cc7550452"
+      "d611571cc7550452",
+      "3c73e5d8d3fbfcb8"
     ]
   },
   {
@@ -282,7 +331,8 @@
     "locale": "ko",
     "title": "보건실 방문 기록",
     "prints": [
-      "65e54e1de3bc7262"
+      "65e54e1de3bc7262",
+      "24a2288f9a2fe2ac"
     ]
   },
   {
@@ -318,12 +368,29 @@
   {
     "kind": "boardActivity",
     "locale": "ko",
+    "title": "상장",
+    "prints": [
+      "dd22f3eba590b67f"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
     "title": "상장 추천",
     "prints": [
       "a8d887945af1d0e7",
       "2ffca78fc8b7c424",
       "af21c8a4ef49c8e0",
-      "fba7a222830e052d"
+      "fba7a222830e052d",
+      "8c2d71cbadb52afa"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "수업 나눔 기록",
+    "prints": [
+      "83adaab0cbe1bb12"
     ]
   },
   {
@@ -340,13 +407,22 @@
   {
     "kind": "boardActivity",
     "locale": "ko",
+    "title": "시설·기자재 예약",
+    "prints": [
+      "7a77a3f60dea2b6a"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
     "title": "안전사고 보고",
     "prints": [
       "7860665ca79af8a1",
       "a3aa887d97e59823",
       "47fbd85d3c8f5927",
       "2dc441ac65c54525",
-      "21c0c3fa832369e2"
+      "21c0c3fa832369e2",
+      "cf79de3f6dd87561"
     ]
   },
   {
@@ -357,7 +433,8 @@
       "aedb3a54e73faae2",
       "02c3d22fb32c3357",
       "01465dffc50c2578",
-      "c51846fa2d9f9e77"
+      "c51846fa2d9f9e77",
+      "3f8dee981707d9c5"
     ]
   },
   {
@@ -393,6 +470,15 @@
     "title": "읽기 점검표",
     "prints": [
       "6b4bf43a888c2c9c"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "입학 원서",
+    "prints": [
+      "132f562c2265c600",
+      "441afb1fa5a46ec4"
     ]
   },
   {
@@ -465,7 +551,8 @@
       "eb7d373bc6083e65",
       "b653cad68258105f",
       "2466016913094a01",
-      "62724c8e261726d7"
+      "62724c8e261726d7",
+      "a16b33e51f27f093"
     ]
   },
   {
@@ -476,7 +563,8 @@
       "3f02da09247a37f1",
       "625bb1e289f617af",
       "5c3001035959d850",
-      "f7f69ca71ecea2ad"
+      "f7f69ca71ecea2ad",
+      "c739decfb5664457"
     ]
   },
   {
@@ -568,7 +656,8 @@
       "288b5ffae098f07b",
       "b153f08e838c0fd5",
       "ffd0b7587ba28e4a",
-      "fb1fab51b31d1c77"
+      "fb1fab51b31d1c77",
+      "7a239f6531e4029f"
     ]
   },
   {
@@ -587,6 +676,14 @@
     "title": "현장체험학습 신청",
     "prints": [
       "2c3b19fc48dfcde4"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "회의록",
+    "prints": [
+      "124ebe5cbd952b79"
     ]
   },
   {
@@ -763,7 +860,8 @@
       "ddc868703af6355e",
       "59c2a4fda35c3652",
       "ea4c51c86e448aaf",
-      "1074bb55ef456195"
+      "1074bb55ef456195",
+      "dba9efb4e78a5679"
     ]
   },
   {
@@ -794,7 +892,9 @@
       "451ceee8f8670a6e",
       "d4486ea5e62ef0b2",
       "4a6b5c0853d0eec9",
-      "e80832440aa0e1d9"
+      "e80832440aa0e1d9",
+      "34b01804c9d748cb",
+      "c2fa3db840116878"
     ]
   },
   {
@@ -827,7 +927,18 @@
       "369f487526fde536",
       "25906a05bfaaf106",
       "80f68ae3b6e93568",
-      "bbf26b195bc384e0"
+      "bbf26b195bc384e0",
+      "c2514e9e873580b4"
+    ]
+  },
+  {
+    "kind": "board",
+    "locale": "ko",
+    "title": "입학 보드",
+    "prints": [
+      "e11a2d172d374902",
+      "5739d1855c7a68a9",
+      "612aea5964e89b46"
     ]
   },
   {
@@ -863,7 +974,8 @@
       "d83261fb1268fb31",
       "b07e0379ba52617c",
       "1945a1e62653c274",
-      "0cfe87cf1209c22f"
+      "0cfe87cf1209c22f",
+      "74680816600fb0cc"
     ]
   },
   {
@@ -878,7 +990,8 @@
       "713e21fed32504ad",
       "16400f32bbbbea6f",
       "ba5598e4ad4d2336",
-      "36799082c28e7b5c"
+      "36799082c28e7b5c",
+      "917cd85263046647"
     ]
   },
   {

@@ -72,6 +72,9 @@
     ],
     "rubrics": [],
     "approvalGroups": [],
+    "output": {
+      "content": "<h1 style=\"text-align: center\">수업 나눔 기록지</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>본 날</p></th><td colwidth=\"228\"><p><span data-output=\"field:f1\">본 날</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>본 사람</p></th><td colwidth=\"228\"><p><span data-output=\"submitter\">낸 사람</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>수업과 교사</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f2\">수업과 교사</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>눈여겨본 것</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f3\">눈여겨본 것</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>배움의 장면</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f4\">배움이 일어난 장면</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>가져갈 것</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f5\">내 수업에 가져갈 것</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>함께 나눌 질문</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f6\">함께 이야기하고 싶은 질문</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>교사의 답</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f7\">수업한 교사의 답</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span></h2>"
+    },
     "settings": {
       "allowResubmit": true,
       "allowMultipleResponses": true,

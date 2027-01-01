@@ -1,0 +1,105 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "개인 프로젝트 계획서",
+  "description": "학생이 질문과 일정, 결과물을 정하고 지도교사의 확인을 받습니다.",
+  "category": "lesson",
+  "payload": {
+    "title": "개인 프로젝트 계획서",
+    "description": "학생이 질문과 일정, 결과물을 정하고 지도교사의 확인을 받습니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "프로젝트 제목",
+        "type": "text",
+        "required": true,
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "풀고 싶은 질문",
+        "type": "text",
+        "required": true,
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "이 질문을 고른 까닭",
+        "type": "textarea",
+        "required": true,
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "단계와 일정",
+        "type": "docResponse",
+        "required": true,
+        "content": "| 단계 | 할 것 | 마칠 날 |\n| --- | --- | --- |\n|   |   |   |\n|   |   |   |\n|   |   |   |\n|   |   |   |",
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "필요한 자료와 도움",
+        "type": "textarea",
+        "required": true,
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "만들 결과물",
+        "type": "text",
+        "required": true,
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "잘되었는지 아는 방법",
+        "type": "textarea",
+        "required": true,
+        "order": 6
+      },
+      {
+        "_id": "f8",
+        "label": "지도교사 확인",
+        "type": "approval",
+        "required": true,
+        "approvalLine": {
+          "steps": [
+            {
+              "order": 0,
+              "label": "지도교사",
+              "mode": "pick"
+            }
+          ],
+          "circulation": {
+            "mode": "off",
+            "users": []
+          }
+        },
+        "order": 7
+      },
+      {
+        "_id": "f9",
+        "label": "지도교사의 말",
+        "type": "textarea",
+        "required": false,
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 8
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "output": {
+      "content": "<div data-output-approval=\"f8\"></div>\n\n<h1 style=\"text-align: center\">개인 프로젝트 계획서</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>이름</p></th><td colwidth=\"228\"><p><span data-output=\"submitter\">낸 사람</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학년·반</p></th><td colwidth=\"228\"><p><span data-output=\"submitterClass\">학년·반</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>제목</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f1\">프로젝트 제목</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>질문</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f2\">풀고 싶은 질문</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>고른 까닭</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f3\">이 질문을 고른 까닭</span></p></td></tr></tbody></table>\n\n### 단계와 일정\n\n<span data-output=\"field:f4\">단계와 일정</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>자료와 도움</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f5\">필요한 자료와 도움</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>결과물</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f6\">만들 결과물</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>확인 방법</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f7\">잘되었는지 아는 방법</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>교사의 말</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f9\">지도교사의 말</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">학생 <span data-output=\"submitter\">낸 사람</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span></h2>"
+    },
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}
