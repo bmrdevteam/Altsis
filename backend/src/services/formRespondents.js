@@ -20,25 +20,39 @@ const formStaffIds = (form, board) =>
     ...boardRoleEntries(board).filter(([, role]) => role === "admin" || role === "writer").map(([oid]) => String(oid)),
   ]);
 
+const GROUP_ROLES = ["teacher", "student", "parent"];
+
+/** 보드가 그룹(교사·학생·학부모 전체)으로 연 사람 가운데 지금 그 역할로 등록된 사람. 학원 관리자는 뺀다. */
+const groupMemberIds = async (academyId, board) => {
+  // 문서의 parent 함수를 참으로 읽지 않는다
+  const on = GROUP_ROLES.filter((role) => board?.members?.groups?.[role] === true);
+  if (!on.length) return [];
+  const { getBoardMembers } = await import("./boards.js");
+  return (await getBoardMembers(academyId, board))
+    .filter((member) => on.includes(member.role) && member.auth !== "admin")
+    .map((member) => String(member.user));
+};
+
 /**
  * 활동에 응답해야 하는 사람(user _id 문자열). 양식 멤버를 따로 정했으면 그 멤버, 아니면 보드에서 응답자 역할,
- * 그렇게 고른 사람이 없으면 보드 멤버 중 작성자가 아닌 사람. 멤버를 따로 정하지 않았으면 만든 사람과 보드
+ * 그렇게 고른 사람이 없으면 보드 멤버 중 작성자가 아닌 사람. 보드가 그룹으로 연 사람도 함께 센다. 멤버를 따로 정하지 않았으면 만든 사람과 보드
  * 운영자·작성자는 빠진다(할 일의 altForms.js owesForm과 같은 기준). 제출 현황 화면과 Alter가 같은 셈을 쓴다(#1246).
  */
 export const formRespondentIds = async (academyId, form, board) => {
+  const custom = isAccessListCustom(form?.members) || isAccessListCustom(form?.writers);
   const chosen =
-    isAccessListCustom(form?.members) || isAccessListCustom(form?.writers)
+    custom
       ? ((await resolveFormMemberUsers(academyId, form, board)) || []).map((member) => String(member?.user || ""))
       : boardRoleEntries(board)
           .filter(([, role]) => role === "respondent")
           .map(([oid]) => String(oid || ""));
   const staff = isAccessListCustom(form?.members) ? new Set() : formStaffIds(form, board);
   const ids = chosen.filter((oid) => oid && !staff.has(oid));
-  if (ids.length) return ids;
   const writers = new Set((board?.writers?.users || []).map((row) => String(row?.user || "")));
-  return (board?.members?.users || [])
-    .map((row) => String(row?.user || ""))
-    .filter((oid) => oid && !writers.has(oid) && !staff.has(oid));
+  const mayOwe = (oid) => oid && !writers.has(oid) && !staff.has(oid);
+  const named = ids.length ? ids : (board?.members?.users || []).map((row) => String(row?.user || "")).filter(mayOwe);
+  const grouped = custom ? [] : (await groupMemberIds(academyId, board)).filter(mayOwe);
+  return [...new Set([...named, ...grouped])];
 };
 
 /**
