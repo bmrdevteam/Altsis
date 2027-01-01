@@ -8,8 +8,8 @@ import {
   type CSSProperties,
   type DragEvent,
 } from "react";
-import { quizAnswerMissing } from "./quizAnswerKey";
-import QuizFieldSettings from "./QuizFieldSettings";
+import { confirmQuizPublish } from "./confirmQuizPublish";
+import QuizFieldSettings, { QuizPointsBadge } from "./QuizFieldSettings";
 import QuizSettingsPanel from "./QuizSettingsPanel";
 import AiUseSettings from "./AiUseSettings";
 import { isAiReportField, withAiReport } from "./formAiUse";
@@ -745,8 +745,7 @@ const AltFormBuilder = ({
       alert(i18n.t("common:srv.FORM_PERIOD_ORDER"));
       return null;
     }
-    const noKey = settings.quizMode && visibility === "public" ? quizAnswerMissing(fields) : []; // 정답 없는 문항은 공개 전에 짚는다(#2621)
-    if (noKey.length && !window.confirm(t("builder.quiz.missingConfirm", { names: noKey.join(", ") }))) return null;
+    if (visibility === "public" && !confirmQuizPublish({ fields, settings })) return null;
     if (
       settings.weekdaySchedule.enabled &&
       canEnableWeekdaySchedule(settings)
@@ -1558,6 +1557,7 @@ const AltFormBuilder = ({
             <span className={style.fieldSubPanelRowLabel}>{t("builder.quiz.points")}</span>
             <div className={style.fieldSubPanelInline}>
               <input
+                aria-label={t("builder.quiz.points")}
                 className={style.fieldSubPanelInput}
                 type="number"
                 min={0}
@@ -2322,7 +2322,6 @@ const AltFormBuilder = ({
         </div>
 
         <FieldSignup field={field} fields={fields} onChange={setFields} formId={currentFormId} isDirty={isDirty} onSave={() => handleSave("keep")} />
-        {renderQuizSettings(fieldIndex)}
         {renderAssessmentFieldSettings(fieldIndex)}
       </div>
     );
@@ -2500,6 +2499,7 @@ const AltFormBuilder = ({
 
         {/* Type-specific settings */}
         {renderFieldTypeSettings(index)}
+        {renderQuizSettings(index)}
       </div>
 
       {/* Advanced settings toggle */}
@@ -4278,6 +4278,7 @@ const AltFormBuilder = ({
                           {signupBadge && (
                             <span className={style.fieldCollapsedType}>{t(`signup.badge.${signupBadge}`)}</span>
                           )}
+                          {settings.quizMode && <QuizPointsBadge field={field} />}
                           <span className={style.fieldCollapsedType}>
                             {fieldKindLabel(field)}
                           </span>
