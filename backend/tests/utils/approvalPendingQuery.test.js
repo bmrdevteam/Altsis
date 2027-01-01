@@ -48,6 +48,7 @@ test("approverTodoProjection keeps only what the to-do list reads", () => {
   expect(approverTodoProjection(["a1"])).toEqual({
     form: 1,
     _respondentName: 1,
+    _respondentClass: 1,
     _respondentId: 1,
     _submittedAt: 1,
     createdAt: 1,
