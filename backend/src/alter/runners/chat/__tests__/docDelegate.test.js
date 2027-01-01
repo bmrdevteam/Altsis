@@ -361,3 +361,13 @@ test("글의 종류만 말한 짧은 부탁은 되묻지 않고 채워 쓸 꼴�
   expect(seen[0].sourceText).toContain("지어내지 않습니다");
   expect(seen[1]?.askAnswered).toBeUndefined();
 });
+
+test("앞 글이 있는 대화의 짧은 부탁은 빈칸을 내지 않고 앞 글의 내용을 알리게 한다(#2847 156묶음)", async () => {
+  const seen = [];
+  const dispatch = async (req) => { seen.push(req.ctx.pageContext.sourceText); return { text: "썼습니다.", draft: { kind: "document", title: "안내", content: "# 안내\n\n강당에서 합니다." }, usage: null }; };
+  const history = [{ role: "user", content: "회의록 써 줘" }, { role: "assistant", content: "썼습니다.\n[작성한 문서「협의회 회의록」]\n# 협의회 회의록\n졸업식은 1월 15일 금요일 10시 강당" }];
+  await writeDelegated({ prepared: turn("카톡 안내문 써 줘.", { input: { history } }), dispatch });
+  expect(seen[0]).toContain("앞 글에 이은 짧은 부탁");
+  expect(seen[0]).not.toContain("내용을 말하지 않은 부탁");
+  expect(seen[0]).toContain("1월 15일 금요일 10시 강당");
+});
