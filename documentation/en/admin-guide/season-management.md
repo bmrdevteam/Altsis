@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-e790266257047736 -->
+<!-- guide-source-ko: sha256-0b7375b5b486eca3 -->
 # Season management
 
 A season is one term of the school year, the place where people, subjects, classrooms, and forms meet. If even one of them is missing, the next person's work stops. This document covers preparing and activating your first season, and copying a past season to move on to the next.
@@ -78,6 +78,8 @@ A person can be registered only once in a season, with one role. Register someon
 ### Link parents to their children
 
 When the parents are registered too, press “Edit” in a student's row in the **Users** tab and choose the guardians in the “Parent” field. You can link up to six people to one student. Teachers at your school who are also parents appear in the list too.
+
+For siblings, select their rows together and press “Edit” above the table to link them at once. The guardians you choose are added, and guardians already linked stay. To remove a link, use the row of that student.
 
 When you have linked everyone, press “To clean up” above the table. It gathers the parents who are not linked to any child. You are done when it is empty.
 
