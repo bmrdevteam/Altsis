@@ -18,6 +18,8 @@ type TLoaded = {
 export type TEntry = {
   row: TAltSheetRow;
   student?: TRegistration;
+  /** 응답으로 학생을 알 수 없어 창에서 고르는 줄. 넣기 전까지 바꿀 수 있다 */
+  asks: boolean;
   loaded?: TLoaded;
   /** 이미 넣은 응답 */ done: boolean;
   error?: string;
@@ -56,12 +58,15 @@ const useRecordRows = (
 
   const people = useMemo(
     () =>
-      (rows ?? []).map((row) => ({
-        row,
-        student:
-          students?.find((one) => one._id === chosen[row._id]) ??
-          studentOf(form, row, students ?? []),
-      })),
+      (rows ?? []).map((row) => {
+        const known = studentOf(form, row, students ?? []);
+        return {
+          row,
+          asks: !known,
+          student:
+            known ?? students?.find((one) => one._id === chosen[row._id]),
+        };
+      }),
     [rows, students, chosen, form],
   );
 
@@ -102,10 +107,11 @@ const useRecordRows = (
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 학생 묶음과 항목이 바뀔 때만 다시 읽는다
   }, [wanted, label]);
 
-  const entries: TEntry[] = people.map(({ row, student }) => {
+  const entries: TEntry[] = people.map(({ row, asks, student }) => {
     const mine = student && loaded[student._id];
     return {
       row,
+      asks,
       student,
       loaded: mine,
       done: hasRow(mine?.rows, row._id),

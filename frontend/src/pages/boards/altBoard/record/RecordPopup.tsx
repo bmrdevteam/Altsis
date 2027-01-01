@@ -76,7 +76,9 @@ const RecordPopup = ({ form, row, items, loadAll, onClose }: Props) => {
     setWhole(many);
     if (!many || all) return;
     const rows = await loadAll().catch(() => null);
-    setAll((rows ?? []).filter((one) => isSettled(form, one)));
+    // 읽지 못했으면 「넣을 응답이 없다」로 보이지 않게 한 건으로 돌아간다
+    if (!rows) return setWhole(false);
+    setAll(rows.filter((one) => isSettled(form, one)));
   };
 
   const remember = (next: TRemembered) => {
@@ -239,7 +241,7 @@ const RecordPopup = ({ form, row, items, loadAll, onClose }: Props) => {
                     }
                   >
                     <td>
-                      {entry.student ? (
+                      {entry.student && (!entry.asks || entry.done) ? (
                         <label className={style.person}>
                           {whole && !entry.done && (
                             <input
@@ -257,7 +259,8 @@ const RecordPopup = ({ form, row, items, loadAll, onClose }: Props) => {
                       ) : (
                         <select
                           aria-label={t("record.student")}
-                          value=""
+                          value={entry.student?._id ?? ""}
+                          disabled={busy}
                           onChange={(e) =>
                             choose(entry.row._id, e.target.value)
                           }

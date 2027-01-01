@@ -161,6 +161,42 @@ test("모두: 체크를 뺀 응답은 넣지 않는다", async () => {
   expect(mockSave).toHaveBeenCalledTimes(1);
 });
 
+test("학생을 알 수 없으면 고르고, 넣기 전에는 다시 고를 수 있다", async () => {
+  mockArchives.r2.data = { 봉사활동: [{ 장소: "센터", _rowId: "old-00002" }] };
+  render(
+    <RecordButton
+      form={form}
+      row={row("row-00003", "t1", "도서관")}
+      loadAll={async () => null}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "기록에 넣기" }));
+  await screen.findByRole("option", { name: /이도윤/ });
+  const pick = screen.getByRole("combobox", { name: "학생" });
+  fireEvent.change(pick, { target: { value: "r2" } });
+  await screen.findByText("센터");
+  fireEvent.change(pick, { target: { value: "r1" } });
+  await screen.findByText("하천");
+  fireEvent.click(screen.getByRole("button", { name: "넣기" }));
+  await screen.findByText("넣음");
+  expect(mockSave).toHaveBeenCalledTimes(1);
+  expect(mockSave.mock.calls[0][0].params._id).toBe("a1");
+});
+
+test("모두를 읽지 못하면 없다고 하지 않고 한 건으로 돌아간다", async () => {
+  render(<RecordButton form={form} row={first} loadAll={async () => null} />);
+  fireEvent.click(screen.getByRole("button", { name: "기록에 넣기" }));
+  await screen.findByText("하천");
+  fireEvent.click(screen.getByRole("button", { name: "모두" }));
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "이 응답" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    ),
+  );
+  expect(screen.queryByText("넣을 응답이 없습니다.")).toBeNull();
+});
+
 test("양식의 최대 글자 수를 넘으면 넣지 않는다", async () => {
   await open();
   fireEvent.change(screen.getByRole("textbox", { name: "장소" }), {
