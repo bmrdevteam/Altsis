@@ -60,6 +60,7 @@ export const SETTING_KEYS = Object.freeze([
   "showOwnerFields",
   "showOwnResponse",
   "aiUse",
+  "approverRange",
   "openAt",
   "closeAt",
   "weekdaySchedule",

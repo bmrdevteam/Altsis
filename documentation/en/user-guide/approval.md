@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-19d50643f880d4ff -->
+<!-- guide-source-ko: sha256-099cd8977201e007 -->
 # Approvals
 
 You do not have to carry a field trip request around looking for the people who approve it. Put an approval field in a board activity, and each person approves it on the screen, one at a time, in the order you set. The person who submitted it can also see whose turn it is, and who said what and when. Use approvals wherever you need to keep a record of who said yes: absence notes, field trip requests, purchases, event proposals.
@@ -50,6 +50,8 @@ When something is waiting for you, a red dot shows on “Boards” in the left m
 A document for you to approve shows the name of the step, such as “Homeroom check”. A document you submitted shows “In approval 1/2” and the person whose turn it is. The name on the card is the title of the activity followed by the title of the document.
 
 Press a card, and the document opens on its board. If the activity has a print form, you see that document with its approval box, and the “Approve” and “Reject” buttons are at the top. Read the content and the attachments. If you have something to say, write it in “Comment”, then press “Approve” or “Reject”. You need a comment to reject. Pressing the notification opens the same document.
+
+Approvals from a board you are not on also appear in “To-dos”. Press the card and only the document opens, not the board. “Cancel approval” and changing the next approval line are not available there, so reject with a comment or tell a board manager.
 
 ## Reject, and submit again
 
@@ -160,7 +162,7 @@ One of the three is off: the school, the board, or your own settings. If “Appr
 
 ### I search for an approver, but the name does not come up.
 
-That person cannot be chosen as an approver for this activity. Usually you find people who can write on the board, and board managers. Ask a board manager to give them permission.
+That person cannot be chosen as an approver for this activity. Usually you find people who can write on the board, and board managers. If you need someone who is not on the board, such as the vice principal, the person who made the activity turns on “Choose approvers from the whole school” under “Settings” in the form ([Activities](forms.md)).
 
 ### Who can see my request?
 

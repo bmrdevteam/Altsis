@@ -95,7 +95,8 @@ const toMemberUser = (u) => ({
   userName: u.userName,
 });
 
-const loadSchoolManagers = async (academyId, board) => {
+/** 학원 관리자와 그 학교의 관리자 */
+export const loadSchoolManagers = async (academyId, board) => {
   const schoolRef = boardSchoolRef(board);
   const query = assignedSchoolUserQuery(board);
   const [admins, assigned] = await Promise.all([

@@ -55,7 +55,10 @@ import BoardsActivityTodos, {
 import {
   getSchoolTodosCached,
   schoolTodosCacheKey,
+  useTodosVersion,
 } from "./schoolTodosCache";
+import OutsideApproval from "./OutsideApproval";
+import { outsideApprovalPath } from "./outsideApprovalPath";
 
 const Boards = () => {
   const { t } = useTranslation("boards");
@@ -73,6 +76,7 @@ const Boards = () => {
 
   const [todos, setTodos] = useState<TSchoolTodoItem[]>([]);
   const [todosLoading, setTodosLoading] = useState(true);
+  const todosVersion = useTodosVersion();
 
   const [boardKeyword, setBoardKeyword] = useState("");
   const [boardListSort, setBoardListSort] = useState<TBoardListSort>(
@@ -177,7 +181,7 @@ const Boards = () => {
       .finally(() => {
         setTodosLoading(false);
       });
-  }, [currentSchool?._id, currentSeasonId]);
+  }, [currentSchool?._id, currentSeasonId, todosVersion]);
 
   const handleBoardClick = (board: TBoard) => {
     const coursePath = board.syllabusMeta?.coursePath;
@@ -234,6 +238,10 @@ const Boards = () => {
   const handleOpenTodo = (item: TSchoolTodoItem) => {
     if (item.kind === "approve" || item.kind === "outgoing") {
       const rowId = item.rowId ? encodeURIComponent(String(item.rowId)) : "";
+      if (item.outside) {
+        navigate(outsideApprovalPath(String(item.boardId), String(item.rowId)));
+        return;
+      }
       const search = rowId ? `?approval=${rowId}` : "";
       navigate(boardTabPath(String(item.boardId), BOARD_TAB.activities, search));
       return;
@@ -670,6 +678,7 @@ const Boards = () => {
         />
       </div>
 
+      <OutsideApproval />
       <TemplateLink onApplied={({ kind }) => kind === "board" && setIsLoading(true)} />
       {showBoardManagePopup && managingBoard && (
         <BoardManagePopup

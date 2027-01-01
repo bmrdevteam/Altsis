@@ -89,6 +89,7 @@ import MemberInvitePicker from "./MemberInvitePicker";
 import EditorFieldSettings from "./editorField/EditorFieldSettings";
 import OutputEditor from "./output/OutputEditor";
 import useWideScreen from "./output/useWideScreen";
+import useSchoolApprovers from "./useSchoolApprovers";
 import { editorOf, extraFilesOf, shownTypeOf, withoutEditor } from "./editorField/fieldEditor";
 import DepositSettings from "./deposit/DepositSettings";
 import { DEPOSIT_ICON, depositPatch, fieldKindIcon, fieldKindLabel, isDepositField } from "./deposit/depositAccount";
@@ -244,6 +245,7 @@ type Settings = {
   showOwnerFields: boolean;
   showOwnResponse: boolean;
   aiUse?: TAiUse | null;
+  approverRange?: "school";
 };
 
 const defaultAssessmentSettings = (): TAssessmentSettings => ({
@@ -555,6 +557,7 @@ const AltFormBuilder = ({
       showOwnerFields: form.settings.showOwnerFields || false,
       showOwnResponse: form.settings.showOwnResponse !== false,
       aiUse: form.settings.aiUse ?? null,
+      ...(form.settings.approverRange === "school" ? { approverRange: "school" as const } : {}),
     };
     const nextRubrics = form.rubrics || [];
     const nextApprovalGroups = sanitizeApprovalGroups(form.approvalGroups);
@@ -681,9 +684,10 @@ const AltFormBuilder = ({
         : { writers: undefined },
     [restrictWriters, writerGroups, boardMembers, writerIds]
   );
+  const schoolApprovers = useSchoolApprovers(board._id, settings.approverRange === "school");
   const approvalCandidates = useMemo(
-    () => approvalCandidatesForForm(formWriterDraft, board, boardMembers),
-    [formWriterDraft, board, boardMembers]
+    () => approvalCandidatesForForm({ ...formWriterDraft, schoolApprovers }, board, boardMembers),
+    [formWriterDraft, schoolApprovers, board, boardMembers]
   );
 
   useEffect(() => {
@@ -824,6 +828,7 @@ const AltFormBuilder = ({
           showOwnerFields: settings.showOwnerFields,
           showOwnResponse: settings.showOwnResponse,
           aiUse: settings.aiUse ?? null,
+          approverRange: settings.approverRange,
         },
         isDraft: asDraft,
         season: currentSeason?._id,
@@ -3963,6 +3968,24 @@ const AltFormBuilder = ({
                   <SettingsHint text={t("builder.settings.approvalHint")} />
                 </h4>
                 <div className={style.settingsSectionBody}>
+                  <div className={style.settingsItemRow}>
+                    <div className={style.settingsItemText}>
+                      <div className={style.settingsLabelRow}>
+                        <span className={style.settingsLabel}>{t("builder.settings.schoolApprovers")}</span>
+                        <SettingsHint text={t("builder.settings.schoolApproversHint")} />
+                      </div>
+                    </div>
+                    <div className={style.settingsToggle}>
+                      <ToggleSwitch
+                        ariaLabel={t("builder.settings.schoolApprovers")}
+                        checked={settings.approverRange === "school"}
+                        onChange={(on: boolean) => setSettings(({ approverRange: _, ...rest }) => (on ? { ...rest, approverRange: "school" } : rest))}
+                      />
+                      <span className={style.settingsToggleText}>
+                        {settings.approverRange === "school" ? t("builder.settings.on") : t("builder.settings.off")}
+                      </span>
+                    </div>
+                  </div>
                   <ApprovalGroupSettings
                     groups={approvalGroups}
                     approvalCandidates={approvalCandidates}

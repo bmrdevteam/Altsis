@@ -24,6 +24,51 @@ export { assembleSchoolTodos, sortSchoolTodos };
 const APPROVER_ROWS_LIMIT = 200;
 const PENDING_GRADE_ROWS_LIMIT = 500;
 
+/** 내가 지금 결재할 차례인 응답 */
+const loadApproverRows = async (academyId, forms, user) => {
+  const orConds = [];
+  const approvalFieldIds = [];
+  for (const form of forms) {
+    for (const field of (form.fields || []).filter((f) => f.type === "approval")) {
+      const fid = field._id.toString();
+      approvalFieldIds.push(fid);
+      // 진행 중인 결재만: 최종 결재자는 끝난 결재에도 approver로 남아 있다
+      const pending = pendingApprovalCondition(fid);
+      orConds.push(
+        { form: form._id, [`data.${fid}.currentApproverUserId`]: user.userId, ...pending },
+        { form: form._id, [`data.${fid}.approver.userId`]: user.userId, ...pending }
+      );
+    }
+  }
+  if (orConds.length === 0) return [];
+  return AltSheetRow(academyId)
+    .find({ ...submittedSheetRowFilter(), $or: orConds })
+    .select(approverTodoProjection(approvalFieldIds))
+    .sort({ _submittedAt: -1 })
+    .limit(APPROVER_ROWS_LIMIT)
+    .lean();
+};
+
+/**
+ * 들어갈 수 없는 보드에서 나에게 온 결재(결재자를 학교 전체에서 고르는 활동). 결재 말고는 아무것도 싣지 않는다.
+ */
+const loadOutsideApprovals = async (academyId, school, user, openBoardIds) => {
+  const forms = await AltForm(academyId)
+    .find({ school: school._id, board: { $nin: openBoardIds }, isActive: true, isDraft: { $ne: true }, "settings.approverRange": "school" })
+    .select("title board fields settings")
+    .lean();
+  const approverRows = await loadApproverRows(academyId, forms, user);
+  if (approverRows.length === 0) return [];
+  const used = new Set(approverRows.map((row) => String(row.form)));
+  const usedForms = forms.filter((form) => used.has(String(form._id)));
+  const boards = await Board(academyId)
+    .find({ _id: { $in: usedForms.map((form) => form.board) }, isActive: true })
+    .lean();
+  return assembleSchoolTodos({ boards, forms: usedForms, myRows: [], approverRows, user, zone: await loadSchoolTimeZone(academyId) })
+    .filter((item) => item.kind === "approve")
+    .map((item) => ({ ...item, outside: true }));
+};
+
 /**
  * Accessible alt boards + forms + myRows for a user (shared by todos / goals).
  *
@@ -147,51 +192,18 @@ export const getSchoolTodosForUser = async (
     currentSeasonId
   );
 
+  const outside = await loadOutsideApprovals(
+    academyId,
+    school,
+    user,
+    (ctx?.boards || []).map((board) => board._id)
+  );
   if (!ctx) {
-    return { items: [], count: 0 };
+    return { items: sortSchoolTodos(outside), count: outside.length };
   }
 
   const { boards: accessibleBoards, forms, myRows, schoolRole } = ctx;
-
-  const orConds = [];
-  const approvalFieldIds = [];
-  for (const form of forms) {
-    const approvalFields = (form.fields || []).filter(
-      (f) => f.type === "approval"
-    );
-    if (approvalFields.length === 0) continue;
-    for (const field of approvalFields) {
-      const fid = field._id.toString();
-      approvalFieldIds.push(fid);
-      // 진행 중인 결재만: 최종 결재자는 끝난 결재에도 approver로 남아 있다
-      const pending = pendingApprovalCondition(fid);
-      orConds.push(
-        {
-          form: form._id,
-          [`data.${fid}.currentApproverUserId`]: user.userId,
-          ...pending,
-        },
-        {
-          form: form._id,
-          [`data.${fid}.approver.userId`]: user.userId,
-          ...pending,
-        }
-      );
-    }
-  }
-
-  let approverRows = [];
-  if (orConds.length > 0) {
-    approverRows = await AltSheetRow(academyId)
-      .find({
-        ...submittedSheetRowFilter(),
-        $or: orConds,
-      })
-      .select(approverTodoProjection(approvalFieldIds))
-      .sort({ _submittedAt: -1 })
-      .limit(APPROVER_ROWS_LIMIT)
-      .lean();
-  }
+  const approverRows = await loadApproverRows(academyId, forms, user);
 
   const boardsById = new Map(
     accessibleBoards.map((b) => [b._id.toString(), b])
@@ -233,7 +245,8 @@ export const getSchoolTodosForUser = async (
     zone: ctx.timeZone,
   });
 
-  return { items, count: items.length };
+  const all = outside.length ? sortSchoolTodos([...items, ...outside]) : items;
+  return { items: all, count: all.length };
 };
 
 /**

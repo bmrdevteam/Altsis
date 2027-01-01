@@ -17,7 +17,7 @@ import { actorFromAlterCtx } from "../alter/policy/skillGate.js";
 import { isConsultTitle } from "../alter/routing/rules/consultTitle.js";
 import { appLinks } from "../alter/tools/lib/commitAccess.js";
 import { canSeeEvent, upcomingDates } from "../alter/tools/lib/noticeFacts.js";
-import { responsesLink } from "../alter/tools/lib/screenPaths.js";
+import { approvalLink, responsesLink } from "../alter/tools/lib/screenPaths.js";
 import decideApprovals from "../alter/tools/defs/decideApprovals.tool.js";
 import remindResponses from "../alter/tools/defs/remindResponses.tool.js";
 import { proposeWrite } from "../alter/tools/writeConfirm.js";
@@ -159,7 +159,7 @@ const cardWork = async (scope, kind, entityId) => {
   return {
     tool: decideApprovals,
     input: { decision: "approve", people: [entityId] },
-    link: item && responsesLink(item.formTitle, idText(item.boardId), idText(item.formId)),
+    link: item && approvalLink(item),
   };
 };
 

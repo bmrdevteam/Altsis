@@ -5550,10 +5550,18 @@ export default function useAPIv2() {
   }
 
   async function RAltForm(props: { params: { _id: string } }) {
-    const { form } = await database.R({
+    const { form, schoolApprovers } = await database.R({
       location: `alt-forms/${props.params._id}`,
     });
-    return { form: form as TAltForm };
+    return { form: (schoolApprovers ? { ...form, schoolApprovers } : form) as TAltForm };
+  }
+
+  /** 결재자 범위를 「학교」로 할 때 고를 수 있는 교사와 관리자 */
+  async function RSchoolApprovers(props: { query: { board: string } }) {
+    const { users } = await database.R({
+      location: "alt-forms/school-approvers" + QUERY_BUILDER(props.query),
+    });
+    return { users: users as NonNullable<TAltForm["schoolApprovers"]> };
   }
 
   async function CFormAiChatMessage(props: {
@@ -6477,6 +6485,7 @@ export default function useAPIv2() {
       CAltForm,
       RAltForms,
       RAltForm,
+      RSchoolApprovers,
       UAltForm,
       UAltFormSheetOpened,
       DAltForm,

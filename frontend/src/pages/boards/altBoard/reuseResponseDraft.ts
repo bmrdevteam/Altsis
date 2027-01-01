@@ -3,6 +3,7 @@ import { TAltFormField, TApprovalLineStepDef } from "types/altForm";
 import {
   getApprovalLineSteps,
   getCirculationConfig,
+  normalizeApprovalValue,
   uniqueApproverList,
 } from "utils/approvalLine";
 import { placeNewGroupSteps } from "utils/approvalGroupLine";
@@ -192,6 +193,17 @@ export type TReusedDroppedPerson = {
   userName?: string;
   role: "approver" | "circulation";
 };
+
+/** 응답의 결재 칸에 이미 고른 사람 */
+export const pickedApproverIds = (
+  data: Record<string, any> | undefined,
+  fields: TAltFormField[]
+): string[] =>
+  fields
+    .filter((field) => field.type === "approval")
+    .flatMap((field) => normalizeApprovalValue(data?.[field._id], field)?.steps ?? [])
+    .map((step) => step.approver?.userId ?? "")
+    .filter(Boolean);
 
 export const filterReusedPickPeople = (
   data: Record<string, any>,

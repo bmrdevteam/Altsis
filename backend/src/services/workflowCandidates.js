@@ -7,6 +7,7 @@ import {
   isSeasonScopedBoard,
   resolveFormApprovalCandidates,
 } from "./boards.js";
+import { listSchoolApprovers, picksFromSchool } from "./schoolApprovers.js";
 
 /**
  * 후보 목록들을 하나의 Map으로 합친다. 같은 userId는 처음 것만 남긴다.
@@ -44,7 +45,8 @@ export const loadWorkflowCandidateMaps = async (academyId, form, board) => {
   );
   return {
     approvalCandidates: candidateMap(
-      resolveFormApprovalCandidates(form, board, workflow.circulationCandidates)
+      resolveFormApprovalCandidates(form, board, workflow.circulationCandidates),
+      picksFromSchool(form) ? await listSchoolApprovers(academyId, board) : []
     ),
     circulationCandidates: candidateMap(workflow.circulationCandidates),
   };

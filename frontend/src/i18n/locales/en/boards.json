@@ -36,6 +36,7 @@
     "requiredProgress": "Required {{progress}}",
     "unsubmitted": "Not submitted",
     "loading": "Loading to-dos…",
+    "outsideGone": "This approval is already done or is not your turn.",
     "empty": "Nothing to do.",
     "goToBoards": "View boards",
     "title": "To-dos",

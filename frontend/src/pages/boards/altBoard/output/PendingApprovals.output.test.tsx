@@ -65,3 +65,28 @@ test("출력 양식이 없으면 답이 보이고, 단추는 창 아래에 그�
   expect(popup.getByRole("button", { name: "승인" }).compareDocumentPosition(answer) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
   expect(popup.getByText("닫기")).toBeTruthy();
 });
+
+describe("결재 창만 띄우기(보드에 들어갈 수 없는 결재자)", () => {
+  const openOnly = (rowId: string, onPopupClosed: jest.Mock) =>
+    render(
+      <MemoryRouter>
+        <PendingApprovalsPanel boardId="b" openRowId={rowId} onlyPopup onPopupClosed={onPopupClosed} />
+      </MemoryRouter>,
+    );
+
+  test("그 응답만 열리고, 보드로 가는 「수정」은 없고, 승인하면 창이 닫힌 것을 알린다", async () => {
+    const onPopupClosed = jest.fn();
+    openOnly("row-with", onPopupClosed);
+    fireEvent.click(await screen.findByRole("button", { name: "승인" }));
+    expect(screen.queryByText("옛 활동")).toBeNull();
+    expect(screen.queryByRole("button", { name: "수정" })).toBeNull();
+    await waitFor(() => expect(onPopupClosed).toHaveBeenCalledWith(true));
+    expect(onPopupClosed).toHaveBeenCalledTimes(1);
+  });
+
+  test("이미 끝났거나 내 차례가 아니면 열지 않고 알린다", async () => {
+    const onPopupClosed = jest.fn();
+    openOnly("row-gone", onPopupClosed);
+    await waitFor(() => expect(onPopupClosed).toHaveBeenCalledWith(false));
+  });
+});
