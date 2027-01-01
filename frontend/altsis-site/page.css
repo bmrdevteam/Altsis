@@ -1610,9 +1610,15 @@ a:focus-visible {
   color: var(--muted);
 }
 
-.price .use {
-  color: var(--ink);
-  font-weight: 640;
+.price .alts {
+  display: block;
+  margin-top: 6px;
+  color: var(--press);
+  font-weight: 730;
+}
+
+.price .asks {
+  display: block;
 }
 
 .price .on {
