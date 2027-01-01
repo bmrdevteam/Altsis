@@ -293,6 +293,16 @@ describe("챗봇이 받은 「화면 열어 줘」(quickOnly)", () => {
     expect(out).toMatchObject({ passed: true, usage: { totalTokens: 2 } });
   });
 
+  test("챗봇이 넘긴 팀 짜기는 묻지 않고 셈 스킬이 답하고, 제 일이 아니면 넘긴다", async () => {
+    const teams = (message, planComplete) => runChatAgent({ ...teacher, message, context: { quickOnly: "read" }, planComplete, generate: async () => { throw new Error("에이전트를 부르지 않는다"); } });
+    for (const message of ["2학년 1반 2반 전원 이름으로 6팀 짜 줘", "2학년 1반 2반 전원으로 6팀 짜 줘. 1월 4일 3교시야."]) {
+      const out = await teams(message, async ({ system }) => (expect(system).toContain("<<<STUDENTS>>>"), say("<<<ANSWER>>>\n팀을 짰습니다.")));
+      expect(out).toMatchObject({ text: "팀을 짰습니다." });
+      expect(out.passed).toBeUndefined();
+    }
+    expect((await teams("2학년 1반 2반 전원 이름으로 6팀 짜 줘", async () => say("<<<PASS>>>"))).passed).toBe(true);
+  });
+
   describe("학생 기록을 묻는 말", () => {
     const about = (message, planComplete) =>
       runChatAgent({ ...teacher, message, context: { quickOnly: true, evalDeps: { loadRecordItems: async () => [{ label: "[시험] 독서 이력" }] } }, planComplete, generate: async () => { throw new Error("에이전트가 돌면 안 된다"); } });

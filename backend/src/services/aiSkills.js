@@ -85,7 +85,7 @@ import {
   withAlterSafety,
   buildAlterChatPageContext,
   buildAlterChatPageData,
-  answerWithGuides, chatGuideNote, chatNowNote, retrieveAlterGuide, tellBlanks,
+  answerWithGuides, chatGuideNote, chatNowNote, countedAnswer, retrieveAlterGuide, tellBlanks,
   buildAlterGuideLinks, ASK_FIRST_RULE, askFirstReply, asksFirst, asksNothing, firstRules, passesToAgent, readAskFirst, missingDocFacts, reworksDoc, reviewFindingsBlock, reviewTarget, syllabusRevision, topicAsk, topicAskRule, createNextAsk, fixStrayScript, writeLive, closeUnanswered, KNOWLEDGE_RULE, LETTER_VOICE,
 } from "./aiAlterPublic.js";
 import {
@@ -5768,7 +5768,8 @@ export const runAlterSkill = async ({
     });
     if (hits.length) links = [...linksOf(hits), ...links.filter((link) => link.kind === "web")]; // 챗봇이 고른 안내로 바꾼다
     // 섞인 다른 문자 낱말(「단元」)은 에이전트 답과 같은 손질로 고친다. 섞이지 않은 답은 모델을 다시 부르지 않는다.
-    const safeText = maskSensitiveText(await fixStrayScript({ text: text || "", message, generate: write })).text;
+    // 적어 준 글자 수 한도가 있으면 답이 말한 글자 수를 센 수로 맞춘다(64자를 「약 70자」라고 했다, #2847 178묶음).
+    const safeText = countedAnswer(maskSensitiveText(await fixStrayScript({ text: text || "", message, generate: write })).text, message).text;
     logAIUsage(academyId, {
       user,
       provider,

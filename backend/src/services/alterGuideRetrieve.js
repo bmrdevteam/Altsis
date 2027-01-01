@@ -55,14 +55,17 @@ export const hintedKeys = (query) => {
 
 const SECTION_MAX_CHARS = 3000;
 const BOOKS = "getting-started/books.md";
+const ADOPTION = "getting-started/adoption.md";
 
 /** 고를 안내 목록에서 빼는 것: 목차와 설치 문서, 같은 내용을 줄인 문서 */
 const NOT_IN_MENU = ["INDEX.md", "README.md", "getting-started/", "approval-one-pager"];
-/** 시작하기 폴더에 있지만 설치 문서가 아닌 것. 목록에 없어 「소책자 인쇄」를 안내에 없다고 답했다(#2847 171·172묶음). */
-const inMenu = (key) => key === BOOKS || !NOT_IN_MENU.some((part) => key.includes(part));
+/** 시작하기 폴더에 있지만 설치 문서가 아닌 것. 목록에 없어 「소책자 인쇄」와 「도입하면 토큰 얼마나 줘」를 안내에 없다고 답했다(#2847 171·172·178묶음). */
+const ALSO_IN_MENU = [BOOKS, ADOPTION];
+const inMenu = (key) => ALSO_IN_MENU.includes(key) || !NOT_IN_MENU.some((part) => key.includes(part));
 /** 제목만으로 무엇이 있는지 모르는 안내에 붙이는 말. 「졸업 학점」을 물어도 「목표」를 고르지 못했고, 「AI 대화 보관 기간」에는 개인정보 안내를 골랐다. */
 const MENU_NOTES = {
   [BOOKS]: "(소책자를 A4로 인쇄해 접는 법)",
+  [ADOPTION]: "(신청·비용·플랜마다 주는 토큰 양)",
   "user-guide/goals.md": "(내 수강 학점·평가·할 일 현황)",
   "admin-guide/ai-settings.md": "(AI 기능 켜고 끄기·AI 대화 보관 기간 정하기)",
   "user-guide/alter.md": "(대화 찾기·지우기·보관)",
@@ -71,6 +74,7 @@ const GUIDE_PIECES = 4;
 /** 고른 안내를 읽는 한도(글자). 이 안에 들면 통째로, 넘으면 첫머리와 맞는 조각만 */
 const GUIDE_READ_CHARS = 9000;
 const PIECE_CHARS = 1200;
+const SHELF = 12;
 const withoutPictures = (raw) => String(raw || "").replace(/^!\[[^\]]*\]\([^)]*\)\n+/gm, "").trim();
 
 /**
@@ -147,7 +151,7 @@ export const createGuideSearch = ({ docs = {}, localized = {} } = {}) => {
       return allow(["INDEX.md", "user-guide/", "admin-guide/", "getting-started/"]);
     }
     if (auth === "admin" || opts.isSchoolManager === true) {
-      return allow(["INDEX.md", "user-guide/", "admin-guide/", BOOKS, "getting-started/adoption.md"]); // 소책자·도입 안내는 관리자가 쓴다(#3223 162묶음)
+      return allow(["INDEX.md", "user-guide/", "admin-guide/", BOOKS, ADOPTION]); // 소책자·도입 안내는 관리자가 쓴다(#3223 162묶음)
     }
     return allow(["INDEX.md", "user-guide/"]);
   };
@@ -304,9 +308,11 @@ export const createGuideSearch = ({ docs = {}, localized = {} } = {}) => {
   const menuKeys = (auth, schoolMgr) =>
     guideKeysForAuth(auth, { isSchoolManager: schoolMgr }).filter(inMenu);
 
+  const menuTitle = (key) => `${titleFromGuideMarkdown(DOCS[key], key)}${MENU_NOTES[key] || ""}`;
+
   /** 고를 수 있는 안내의 제목. 모델이 이 가운데서 읽을 것을 고른다(services/alterChatGuide.js). */
   const guideMenu = ({ auth, isSchoolManager: schoolMgr } = {}) =>
-    menuKeys(auth, schoolMgr).map((key) => ({ key, title: `${titleFromGuideMarkdown(DOCS[key], key)}${MENU_NOTES[key] || ""}` }));
+    menuKeys(auth, schoolMgr).map((key) => ({ key, title: menuTitle(key) }));
 
   /**
    * 고른 안내에서 읽을 곳: 짧으면 통째로, 길면 첫머리(누가·가는 길)와 물음에 맞는 조각. 제목이 목록에 없으면 전체에서 찾는다.
@@ -329,8 +335,42 @@ export const createGuideSearch = ({ docs = {}, localized = {} } = {}) => {
     });
   };
 
-  return { guideKeysForAuth, guideTermWeights, guideHeadings, retrieveAlterGuide, guideMenu, readGuides };
+  /** @type {Map<string, Array<{ title: string, heading: string, text: string }>>} 안내의 소제목마다 한 줄 */
+  const placeCache = new Map();
+  const placesForKeys = (keys, locale) => {
+    const cacheKey = cacheKeyOf(keys, locale);
+    if (!placeCache.has(cacheKey))
+      placeCache.set(
+        cacheKey,
+        keys.flatMap((key) =>
+          String(variantsOf(key, locale)[0].raw || "")
+            .split(/\n(?=#{2,4} )/)
+            .slice(1)
+            .map((text) => ({ title: menuTitle(key), heading: text.split("\n")[0].replace(/^#+\s+/, "").trim(), text }))
+        )
+      );
+    return placeCache.get(cacheKey);
+  };
+
+  /**
+   * 물은 말의 낱말이 든 소제목들. 제목만 보고 안내를 고르면 「계정 없이 신청서 받기」가 「활동」 안내의 소제목인 줄 모르고
+   * 「양식 관리」를 읽은 뒤 안내에 없다고 답했다(#2847 178묶음). 읽은 안내에 답이 없을 때 모델이 여기서 다시 고른다.
+   * @returns {Array<{ title: string, heading: string }>} title은 readGuides에 그대로 준다
+   */
+  const guidePlaces = ({ query = "", auth, isSchoolManager: schoolMgr, locale } = {}) => {
+    const places = placesForKeys(menuKeys(auth, schoolMgr), locale);
+    const weights = termWeights(buildSearchQuery(query), places.map((one) => one.text));
+    const tokens = [...weights.keys()];
+    return places
+      .map(({ title, heading, text }) => ({ title, heading, score: tokenScore(heading, tokens, weights) + tokenScore(text, tokens, weights) }))
+      .filter((one) => one.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, SHELF)
+      .map(({ title, heading }) => ({ title, heading }));
+  };
+
+  return { guideKeysForAuth, guideTermWeights, guideHeadings, retrieveAlterGuide, guideMenu, readGuides, guidePlaces };
 };
 
 const shipped = createGuideSearch({ docs: guideBundle.GUIDE_DOCS, localized: guideBundle.GUIDE_DOCS_BY_LOCALE });
-export const { guideKeysForAuth, guideTermWeights, guideHeadings, retrieveAlterGuide, guideMenu, readGuides } = shipped;
+export const { guideKeysForAuth, guideTermWeights, guideHeadings, retrieveAlterGuide, guideMenu, readGuides, guidePlaces } = shipped;
