@@ -216,6 +216,13 @@ describe("안 낸 학생이 보낸 1:1 메시지", () => {
     expect(out.toolNames).toContain("read_direct_messages");
   });
 
+  test("보낼 글을 쓰는 말이면 내용을 싣지 않고 메시지가 있다고만 알린다", async () => {
+    const { ran, read } = await ask({ message: "창의융합 계획서 안 낸 애들 이름 알려 주고 부모님께 보낼 문자도 하나 써 줘." });
+    expect(ran).toHaveLength(1);
+    expect(read).toContain("남구름 학생과 나눈 1:1 메시지가 있습니다");
+    expect(read).not.toContain("사진을 다 못 찍었어요");
+  });
+
   test("학교가 켜지 않았거나, 까닭을 묻지 않았거나, 대화가 없는 학생이면 읽지 않는다", async () => {
     for (const given of [{ on: false }, { message: "내 수업 평가 현황 알려 줘" }, { beside: [{ name: "문새벽" }] }]) expect((await ask(given)).ran).toHaveLength(1);
   });
