@@ -49,7 +49,9 @@ import Svg from "assets/svg/Svg";
 import PastePopup from "pages/courses/view/_components/PastePopup";
 import MentoringTeacherPopup from "pages/courses/view/_components/MentoringTeacherPopup";
 import ClassroomTimePopup from "pages/courses/view/_components/ClassroomTimePopup";
+import DesignHead from "pages/courses/view/_components/DesignHead";
 import SubjectSelect from "pages/courses/view/_components/SubjectSelect";
+import { PanelButton } from "components/panel/Panel";
 import CourseCoverImagePopup from "pages/courses/view/CourseCoverImagePopup";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import useRegisterAlterSyllabus from "hooks/useRegisterAlterSyllabus";
@@ -187,31 +189,34 @@ const CourseAdd = (props: Props) => {
     }
   }, [currentRegistration]);
 
+  /** 기본 정보를 보고 나서 연다 */
+  const onSubmit = () => {
+    const isPositiveInteger = (str: string) => Number.isInteger(Number(str)) && Number(str) >= 0;
+    if (!courseSubject || courseSubject.includes("")) {
+      alert(i18n.t("courses:draft.needSubject"));
+    } else if (!courseTitle || courseTitle === "") {
+      alert(i18n.t("courses:draft.needTitle"));
+    } else if (courseMentorList.length === 0) {
+      alert(i18n.t("courses:draft.needTeacher"));
+    } else if (courseTime.length === 0) {
+      alert(i18n.t("courses:draft.needTime"));
+    } else if (!isPositiveInteger(coursePoint)) {
+      alert(i18n.t("courses:draft.badPoint"));
+    } else if (!isPositiveInteger(courseLimit)) {
+      alert(i18n.t("courses:draft.badLimit"));
+    } else submit();
+  };
+
   return !isLoading ? (
     <>
       <div className={style.section}>
-        <div className={style.design_form}>
-          <div className={style.title}>{i18n.t("courses:draft.addTitle")}</div>
-          <div
-            style={{
-              flex: "auto",
-              marginRight: "12px",
-              display: "flex",
-              justifyContent: "flex-end",
-              gap: "12px",
-            }}
-          >
-            <div
-              className={style.icon}
-              onClick={() => {
-                setPastePopupActive(true);
-              }}
-              title={i18n.t("courses:draft.load")}
-              style={{ display: "flex", gap: "4px", cursor: "pointer" }}
-            >
-              <Svg type="paste" width="20px" height="20px" />
-            </div>
-          </div>
+        <div>
+          <DesignHead title={i18n.t("courses:draft.addTitle")} submitLabel={i18n.t("courses:draft.create")} onSubmit={onSubmit} onCancel={() => navigate("/courses")}>
+            <PanelButton onClick={() => setPastePopupActive(true)}>
+              <Svg type="paste" width="18px" height="18px" />
+              {i18n.t("courses:draft.load")}
+            </PanelButton>
+          </DesignHead>
           <div key={`subject-select-wrapper-${infoRevision}`}>
             <SubjectSelect
               subjectLabelList={currentSeason?.subjects?.label ?? []}
@@ -345,40 +350,6 @@ const CourseAdd = (props: Props) => {
             defaultValues={courseMoreInfo.current}
             data={currentSeason?.formSyllabus}
           />
-
-          <Button
-            style={{ marginTop: "24px" }}
-            type="ghost"
-            onClick={() => {
-              function isPositiveInteger(str: string) {
-                const num = Number(str);
-                return Number.isInteger(num) && num >= 0;
-              }
-              if (!courseSubject || courseSubject.includes("")) {
-                alert(i18n.t("courses:draft.needSubject"));
-              } else if (!courseTitle || courseTitle === "") {
-                alert(i18n.t("courses:draft.needTitle"));
-              } else if (courseMentorList.length === 0) {
-                alert(i18n.t("courses:draft.needTeacher"));
-              } else if (courseTime.length === 0) {
-                alert(i18n.t("courses:draft.needTime"));
-              } else if (!isPositiveInteger(coursePoint)) {
-                alert(i18n.t("courses:draft.badPoint"));
-              } else if (!isPositiveInteger(courseLimit)) {
-                alert(i18n.t("courses:draft.badLimit"));
-              } else submit();
-            }}
-          >
-            {i18n.t("courses:draft.create")}
-          </Button>
-
-          <Button
-            style={{ marginTop: "24px" }}
-            type="ghost"
-            onClick={() => navigate("/courses")}
-          >
-            {i18n.t("courses:c.cancel")}
-          </Button>
         </div>
       </div>
 
