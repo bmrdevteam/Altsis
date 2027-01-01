@@ -1,5 +1,6 @@
 import i18n from "i18n";
 import { TAltFormField } from "types/altForm";
+import { nameWithLoginId } from "utils/personId";
 import { placeGroupSteps } from "./approvalGroupLine";
 
 export type TApprovalStepMode = "fixed" | "pick";
@@ -435,12 +436,12 @@ export function formatCirculationNames(
 
 /** 단계 승인자 표시와 같은 `이름 (아이디)` */
 export function formatApproverLabel(
-  u?: Pick<TApprovalApprover, "userName" | "userId"> | null
+  u?: (Pick<TApprovalApprover, "userName" | "userId"> & { user?: unknown }) | null
 ): string {
   if (!u) return "";
   const name = u.userName || u.userId || "";
   if (u.userName && u.userId && u.userName !== u.userId) {
-    return `${u.userName} (${u.userId})`;
+    return nameWithLoginId(u, " ");
   }
   return name;
 }

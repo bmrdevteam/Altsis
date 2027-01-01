@@ -5,6 +5,7 @@ import {
   useImperativeHandle,
   useState,
 } from "react";
+import { shownLoginId } from "utils/personId";
 import style from "./markdown.module.scss";
 
 export type MentionUser = {
@@ -83,7 +84,7 @@ const MentionList = forwardRef<any, Props>(({ items, command }, ref) => {
           </div>
           <div className={style.mentionInfo}>
             <span className={style.mentionName}>{item.userName}</span>
-            <span className={style.mentionId}>{item.userId}</span>
+            <span className={style.mentionId}>{shownLoginId(item)}</span>
           </div>
         </button>
       ))}

@@ -114,6 +114,8 @@ export type TBoard = {
   circulationCandidates?: TMemberUser[];
   notificationEvents?: TBoardNotificationEvents;
   chatEnabled?: boolean;
+  /** 학부모에게 멤버 명단 보이기. 꺼져 있으면 학부모에게는 교직원만 온다 */
+  parentsSeeMembers?: boolean;
   createdAt: string;
   updatedAt: string;
 };

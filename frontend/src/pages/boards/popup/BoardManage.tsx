@@ -94,6 +94,7 @@ const BoardManagePopup = ({
   );
 
   const [chatEnabled, setChatEnabled] = useState(board.chatEnabled !== false);
+  const [parentsSeeMembers, setParentsSeeMembers] = useState(board.parentsSeeMembers === true);
   const [chatIcon, setChatIcon] = useState(board.chatIcon || "");
   const [contentViewMode, setContentViewMode] = useState<TBoardContentViewMode>(
     board.contentViewMode === "blog" ? "blog" : "table"
@@ -118,7 +119,7 @@ const BoardManagePopup = ({
 
   const idsOf = (people: TBoardMembers) => people.users.map((u) => u.userId).sort();
   const { close } = useCloseGuard(setState, () => ({
-    name, description, notifEvents, chatEnabled, chatIcon, contentViewMode, coverColor, coverRemoved,
+    name, description, notifEvents, chatEnabled, parentsSeeMembers, chatIcon, contentViewMode, coverColor, coverRemoved,
     cover: coverFileRef.current?.name || coverUrlRef.current,
     members: [members.groups, idsOf(members)],
     writers: [writers.groups, idsOf(writers)],
@@ -341,6 +342,7 @@ const BoardManagePopup = ({
           coverColor: coverColor || undefined,
           notificationEvents: notifEvents,
           chatEnabled,
+          parentsSeeMembers,
           chatIcon,
           contentViewMode,
           ...(!_.isEqual(members.groups, initialMembers.groups) && { memberGroups: members.groups }),
@@ -925,6 +927,13 @@ const BoardManagePopup = ({
               ? t("manage.selectedCount", { n: members.users.length })
               : t("manage.noMembers")}
           </p>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", marginTop: "12px" }}>
+            <div>
+              <div style={{ fontSize: "13px", fontWeight: 500 }}>{t("manage.parentsSeeMembers")}</div>
+              <div style={{ fontSize: "12px", color: "var(--text-color-2)" }}>{t("manage.parentsSeeMembersHint")}</div>
+            </div>
+            <ToggleSwitch ariaLabel={t("manage.parentsSeeMembers")} checked={parentsSeeMembers} onChange={(v) => setParentsSeeMembers(v)} />
+          </div>
         </div>
 
         {/* 작성 권한 */}
