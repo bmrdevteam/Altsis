@@ -153,9 +153,7 @@ function stringifyValue(value) {
   if (typeof value === "boolean") return value ? "Y" : "N";
   if (typeof value !== "object") return String(value);
 
-  if (Array.isArray(value)) {
-    return value.map((v) => stringifyValue(v)).join(", ");
-  }
+  if (Array.isArray(value)) return value.map((v) => stringifyValue(v)).join(", ");
 
   if (value.userName !== undefined) return value.userName;
 
