@@ -6,6 +6,7 @@ import {
   EventItem,
   resolveEventColor,
   computeSpanningEvents,
+  isMultiDay,
 } from "components/calendarV2/calendarData";
 import { hoursIntoDay, todayKey } from "../../calendarTime";
 import { pressProps } from "utils/pressProps";
@@ -201,7 +202,7 @@ const DayEvents = ({ dateText, events, isMounted, onClickEvent, customCategoryCo
         events.filter(
           (event) =>
             !event.isAllday &&
-            !(event.duration && event.duration > 1) &&
+            !isMultiDay(event) &&
             event.endTimeText <= dateText + " 23:59:59" &&
             event.startTimeText >= dateText
         )
@@ -329,7 +330,7 @@ function WeeklyView(props: Props) {
     return computeSpanningEvents(
       eventMapKeys,
       props.eventMap,
-      (event) => event.isAllday && !!event.duration && event.duration > 1
+      (event) => event.isAllday
     );
   }, [eventMapKeys, props.eventMap]);
 
@@ -339,7 +340,7 @@ function WeeklyView(props: Props) {
     return computeSpanningEvents(
       eventMapKeys,
       props.eventMap,
-      (event) => !event.isAllday && !!event.duration && event.duration > 1
+      (event) => !event.isAllday && isMultiDay(event)
     );
   }, [eventMapKeys, props.eventMap]);
 
@@ -382,7 +383,7 @@ function WeeklyView(props: Props) {
               (props.isMounted ? style.isMounted : style.isUnmounted)
             }
           >
-            {/* Spanning all-day events */}
+            {/* 종일 일정: 여러 날과 하루짜리가 같은 줄 배정을 쓴다 */}
             {allDaySpans.spans.map((span, idx) => {
               const color = resolveEventColor(span.event, props.customCategoryColors);
               const totalCols = eventMapKeys!.length;
@@ -418,49 +419,16 @@ function WeeklyView(props: Props) {
               );
             })}
 
-            {/* Per-column single all-day events */}
-            {eventMapKeys?.map((dateText, idx) => {
-              const singleEvents =
-                props.eventMap
-                  ?.get(dateText)
-                  ?.filter(
-                    (e) =>
-                      e.isAllday && (!e.duration || e.duration <= 1)
-                  ) ?? [];
-
-              return (
-                <div
-                  key={`allday-${idx}`}
-                  className={`${style.dayEventsColumn} ${
-                    dateText === todayString ? style.todayAllday : ""
-                  }`}
-                >
-                  {allDaySpans.maxLanes > 0 && (
-                    <div
-                      style={{
-                        height: `${allDaySpans.maxLanes * 24}px`,
-                      }}
-                    />
-                  )}
-                  {singleEvents.map((event, eventIdx) => {
-                    const color = resolveEventColor(event, props.customCategoryColors);
-                    return (
-                      <div
-                        key={`allday-event-${eventIdx}`}
-                        className={style.dayEvent}
-                        style={{
-                          backgroundColor: `${color}30`,
-                          borderLeft: `3px solid ${color}`,
-                        }}
-                        {...pressProps(() => props.onClickEvent(event))}
-                      >
-                        {event.title}
-                      </div>
-                    );
-                  })}
-                </div>
-              );
-            })}
+            {/* 날짜 칸: 오늘 바탕과 줄 수만큼의 높이 */}
+            {eventMapKeys?.map((dateText) => (
+              <div
+                key={dateText}
+                className={`${style.dayEventsColumn} ${
+                  dateText === todayString ? style.todayAllday : ""
+                }`}
+                style={{ height: `${allDaySpans.maxLanes * 24}px` }}
+              />
+            ))}
           </div>
         </div>
       </div>

@@ -12,6 +12,7 @@ import {
   EventItem,
   resolveEventColor,
   computeSpanningEvents,
+  isMultiDay,
 } from "components/calendarV2/calendarData";
 
 type Props = {
@@ -83,7 +84,7 @@ const MonthlyView = (props: Props) => {
       </div>
       <div className={style.weeks}>
         {weeks.map((weekDates, weekIdx) => {
-          const { spans, maxLanes } = weekSpans[weekIdx];
+          const { spans, colLanes } = weekSpans[weekIdx];
 
           return (
             <div key={weekIdx} className={style.weekRow}>
@@ -96,7 +97,7 @@ const MonthlyView = (props: Props) => {
                   const singleEvents = (
                     props.eventMap?.get(dateText) ?? []
                   )
-                    .filter((e) => !e.duration || e.duration <= 1)
+                    .filter((e) => !isMultiDay(e))
                     .sort((a, b) => {
                       // All-day events first, then by start time
                       if (a.isAllday && !b.isAllday) return -1;
@@ -124,10 +125,10 @@ const MonthlyView = (props: Props) => {
                       >
                         {dateText.split("-")[2]}
                       </div>
-                      {maxLanes > 0 && (
+                      {colLanes[col] > 0 && (
                         <div
                           className={style.spanSpacer}
-                          style={{ height: `${maxLanes * SPAN_HEIGHT}px` }}
+                          style={{ height: `${colLanes[col] * SPAN_HEIGHT}px` }}
                         />
                       )}
                       <div className={style.itemList}>

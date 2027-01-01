@@ -118,17 +118,20 @@ export interface SpanningEvent {
   isContinuing: boolean;
 }
 
+export const isMultiDay = (event: EventItem) => !!event.duration && event.duration > 1;
+
 /**
- * 한 줄(주 보기의 한 주, 월 보기의 한 줄)에 그릴 여러 날 일정의 띠.
+ * 한 줄(주 보기의 한 주, 월 보기의 한 줄)에 그릴 여러 날 일정의 띠. filterFn이 하루짜리도 받으면 같은 줄에 함께 놓는다.
  * 일정의 첫날이 아니라 이 줄에서 처음 보이는 날부터 그린다. 첫날에서만 그리면 앞 주에 시작한 일정과
  * 숨긴 요일에 시작한 일정이 통째로 사라진다.
  * @param dateKeys 보이는 날짜(차례대로, 숨긴 요일은 빠져 있을 수 있다)
+ * @returns colLanes는 날짜마다 띠가 차지한 줄 수(그 아래에 나머지 일정을 놓는다), maxLanes는 그중 가장 큰 수
  */
 export function computeSpanningEvents(
   dateKeys: string[],
   eventMap: Map<string, EventItem[]>,
-  filterFn?: (event: EventItem) => boolean
-): { spans: SpanningEvent[]; maxLanes: number } {
+  filterFn: (event: EventItem) => boolean = isMultiDay
+): { spans: SpanningEvent[]; maxLanes: number; colLanes: number[] } {
   const spans: SpanningEvent[] = [];
   const drawn = new Set<string>();
 
@@ -137,11 +140,14 @@ export function computeSpanningEvents(
     const events = eventMap.get(dateText) ?? [];
 
     for (const event of events) {
-      if (filterFn && !filterFn(event)) continue;
-      if (!event.duration || event.duration <= 1) continue;
+      if (!filterFn(event)) continue;
+      if (!isMultiDay(event)) {
+        spans.push({ event, startCol: col, endCol: col, lane: 0, isContinued: false, isContinuing: false });
+        continue;
+      }
 
       const firstDay = addDays(dateText, 1 - event.sequence) ?? dateText;
-      const lastDay = addDays(firstDay, event.duration - 1) ?? dateText;
+      const lastDay = addDays(firstDay, event.duration! - 1) ?? dateText;
       const spanKey = `${event.id}|${firstDay}`;
       if (drawn.has(spanKey)) continue;
       drawn.add(spanKey);
@@ -160,31 +166,19 @@ export function computeSpanningEvents(
     }
   }
 
-  // Sort: longer events first, then by startCol
-  spans.sort(
-    (a, b) =>
-      b.endCol - b.startCol - (a.endCol - a.startCol) ||
-      a.startCol - b.startCol
-  );
+  // 시작일 순(같은 날이면 긴 것부터)으로 비어 있는 가장 위 줄에 놓는다
+  spans.sort((a, b) => a.startCol - b.startCol || b.endCol - a.endCol);
 
   const laneEnds: number[] = [];
+  const colLanes = dateKeys.map(() => 0);
   for (const span of spans) {
-    let assigned = false;
-    for (let lane = 0; lane < laneEnds.length; lane++) {
-      if (laneEnds[lane] < span.startCol) {
-        span.lane = lane;
-        laneEnds[lane] = span.endCol;
-        assigned = true;
-        break;
-      }
-    }
-    if (!assigned) {
-      span.lane = laneEnds.length;
-      laneEnds.push(span.endCol);
-    }
+    const free = laneEnds.findIndex((end) => end < span.startCol);
+    span.lane = free < 0 ? laneEnds.length : free;
+    laneEnds[span.lane] = span.endCol;
+    for (let col = span.startCol; col <= span.endCol; col++) colLanes[col] = Math.max(colLanes[col], span.lane + 1);
   }
 
-  return { spans, maxLanes: laneEnds.length };
+  return { spans, maxLanes: laneEnds.length, colLanes };
 }
 
 export class Calendar {
