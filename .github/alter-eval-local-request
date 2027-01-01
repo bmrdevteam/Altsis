@@ -1,4 +1,4 @@
-/alter-eval set=office only=of-limit-film,of-plain-minutes
-code=0bb75d5ded5c68fef918c502933074592935dd42
+/alter-eval set=office only=of-duty-swap,of-script-add,of-notice-fix
+code=b9dd5b99c2f764ffbe5085440992db865ab1b9ed
 at=2026-12-31T14:00+09:00
-# 섞인 부탁 (2027-01-01T08:40:48Z)
+# 섞인 부탁 (2027-01-01T08:59:44Z)
