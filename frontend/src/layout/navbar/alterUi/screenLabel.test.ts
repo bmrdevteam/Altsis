@@ -45,6 +45,17 @@ it("패널에만 보이는 이름이라 화면 언어를 따른다. 화면이 �
   }
 });
 
+it("학교 관리의 탭은 제목과 같은 말이라 한 번만, 화면 언어로 적는다", async () => {
+  expect(screenLabel(null, "드라이브 용량 · 자료")).toBe("드라이브 용량");
+  expect(screenLabel(null, "햇살중 · 대시보드")).toBe("햇살중 · 대시보드");
+  await i18n.changeLanguage("en");
+  try {
+    expect(screenLabel(null, "Dashboard · 대시보드")).toBe("Dashboard");
+  } finally {
+    await i18n.changeLanguage("ko");
+  }
+});
+
 /** 화면들이 실제로 주는 고정 이름(값이 비었을 때의 이름). 화면 쪽 글자가 바뀌면 여기서 드러난다. */
 const givenByScreens = [
   OTHER_CALENDAR_ALTER_LABEL,
