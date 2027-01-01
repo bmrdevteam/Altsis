@@ -43,7 +43,7 @@ const picture = { originalName: "a.png", key: "demo/forms/a.png", mimeType: "ima
 const APPROVERS = ["teacher1", "admin1", "teacher1"];
 
 /** 표에 두 줄을 쓴다. 셈하는 금액 칸은 비워 서버가 채우는지 본다: 2 × 1,500 + 3 × 1,000 = 6,000 */
-const PRICED = { 수량: ["2", "3"], 단가: ["1,500", "1,000"], 금액: ["", ""] };
+const PRICED = { 수량: ["2", "3"], 단가: ["1,500", "1,000"], "수업 시간": ["2", "3"], "시간당 수당": ["1,500", "1,000"], 금액: ["", ""] };
 const tableAnswer = (content) => {
   const [head, rule] = content.split("\n");
   const names = head.split("|").slice(1, -1).map((name) => name.trim());

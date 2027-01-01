@@ -165,6 +165,7 @@
       "allowResubmit": true,
       "allowMultipleResponses": true,
       "showOwnResponse": true,
+      "approverRange": "school",
       "next": {
         "title": "지출 정산",
         "label": "정산 쓰기",

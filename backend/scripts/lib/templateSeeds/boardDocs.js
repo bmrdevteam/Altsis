@@ -106,6 +106,29 @@ export const BOARD_DOCS = Object.freeze({
       part(say("○월 ○일까지 담임에게 내 주세요."))
     ),
   },
+  admissionGuide: {
+    title: "신입생 모집 안내",
+    category: "안내",
+    description: "모집 인원, 전형 일정, 낼 서류와 학비를 한 장에 담은 모집 안내",
+    content: body(
+      part(titled("○○○○학년도 신입생 모집 안내")),
+      section("우리 학교는"),
+      section("모집 인원"),
+      table(["학년", "모집 인원", "지원할 수 있는 사람"], 3),
+      section("전형 일정"),
+      table(["단계", "날짜", "할 일"], [["설명회"], ["원서 접수"], ["면담"], ["합격 알림"], ["등록"]]),
+      section("낼 서류"),
+      table(["서류", "부수", "알아 둘 것"], 3),
+      section("학비와 지원"),
+      facts(["입학금", "한 학기 학비"], ["식비와 기숙사비", "지원 제도"]),
+      section("자주 묻는 것"),
+      table(["물음", "답"], 3),
+      section("문의"),
+      facts(["전화", "이메일"], "찾아오는 길"),
+      part(say("설명회와 학교 방문은 이 보드의 활동에서 신청합니다.")),
+      part(to("○○학교장"))
+    ),
+  },
   meetingNotes: {
     title: "회의록",
     category: "회의",
@@ -270,6 +293,8 @@ export const BOARD_DOCS = Object.freeze({
         ["장소·기자재", "시설·기자재 예약"],
         ["고장", "고장 수리 요청"],
         ["사고", "안전사고 보고"],
+        ["상 추천", "상장 추천"],
+        ["상장 쓰기", "상장"],
       ]),
       section("처리 기한"),
       section("알아 둘 것")
