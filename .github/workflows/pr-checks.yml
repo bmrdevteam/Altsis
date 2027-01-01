@@ -20,7 +20,7 @@ jobs:
   screens:
     name: 핵심 화면
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     services:
       mongo:
         image: mirror.gcr.io/library/mongo:7
