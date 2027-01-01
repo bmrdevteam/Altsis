@@ -163,8 +163,6 @@ const CourseTable = (props: Props) => {
         width: "72px",
         textAlign: "center",
         type: "status",
-        // 승인을 누르는 칸이라, 표가 옆으로 넘쳐도 오른쪽에 붙여 둔다
-        stickyEnd: true,
         status: {
           notConfirmed: {
             text: i18n.t("courses:c.notConfirmed"),

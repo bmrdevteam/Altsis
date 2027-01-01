@@ -87,6 +87,8 @@ const AI_FEATURES = [
   "archive_draft",
   "document_draft",
   "document_review",
+  "talk_notes",
+  "meeting_minutes",
   "activity_draft",
   "skill_review",
   "unknown",

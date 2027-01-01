@@ -1421,5 +1421,41 @@
     "toList": "{{name}}, go to list",
     "fold": "Collapse menu",
     "unfold": "Expand menu"
+  },
+  "voice": {
+    "write": "Write by voice",
+    "download": "Downloading once",
+    "size": "{{done}} / {{total}}MB",
+    "ready": "Getting ready…",
+    "pause": "Pause",
+    "resume": "Keep talking",
+    "end": "Done",
+    "ending": "Finishing…",
+    "cancel": "Cancel",
+    "clear": "Clear",
+    "close": "Close",
+    "again": "Try again",
+    "written": "Recorded {{time}}",
+    "notes": "Make notes",
+    "making": "Making notes…",
+    "made": "Notes are ready",
+    "undo": "Undo",
+    "place": "Click where to write",
+    "error": {
+      "denied": "Allow the microphone",
+      "noMic": "Could not find a microphone",
+      "download": "Could not download",
+      "failed": "Could not write it down",
+      "notes": "Could not make notes"
+    },
+    "notesDoc": {
+      "talked": "What we talked about",
+      "decisions": "Decisions",
+      "todos": "To-dos",
+      "task": "To-do",
+      "who": "Owner",
+      "due": "Due",
+      "said": "Transcript"
+    }
   }
 }

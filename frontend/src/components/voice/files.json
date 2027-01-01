@@ -1,0 +1,26 @@
+{
+  "model": {
+    "name": "ko-90628502ce.bin",
+    "bytes": 37771646
+  },
+  "vad": {
+    "name": "vad-4f4fd094f7.bin",
+    "bytes": 1936861
+  },
+  "engine": {
+    "name": "engine-feaf674f85.wasm",
+    "bytes": 885977
+  },
+  "relaxed": {
+    "name": "engine-relaxed-02f5b68c06.wasm",
+    "bytes": 881201
+  },
+  "worker": {
+    "name": "worker-101d700f99.js",
+    "bytes": 5560
+  },
+  "mic": {
+    "name": "mic-5714d5464e.js",
+    "bytes": 1496
+  }
+}

@@ -268,6 +268,8 @@ const AI_FEATURE_LABELS = {
   archive_draft: "기록 초안",
   document_draft: "문서 초안",
   document_review: "문서 검토",
+  talk_notes: "대화 정리",
+  meeting_minutes: "대화 정리", // talk_notes의 옛 이름. 지난 사용 기록에만 있다
   deck_draft: "발표 초안",
   sheet_draft: "시트 초안",
   site_draft: "홈페이지 초안",

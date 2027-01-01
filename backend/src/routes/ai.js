@@ -20,6 +20,7 @@ import { exportAlterAnswer } from "./alterAnswerExportHandler.js";
 import { getAlterImage } from "./alterImageHandler.js";
 import * as alterTurn from "./alterTurnHandler.js";
 import * as alterAiTask from "./alterAiTaskHandlers.js";
+import { makeTalkNotes } from "./talkNotesHandler.js";
 import { resumeTurn } from "./alterTurnResume.js";
 import * as alterSchedule from "./alterScheduleHandlers.js";
 import * as alterAccessToken from "./alterAccessTokenHandlers.js";
@@ -186,6 +187,9 @@ router.post("/alter/connections/google-drive/files", isLoggedIn, alterConnection
 router.post("/alter", isLoggedIn, resumeTurn, alterTurn.runAlter);
 router.post("/alter/stop", isLoggedIn, alterTurn.stopAlter);
 router.post("/alter/ai-task/:messageId/answer", isLoggedIn, alterAiTask.answer);
+
+// 말로 받아쓴 글을 대화 정리로
+router.post("/talk-notes", isLoggedIn, makeTalkNotes);
 
 // Syllabus draft skill (SSE — legacy path alias)
 router.post("/syllabus/review", isLoggedIn, ai.reviewSyllabusContent);

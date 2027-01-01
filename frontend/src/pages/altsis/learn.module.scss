@@ -83,8 +83,8 @@
 
 .quick {
   display: grid;
-  grid-template-columns: 290px minmax(0, 1fr);
-  gap: 48px;
+  grid-template-columns: 236px minmax(0, 1fr);
+  gap: 32px;
   align-items: start;
 
   nav {
@@ -499,6 +499,14 @@
     font-weight: 650;
     text-decoration: underline;
     text-underline-offset: 3px;
+  }
+}
+
+// 차례와 걸음 사이에 화면이 끼므로 걸음 칸을 좁혀 화면을 크게 둔다
+@container (min-width: 1041px) {
+  .quick .run:not(.run_read, .run_only, .run_phone) {
+    grid-template-columns: minmax(0, 1fr) 236px;
+    gap: 18px;
   }
 }
 

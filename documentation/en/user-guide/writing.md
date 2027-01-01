@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-71e9c74b0c9974e1 -->
+<!-- guide-source-ko: sha256-b30b6a2a0259582c -->
 # Writing posts and documents
 
 In a board's “Docs” tab, you write notices, budgets, and slides, and everyone reads them in the same place. Nobody has to send files back and forth by email, because you all look at the same page. Choose one of five types: document, sheet, slides, Hangul, or web page.
@@ -182,6 +182,23 @@ If anything will be lost, a window tells you before you edit. If the file is in 
 > If a form is going to an education office or another organization, download it and open it once in the Hangul program. In a document that fills its pages, even a few more letters can push the last line onto the next page.
 
 This product was developed with reference to the published Hangul document file (.hwp) specification of Hancom Inc.
+
+## Write by voice and make notes
+
+In documents and Hangul, you can speak instead of typing. Press the microphone, “Write by voice”, at the right of the toolbar, and the words go in where your cursor is. In a document, your words keep going in the same place even if you edit somewhere else while you talk.
+
+1. Press the microphone, and allow it when your browser asks.
+2. On a device you have not used before, it downloads 39MB once. After that, it starts right away.
+3. Press “Pause” while you rest, and “Done” when you have finished.
+4. If you recorded a meeting, a counseling talk, or a class, press “Make notes”. What you talked about, decisions, and to-dos go on top, and the transcript stays below. Parts that did not come up are left out. If you do not like the result, press “Undo”.
+
+- Your words turn into text on your device. Your voice is not sent or saved anywhere.
+- When you press “Make notes”, the transcript goes to your academy's AI. Student names are hidden, but the rest of what was said goes as it is. For a sensitive talk, you can skip the button and keep only the transcript. Only teachers and admins who can use Alter see the button.
+- It cannot tell who is speaking. An owner is filled in only when someone said a name for that to-do.
+- It writes down Korean. Names and numbers are easy to mishear, so read the text once.
+- In Hangul, if you edited elsewhere after speaking, the notes go where your cursor is, not above the transcript.
+
+The message boxes in chat and Alter have the same microphone. Your words stay in the box, and you edit and send them yourself.
 
 ## Editing together
 

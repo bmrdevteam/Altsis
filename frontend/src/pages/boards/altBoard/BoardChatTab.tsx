@@ -704,6 +704,7 @@ const BoardChatTab = ({
           sendActive={!!(newMessage.trim() || attach.pendingFile)}
           sendTitle={edit.editing ? t("chat.edit") : t("chat.send")}
           focusNonce={inputFocusNonce}
+          voice={roomId || ""}
           leftSlot={
             <>
               <button
