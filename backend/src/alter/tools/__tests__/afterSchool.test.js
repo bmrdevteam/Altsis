@@ -233,3 +233,16 @@ describe("학교 시간 말(점심시간·N교시)은 학교 시간표 양식의
     expect(pickTimeWord({}, "내일 점심 약속 넣어 줘")).toMatchObject({ kind: "lunch", from: "message" });
   });
 });
+
+test("교시를 시각 칸에 적은 기본 시간표 양식에서도 교시 이름을 읽는다", async () => {
+  const { formTimeRows } = await import("../lib/afterSchool.js");
+  const { periodsOf } = await import("../lib/schoolSheet.js");
+  const { buildTimetable } = await import("../../../../scripts/lib/templateSeeds/timetable.js");
+  const { data } = buildTimetable({ prefix: "t", title: "시간표", minutes: 45, starts: ["09:00", "15:20"] });
+  expect(formTimeRows(data)).toEqual([
+    { label: "1교시", start: "09:00", end: "09:45" },
+    { label: "2교시", start: "15:20", end: "16:05" },
+  ]);
+  const table = [[{ type: "paragraph", data: { text: "7교시" }, timeRangeStart: "15:20", timeRangeEnd: "16:05" }, { type: "checkbox" }]];
+  expect([...periodsOf(formTimeRows([{ type: "table", data: { table } }])).keys()]).toEqual([7]);
+});

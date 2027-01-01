@@ -40,6 +40,8 @@ const loadSeasonCourses = async (ctx) => {
 const REGULAR_PERIOD = /^\d{1,2}(?:\s*[\/·,~-]\s*\d{1,2})?\s*교시$/;
 const AFTER_SCHOOL_ROW = /방과\s*후/;
 const cellText = (cell) => String(cell?.data?.text ?? cell?.text ?? cell?.timeRangeDisplayText ?? "").replace(/\s+/g, " ").trim();
+/** 시각 칸에 함께 적은 이름: 「7교시 15:20~16:05」의 「7교시」. 제품의 기본 시간표 양식은 옆 칸이 아니라 여기에 교시를 적는다. */
+const ownLabel = (cell) => (cellText(cell) || String(cell?.timeRangeDisplayText || "")).replace(/\s*\d{1,2}:\d{2}.*$/s, "").trim();
 const hhmm = (value) => {
   const text = String(value || "").trim();
   return /^\d{1,2}:\d{2}$/.test(text) ? text.padStart(5, "0") : "";
@@ -76,7 +78,7 @@ export const formTimeRows = (formData = []) => {
         carry.left -= 1;
       } else {
         const cell = row.slice(at + 1).find((c) => cellText(c));
-        label = cellText(cell);
+        label = cellText(cell) || ownLabel(row[at]);
         const span = Number(cell?.rowSpan) || 1;
         carry = span > 1 ? { text: label, left: span - 1 } : null;
       }
