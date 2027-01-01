@@ -30,6 +30,7 @@ import {
   isStudentField,
   markOfMerge,
 } from "utils/activityOutput/merge";
+import { outputLocale } from "utils/activityOutput/locale";
 import { tableColumns } from "utils/activityOutput/tables";
 import ActivityOutputView from "./ActivityOutputView";
 import OutputViewSwitch, { TOutputView } from "./OutputViewSwitch";
@@ -273,7 +274,7 @@ const OutputEditor = ({
           <ActivityOutputView
             output={value}
             fields={fields}
-            {...sampleAnswers(fields)}
+            {...sampleAnswers(fields, outputLocale(value.content))}
           />
         </div>
       ) : (
