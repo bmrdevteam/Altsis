@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-3ac3434eb396c36f -->
+<!-- guide-source-ko: sha256-19d50643f880d4ff -->
 # Approvals
 
 You do not have to carry a field trip request around looking for the people who approve it. Put an approval field in a board activity, and each person approves it on the screen, one at a time, in the order you set. The person who submitted it can also see whose turn it is, and who said what and when. Use approvals wherever you need to keep a record of who said yes: absence notes, field trip requests, purchases, event proposals.
@@ -49,7 +49,7 @@ When something is waiting for you, a red dot shows on “Boards” in the left m
 
 A document for you to approve shows the name of the step, such as “Homeroom check”. A document you submitted shows “In approval 1/2” and the person whose turn it is. The name on the card is the title of the activity followed by the title of the document.
 
-Press a card, and the document opens on its board. Read the content and the attachments. If you have something to say, write it in “Comment”, then press “Approve” or “Reject”. You need a comment to reject. Pressing the notification opens the same document.
+Press a card, and the document opens on its board. If the activity has a print form, you see that document with its approval box, and the “Approve” and “Reject” buttons are at the top. Read the content and the attachments. If you have something to say, write it in “Comment”, then press “Approve” or “Reject”. You need a comment to reject. Pressing the notification opens the same document.
 
 ## Reject, and submit again
 
@@ -120,7 +120,7 @@ Some schools need to file finished approvals on paper. Print the approval docume
 2. Check the documents to print. If you check none, you see “Select documents to print.”
 3. Press “Batch print” at the top right. If there are more than 30, it asks you once more.
 
-Each document starts on a new page, with “Approval progress” printed below its content. If you print several, a count such as “(1/5)” follows the activity name at the top. If a web address and date print along the edge of the paper, turn off headers and footers in the browser's print window.
+Each document starts on a new page, with “Approval progress” printed below its content. If the activity has a [print form](forms.md), that document is printed, with its approval box. If you print several, a count such as “(1/5)” follows the activity name at the top. If a web address and date print along the edge of the paper, turn off headers and footers in the browser's print window.
 
 ### Leave out the activity title or some fields
 
