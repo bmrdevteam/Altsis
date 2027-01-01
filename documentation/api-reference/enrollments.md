@@ -368,6 +368,10 @@ PUT /api/enrollments/:_id/evaluation
 - `"term"`: 같은 학기(season) + 같은 과목(subject)의 수강에 동기화
 - `"year"`: 같은 학년도(year) + 같은 과목(subject)의 전체 수강에 동기화 (다른 학기 포함)
 
+### 겹친 저장
+
+평가는 모든 항목이 암호화된 한 덩어리로 저장됩니다. 저장하는 사이 다른 저장이 있었으면 서버가 최신 평가를 다시 읽고 보낸 항목만 다시 얹으므로, 다른 항목은 덮지 않습니다. 같은 항목이면 나중에 저장한 값이 남습니다.
+
 ### 에러 응답
 
 | 상태 코드 | 메시지 | 설명 |
@@ -376,6 +380,7 @@ PUT /api/enrollments/:_id/evaluation
 | `403` | `PERMISSION_DENIED` | 평가 수정 권한 없음 (담당 교사/학생 본인이 아니거나 `permissionEvaluationV2` 없음) |
 | `404` | `ENROLLMENT_NOT_FOUND` | 수강 정보를 찾을 수 없음 |
 | `404` | `REGISTRATION_NOT_FOUND` | 학기등록 정보를 찾을 수 없음 |
+| `503` | `EVALUATION_SAVE_BUSY` | 다른 저장과 계속 겹쳐 저장하지 못함 |
 
 ---
 
