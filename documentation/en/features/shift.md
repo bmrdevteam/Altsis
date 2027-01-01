@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-9778201d888bb6e1 -->
+<!-- guide-source-ko: sha256-4d38032bee6f53f0 -->
 # Work together
 
 ## Activities and sign-ups <!-- activity board -->
@@ -91,7 +91,7 @@ Work on files on the screen without downloading them.
 - Hangul documents with a password cannot be edited.
 - Writing by voice downloads 39MB the first time. Your voice never leaves your device.
 
-Lessons: [Edit docs, sheets, and slides](../learn/share.md#docs), [Get a draft notice](../learn/alter.md#draft)
+Lessons: [Edit docs, sheets, and slides](../learn/files.md#docs), [Get a draft notice](../learn/alter.md#draft)
 
 ## Drive <!-- drive drive -->
 
@@ -116,7 +116,7 @@ Keep your own files and your boards' files in folders.
 - The limit starts at 5GB for teachers and 1GB for students, and your school can change it.
 - You can restore files from the trash for 30 days.
 
-Lessons: [Edit docs, sheets, and slides](../learn/share.md#docs), [Send a file outside the school](../learn/share.md#external)
+Lessons: [Edit docs, sheets, and slides](../learn/files.md#docs), [Send a file outside the school](../learn/files.md#external)
 
 ## Chat <!-- chat chat -->
 
@@ -138,7 +138,7 @@ Talk on boards and one to one.
 
 - Outside a board, you talk with one person at a time. Rooms for several people are made in a board.
 
-Lessons: [Chat on a board](../learn/share.md#chat)
+Lessons: [Chat on a board](../learn/files.md#chat)
 
 ## Sharing outside <!-- sharing -->
 
@@ -158,7 +158,7 @@ Show things by link to people who do not sign in.
 - It is off at first. A school admin turns it on.
 - Documents and folders that use student records cannot be shared.
 
-Lessons: [Send a file outside the school](../learn/share.md#external)
+Lessons: [Send a file outside the school](../learn/files.md#external)
 
 ## Templates <!-- template -->
 

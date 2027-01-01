@@ -413,13 +413,15 @@
     "내려받은 파일의 이름(한국어로 나온 책자의 제목)": {
       "frontend/src/pages/altsis/guideBooks.ts": "*"
     },
-    "안내 문서에서 칸을 찾는 이름(documentation/learn·features에 적힌 「누가:」·「가는 길:」. 화면에 보일 이름은 사전에 있다)": {
+    "안내 문서에서 칸을 찾는 이름(documentation/learn·features에 적힌 「누가:」·「묶음:」·「가는 길:」. 화면에 보일 이름은 사전에 있다)": {
       "frontend/src/pages/altsis/lessonDoc.ts": [
         "모두",
         "관리자",
         "교사",
         "학생",
+        "학부모",
         "누가",
+        "묶음",
         "가는 길",
         "연수",
         "되면 맞아요",

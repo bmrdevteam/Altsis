@@ -145,27 +145,71 @@ test.each([null, { academyId: "bmr", auth: "member" }])("위쪽 메뉴의 「안
 });
 
 describe("따라 하기", () => {
-  test("첫 강의부터 보이고, 마치면 다음 강의로 가며 진도가 남는다", () => {
+  const title = (name: string) => screen.getByRole("heading", { level: 2, name });
+  const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+
+  test("빠르게 시작하기부터 보이고, 마치면 다음 강의로 가며 마친 강의를 기억한다", () => {
     const { unmount } = open("/guide/learn");
-    expect(screen.getByRole("heading", { level: 2, name: "네 가지 역할 알기" })).toBeInTheDocument();
-    expect(screen.getByText("0 / 41강")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "마치고 다음 강의" }));
-    expect(where()).toBe("/guide/learn#school");
-    expect(screen.getByRole("heading", { level: 2, name: "학교 만들기" })).toBeInTheDocument();
+    expect(title("교사 빠르게 시작하기")).toBeInTheDocument();
+    expect(title("처음 로그인하기")).toBeInTheDocument();
+    press("다음: 잠금화면으로 알림 받기");
+    expect(where()).toBe("/guide/learn?who=teacher#push");
     unmount();
     open("/guide/learn");
-    expect(screen.getByText("1 / 41강")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "이어서 배우기" })).toHaveAttribute("href", "/guide/learn#school");
+    expect(title("잠금화면으로 알림 받기")).toBeInTheDocument();
   });
 
-  test("사람을 고르면 그 사람의 강의만 센다. 주소로 연 다른 사람의 강의는 모두를 보인다", () => {
+  test.each([
+    ["교사", 6],
+    ["관리자", 7],
+    ["학생", 5],
+    ["학부모", 5],
+  ])("%s: 빠르게 시작하기를 끝까지 이어 하면 전체 강의로 이어진다", (who, count) => {
     open("/guide/learn");
-    fireEvent.click(screen.getByRole("button", { name: "학생" }));
-    const toc = screen.getByRole("navigation", { name: "강의 목록" });
-    expect(within(toc).queryByText("학교 만들기")).toBeNull();
-    fireEvent.click(within(toc).getByText("수강 신청하기"));
-    expect(screen.getByRole("heading", { level: 2, name: "수강 신청하기" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "학생" })).toHaveAttribute("aria-pressed", "true");
+    press(who);
+    const steps = screen.getByRole("navigation", { name: "빠르게 시작하기" });
+    expect(within(steps).getAllByRole("listitem")).toHaveLength(count);
+    for (let i = 1; i < count; i += 1) press(/^다음: /);
+    press("마치기");
+    fireEvent.click(within(title("준비가 끝났어요").parentElement as HTMLElement).getByRole("button"));
+    expect(where()).toMatch(/^\/guide\/learn\?view=all&who=/);
+  });
+
+  test("전체 강의는 장의 이름부터 보이고, 장을 열면 묶음마다 강의가 나온다", () => {
+    open("/guide/learn?view=all");
+    expect(screen.queryByText("수강 신청하기")).toBeNull();
+    press(/수업과 수강/);
+    expect(where()).toBe("/guide/learn?view=class&who=all");
+    press(/수강 신청하기/);
+    expect(where()).toBe("/guide/learn?view=class&who=all#enroll");
+    press("‹ 수업과 수강");
+    expect(title("수업과 수강")).toBeInTheDocument();
+  });
+
+  test("사람을 고르면 그 사람의 강의만 나온다. 주소로 연 다른 사람의 강의는 모두를 보인다", () => {
+    const { unmount } = open("/guide/learn?view=class&who=student");
+    expect(screen.getByText("수강 신청하기")).toBeInTheDocument();
+    expect(screen.queryByText("수업 열기")).toBeNull();
+    // 그 사람의 강의가 없는 장에 있었으면 장 목록으로 간다
+    press("모두");
+    press("학부모");
+    expect(where()).toBe("/guide/learn?view=class&who=parent");
+    unmount();
+    open("/guide/learn?who=student#school");
+    expect(screen.getByRole("button", { name: "모두" })).toHaveAttribute("aria-pressed", "true");
+    expect(title("학교 만들기")).toBeInTheDocument();
+  });
+
+  test("낱말로 찾아 연다", () => {
+    open("/guide/learn?view=all");
+    const box = screen.getByRole("searchbox");
+    fireEvent.change(box, { target: { value: "출석부 쓰기" } });
+    press(/출석부 쓰기/);
+    expect(title("출석부 쓰기")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /문학 탐구의 출석부/ })).toHaveAttribute("src", "/guide-images/1-06-1.webp");
+    expect(box).toHaveValue("");
+    fireEvent.change(box, { target: { value: "없는말없는말" } });
+    expect(screen.getByText(/맞는 강의가 없습니다/)).toBeInTheDocument();
   });
 
   test("자세한 글은 기능과 안내 문서로 이어진다", () => {
@@ -201,7 +245,7 @@ describe("영어 화면", () => {
   beforeEach(async () => void (await i18n.changeLanguage("en")));
   afterEach(async () => void (await act(async () => void (await i18n.changeLanguage("ko")))));
 
-  test.each(["/guide/features", "/guide/learn", "/guide/learn#evaldraft", "/guide/news"])("%s에 한글이 없다", (path) => {
+  test.each(["/guide/features", "/guide/learn", "/guide/learn?view=all", "/guide/learn?view=people", "/guide/learn#evaldraft", "/guide/learn#attendance", "/guide/news"])("%s에 한글이 없다", (path) => {
     const { container } = open(path);
     expect(container.innerHTML.length).toBeGreaterThan(1000);
     expect(container.innerHTML).not.toMatch(HANGUL);

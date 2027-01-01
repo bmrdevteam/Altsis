@@ -412,7 +412,8 @@
       "all": "Everyone",
       "admin": "Admin",
       "teacher": "Teacher",
-      "student": "Student"
+      "student": "Student",
+      "parent": "Parent"
     },
     "start": {
       "name": "Get Altsis"
@@ -427,24 +428,25 @@
     },
     "learn": {
       "name": "Lessons",
-      "title": "From first setup,\n{{n}} lessons in order.",
-      "intro": "To start quickly, do only chapters 1 and 3. You can then open your first season.",
+      "quick": "Quick start",
+      "all": "All lessons",
+      "mode": "View",
       "who": "Lessons for",
-      "toc": "Lessons",
-      "chapter": "{{n}}. {{title}}",
-      "number": "Lesson {{n}}",
+      "find": "Find a lesson",
+      "quickFor": "{{who}} quick start",
+      "step": "{{n}} / {{all}}",
+      "ready": "You are ready",
+      "readyText": "You can start using Altsis now. When you want to know more, look through all the lessons.",
+      "nothing": "No lessons found. Try another word.",
       "training": "Training session {{n}}",
-      "progress": "Lessons done",
-      "count": "{{n}} of {{all}}",
-      "start": "Start with lesson 1",
-      "goOn": "Continue",
-      "previous": "Previous",
-      "next": "Next",
-      "again": "Start over",
       "check": "You are done when",
       "markDone": "Mark as done",
       "done": "Done",
-      "finish": "Done, next lesson"
+      "nextLesson": "Next: {{title}}",
+      "finish": "Finish",
+      "previous": "Previous",
+      "next": "Next",
+      "again": "Start over"
     },
     "news": {
       "name": "What's new",

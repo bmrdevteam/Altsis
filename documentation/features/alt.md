@@ -80,7 +80,7 @@
 - 칸을 벗어나면 저절로 저장됩니다. 「저장」이 빨갛게 남은 줄은 눌러 저장합니다.
 - 두 사람이 같은 칸을 고치면 나중에 저장한 값이 남습니다.
 
-따라 하기: [평가 쓰기](../learn/class.md#evaluate), [여러 명 평가 한꺼번에 넣기](../learn/class.md#bulkeval), [평가 항목 정하기](../learn/forms.md#evalform), [평가 문장 초안 받기](../learn/alter.md#evaldraft)
+따라 하기: [평가 쓰기](../learn/grade.md#evaluate), [여러 명 평가 한꺼번에 넣기](../learn/grade.md#bulkeval), [평가 항목 정하기](../learn/forms.md#evalform), [평가 문장 초안 받기](../learn/alter.md#evaldraft)
 
 ## 학생 기록 <!-- record -->
 
@@ -104,7 +104,7 @@
 - 교사가 볼 수 있는 범위는 항목마다 다릅니다. 모든 학생이거나 담당 학생입니다.
 - 엑셀 일괄 등록은 학교 관리자가 합니다. 그동안 다른 사람은 저장할 수 없습니다.
 
-따라 하기: [학생 기록 남기기](../learn/class.md#record), [학생 기록 항목 만들기](../learn/forms.md#recordform)
+따라 하기: [학생 기록 남기기](../learn/grade.md#record), [학생 기록 항목 만들기](../learn/forms.md#recordform)
 
 ## 문서 발급 <!-- print out -->
 
@@ -126,7 +126,7 @@
 - PDF는 인쇄 창에서 「PDF로 저장」을 고릅니다.
 - 서명을 등록하지 않으면 서명이 든 양식은 발급되지 않습니다.
 
-따라 하기: [성적표 발급하기](../learn/class.md#print), [성적표와 생활기록부 양식](../learn/forms.md#printform), [평가와 기록을 문서에 잇기](../learn/forms.md#databind)
+따라 하기: [성적표 발급하기](../learn/grade.md#print), [성적표와 생활기록부 양식](../learn/forms.md#printform), [평가와 기록을 문서에 잇기](../learn/forms.md#databind)
 
 ## 양식 에디터 <!-- form form -->
 
