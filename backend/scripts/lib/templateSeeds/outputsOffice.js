@@ -119,7 +119,7 @@ export const OFFICE_OUTPUTS = Object.freeze({
     heading("Student"),
     rows(["Name", "{Student's full name}", "Date of birth"], ["Grade", "{Grade applying for}", "Start date", "{Preferred start date}"], ["Current school", "{Current school and grade}"], ["Languages", "{Languages spoken at home}"]),
     heading("Parent or guardian"),
-    rows(["Name", "{Parent or guardian name}", "Relationship", "{Relationship to student}"], ["Phone", undefined, "Email"], ["Address", "{Home address}"]),
+    rows(["Name", "{Parent or guardian name}", "Relation", "{Relationship to student}"], ["Phone", undefined, "Email"], ["Address", "{Home address}"]),
     heading("About the application"),
     rows(["Student", "{Why are you applying? (student)}"], ["Family", "{What do you hope for from our school? (family)}"], ["Support needs", "{Learning support or health needs}"], ["Attached", "{School records}"], ["Privacy", "{I agree to this use of our information}"]),
     gap,

@@ -112,7 +112,7 @@ export const OFFICE_ACTIVITIES = Object.freeze({
       field("text", "연락처", REQUIRED),
       field("text", "이메일", REQUIRED),
       field("text", "지원하는 수업", REQUIRED),
-      paper("학력과 자격", table(["학교 또는 자격", "전공 또는 종류", "날짜"], 3), REQUIRED),
+      paper("학력과 자격", table(["학교 또는 자격", "전공 또는 종류", "마친 때"], 3), REQUIRED),
       paper("가르친 경력", table(["기간", "곳", "가르친 것"], 3), REQUIRED),
       field("textarea", "수업 계획", REQUIRED),
       field("file", "경력과 자격 증빙", REQUIRED),
