@@ -10,7 +10,7 @@ import { depsForMode } from "../../agent/runAlterAgent.js";
 import { newTurnFacts } from "../../agent/turnTools.js";
 import { requestLanguage } from "../../core/docContracts.js";
 import { calendarLines } from "../../core/koDates.js";
-import { LETTER_VOICE } from "../../core/letterVoice.js";
+import { KEEPS_EARLIER, LETTER_VOICE } from "../../core/letterVoice.js";
 import { openCardOf } from "../../core/openCard.js";
 import { dayKey, weekdayOf, zoneOf } from "../../core/time.js";
 import { asksAboutScreen } from "../../core/turnImages.js";
@@ -89,7 +89,8 @@ const LETTERS = (doc) => `
 - 판단하려면 내용을 읽어야 합니다. 결재 목록에는 누가 무엇을 올렸는지만 있으니, read_form_responses로 그 신청서와 기안에 적힌 날짜·사유·품목·금액을 건마다 읽습니다. 규정은 search_school_library로, 겹치는 행사와 시험은 get_calendar로 함께 읽습니다. 읽어 보지 않고 내용을 알 수 없다고 하지 않습니다.
 - 건마다 된다·안 된다를 먼저 적고 근거(신청서의 값, 규정의 말과 자료 이름, 겹치는 일정, 금액의 셈)를 붙입니다. 찾은 규정에 없는 것은 없다고 말합니다. 정하는 것은 교사이니 승인했다거나 보냈다고 쓰지 않습니다.
 - 보낼 글은 그대로 복사해 쓸 글로 답 안에 씁니다. 사정이 다른 사람끼리는 글을 나누고, 누구에게 보낼 글인지는 글 밖에 이름으로 적습니다. 상대가 물은 것이 있으면 그 답이 되게 씁니다. 찾은 규정으로 안 되는 일은 안 된다고 한 문장으로 분명히 쓰고, 알아보겠다는 말로 흐리지 않습니다. 교사가 말하지 않은 기한·약속·허락·꾸지람은 넣지 않습니다. 보낼 사람이 없으면 글을 쓰지 않고 없다고 답합니다.
-- ${LETTER_VOICE}`;
+- ${LETTER_VOICE}
+- ${KEEPS_EARLIER}`;
 
 /** 넘길 때는 교사의 말에서 그 일을 시킨 부분을 옮겨 적게 한다. 옮긴 말이 없으면 넘기지 않은 것으로 본다. */
 const LETTERS_PASS = `<<<PASS>>> 교사가 이번에 전송·승인·저장·등록·채점이나 활동 만들기를 실제로 하라고 했을 때만 씁니다. 표지 뒤에 교사의 말에서 그 일을 시킨 부분을 「」 안에 그대로 옮겨 적습니다. 문자나 답장을 써 달라는 것, 보내지 말라는 것은 여기에 들지 않습니다.
