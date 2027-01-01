@@ -1,0 +1,137 @@
+// 「기록에 넣기」 창: 고르는 줄과 단추는 위에, 표는 아래에서 옆으로 민다
+.window {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.bar {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 4px;
+  background: var(--background-color);
+
+  select {
+    min-height: 36px;
+    max-width: 100%;
+    padding: 0 10px;
+    font-weight: 600;
+  }
+}
+
+.push {
+  flex: 1;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.window :is(select, input, textarea) {
+  box-sizing: border-box;
+  border: 1px solid var(--accent-5);
+  border-radius: 8px;
+  background: var(--background-color);
+  color: var(--accent-1);
+  font: inherit;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--accent-1);
+  font-size: 14px;
+
+  th,
+  td {
+    min-width: 92px;
+    padding: 8px;
+    border: var(--border-default);
+    text-align: left;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+  }
+
+  th {
+    background: var(--component-color);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  th select {
+    display: block;
+    width: 100%;
+    min-width: 92px;
+    max-width: 180px;
+    margin-top: 6px;
+    padding: 4px 6px;
+    color: var(--accent-3);
+    font-size: 12px;
+  }
+
+  td :is(select, input, textarea) {
+    width: 100%;
+    min-height: 36px;
+    padding: 6px 8px;
+  }
+
+  .person {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .person input {
+    flex: none;
+    width: 16px;
+    min-width: 0;
+    min-height: 0;
+    accent-color: var(--accent-1);
+  }
+
+  td textarea {
+    min-width: 130px;
+    resize: vertical;
+  }
+
+  td :is(input, select) {
+    min-width: 72px;
+  }
+
+  td [aria-invalid] {
+    border-color: var(--status-error);
+  }
+
+  small {
+    color: var(--accent-3);
+    font-size: 12px;
+  }
+
+  small[role="alert"] {
+    color: var(--status-error);
+  }
+
+  tr[data-new] td {
+    background: var(--primary-background-color);
+  }
+}
+
+.table .state {
+  color: var(--status-success);
+  font-weight: 600;
+
+  &[data-error] {
+    color: var(--status-error);
+  }
+}
+
+.empty {
+  padding: 32px 0;
+  color: var(--accent-3);
+  text-align: center;
+}
