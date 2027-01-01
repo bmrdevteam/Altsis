@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-bc58ec2237d8f068 -->
+<!-- guide-source-ko: sha256-a39afe5bfb548903 -->
 # Privacy and security
 
 What is in Altsis was entrusted to the school by students and their families. An admin does not own it. An admin looks after it. This document gathers in one place who sees what, where it can leak out, and what to do first when something happens.
@@ -165,4 +165,4 @@ We do not recommend it. Whoever makes a change, the same name is left behind. An
 - [Backup and restore](backup.md)
 - [AI and usage](ai-settings.md)
 - [Drive and sharing outside](../user-guide/drive.md)
-- [Lessons: Send files outside the school](../learn/share.md#external)
+- [Lessons: Send files outside the school](../learn/files.md#external)

@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-08e368ece0ca281f -->
+<!-- guide-source-ko: sha256-0d59353af4f6d5f7 -->
 # Make your school's forms
 
 Shape timetables, syllabuses, evaluations, records, and printed documents the way your school does them.
@@ -8,6 +8,7 @@ Shape timetables, syllabuses, evaluations, records, and printed documents the wa
 Pick a form another school uses and adjust it, instead of starting from nothing.
 
 - **Who**: Admin
+- **Group**: Timetables and syllabuses
 - **Where**: Manage › Forms › Add › Template
 - **Training**: 5
 
@@ -32,6 +33,7 @@ See also: [Templates](../features/shift.md#template), [Form management](../admin
 Draw the days and periods just as your school runs them.
 
 - **Who**: Admin
+- **Group**: Timetables and syllabuses
 - **Where**: Manage › Forms › Add
 - **Training**: 5
 
@@ -56,6 +58,7 @@ See also: [Form editor](../features/alt.md#form), [Form management](../admin-gui
 Learn the editor's blocks and tables while you finish a syllabus form.
 
 - **Who**: Admin
+- **Group**: Timetables and syllabuses
 - **Where**: Manage › Forms › Syllabus
 - **Training**: 6–8
 
@@ -76,11 +79,35 @@ Learn the editor's blocks and tables while you finish a syllabus form.
 
 See also: [Form editor](../features/alt.md#form), [Form management](../admin-guide/form-management.md)
 
+## Edit forms already in use <!-- editforms -->
+
+A syllabus in use needs one more cell. Add the cell and keep everything already written.
+
+- **Who**: Admin
+- **Group**: Timetables and syllabuses
+- **Where**: Manage › Forms, Seasons › Details › Forms
+
+1. Add the new cell to the original syllabus form and save
+2. Open the season's “Forms” tab
+3. Press “Add cells”
+
+![The “Forms” tab of a season whose syllabuses are already being written](/guide-images/en/2-05-6.webp)
+
+**Done when**: Every syllabus in that season gets one empty cell.
+
+**Good to know**
+
+- Once any course has a time, you cannot change the timetable form.
+- If you delete a cell in use or change its type, “Add cells” does not show.
+
+See also: [Form editor](../features/alt.md#form), [Form management](../admin-guide/form-management.md)
+
 ## Choose what to evaluate <!-- evalform -->
 
 Decide what teachers fill in, such as level, score, and comments.
 
 - **Who**: Admin
+- **Group**: Evaluation and record forms
 - **Where**: Manage › School › Seasons › Details › Forms › Evaluation form
 - **Training**: 11
 
@@ -102,11 +129,35 @@ Decide what teachers fill in, such as level, score, and comments.
 
 See also: [Evaluation](../features/alt.md#evaluation), [Form management](../admin-guide/form-management.md)
 
+## Decide who evaluates and who sees it <!-- evaluators -->
+
+Notes between teachers and comments for students are different. Set the “Evaluator” for each item.
+
+- **Who**: Admin
+- **Group**: Evaluation and record forms
+- **Where**: Manage › Forms › Evaluation
+
+1. Open an evaluation item
+2. Choose who writes it in “Evaluator”
+3. For items students should see, choose “Teacher (visible to students)”
+
+![What each person sees, by evaluator setting](/guide-images/en/1-07-6.webp)
+
+**Done when**: Students see only the “Teacher (visible to students)” items in their “Evaluation” tab.
+
+**Good to know**
+
+- You cannot change the evaluator once a teacher starts writing.
+- An issued document prints every item in its form. Leave teacher-only items out of print forms.
+
+See also: [Evaluation](../features/alt.md#evaluation), [Form management](../admin-guide/form-management.md)
+
 ## Create student record items <!-- recordform -->
 
 Create the records your school keeps, such as attendance, counseling, reading, and personal details.
 
 - **Who**: Admin
+- **Group**: Evaluation and record forms
 - **Where**: Manage › School › Records › Add
 - **Training**: 13–14
 
@@ -127,11 +178,35 @@ Create the records your school keeps, such as attendance, counseling, reading, a
 
 See also: [Student records](../features/alt.md#record), [School management](../admin-guide/school-management.md)
 
+## Decide who reads and writes records <!-- recordaccess -->
+
+Counseling notes and reading records have different readers. Set the permissions for each item.
+
+- **Who**: Admin
+- **Group**: Evaluation and record forms
+- **Where**: Manage › Records
+
+1. Choose the “Teacher permission” for the item
+2. Set the student, parent, and admin permissions in turn
+3. Sign in as a teacher and check that it shows
+
+![The permissions Starlight School chose](/guide-images/en/2-07-4.webp)
+
+**Done when**: The item shows under “Records” in the teacher's left menu.
+
+**Good to know**
+
+- Every new item starts as “Not set”, so nobody sees it.
+- If you choose own students, only that season's homeroom teachers see it.
+
+See also: [Student records](../features/alt.md#record), [Student record forms](../admin-guide/record-forms.md)
+
 ## Report cards and student records <!-- printform -->
 
 Make document forms that fill themselves with student details, evaluations, and records.
 
 - **Who**: Admin
+- **Group**: Report cards and documents
 - **Where**: Manage › Forms › Add › Print
 - **Training**: 9
 
@@ -157,6 +232,7 @@ See also: [Issuing documents](../features/alt.md#print), [Form management](../ad
 Bring evaluations from many subjects and records from many years into one table.
 
 - **Who**: Admin
+- **Group**: Report cards and documents
 - **Where**: Manage › Forms › Print form › Connect data
 - **Training**: 15–16
 
@@ -176,3 +252,96 @@ Bring evaluations from many subjects and records from many years into one table.
 - For an English report card, choose “Subject/English” from the subject items.
 
 See also: [Issuing documents](../features/alt.md#print), [Form management](../admin-guide/form-management.md)
+
+## Make a report card that grows with the courses <!-- repeatrows -->
+
+Students take different numbers of courses. Draw one row, and it repeats for each course.
+
+- **Who**: Admin
+- **Group**: Report cards and documents
+- **Where**: Manage › Forms › Print
+
+1. Open “Connect data” in a cell of the row to repeat
+2. Choose the evaluation in “Table repeat source”
+3. Change the student and check that the rows change
+
+![Draw one row, and it grows to the number of subjects the student took](/guide-images/en/2-08-3.webp)
+
+**Done when**: Students with more courses get more rows, and students with fewer get fewer.
+
+**Good to know**
+
+- One table repeats only one kind of data. Use separate tables for evaluations and volunteer work.
+- Cumulative records show no rows until you set the repeat.
+
+See also: [Issuing documents](../features/alt.md#print), [Print forms, document numbers, and signatures](../admin-guide/print-forms.md)
+
+## Number your documents <!-- docnumber -->
+
+Every paper you issue needs a number so you can find it later. Your school has one number format.
+
+- **Who**: Admin
+- **Group**: Report cards and documents
+- **Where**: Documents › gear › Numbers and signatures
+
+1. Place “Year” and “No.” and type letters between them
+2. Choose when the numbers start again
+3. Enter the “Next no.” and check “Next document”
+
+![The “Numbers and signatures” window](/guide-images/en/2-08-4.webp)
+
+**Done when**: “Next document” shows your school's number correctly.
+
+**Good to know**
+
+- In “Next no.”, enter the number after the last one in your paper register.
+- To start again each year, keep “Year” in the number.
+
+See also: [Issuing documents](../features/alt.md#print), [Print forms, document numbers, and signatures](../admin-guide/print-forms.md)
+
+## Decide who can issue documents <!-- issuing -->
+
+Only teachers see a new print form. Decide who can view it and who can issue it.
+
+- **Who**: Admin
+- **Group**: Report cards and documents
+- **Where**: Documents › gear › Issue settings
+
+1. Choose who can see it in “Public”
+2. Set “View” to “Issued only”
+3. Turn on “Request” if you need it
+
+![Issue settings for the certificate of enrollment. Turn on “Request”, and the approval line appears](/guide-images/en/2-08-5.webp)
+
+**Done when**: The form shows in “Documents” for the people you chose.
+
+**Good to know**
+
+- With “Live”, students see a report card while it is still being written.
+- Turn on “Issue directly” to issue without approval.
+
+See also: [Issuing documents](../features/alt.md#print), [Print forms, document numbers, and signatures](../admin-guide/print-forms.md)
+
+## Share your forms as templates <!-- sharetemplate -->
+
+Use a good form again next year, or share it with other schools.
+
+- **Who**: Admin
+- **Group**: Report cards and documents
+- **Where**: Manage › Forms
+
+1. Press “Save template” in the form's row
+2. Enter a name others will understand
+3. In “Share”, choose “Only me”, “Academy”, or “All”
+4. Press “Save”
+
+![Who can see a template, by how it is shared](/guide-images/en/2-04-4.webp)
+
+**Done when**: The name shows in the template list when you make a new form.
+
+**Good to know**
+
+- “All” is public right away with no approval, and people in other academies see the maker's name.
+- Save it as “Only me” first and try it once.
+
+See also: [Templates](../features/shift.md#template), [Start from a template](../admin-guide/templates.md)

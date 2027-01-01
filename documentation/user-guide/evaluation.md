@@ -162,7 +162,7 @@ Alter는 학생이 쓴 자기평가와 교사가 이미 쓴 평가, 학교가 �
 
 ## 함께 보기
 
-- [평가 쓰기 따라 하기](../learn/class.md#evaluate)
-- [여러 명 평가 한꺼번에 넣기 따라 하기](../learn/class.md#bulkeval)
+- [평가 쓰기 따라 하기](../learn/grade.md#evaluate)
+- [여러 명 평가 한꺼번에 넣기 따라 하기](../learn/grade.md#bulkeval)
 - [평가 문장 초안 받기 따라 하기](../learn/alter.md#evaldraft)
 - [문서 발급](docs.md)
