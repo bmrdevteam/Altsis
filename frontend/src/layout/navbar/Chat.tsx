@@ -19,6 +19,7 @@ import { directRoomStub, findDirectRoom } from "./chatWindow/directRoom";
 import { closeReadChatTray } from "utils/pushTray";
 import { useResumeRefresh } from "utils/resumeRefresh";
 import { useSocketReconnect } from "./chatUi/useSocketReconnect";
+import useNavbarPanel from "./useNavbarPanel";
 import { boardBadgeTotal, isQuietNewMessage } from "pages/boards/altBoard/boardChatWorkspace";
 
 /** 목록에 아직 없는 보드 채팅방 (보드 화면이 알려 준 id만으로 연다) */
@@ -306,6 +307,7 @@ const Chat = () => {
     setChatWindowActive(false);
     if (!options?.skipReload) loadRooms();
   };
+  useNavbarPanel(chatWindowActive, closePanel);
 
   const handleChatIconClick = () => {
     openDirectSeqRef.current += 1;

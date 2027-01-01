@@ -10,6 +10,7 @@ import style from "./navbar.module.scss";
 import Notification from "./Notification";
 import Chat from "./Chat";
 import Alter from "./Alter";
+import useNavbarPanel from "./useNavbarPanel";
 
 type Props = { title?: string };
 
@@ -17,6 +18,7 @@ const Navbar = (props: Props) => {
   const { currentUser, currentRegistration, changeRegistration, currentSchool } =
     useAuth();
   const { isOpen, open, close } = useCommandPalette();
+  useNavbarPanel(isOpen, close);
 
   const isMac =
     typeof navigator !== "undefined" && /Mac/.test(navigator.userAgent);

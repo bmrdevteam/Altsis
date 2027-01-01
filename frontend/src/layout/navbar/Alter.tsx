@@ -4,6 +4,7 @@ import useAlterEnabled from "hooks/useAlterEnabled";
 import AlterPanel from "./AlterPanel";
 import AlterStarIcon from "./AlterStarIcon";
 import ChatPortal from "./chatUi/ChatPortal";
+import useNavbarPanel from "./useNavbarPanel";
 import style from "./Alter.module.scss";
 
 const Alter = () => {
@@ -16,6 +17,7 @@ const Alter = () => {
   } = useAlter();
 
   const enabled = useAlterEnabled();
+  useNavbarPanel(isOpen, close);
 
   if (!enabled) return null;
 

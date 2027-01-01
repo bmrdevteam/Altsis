@@ -20,6 +20,7 @@ import { syncNotificationTray } from "utils/pushTray";
 import { shownNotification } from "utils/notificationText";
 import { useResumeRefresh } from "utils/resumeRefresh";
 import NavbarIconButton from "./NavbarIconButton";
+import useNavbarPanel from "./useNavbarPanel";
 import { useNotificationSocket } from "./useNotificationSocket";
 import NoticeSuggestion from "components/noticeSuggestion/NoticeSuggestion";
 import useNoticeSuggestions from "hooks/useNoticeSuggestions";
@@ -56,6 +57,7 @@ const Notification = () => {
   const [notificationContentActive, setNotificationContentActive] =
     useState(false);
 
+  useNavbarPanel(notificationContentActive, () => setNotificationContentActive(false));
 
   const [soundEnabled, setSoundEnabled] = useState(true);
 
