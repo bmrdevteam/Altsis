@@ -223,6 +223,7 @@ const Season = (props: Props) => {
             borderRadius: "12px",
           }}
           contentScroll
+          steady
         >
           <Tab
             dontUsePaths

@@ -1,7 +1,8 @@
+import { contrastRatio, toHex } from "./colorMath";
 import {
   CustomThemeColors,
   checkReadability,
-  contrastRatio,
+  generateCSSVariables,
   generateThemeColors,
   guessRecipe,
   makeReadable,
@@ -94,5 +95,21 @@ describe("makeReadable", () => {
       tint: "normal",
     });
     expect(makeReadable(fine)).toEqual(fine);
+  });
+});
+
+describe("연한 바탕 위의 상태 글자", () => {
+  it.each(["#313775", "#f9a825", "#00e5ff", "#eeeeee"])("대표 색 %s의 테마에서도 읽힌다", (primary) => {
+    for (const base of ["light", "dark"] as const) {
+      const colors = generateThemeColors(primary, { base, tint: "normal" });
+      const vars = generateCSSVariables(colors);
+      for (const kind of ["success", "info", "warning", "error"]) {
+        const ink = vars[`--status-${kind}-text`];
+        expect(contrastRatio(ink, colors.componentColor)).toBeGreaterThanOrEqual(4.5);
+        if (base !== "light") continue;
+        const [r, g, b] = vars[`--status-${kind}-bg`].match(/\d+/g)!.map(Number);
+        expect(contrastRatio(ink, toHex([r, g, b]))).toBeGreaterThanOrEqual(4.45);
+      }
+    }
   });
 });

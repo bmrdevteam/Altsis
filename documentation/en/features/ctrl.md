@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-9b3d379e200f8269 -->
+<!-- guide-source-ko: sha256-fc97c5f44164aa3d -->
 # Alter, your AI assistant
 
 ## Alter chats and drafts <!-- alter alter -->
@@ -116,7 +116,7 @@ Alter gathers things at a set time and lets you know.
 **What it does**
 
 - Write something like “Every Monday at 8, sum up my to-dos for the week”.
-- Have it run when an approval request or a form submission arrives.
+- Have it run when an approval request or an activity submission arrives.
 - Results stay in your notifications and Alter chats.
 
 **Good to know**

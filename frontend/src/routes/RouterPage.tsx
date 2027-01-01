@@ -48,8 +48,7 @@ import Notifications from "pages/notifications/Index";
 import Boards from "pages/boards/Index";
 import BoardPid from "pages/boards/BoardPid";
 import PostPid from "pages/boards/PostPid";
-import NewPost from "pages/boards/NewPost";
-import PostCreate from "pages/boards/PostCreate";
+import PostWrite from "pages/boards/PostWrite";
 
 //error pages
 import Http404 from "../pages/error/404";
@@ -622,12 +621,12 @@ function RouterPage() {
                     </RequireAuth>
                   }
                 ></Route>
-                {/* 새 문서와 고치기는 다른 화면이라 나눈다: 오가면 앞 화면에 쓰던 것이 남지 않는다 */}
+                {/* 새 문서와 고치기는 같은 부품이다: 처음 저장해 주소가 바뀌어도 쓰던 화면이 남는다(PostWrite) */}
                 <Route
                   path=":boardId/create"
                   element={
                     <RequireAuth>
-                      <NewPost />
+                      <PostWrite />
                     </RequireAuth>
                   }
                 ></Route>
@@ -635,7 +634,7 @@ function RouterPage() {
                   path=":boardId/edit/:postId"
                   element={
                     <RequireAuth>
-                      <PostCreate />
+                      <PostWrite />
                     </RequireAuth>
                   }
                 ></Route>

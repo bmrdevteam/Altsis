@@ -1,5 +1,6 @@
 /** 생각하는 Claude 모델의 생각을 도구 걸음 사이에 잇는다(services/anthropicThinking.js). */
 import { generateText } from "../../src/services/aiProvider.js";
+import { llm } from "../../src/services/alterLlm.js";
 import { withAiRunOverride } from "../../src/services/aiRunOverride.js";
 
 const MODEL = "claude-haiku-5-5";
@@ -38,6 +39,16 @@ describe("anthropicThinking", () => {
     expect(sent[1].body.messages[1].content[0]).toEqual(thinking);
     expect(sent[1].body.thinking.block_binding.prefix_mismatch_behavior).toBe("drop_block");
     expect(sent[1].headers["anthropic-beta"]).toMatch(/thinking-binding/);
+  });
+  test("깊이 생각하게 한 호출만 effort를 올리고, 측정이 정한 강도가 먼저다", async () => {
+    answer(reply(done), reply(done), reply(done), reply(done));
+    const messages = [{ role: "user", content: "안내문 써 줘" }];
+    const req = { provider: "anthropic", apiKey: "k", model: MODEL, messages, maxTokens: 8192 };
+    await llm.plain({ ...req, deep: true });
+    await llm.plain(req);
+    await withAiRunOverride({ effort: "low" }, () => llm.plain({ ...req, deep: true }));
+    await llm.plain({ ...req, model: "claude-haiku-4-5", deep: true });
+    expect(sent.map((one) => one.body.output_config?.effort)).toEqual(["high", undefined, "low", undefined]);
   });
   test("다른 모델의 생각은 돌려주지 않고, 거절되면 생각을 빼고 다시 보낸다", async () => {
     answer(reply(toolStep), reply(done), reply({ error: { message: "Invalid `signature` in `thinking` block" } }, 400), reply(done));

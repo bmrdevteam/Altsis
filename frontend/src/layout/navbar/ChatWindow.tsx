@@ -1,6 +1,6 @@
 import i18n from "i18n";
 import { BOARD_TAB, boardTabNameAt } from "utils/boardTabs";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { MutableRefObject, useCallback, useEffect, useRef, useState } from "react";
 import { Socket } from "socket.io-client";
 import { useAuth } from "contexts/authContext";
 import { useTheme } from "contexts/themeContext";
@@ -70,6 +70,8 @@ type Props = {
   initialFullscreen?: boolean;
   /** 보드 옆에 띄운 창: 바깥을 눌러도 닫히지 않아 보드를 계속 쓴다 */
   beside?: boolean;
+  /** 지금 목록과 대화를 나란히 둔 큰 창인가(창 밖에서 읽는다) */
+  isWideRef?: MutableRefObject<boolean>;
   rooms: TChatRoom[];
   boardRooms?: TChatRoom[];
   archivedRooms?: TChatRoom[];
@@ -81,7 +83,7 @@ type Props = {
   onRoomLeft: () => void;
 };
 
-const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, initialFullscreen, beside, rooms, boardRooms = [], archivedRooms = [], socket, onClose, onRoomSelect, onRoomUpdated, onNewChatCreated, onRoomLeft }: Props) => {
+const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, initialFullscreen, beside, isWideRef, rooms, boardRooms = [], archivedRooms = [], socket, onClose, onRoomSelect, onRoomUpdated, onNewChatCreated, onRoomLeft }: Props) => {
   const { currentUser } = useAuth();
   // 새 디자인 스타일: 크게 보면 목록과 대화를 나란히 둔다
   const compact = useTheme().designStyle === "modern";
@@ -495,6 +497,13 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
   // 좁은 화면(휴대폰)에서는 나란히 두면 대화 칸이 너무 좁아 한 칸씩 보여 준다.
   const hasConversation = !!room || !!boardRoom;
   const split = ((compact && isExpanded) || isFullscreen) && !narrow;
+  useEffect(() => {
+    if (!isWideRef) return;
+    isWideRef.current = split;
+    return () => {
+      isWideRef.current = false;
+    };
+  }, [isWideRef, split]);
   const inConversation = split ? hasConversation : !showChatList && hasConversation;
   const showSplitList = split && !listCollapsed;
 

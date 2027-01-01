@@ -213,6 +213,7 @@ const Season = (props: Props) => {
             width: "100%",
           }}
           contentScroll
+          steady
         >
           <Tab
             dontUsePaths

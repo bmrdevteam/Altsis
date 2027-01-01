@@ -287,6 +287,7 @@ const ParsedTableBlock = (props: Props) => {
           );
         }
         const checkedValue = readByCellKey(props.defaultValues, data);
+        const cellName = data?.name?.trim(); // 시간표의 「월1」처럼 칸에 정해 둔 이름
         return (
           <div
             className={style.cell}
@@ -294,17 +295,18 @@ const ParsedTableBlock = (props: Props) => {
           >
             {props.auth !== "edit" && props.type !== "timetable" && (
               // 볼 때와 인쇄할 때도 고른 것이 보여야 한다. 시간표의 빈 시간은 그대로 빈칸이다.
-              <input type="checkbox" checked={!!checkedValue} readOnly disabled />
+              <input type="checkbox" aria-label={cellName} checked={!!checkedValue} readOnly disabled />
             )}
             {props.auth === "edit" && (
               <input
                 type="checkbox"
+                aria-label={cellName}
                 defaultChecked={checkedValue === true || !!checkedValue}
                 disabled={props.strictMode}
                 onChange={(e) => {
                   if (e.target.checked) {
                     const payload: Record<string, any> = {
-                      label: data?.name?.trim() || data?.id,
+                      label: cellName || data?.id,
                     };
                     if (props.type === "timetable") {
                       Object.assign(payload, {

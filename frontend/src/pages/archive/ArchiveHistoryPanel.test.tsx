@@ -49,6 +49,8 @@ test("줄 하나의 이력만 묻고, Escape로 닫는다", async () => {
     <ArchiveHistoryPanel label="봉사" fields={fields} students={students} row={{ archive: "a2", rowId: "r1", name: "이학생" }} base={[]} onAllRows={jest.fn()} onClose={onClose} onUndo={jest.fn()} />
   );
   await screen.findByText("이력이 없습니다");
+  // 기록 화면이 이 표시를 보고 이력 너비만큼 비켜 서, 저장 단추를 덮지 않는다(archive.module.scss).
+  expect(screen.getByRole("complementary").hasAttribute("data-archive-history")).toBe(true);
   await waitFor(() => expect(mockSearch.mock.calls[0][0].data).toEqual({ registrations: ["g2"], label: "봉사", rowId: "r1" }));
   fireEvent.keyDown(window, { key: "Escape" });
   expect(onClose).toHaveBeenCalled();

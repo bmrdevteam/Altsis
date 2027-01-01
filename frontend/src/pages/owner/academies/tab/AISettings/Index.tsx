@@ -65,11 +65,8 @@ const AISettings = (props: Props) => {
   const [keySource, setKeySource] = useState<TSettingSource>("platform");
   /** 자체 키가 아직 없는데 '자체 API 키'를 고른 상태 (키를 저장하면 전환된다) */
   const [pendingAcademyKey, setPendingAcademyKey] = useState(false);
-  const [platformAi, setPlatformAi] = useState<TPlatformAiAvailability>({
-    available: false,
-    provider: null,
-    model: null,
-  });
+  /** 아직 읽지 않았으면 null. 「등록하지 않았습니다」는 읽은 뒤에만 말한다. */
+  const [platformAi, setPlatformAi] = useState<TPlatformAiAvailability | null>(null);
   const [isSwitchingSource, setIsSwitchingSource] = useState(false);
 
   const applyModels = (
@@ -232,7 +229,7 @@ const AISettings = (props: Props) => {
   const onClickClearApiKeyHandler = async () => {
     if (
       !window.confirm(
-        platformAi.available
+        platformAi?.available
           ? i18n.t("owner:ai.confirmClearKey")
           : i18n.t("owner:ai.confirmClearKeyNoDefault")
       )
@@ -388,7 +385,7 @@ const AISettings = (props: Props) => {
     }
     setPendingAcademyKey(false);
     if (next === keySource) return;
-    if (next === "platform" && !platformAi.available) {
+    if (next === "platform" && !platformAi?.available) {
       alert(i18n.t("owner:ai.noOwnerDefault"));
       return;
     }
@@ -413,11 +410,13 @@ const AISettings = (props: Props) => {
     PROVIDER_INFO[savedProvider || aiProvider].label;
   const showKeyEditor = props.showKeyEditor !== false;
   const academyKeySelected = keySource === "academy" || pendingAcademyKey;
-  const usedProvider = keySource === "academy" ? savedProvider : platformAi.provider;
+  const usedProvider = keySource === "academy" ? savedProvider : platformAi?.provider;
   /** 테스트용 AI를 쓰는 동안 학생에게는 닫힌다(서버 services/aiCredentials.js isStudentAiClosed) */
   const studentClosed = !!usedProvider && PROVIDER_INFO[usedProvider].testOnly === true;
   const isClosed = (field: TAlterFeatureField) => field === "alterStudentModeEnabled" && studentClosed;
-  const platformLabel = platformAi.available
+  const platformLabel = !platformAi
+    ? ""
+    : platformAi.available
     ? `${
         platformAi.provider ? PROVIDER_INFO[platformAi.provider].shortLabel : ""
       } · ${platformAi.model || i18n.t("owner:ai.defaultModel")}`

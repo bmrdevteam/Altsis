@@ -11,6 +11,13 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 
+  /* 「이력」(폭 350px)을 연 동안 단추 줄과 표가 그 왼쪽에 남아, 보면서 고치고 저장한다. 더 좁으면 이력이 화면을 채운다. */
+  @media (min-width: 761px) {
+    &:has([data-archive-history]) {
+      padding-right: 374px;
+    }
+  }
+
   .title {
     font-size: 18px;
     font-weight: 600;

@@ -36,6 +36,15 @@ describe("관리자 양식은 응답을 받지 않는다(#1184 #1195)", () => {
     expect(await adminFormNoResponses({ ...ctx, user: { auth: "member" } }, "밤 점검 신청 양식")).toBeNull();
   });
 
+  it("제출 현황: 이름 없이 보드 화면이나 메시지 창에서 물으면 연 보드의 활동을 본다", async () => {
+    const loadSubmissionStatus = jest.fn(async () => ({ summary: "제출 3명", forms: [] }));
+    const ctx = { academyId: "a", user: admin, school: { _id: "s" }, registration: { role: "teacher" }, loadSubmissionStatus };
+    await getFormSubmissionStatus.handler({ ...ctx, pageContext: { boardId: "b".repeat(24) } }, {});
+    expect(loadSubmissionStatus.mock.calls[0][0]).toMatchObject({ boardId: "b".repeat(24), query: "" });
+    await getFormSubmissionStatus.handler({ ...ctx, pageContext: { boardId: "b".repeat(24) } }, { query: "과학 퀴즈" });
+    expect(loadSubmissionStatus.mock.calls[1][0]).toMatchObject({ boardId: "", query: "과학 퀴즈" });
+  });
+
   it("제출 현황: 화면의 관리자 양식이면 「찾을 수 없다」 대신 그 사실을 준다", async () => {
     const loadSubmissionStatus = jest.fn(async () => ({ summary: "양식을 찾을 수 없습니다.", error: "양식을 찾을 수 없습니다.", forms: [] }));
     const base = { academyId: "a", user: admin, school: { _id: "s" }, registration: { role: "teacher" }, loadSubmissionStatus };

@@ -39,6 +39,17 @@ it("넓은 화면과, 이름 칸을 정하지 않은 표는 그대로 표다", (
   expect(screen.getByRole("columnheader", { name: "_id" })).toBeInTheDocument();
 });
 
+it("찾기 칸과 쪽 넘기기는 옆으로 넘기는 상자 밖에 있어 표와 함께 밀리지 않는다", () => {
+  mockNarrow = false;
+  const { container } = draw();
+  const scroller = container.querySelector(".table_container")!;
+  expect(scroller).toContainElement(screen.getByRole("columnheader", { name: "_id" }));
+  expect(scroller).not.toContainElement(container.querySelector<HTMLElement>("[data-pager]"));
+  expect(scroller).not.toContainElement(container.querySelector<HTMLElement>("input.search"));
+  fireEvent.click(screen.getByRole("button", { name: "더 보기" }));
+  expect(screen.getByRole("button", { name: "CSV로 다운로드" })).toBeInTheDocument();
+});
+
 it("카드에는 정해 둔 칸만 있고, 누르면 되살린 줄을 넘긴다", () => {
   draw();
   // 보통 상태는 적지 않는다

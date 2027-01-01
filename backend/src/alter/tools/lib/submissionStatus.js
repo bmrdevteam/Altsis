@@ -16,7 +16,7 @@ import { clip, compact } from "./compact.js";
 import { missingByClass } from "./missingByClass.js";
 import { nearForms, withNear } from "./nearForms.js";
 import { formChoiceOf, formChoiceText } from "./formChoice.js";
-import { outsideTargets, submissionCounts, targetFacts } from "./submissionTargets.js";
+import { cutNote, outsideTargets, submissionCounts, targetFacts } from "./submissionTargets.js";
 
 export { targetFacts };
 import { allDayDate, wallStamp } from "./wallTime.js";
@@ -232,7 +232,7 @@ const projectPairs = async (academyId, pairs) => {
   for (const pair of (pairs || []).slice(0, FORM_CAP)) {
     rows.push(await projectFormStatus(academyId, pair.form, pair.board));
   }
-  return summarizeRows(rows);
+  return { ...summarizeRows(rows), ...cutNote(rows.length, pairs?.length || 0) };
 };
 
 /** owned class, other teacher's class, or a team/staff board with no syllabus. */
@@ -364,7 +364,6 @@ export const loadSubmissionStatus = async ({
     if (idText(board.school) !== idText(schoolId)) return notFound();
     forms = await AltForm(academyId)
       .find({ board: board._id, isActive: true, isDraft: { $ne: true } })
-      .limit(FORM_CAP)
       .lean();
   }
   return statusForBoard({ academyId, user, schoolId, board, forms, judge });

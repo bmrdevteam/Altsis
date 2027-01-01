@@ -1,5 +1,5 @@
 import i18n from "i18n";
-import Svg from "assets/svg/Svg";
+import IconButton from "components/button/IconButton";
 import Loading from "components/loading/Loading";
 import Select from "components/select/Select";
 import { useAuth } from "contexts/authContext";
@@ -151,14 +151,7 @@ function Docs(props: Props) {
                 });
             }}
           />
-          <div
-            className="btn"
-            onClick={() => {
-              window.print();
-            }}
-          >
-            <Svg type={"print"} />
-          </div>
+          <IconButton icon="print" label={i18n.t("courses:c.print")} onClick={() => window.print()} />
         </div>
         {!loading ? (
           <EditorParser

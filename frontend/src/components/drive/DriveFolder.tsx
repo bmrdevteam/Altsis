@@ -14,13 +14,14 @@ import DriveInfo from "./DriveInfo";
 import { opensHere } from "./driveKinds";
 import DriveList, { DRAG_TYPE } from "./DriveList";
 import DriveMenu from "./DriveMenu";
-import DriveSearch, { foundPlace } from "./DriveSearch";
-import { firstOrder, MY_SPACE, readPrefs, spaceName, storePrefs, TDrivePlace, TDrivePrefs, TOpenAs } from "./driveView";
+import DriveSearch from "./DriveSearch";
+import { firstOrder, MY_SPACE, placeText, readPrefs, spaceName, storePrefs, TDrivePlace, TDrivePrefs, TOpenAs } from "./driveView";
 import useDriveActions from "./useDriveActions";
 import { TDriveCreate } from "./useDriveCreate";
 import useDriveFolder from "./useDriveFolder";
 import useDriveThumbs from "./useDriveThumbs";
 import useNarrow from "hooks/useNarrow";
+import { isTouchDevice } from "utils/touchInput";
 import style from "./drive.module.scss";
 
 type Props = {
@@ -68,13 +69,13 @@ const DriveFolder = ({ space, folder, info, go, spaces, scope, create, version, 
       return undefined;
     }
     let live = true;
-    DriveAPI.RSpace(space, scope.season)
+    DriveAPI.RSpace(space)
       .then((next) => live && setDetail(next))
       .catch(() => live && setDetail(null));
     return () => {
       live = false;
     };
-  }, [space, scope.season]);
+  }, [space]);
 
   // 자리를 옮기면 고른 것과 검색을 비운다.
   useEffect(() => {
@@ -204,7 +205,8 @@ const DriveFolder = ({ space, folder, info, go, spaces, scope, create, version, 
 
   const emptyNote = () => {
     if (folder) return <DriveEmpty title={i18n.t("boards:drive.emptyFolder")} />;
-    const key = !canWrite ? "emptyRead" : space === MY_SPACE ? "emptyMine" : "emptyBoard";
+    const whose = space === MY_SPACE ? "emptyMine" : "emptyBoard";
+    const key = !canWrite ? "emptyRead" : isTouchDevice() ? (`${whose}Touch` as const) : whose;
     return (
       <DriveEmpty title={i18n.t("boards:drive.empty")} desc={i18n.t(`boards:drive.${key}`)}>
         {canWrite && (
@@ -231,7 +233,7 @@ const DriveFolder = ({ space, folder, info, go, spaces, scope, create, version, 
             </div>
           )}
           <DriveSearch q={q} space={everywhere && !inBoard ? undefined : space} scope={scope} version={version} onFound={setFound}>
-            {(items) => list(items, { q, placeOf: (item) => foundPlace(item as TDriveFound) })}
+            {(items) => list(items, { q, placeOf: (item) => placeText(item as TDriveFound) })}
           </DriveSearch>
         </>
       );

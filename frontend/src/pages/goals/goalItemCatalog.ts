@@ -7,6 +7,7 @@ import {
   isGoalItemPrefEnabled,
   TGoalDisplayItems,
 } from "types/goals";
+import { BOARD_TOTAL_ITEM_ID, BOARD_TOTAL_LABEL } from "utils/computeCourseSummaries";
 
 export { getGoalItemTarget, isGoalItemPrefEnabled };
 
@@ -163,7 +164,7 @@ export function buildStudentSections(
       key: "board",
       title: "보드",
       items: [
-        { id: "board:전체 할 일", label: "전체 할 일", allowTarget: false },
+        { id: BOARD_TOTAL_ITEM_ID, label: BOARD_TOTAL_LABEL, allowTarget: false },
         ...boardFormItems(forms),
       ],
     },
@@ -206,7 +207,7 @@ export function buildTeacherSections(
       key: "board",
       title: "보드",
       items: [
-        { id: "board:전체 할 일", label: "전체 할 일", allowTarget: false },
+        { id: BOARD_TOTAL_ITEM_ID, label: BOARD_TOTAL_LABEL, allowTarget: false },
         ...boardFormItems(forms),
       ],
     },
@@ -271,7 +272,7 @@ export function isGoalItemAllowed(
   }
 
   // 보드 양식별 미제출
-  if (sectionKey === "board" && label !== "전체 할 일") {
+  if (sectionKey === "board" && id !== BOARD_TOTAL_ITEM_ID) {
     if (hasItemKey(items, id)) return isGoalItemPrefEnabled(items, id);
     // title 기반 id fallback
     const byTitle = `board:${label}`;

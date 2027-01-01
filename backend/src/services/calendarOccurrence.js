@@ -48,7 +48,7 @@ export const excludeOccurrence = (event, occurrence, { zone } = {}) => {
  * 반복 일정에서 빼낸 회차 대신 둘 반복 없는 일정의 값. 바꾸지 않은 항목은 반복 일정을 따른다.
  * @param {object} event 반복 일정
  * @param {{ start: Date, end: Date }} span 원래 회차
- * @param {object} body 바꿀 값(title, description, start, end, isAllDay, color, reminder)
+ * @param {object} body 바꿀 값(title, description, start, end, isAllDay, color, reminder, scheduleStart, notifySchool)
  * @param {{ scope: string, calendarId?: unknown, user: unknown }} [placement] 새 일정을 둘 곳(services/eventPlacement.js). 없으면 반복 일정과 같은 곳
  */
 export const detachedEventData = (event, span, body = {}, placement = event) => ({
@@ -64,8 +64,10 @@ export const detachedEventData = (event, span, body = {}, placement = event) => 
   color: body.color ?? event.color,
   ...(placement.calendarId ? { calendarId: placement.calendarId } : {}),
   ...(body.reminder || event.reminder ? { reminder: body.reminder ?? event.reminder } : {}),
+  scheduleStart: { enabled: (body.scheduleStart ?? event.scheduleStart)?.enabled === true },
   sourceType: "manual",
-  notifySchool: false,
+  // 학교 전체 알림은 학교 일정에만 있다. 학교 일정을 둘 자격은 placement를 정할 때 본다.
+  notifySchool: placement.scope === "school" && (body.notifySchool ?? event.notifySchool) === true,
 });
 
 /**

@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-19d50643f880d4ff -->
+<!-- guide-source-ko: sha256-8f1e8eb94b30c019 -->
 # Approvals
 
 You do not have to carry a field trip request around looking for the people who approve it. Put an approval field in a board activity, and each person approves it on the screen, one at a time, in the order you set. The person who submitted it can also see whose turn it is, and who said what and when. Use approvals wherever you need to keep a record of who said yes: absence notes, field trip requests, purchases, event proposals.
@@ -148,7 +148,7 @@ You turn them on in three places.
 
 1. A school admin turns them on under Notifications in school management ([School management](../admin-guide/school-management.md)).
 2. A board manager turns them on in the board's management screen ([Boards](boards.md)).
-3. The person who receives them turns them on in **Settings › Notifications**, under “Alt Forms”. These are on from the start.
+3. The person who receives them turns them on in **Settings › Notifications**, under “Activities”. These are on from the start.
 
 To get them on the lock screen of your phone, turn on “Lock-screen notifications” on the same screen too. [Notifications](notifications.md) also shows how to get them by email.
 

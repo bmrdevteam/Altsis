@@ -55,6 +55,7 @@ import ApprovalCirculationPicker, {
   approvalCandidatesForForm,
   circulationCandidatesForBoard,
 } from "./ApprovalCirculationPicker";
+import { countFormQuestions } from "utils/formQuestions";
 import { NO_PRINT_CLASS, printArea } from "utils/printArea";
 import { shownStepLabel } from "utils/approvalStepLabel";
 import {
@@ -85,6 +86,7 @@ import SheetSummaryView from "./SheetSummaryView";
 import { isOpenSlot } from "./preRegOptions";
 import SheetApprovalListView from "./SheetApprovalListView";
 import ActivityOutputView from "./output/ActivityOutputView";
+import RecordButton from "./record/RecordButton";
 import OutputBar from "./output/OutputBar";
 import type { TOutputView } from "./output/OutputViewSwitch";
 import outputStyle from "./output/output.module.scss";
@@ -1710,7 +1712,7 @@ const AltSheetView = ({
               type="button"
               className={style.approvalActionBtn}
               style={{
-                color: "var(--status-warning)",
+                color: "var(--status-warning-text)",
                 background: "var(--status-warning-bg)",
               }}
               onClick={(e) => {
@@ -2311,7 +2313,7 @@ const AltSheetView = ({
                         <div className={style.formCardTitle}>{form.title}</div>
                         <div className={style.formCardMeta}>
                           <span>
-                            {t((form.fields.filter((f) => f.type !== "content").length) === 1 ? "sheet.list.itemCountOne" : "sheet.list.itemCountMany", { n: form.fields.filter((f) => f.type !== "content").length })}
+                            {t(countFormQuestions(form.fields) === 1 ? "sheet.list.itemCountOne" : "sheet.list.itemCountMany", { n: countFormQuestions(form.fields) })}
                           </span>
                           {(form.responseCount ?? 0) > 0 && (
                             <span className={style.responseCount}>
@@ -2441,6 +2443,7 @@ const AltSheetView = ({
   /** 응답으로 세는 줄: 빈 예약 자리(#2624)와 값을 넣지 않은 「행 추가」(#2615)를 뺀다 */
   const isResponse = (row: TAltSheetRow) => !isOpenSlot(selectedForm, row) && !isBlankAddedRow(row);
   const responseRows = filteredRows.filter(isResponse);
+  const allResponseRows = rows.filter(isResponse);
 
   const submissionSummary = !needsFullRows
     ? approvalStats
@@ -2454,7 +2457,7 @@ const AltSheetView = ({
           responseRows.map((r) => r._respondent).filter(Boolean)
         ).size;
         const totalUniqueUsers = new Set(
-          rows.filter(isResponse).map((r) => r._respondent).filter(Boolean)
+          allResponseRows.map((r) => r._respondent).filter(Boolean)
         ).size;
         const userLabel = t("sheet.summary.submitted", { n: uniqueUsers });
         const filtered =
@@ -2546,6 +2549,7 @@ const AltSheetView = ({
               <div
                 style={{
                   display: "flex",
+                  flexWrap: "wrap",
                   gap: "8px",
                   alignItems: "center",
                 }}
@@ -2604,6 +2608,9 @@ const AltSheetView = ({
                         {t("renderer.action.cancel")}
                       </Button>
                     </>
+                  )}
+                  {selectedForm && canManageSelected && editingRowId !== currentDocRow._id && (
+                    <RecordButton form={selectedForm} row={currentDocRow} loadAll={() => rowLoader.fullRowsFor(filteredRows)} />
                   )}
                   {canDeleteRowDoc(currentDocRow) && (
                     <Button
@@ -3227,7 +3234,7 @@ const AltSheetView = ({
           onClearSearchAndSort={clearSearchAndSort}
           hasSearchOrSort={!!docKeyword.trim() || !!sortConfig}
           open={sheetFilterOpen}
-          sortSlot={viewMode === "approval" || viewMode === "timetable" ? undefined : (
+          sortSlot={viewMode === "approval" || viewMode === "timetable" || viewMode === "summary" ? undefined : (
             <div className={style.sheetSortControls}>
               <label className={style.sheetSortLabel} htmlFor="sheet-sort-field">
                 {t("sheet.sort.label")}
@@ -3336,6 +3343,7 @@ const AltSheetView = ({
         <SheetSummaryView
           form={selectedForm}
           rows={responseRows}
+          allRows={allResponseRows}
           visibleFields={visibleFields}
           canManage={canManageSelected}
           printRootRef={summaryPrintRootRef}

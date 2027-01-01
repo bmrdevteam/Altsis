@@ -123,6 +123,7 @@ import {
   gatewayRetryStep,
 } from "./alterUi/sendFailure";
 import useAPIv2 from "hooks/useAPIv2";
+import { canAutoFocusInput } from "utils/touchInput";
 import { isEmptyEval } from "utils/evaluationCsv";
 import { batchKey, defaultStudentBatch, nextStudentBatch } from "./alterUi/studentBatch";
 import { TAlterConversation } from "types/alterChat";
@@ -738,6 +739,12 @@ const AlterPanel = ({ onClose }: Props) => {
       suggested,
     ]
   );
+
+  /** 「새 대화」 단추: 바로 쓸 수 있게 입력 칸에 커서를 둔다 */
+  const openNewConversation = () => {
+    startNewConversation();
+    if (canAutoFocusInput()) setComposerFocusNonce((n) => n + 1);
+  };
 
   const lastSkillPageTypeRef = useRef<string | undefined>(undefined);
 
@@ -4341,7 +4348,7 @@ const AlterPanel = ({ onClose }: Props) => {
               aria-label={i18n.t("alter:history.search")}
             />
             {historySelectMode ? null : (
-              <button type="button" className={style.actionBtn} onClick={() => startNewConversation()}>
+              <button type="button" className={style.actionBtn} onClick={openNewConversation}>
                 {i18n.t("alter:history.newChat")}
               </button>
             )}
@@ -4450,7 +4457,7 @@ const AlterPanel = ({ onClose }: Props) => {
               action={
                 <Button
                   type="ghost"
-                  onClick={startNewConversation}
+                  onClick={openNewConversation}
                 >
                   {i18n.t("alter:history.startNew")}
                 </Button>

@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-fb58575df22f0ee9 -->
+<!-- guide-source-ko: sha256-7836f8e4aa524060 -->
 # Notifications
 
 News about courses, approvals, events, and boards gathers at the bell in the top bar. You can also get it on your phone's lock screen and by email. Everyone looks after different things, so each person chooses what to receive.

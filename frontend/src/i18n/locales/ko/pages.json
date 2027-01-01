@@ -24,7 +24,7 @@
     "studentsChangeMany": "학생 {{n}}명 · 변경",
     "removeOf": "{{name}} 제거",
     "listViewSettings": "기록 목록 보기 설정",
-    "searchNameField": "이름, 필드값 검색",
+    "searchNameField": "이름, 내용 검색",
     "search": "검색",
     "select": "선택",
     "gradeFilter": "학생 학년 필터",
@@ -207,7 +207,7 @@
     "enableInSettings": "학교 설정에서 다시 켜기",
     "noSeason": "등록된 학기가 없습니다.",
     "eyebrow": "학교 목표",
-    "desc": "카드를 눌러 사이드바에 표시할 항목을 고르세요. 섹션 제목은 해당 화면으로 이동합니다.",
+    "desc": "카드를 눌러 사이드바에 표시할 항목을 고르세요.",
     "itemsN": "항목 {{n}}개",
     "itemsNOne": "항목 {{n}}개",
     "itemsNMany": "항목 {{n}}개",
@@ -228,7 +228,7 @@
       "students": "총 수강생",
       "capacity": "총 정원",
       "confirmed": "승인 완료",
-      "todos": "전체 할 일",
+      "required": "필수 활동",
       "form": "양식"
     },
     "unit": {
@@ -373,9 +373,9 @@
     "desktop": {
       "prompt": "Chrome 또는 Edge에서 시작 메뉴·Dock에 앱으로 설치할 수 있습니다.",
       "install": "앱으로 설치",
-      "step1": "Chrome 또는 Edge 주소창 오른쪽의 설치 아이콘을 누르거나,",
-      "step2": "메뉴에서 <strong>앱 설치</strong> / <strong>앱으로 설치</strong>를 선택합니다.",
-      "step3": "Safari는 「파일」 또는 공유 메뉴에서 Dock/홈에 추가할 수 있습니다."
+      "address": "Chrome 또는 Edge 주소창 오른쪽의 설치 아이콘을 누릅니다.",
+      "menu": "또는 메뉴에서 <strong>앱 설치</strong> / <strong>앱으로 설치</strong>를 선택합니다.",
+      "safari": "Safari는 「파일」 또는 공유 메뉴에서 Dock/홈에 추가할 수 있습니다."
     },
     "title": "앱 설치",
     "installed": "설치됨",
@@ -384,7 +384,7 @@
     "alreadyInstalledDesc": "홈 화면 아이콘으로 열린 상태입니다. 잠금화면 알림은 설정에서 켤 수 있습니다.",
     "lockNoti": "잠금화면 알림",
     "lockNotiIos": "iPhone / iPad는 홈 화면에 추가한 뒤, 그 아이콘으로 열고 설정 → 알림에서 「잠금화면 알림」을 켜야 합니다.",
-    "lockNotiOther": "유형별 수신과 잠금화면 알림은 설정 → 알림에서 켭니다. 이 화면에서는 안내만 하고, 스위치는 설정에 있습니다.",
+    "lockNotiOther": "유형별 수신과 잠금화면 알림은 설정 → 알림에서 켭니다.",
     "openNotiSettings": "설정에서 알림 켜기"
   },
   "altsis": {
@@ -487,7 +487,8 @@
   "classrooms": {
     "title": "강의실 현황",
     "loadingSeason": "학기 정보를 불러오는 중입니다. 계속 이 화면이면 학기를 골라 주세요.",
-    "pick": "강의실 선택"
+    "pick": "강의실 선택",
+    "room": "강의실"
   },
   "docNo": {
     "title": "번호와 서명",

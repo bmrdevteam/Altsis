@@ -23,6 +23,7 @@ import {
 import Panel, { PanelButton, SwitchRow, panelStyle } from "components/panel/Panel";
 import { SetSchool } from "../useSchoolFeatures";
 import SchoolFeatureToggle from "./FeatureSettings";
+import { boardMembersText, boardWritersText } from "./boardPeople";
 import bStyle from "pages/boards/boards.module.scss";
 
 type TManageBoardTypeFilter = "" | TBoardType;
@@ -403,14 +404,8 @@ const BoardManagement = ({ schoolData, setSchoolData }: Props) => {
           contentViewModeDisplay:
             board.contentViewMode === "blog" ? i18n.t("admin:bm.blog") : i18n.t("admin:bm.table"),
           creatorDisplay: board.creatorName || "-",
-          membersDisplay: board.isDefault
-            ? i18n.t("admin:bm.all")
-            : board.members?.users?.length
-              ? i18n.t("admin:c.people", { n: board.members.users.length })
-              : "-",
-          writersDisplay: board.writers?.users?.length
-            ? i18n.t("admin:c.people", { n: board.writers.users.length })
-            : "-",
+          membersDisplay: boardMembersText(board),
+          writersDisplay: boardWritersText(board),
         }))}
         defaultPageBy={50}
         header={[

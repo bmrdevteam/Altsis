@@ -84,7 +84,7 @@
 }
 
 .status_warning {
-  color: var(--status-warning);
+  color: var(--status-warning-text);
   background-color: var(--status-warning-bg);
 
   &::before {

@@ -12,6 +12,12 @@ test("결재·서명·파일처럼 글자로 못 고치는 항목은 잠근다",
   expect(col("radio", { options: ["가", 1] }).options).toEqual(["가", "1"]);
 });
 
+test("응답자와 제출 시각은 다른 잠긴 열보다 넓다", () => {
+  const plain = sheetColumn("_score", "점수").width;
+  expect(sheetColumn("_respondent", "응답자").width).toBeGreaterThan(plain);
+  expect(sheetColumn("_submittedAt", "제출 시각").width).toBeGreaterThan(plain);
+});
+
 test("엑셀에서 온 숫자·날짜·시각을 저장할 값으로 바꾼다", () => {
   expect(parseCell(col("number"), " 1,234 ")).toEqual({ ok: true, value: 1234, text: "1234" });
   expect(parseCell(col("number"), "많이")).toEqual({ ok: false, reason: "number" });

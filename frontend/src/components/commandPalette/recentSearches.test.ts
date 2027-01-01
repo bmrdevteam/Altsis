@@ -35,4 +35,9 @@ describe("최근 검색", () => {
     for (const label of ["a", "b", "c", "d", "e", "f", "c"]) saveRecentSearch(person(label));
     expect(labels()).toEqual(["c", "f", "e", "d", "b"]);
   });
+
+  test("예전에 id를 path 칸에 적어 둔 것도 읽는다", () => {
+    localStorage.setItem("altsis.account:teacher:commandPaletteRecent", JSON.stringify([{ label: "김별", category: "user", icon: "user", path: "user-u1" }]));
+    expect(getRecentSearches()).toEqual([{ id: "user-u1", label: "김별", category: "user", icon: "user", path: undefined }]);
+  });
 });
