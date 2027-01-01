@@ -38,7 +38,19 @@ test("답을 표지마다 읽는다. 모르는 도구나 깨진 값이면 읽지
 
 test("활동 이름에 든 「계획」은 문서를 쓰라는 말이 아니다. 활동 기간을 바꾸는 말은 설정 카드로 끝난다(174묶음)", () => {
   expect(names(turn("2학년 보드의 「겨울 방학 학습 계획 설문」 활동 기간을 1월 4일 9시부터 1월 15일 18시까지로 바꿔 줘"))).toEqual(["change_setting"]);
+  expect(names(turn("2학년 과학 보드의 「기말고사 대비 학습 계획 설문」 활동 기간을 시작 2027년 1월 4일 오전 9시, 마감 2027년 1월 15일 오후 6시로 바꿔 줘."))).toEqual(["change_setting"]);
+  expect(names(turn("기말고사 감독 회의 일정 1월 8일 3시에 넣어 줘"))).not.toBeNull();
   expect(names(turn("학습 계획서 만들어 줘. 기간은 1월 4일부터야"))).toBeNull();
+});
+
+test("거꾸로 된 날짜를 되물은 뒤 고쳐 준 값은 처음 부탁과 합쳐 카드로 잇는다(176묶음)", async () => {
+  const first = "「생태 보고서」 활동 기간을 시작 1월 11일 9시, 마감 1월 5일 18시로 바꿔 줘";
+  const change = { summary: "찾음", settings: [{ id: "activity.period", value: "시작 ~ 마감", current: "없음" }] };
+  const asked = await make(turn(first), says("<<<TELL>>>\n마감이 시작보다 빠릅니다. 어느 날짜가 맞나요?"), tools({ find_settings: change }));
+  expect(asked.text).toBe(`마감이 시작보다 빠릅니다. 어느 날짜가 맞나요? ${QUICK_ASK_TAIL}`);
+  const next = turn("아 마감 잘못 썼다. 1월 15일 오후 6시야.", { history: [{ role: "user", content: first }, { role: "assistant", content: asked.text }] });
+  expect(names(next)).toContain("change_setting");
+  expect(findQuick({ prepared: next }).message).toContain("1월 11일 9시");
 });
 
 test("일정을 넣는 말은 한 번 불러 바로 카드를 낸다. 말하지 않은 끝 시각을 밝힌다", async () => {

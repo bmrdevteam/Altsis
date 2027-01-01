@@ -15,6 +15,7 @@ import {
 } from "../models/index.js";
 import { boardAccess } from "../services/boardAccess.js";
 import { isMaker } from "../services/duty.js";
+import { boardRoster } from "../services/parentRoster.js";
 import {
   getOrCreateBoardChatRoom,
   getBoardChatRoomById,
@@ -151,7 +152,7 @@ export const getBoardChatRoom = async (req, res) => {
       req.user._id
     );
 
-    return res.status(200).send({ room: roomObj });
+    return res.status(200).send({ room: (await boardRoster(req.user.academyId, board, req.user)).room(roomObj) });
   } catch (err) {
     logger.error(err.message);
     return fail(res, 500, "serverError");
@@ -178,7 +179,8 @@ export const getBoardChatRooms = async (req, res) => {
       )
     );
 
-    return res.status(200).send({ rooms: roomsWithUnread });
+    const roster = await boardRoster(req.user.academyId, board, req.user);
+    return res.status(200).send({ rooms: roomsWithUnread.map(roster.room) });
   } catch (err) {
     logger.error(err.message);
     return fail(res, 500, "serverError");
@@ -216,7 +218,7 @@ export const createBoardChatRoom = async (req, res) => {
       req.user._id
     );
 
-    return res.status(200).send({ room: roomObj });
+    return res.status(200).send({ room: (await boardRoster(req.user.academyId, board, req.user)).room(roomObj) });
   } catch (err) {
     logger.error(err.message);
     return fail(res, 500, "serverError");
@@ -252,7 +254,7 @@ export const updateBoardChatRoomById = async (req, res) => {
       req.user._id
     );
 
-    return res.status(200).send({ room: roomObj });
+    return res.status(200).send({ room: (await boardRoster(req.user.academyId, board, req.user)).room(roomObj) });
   } catch (err) {
     logger.error(err.message);
     return fail(res, 500, "serverError");
@@ -333,7 +335,7 @@ export const addBoardChatRoomParticipants = async (req, res) => {
       result.room,
       req.user._id
     );
-    return res.status(200).send({ room: roomObj });
+    return res.status(200).send({ room: (await boardRoster(req.user.academyId, board, req.user)).room(roomObj) });
   } catch (err) {
     logger.error(err.message);
     return fail(res, 500, "serverError");
@@ -381,7 +383,7 @@ export const removeBoardChatRoomParticipant = async (req, res) => {
       result.room,
       req.user._id
     );
-    return res.status(200).send({ room: roomObj });
+    return res.status(200).send({ room: (await boardRoster(req.user.academyId, board, req.user)).room(roomObj) });
   } catch (err) {
     logger.error(err.message);
     return fail(res, 500, "serverError");
@@ -665,6 +667,7 @@ export const markBoardChatRoomRead = async (req, res) => {
         payload: {
           room: room._id,
           userId: req.user.userId,
+          user: req.user._id,
           lastReadAt: room.participants[room.participants.length - 1].lastReadAt,
         },
       });
@@ -686,6 +689,7 @@ export const markBoardChatRoomRead = async (req, res) => {
       payload: {
         room: room._id,
         userId: req.user.userId,
+        user: req.user._id,
         lastReadAt: room.participants[participantIndex].lastReadAt,
       },
     });
@@ -742,6 +746,7 @@ export const markBoardChatRead = async (req, res) => {
       payload: {
         room: room._id,
         userId: req.user.userId,
+        user: req.user._id,
         lastReadAt: room.participants[participantIndex].lastReadAt,
       },
     });

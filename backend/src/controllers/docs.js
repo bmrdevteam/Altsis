@@ -17,7 +17,7 @@ import { signUrlForView } from "../_s3/fileBucket.js";
 import { assembleDocData, docViewerFacts, readDocSourceAt } from "../services/docData.js";
 import { draftIssueInfo } from "../services/docIssueInfo.js";
 import { issueDocument, issueSummary, reissueDocument } from "../services/docIssue.js";
-import { canViewForm, issueSettings, studentCanViewLive } from "../services/printForms.js";
+import { canViewForm, canViewIssuesOf, issueSettings, studentCanViewLive } from "../services/printForms.js";
 import {
   factsForTarget,
   isId,
@@ -117,12 +117,18 @@ export const findIssues = async (req, res) => {
       query.form = req.query.form;
     }
     // 목록에는 본문(render, 암호화)을 싣지 않는다. lean은 암호문을 풀지 않으므로 암호문 칸도 뺀다.
-    const issues = await DocIssue(academyId)
+    const found = await DocIssue(academyId)
       .find(query)
       .select("-_ct -_ac")
       .sort({ issuedAt: -1 })
       .limit(200)
       .lean();
+    const forms = await Form(academyId)
+      .find({ _id: { $in: found.map((issue) => issue.form) } })
+      .select("school permissionView")
+      .lean();
+    const formOf = new Map(forms.map((form) => [String(form._id), form]));
+    const issues = found.filter((issue) => canViewIssuesOf(formOf.get(String(issue.form)), req.user, facts));
     const sourceAt = issues.some((issue) => issue.status === "issued")
       ? await readDocSourceAt(academyId, studentReg)
       : null;
@@ -153,7 +159,8 @@ const loadIssueWithAccess = async (req, res, { full = false } = {}) => {
     return null;
   }
   const facts = await factsForTarget(academyId, req.user, issue.target, issue.school);
-  if (!facts) {
+  const form = facts?.parent ? await Form(academyId).findById(issue.form).select("school permissionView").lean() : null;
+  if (!canViewIssuesOf(form, req.user, facts)) {
     res.status(403).send({ message: PERMISSION_DENIED });
     return null;
   }

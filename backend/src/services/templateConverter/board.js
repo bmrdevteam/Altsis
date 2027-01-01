@@ -81,6 +81,8 @@ export const exportBoard = (source, purpose) => {
   if (typeof board.coverColor === "string" && board.coverColor) exported.coverColor = board.coverColor;
   if (typeof board.chatIcon === "string" && board.chatIcon) exported.chatIcon = board.chatIcon;
   if (isRecord(board.notificationEvents)) exported.notificationEvents = flagsOf(BOARD_NOTIFICATION_EVENTS, board.notificationEvents);
+  // 이름이 드러나는 설정이라 같은 학원 안의 복제만 잇는다. 템플릿·파일로 만든 보드는 꺼진 채 시작한다.
+  if (carries.link && board.parentsSeeMembers === true) exported.parentsSeeMembers = true;
   if (carries.coverImage && typeof board.coverImage === "string" && board.coverImage) exported.coverImage = board.coverImage;
   if (carries.link && board.scope === "season") {
     exported.scope = "season";
@@ -125,6 +127,7 @@ export const importBoard = (portable, options = {}) => {
   if (portable.coverColor) board.coverColor = portable.coverColor;
   if (typeof portable.chatIcon === "string" && (trusted || BOARD_CHAT_ICONS.includes(portable.chatIcon))) board.chatIcon = portable.chatIcon;
   if (isRecord(portable.notificationEvents)) board.notificationEvents = flagsOf(BOARD_NOTIFICATION_EVENTS, portable.notificationEvents);
+  if (trusted && portable.parentsSeeMembers === true) board.parentsSeeMembers = true;
   if (trusted && typeof portable.coverImage === "string") board.coverImage = portable.coverImage;
   if (trusted && portable.scope === "season") {
     board.scope = "season";
