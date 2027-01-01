@@ -29,6 +29,7 @@ import {
 import { findChatPeople, loadChatPartners } from "../services/chatPeople.js";
 import { boardChatLook } from "../services/boardChatIcon.js";
 import { boardAccessJudge } from "../services/boardAccess.js";
+import { boardRosterJudge } from "../services/parentRoster.js";
 import {
   emitChatEvent,
   serializeReactions,

@@ -14,6 +14,7 @@ jest.mock("p-queue", () => ({ __esModule: true, default: class { add(run) { retu
 import * as boards from "../../src/controllers/boards.js";
 import * as posts from "../../src/controllers/posts.js";
 import * as chats from "../../src/controllers/boardChats.js";
+import * as messenger from "../../src/controllers/chats.js";
 import * as docs from "../../src/controllers/docs.js";
 import { parentGuard } from "../../src/middleware/parentGuard.js";
 import { Board, DocIssue, Form, Post, Registration, School, Season, User } from "../../src/models/index.js";
@@ -116,6 +117,16 @@ describe("보드 명단", () => {
     expect(answers[0].body.boards).toHaveLength(1);
     // 읽음 수를 세도록 참여자 수는 그대로다
     expect(answers[4].body.rooms[0].participants).toHaveLength(4);
+  });
+
+  test("메시지의 보드 채팅방 목록도 열리고, 학부모에게는 교직원과 내 이름만 온다", async () => {
+    await call(at.teacher, chats.getBoardChatRooms, { ...boardPath(), path: `/boards/${at.board._id}/chat/rooms` });
+    const rooms = async (who) => (await call(who, messenger.findBoardRooms, { path: "/chats/board-rooms" })).body.rooms;
+    const [mine] = await rooms(at.mother);
+    expect(names(mine.participants)).toEqual(STAFF_AND_ME);
+    expect(mine.participants).toHaveLength(4);
+    const [all] = await rooms(at.teacher);
+    expect(names(all.participants)).toHaveLength(4);
   });
 
   test("보드 설정을 켜면 모두 보이고 아이디는 그래도 가린다", async () => {
