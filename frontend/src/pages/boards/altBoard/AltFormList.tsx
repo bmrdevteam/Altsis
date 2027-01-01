@@ -785,7 +785,7 @@ const AltFormList = ({
                         setActionMenu(null);
                       }}
                     >
-                      <Svg type="save" width="16px" height="16px" />
+                      <Svg type="article" width="16px" height="16px" />
                       {t("activity.saveAsTemplate")}
                     </div>
                   )}
