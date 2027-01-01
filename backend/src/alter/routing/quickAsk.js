@@ -47,15 +47,16 @@ export const quickAsk = ({ message: said = "", history = [], pageContext = null 
   if (!message || (message.length > MAX_CHARS && !send) || (asksOnly(message) && !message.includes(REMIND)) || asksForScreen(message) || screenSkillFor({ message, pageContext })) return null;
   const answers = message !== String(said).trim(); // 「아 마감을 잘못 썼다. 15일이야」는 불만이 아니라 되물은 값에 답한 말이다
   const { families } = routeTurn({ message });
-  if (families.some((one) => OWN_TOOLS.includes(one))) return send ? { message, calendar: false, settings: false, send, remind: false } : null;
   // 「「학습 계획 설문」 활동 기간을 바꿔 줘」의 「계획」은 문서가 아니라 활동의 이름이다. 설정은 따옴표 밖의 말로만 가린다.
   const document = namesDocument(message);
   const acts = asksToAct(message);
   const alert = [NOTIFY, ALERT, REMINDER].some((word) => message.includes(word));
+  // 누구에게 보내는지(활동을 안 낸 사람인지)는 스킬이 가른다. 「안 낸 사람 이름 알려 줘」는 묻는 말이라 여기 오지 않는다.
+  const remind = send || (alert && (acts || message.includes(REMIND)));
+  // 「실험실 안전 서약 안 낸 학생들한테 알림 보내 줘」는 실험실 일이 아니라 보내는 일이다.
+  if (families.some((one) => OWN_TOOLS.includes(one))) return remind ? { message, calendar: false, settings: false, send, remind } : null;
   const onlySchedule = families.length === 1 && families[0] === SCHEDULE;
   const calendar = !document && ((alert && families.includes(SCHEDULE)) || (acts && (alert || onlySchedule || message.includes(EVENT) || message.includes(CALENDAR))));
   const settings = !namesDocument(withoutQuoted(message)) && !message.includes(MAKE) && (answers || !isQuestionOrComplaint(message)) && matchSettings(withoutQuoted(message).split(STUDENT).join(" ")).length > 0;
-  // 누구에게 보내는지(활동을 안 낸 사람인지)는 스킬이 가른다. 「안 낸 사람 이름 알려 줘」는 묻는 말이라 여기 오지 않는다.
-  const remind = send || (alert && (acts || message.includes(REMIND)));
   return calendar || settings || remind ? { message, calendar, settings, send, remind } : null;
 };

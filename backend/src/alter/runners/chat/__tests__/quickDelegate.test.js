@@ -214,11 +214,11 @@ describe("활동을 안 낸 사람에게 알림 보내기", () => {
     expect(out.text).toBe("모두 냈습니다.");
   });
 
-  test.each(["참가 신청 안 낸 학생에게 내 달라고 알려 줘", ASK])("맡는다: %s", (said) => expect(names(turn(said))).toContain("remind_responses"));
+  test.each(["참가 신청 안 낸 학생에게 내 달라고 알려 줘", "실험실 안전 서약 안 낸 학생들한테 알림 보내 줘", ASK])("맡는다: %s", (said) => expect(names(turn(said))).toContain("remind_responses"));
   test.each(["계획서 안 낸 사람 이름 알려 줘", "안 낸 학생이 몇 명인지 알려 줘", "안 낸 학생들에게 보낼 문자 써 줘"])("묻거나 글만 쓰라는 말은 맡지 않는다: %s", (said) => expect(names(turn(said))).toBeNull());
 });
 
 test("「학생」이라는 말만으로 설정을 바꾸는 말로 보지 않는다", () => {
-  for (const said of ["하늘이 학생 상담 내용 정리해서 적어 줘", "결석한 학생 세 명 이름 표에 넣어 줘"]) expect(names(turn(said))).toBeNull();
+  for (const said of ["하늘이 학생 칭찬하는 말 두 줄 적어 줘", "결석한 학생 세 명 이름 표에 넣어 줘"]) expect(names(turn(said))).toBeNull();
   expect(names(turn("학생 수강신청 권한 열어 줘"))).toEqual(["change_setting"]);
 });
