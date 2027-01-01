@@ -106,7 +106,8 @@ export { isFilingRequest, writesFiling };
  */
 const QUESTION_RE =
   /[?？]|(^|\s)(왜|어디|언제|무슨|어떤|어떻게|어째서|뭐야|뭔가요)(\s|$|에|서|를|가)|(나요|까요|죠|니|냐|가요|는지|던가)\s*[.!]?\s*$/;
-const COMPLAINT_RE = /(왜|아니라|(?<!(지어\s*내|꾸며\s*내|추측하|짐작하|과장하)지(는|도)?\s*)말고|잘못|이상해|엉뚱|안\s*돼|안\s*되)/;
+/** 「기말고사」에도 「말고」가 들어 있어, 기말고사를 말한 부탁이 모두 불만으로 읽혀 스킬을 지나쳤다(2027-01-01 176묶음). */
+const COMPLAINT_RE = /(왜|아니라|(?<!(지어\s*내|꾸며\s*내|추측하|짐작하|과장하)지(는|도)?\s*)말고(?!사)|잘못|이상해|엉뚱|안\s*돼|안\s*되)/;
 
 export const isQuestionOrComplaint = (message) => {
   const text = String(message || "").trim();
