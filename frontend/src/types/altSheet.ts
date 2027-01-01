@@ -31,6 +31,8 @@ export type TAltSheetRow = {
   _respondent?: string;
   _respondentId?: string;
   _respondentName?: string;
+  /** 계정 없이 낸 응답. no는 접수번호 */
+  _guest?: { no: number };
   data: Record<string, any>;
   _submittedAt: string;
   _updatedAt: string;

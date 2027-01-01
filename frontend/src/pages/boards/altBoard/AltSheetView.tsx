@@ -85,6 +85,7 @@ import SheetTimetableView, {
 import SheetSummaryView from "./SheetSummaryView";
 import { isOpenSlot } from "./preRegOptions";
 import SheetApprovalListView from "./SheetApprovalListView";
+import { countRespondents } from "./guest/countRespondents";
 import ActivityOutputView from "./output/ActivityOutputView";
 import { pickedApproverIds } from "./pickedApproverIds";
 import RecordButton from "./record/RecordButton";
@@ -2456,12 +2457,8 @@ const AltSheetView = ({
     ? t("sheet.loading")
     : (() => {
         const openSlots = filteredRows.filter((row) => isOpenSlot(selectedForm, row)).length; // 빈 예약 자리는 응답으로 세지 않는다(#2624)
-        const uniqueUsers = new Set(
-          responseRows.map((r) => r._respondent).filter(Boolean)
-        ).size;
-        const totalUniqueUsers = new Set(
-          allResponseRows.map((r) => r._respondent).filter(Boolean)
-        ).size;
+        const uniqueUsers = countRespondents(responseRows);
+        const totalUniqueUsers = countRespondents(allResponseRows);
         const userLabel = t("sheet.summary.submitted", { n: uniqueUsers });
         const filtered =
           filteredRows.length !== rows.length

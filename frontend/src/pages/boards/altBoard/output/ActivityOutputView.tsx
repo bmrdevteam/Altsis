@@ -20,14 +20,16 @@ type Props = {
   data: Record<string, any>;
   submitter?: string;
   submittedAt?: string | null;
+  /** 로그인하지 않은 화면(접수증)이 준다. 없으면 지금 학교 */
+  school?: string;
   /** 있으면 낸 파일을 문서 아래에 늘어놓는다 */
   onPreview?: (file: TFormFileRef) => void;
 };
 
-const ActivityOutputView = ({ output, fields, data, submitter, submittedAt, onPreview }: Props) => {
+const ActivityOutputView = ({ output, fields, data, submitter, submittedAt, school, onPreview }: Props) => {
   const { t } = useTranslation("forms");
   const auth = useAuth() as ReturnType<typeof useAuth> | null;
-  const schoolName = auth?.currentSchool?.schoolName;
+  const schoolName = school ?? auth?.currentSchool?.schoolName;
   const images = useAnswerImages(data);
   const frameRef = useRef<HTMLDivElement>(null);
   const zoom = usePaperZoom(frameRef);
