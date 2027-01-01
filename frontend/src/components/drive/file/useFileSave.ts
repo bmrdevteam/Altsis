@@ -41,6 +41,8 @@ const useFileSave = ({ item, mode, userId, start, editor, onSaved, onThumb }: Ar
   const dirty = useRef(start.dirty);
   const edits = useRef(0);
   const drafted = useRef(0);
+  /** 저장된 것과 같았던 때의 edits. 기기에 남은 것을 이어 고치면 그런 때가 없다 */
+  const settled = useRef(start.dirty ? -1 : 0);
   const saving = useRef(false);
   /** 다른 저장 위에 덮는 중이다. 그 저장은 버전 기록에 따로 남긴다. */
   const over = useRef(false);
@@ -84,9 +86,17 @@ const useFileSave = ({ item, mode, userId, start, editor, onSaved, onThumb }: Ar
 
   const isDirty = useCallback(() => dirty.current, []);
   /** 저장하지 않은 것을 버린다 */
-  const forget = () => {
+  const forget = async () => {
     dirty.current = false;
-    return dropDraft(userId, item.id);
+    await dropDraft(userId, item.id);
+  };
+  /** 치던 글을 버려 고친 것 count개가 없던 일이 됐다. 남은 것이 없으면 고치지 않은 것과 같다 */
+  const takeBack = (count: number) => {
+    edits.current -= count;
+    drafted.current = -1;
+    if (edits.current !== settled.current) return;
+    forget().catch((error) => console.warn("DRIVE_DRAFT", error));
+    if (!saving.current) setState("clean");
   };
   const currentFile = async () => {
     if (!editor.current) throw new Error("EDITOR_NOT_READY");
@@ -128,6 +138,7 @@ const useFileSave = ({ item, mode, userId, start, editor, onSaved, onThumb }: Ar
       over.current = false;
       base.current = next.version ?? "";
       lost.current = [];
+      settled.current = at;
       if (edits.current === at) await forget();
       setSavedAt(new Date(next.modifiedAt));
       onSaved(next, content);
@@ -148,6 +159,7 @@ const useFileSave = ({ item, mode, userId, start, editor, onSaved, onThumb }: Ar
     isDirty,
     edits,
     markEdited,
+    takeBack,
     save,
     forget,
     currentFile,

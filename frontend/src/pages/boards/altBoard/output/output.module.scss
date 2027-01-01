@@ -71,7 +71,7 @@
       box-sizing: border-box;
       border: 2px solid var(--status-error);
       border-radius: 50%;
-      color: var(--status-error);
+      color: var(--status-error-text);
       font-weight: 700;
     }
 
@@ -236,7 +236,7 @@
 .stickyBar {
   position: sticky;
   z-index: 3;
-  top: 0;
+  top: var(--stick-top, 0px);
   padding: 10px 0;
   border-bottom: var(--border-default);
   background: var(--background-color);
@@ -295,7 +295,7 @@
 
   :global([data-missing]) {
     border-color: var(--status-error) !important;
-    color: var(--status-error) !important;
+    color: var(--status-error-text) !important;
   }
 }
 

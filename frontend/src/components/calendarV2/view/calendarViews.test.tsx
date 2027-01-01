@@ -55,3 +55,15 @@ test("지금 시각의 선은 오늘 칸에만 있다", () => {
   unmount();
   expect(week(["2020-03-02"]).container.querySelector("[data-now]")).toBeNull();
 });
+
+test("주 보기를 다시 그려도 일정 칸은 그대로라, 일정 창을 닫으면 초점이 돌아온다", () => {
+  const calendar = new Calendar({ startDate: "2026-12-27", endDate: "2027-01-02" });
+  calendar.addCustomEvents([{ _id: "e1", title: "회의", start: "2026-12-30T01:00:00Z", end: "2026-12-30T02:00:00Z", scope: "personal" }], "personalCalendar");
+  const week = () => <WeeklyView isMounted dayList={["일", "월", "화", "수", "목", "금", "토"]} eventMap={calendar._eventMap} onClickEvent={jest.fn()} />;
+  const { rerender } = render(week());
+  const event = screen.getByText("회의").closest("[role=button]") as HTMLElement;
+  event.focus();
+  rerender(week());
+  expect(event).toBeInTheDocument();
+  expect(event).toHaveFocus();
+});

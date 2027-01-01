@@ -61,15 +61,15 @@
 }
 
 .free {
-  color: var(--status-success, #2e7d32);
+  color: var(--status-success-text, #2e7d32);
 }
 
 .part {
-  color: var(--status-info, #3a44b5);
+  color: var(--status-info-text, #3a44b5);
 }
 
 .none {
-  color: var(--status-error, #c62828);
+  color: var(--status-error-text, #c62828);
 }
 
 .note {

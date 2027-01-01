@@ -167,7 +167,7 @@
   padding: 0 5px;
   border-radius: 9px;
   background-color: var(--status-error-bg, #fff2f0);
-  color: var(--status-error, #ff4d4f);
+  color: var(--status-error-text, #ff4d4f);
   border: 1px solid var(--status-error-border, #ffccc7);
   font-size: 10px;
   font-weight: 700;
@@ -444,7 +444,7 @@
 .member_row_action {
   border: none;
   background: transparent;
-  color: var(--status-error, #d32f2f);
+  color: var(--status-error-text, #d32f2f);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;

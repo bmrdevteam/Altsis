@@ -1,16 +1,33 @@
 /* 줄 끝의 실행 칸을 오른쪽에 붙인다(useStickyEnd가 표에 data-sticky-end="1 2 …"와 거리를 적는다).
-   붙인 칸은 밑으로 지나가는 칸이 비치지 않게 바탕을 채우고, 표의 선을 안쪽 그림자로 다시 긋는다. */
+   붙인 칸은 밑으로 지나가는 칸이 비치지 않게 바탕을 채운다. */
+
+/* 이웃 칸과 나눠 쓰는 선(collapse)은 붙인 칸을 따라오지 않는다. 그림자로 다시 그으면 옆 칸의 선과 1px 어긋나므로,
+   붙여 둔 동안은 칸마다 제 선을 갖게 한다. 겹치는 선(윗선·맨 아랫줄)은 표와 윗줄의 것만 남긴다. */
+table[data-sticky-end] {
+  border-collapse: separate !important;
+  border-spacing: 0;
+  border-right: none !important;
+
+  > tbody > tr > td {
+    border-top: none !important;
+  }
+
+  > tbody > tr:last-child > td {
+    border-bottom: none !important;
+  }
+
+  /* 표의 오른쪽 끝은 상자 밖에 있어, 늘 보이는 마지막 칸이 대신 긋는다 */
+  > * > tr > :last-child {
+    border-right: var(--border-default);
+  }
+}
+
 @for $i from 1 through 4 {
   table[data-sticky-end~="#{$i}"] > * > tr > :nth-last-child(#{$i}):not([colspan]) {
     position: sticky;
     right: var(--sticky-end-#{$i});
     z-index: 1;
     background-color: var(--card-bg, var(--background-color));
-  }
-
-  /* 줄 옮기기 표시처럼 표가 따로 긋는 선이 이기도록 무게를 두지 않는다 */
-  :where(table[data-sticky-end~="#{$i}"] > * > tr > :nth-last-child(#{$i}):not([colspan])) {
-    box-shadow: inset 0 -1px 0 var(--border-default-color);
   }
 
   /* 머리 줄의 너비 막대(2)보다 위 */

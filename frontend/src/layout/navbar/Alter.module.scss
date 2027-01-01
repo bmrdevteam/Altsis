@@ -347,7 +347,7 @@
 .skillTag.skillToneChat {
   /* Optional · 일반 */
   background: var(--status-info-bg);
-  color: var(--status-info);
+  color: var(--status-info-text);
 }
 
 .historyFilterChip.skillToneSyllabus,
@@ -355,7 +355,7 @@
 .skillTag.skillToneSyllabus {
   /* Pending · 수업 */
   background: var(--status-error-bg);
-  color: var(--status-error);
+  color: var(--status-error-text);
 }
 
 .historyFilterChip.skillToneEvaluation,
@@ -395,7 +395,7 @@
 .skillTag.skillToneFormResponse {
   /* Submitted */
   background: var(--status-success-bg);
-  color: var(--status-success);
+  color: var(--status-success-text);
 }
 
 .historyFilterChip.skillToneActivity,
@@ -518,7 +518,7 @@
   padding: 10px 12px;
   border-radius: 8px;
   background: var(--status-error-bg);
-  color: var(--status-error);
+  color: var(--status-error-text);
   border: 1px solid var(--status-error-border);
   font-size: 12px;
   margin-bottom: 8px;
@@ -648,7 +648,7 @@
 
 .lengthNoteOver {
   font-size: 12px;
-  color: var(--status-error);
+  color: var(--status-error-text);
   text-align: right;
   padding: 0 4px 4px;
 }
@@ -678,7 +678,7 @@
 }
 
 .levelGood {
-  color: var(--status-success);
+  color: var(--status-success-text);
   background: var(--status-success-bg);
 }
 
@@ -688,7 +688,7 @@
 }
 
 .levelNeeds {
-  color: var(--status-error);
+  color: var(--status-error-text);
   background: var(--status-error-bg);
 }
 

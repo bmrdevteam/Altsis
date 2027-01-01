@@ -1271,11 +1271,11 @@ const AltFormRenderer = ({
     const isDraft = isDraftSheetRow(row);
     if (!isDraft && !form.settings.allowResubmit) return;
     if (!isDraft && isApprovalLocked(row, form.fields)) return;
-    if (!window.confirm(isDraft ? t("renderer.confirm.deleteDraft") : t("renderer.confirm.deleteResponse")))
-      return;
+    if (!window.confirm(isDraft ? t("renderer.confirm.deleteDraft") : t("renderer.confirm.deleteResponse"))) return;
 
     try {
       await AltSheetRowAPI.DAltSheetRow({ params: { _id: row._id } });
+      seats.refresh(); // 지운 예약의 자리가 다시 비었다
       const nextRows = myRows.filter((r) => r._id !== row._id);
       setMyRows(nextRows);
       setMyRow(null);
@@ -1530,7 +1530,7 @@ const AltFormRenderer = ({
               </div>
             )}
             {hasTimeWindow && (
-              <div style={{ fontSize: "11px", color: isDateDisabled ? "var(--status-error)" : "var(--text-color-2)", marginTop: "2px" }}>
+              <div style={{ fontSize: "11px", color: isDateDisabled ? "var(--status-error-text)" : "var(--text-color-2)", marginTop: "2px" }}>
                 {isDateDisabled
                   ? t("renderer.date.none")
                   : t("renderer.date.selectable", { dates: selectableDates.join(", ") })}
@@ -1668,7 +1668,7 @@ const AltFormRenderer = ({
               </div>
             )}
             {mHasWindow && (
-              <div style={{ fontSize: "11px", color: mSelectableDates.length === 0 ? "var(--status-error)" : "var(--text-color-2)", marginTop: "2px" }}>
+              <div style={{ fontSize: "11px", color: mSelectableDates.length === 0 ? "var(--status-error-text)" : "var(--text-color-2)", marginTop: "2px" }}>
                 {mSelectableDates.length === 0
                   ? t("renderer.date.none")
                   : t("renderer.date.selectable", { dates: mSelectableDates.join(", ") })}

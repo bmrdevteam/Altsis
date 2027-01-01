@@ -76,6 +76,16 @@ describe("보드 글 읽기", () => {
     expect(many.summary).not.toContain("글 전체");
   });
 
+  test("보드 하나를 볼 때 활동 수를 글과 따로 적는다(글이 없을 때도)", async () => {
+    const deps = { countBoardActivities: async () => 11 };
+    const out = await readBoardPosts.handler(ctx({ pageContext: { boardId: science._id }, deps }), {});
+    expect(out.summary).toContain("글과 따로 11개");
+    const empty = await readBoardPosts.handler(ctx({ pageContext: { boardId: science._id }, deps: { ...deps, findPosts: async () => [] } }), {});
+    expect(String(empty.summary.text ?? empty.summary)).toContain("글과 따로 11개");
+    const many = await readBoardPosts.handler(ctx({ pageContext: { boardId: science._id }, deps }), { query: "기말고사" });
+    expect(many.summary).not.toContain("활동 탭");
+  });
+
   test("목록 글마다 작성자 말고 읽은 사람 수와 내가 읽었는지를 적는다(#1759)", async () => {
     const countReaders = async (posts) =>
       new Map(posts.map((one) => [String(one._id), { others: String(one._id) === "1".repeat(24) ? 3 : 0, mine: String(one._id) !== "2".repeat(24) }]));

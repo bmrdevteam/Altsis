@@ -117,7 +117,7 @@
   border: var(--border-default);
   border-radius: 10px;
   box-shadow: var(--component-box-shadow), 0 16px 48px rgba(0, 0, 0, 0.15);
-  overflow-y: auto;
+  overflow: hidden auto;
 }
 
 .recentHeader {

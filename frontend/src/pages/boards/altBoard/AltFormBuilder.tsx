@@ -125,7 +125,7 @@ import {
 } from "./formBuilderPresets";
 import leavesFieldCard from "./leavesFieldCard";
 import { formBuilderAlterLabel } from "./boardAlterContext";
-import useLeaveGuard, { leaveMessage, leavesTab } from "hooks/useLeaveGuard";
+import useActivityLeave from "./useActivityLeave";
 import ConditionOptionSelect from "./ConditionOptionSelect";
 import DateWindowEditor from "./DateWindowEditor";
 
@@ -344,7 +344,7 @@ const AltFormBuilder = ({
   const [isDirty, setIsDirty] = useState(false);
   if (source) source.dirty.current = isDirty;
   // 저장하지 않고 뒤로·다른 탭·다른 화면으로 가면 묻는다(#2583: 고친 양식이 묻지 않고 사라졌다)
-  useLeaveGuard(() => isDirty, true, undefined, leavesTab); const leaveBuilder = () => (!isDirty || window.confirm(leaveMessage())) && onBack();
+  const { confirmLeave, exit, leave: leaveBuilder } = useActivityLeave(() => isDirty, onBack);
   /** 비공개(true) / 공개(false). 신규는 비공개 */
   const [isDraft, setIsDraft] = useState(!formId);
   const [restrictMembers, setRestrictMembers] = useState(false);
@@ -897,7 +897,7 @@ const AltFormBuilder = ({
     try {
       await AltFormAPI.DAltForm({ params: { _id: currentFormId } });
       setShowDeleteConfirm(false);
-      onBack();
+      exit();
     } catch (err) {
       ALERT_ERROR(err);
     } finally {
@@ -1219,11 +1219,10 @@ const AltFormBuilder = ({
   };
 
   const addOption = (fieldIndex: number) => {
-    setFields((prev) =>
-      prev.map((f, i) =>
-        i === fieldIndex ? insertOptions(f, f.options?.length || 0, [t("builder.option", { n: (f.options?.length || 0) + 1 })]) : f
-      )
-    );
+    const { _id: fieldId, options = [] } = fields[fieldIndex];
+    const added = [t("builder.option", { n: options.length + 1 })];
+    pendingOptionFocusRef.current = { fieldId, optionIndex: options.length }; // 바로 쓸 수 있게 새 보기로 커서를 옮긴다
+    setFields((prev) => prev.map((f, i) => (i === fieldIndex ? insertOptions(f, options.length, added) : f)));
   };
 
   // 보기를 고치거나 지우면 정답(#2621)과 표시 조건(#2676)도 따라간다
@@ -1312,7 +1311,7 @@ const AltFormBuilder = ({
     onChange: (value: any) => void
   ) => {
     if (["isEmpty", "isNotEmpty"].includes(cond.operator)) return null;
-    const inputStyle = { fontSize: "12px", padding: "3px 6px", flex: 1 };
+    const inputStyle = { fontSize: "12px", padding: "3px 6px", flex: 1, minWidth: "110px" };
 
     if (cond.fieldId === "_system_date") {
       return (
@@ -1340,7 +1339,7 @@ const AltFormBuilder = ({
       return (
         <select aria-label={t("builder.cond.value")}
           className={style.selectInput}
-          style={{ ...inputStyle, width: "60px", flex: "0 0 auto" }}
+          style={{ ...inputStyle, minWidth: "60px", flex: "0 0 auto" }}
           value={cond.value ?? ""}
           onChange={(e) => onChange(e.target.value)}
         >
@@ -1406,7 +1405,7 @@ const AltFormBuilder = ({
           <div
             key={ci}
             style={{
-              display: "flex",
+              display: "flex", flexWrap: "wrap", // 좁으면 다음 줄로. 칸이 카드 밖으로 나가지 않게
               gap: "4px",
               alignItems: "center",
               marginBottom: "4px",
@@ -1414,7 +1413,7 @@ const AltFormBuilder = ({
           >
             <select aria-label={t("builder.cond.pickField")}
               className={style.selectInput}
-              style={{ fontSize: "12px", padding: "3px 6px", flex: 1 }}
+              style={{ fontSize: "12px", padding: "3px 6px", flex: 1, minWidth: "110px" }}
               value={cond.fieldId}
               onChange={(e) => {
                 const newConds = [...dc.conditions];
@@ -1445,7 +1444,7 @@ const AltFormBuilder = ({
             </select>
             <select aria-label={t("builder.cond.operatorAria")}
               className={style.selectInput}
-              style={{ fontSize: "12px", padding: "3px 6px", width: "80px" }}
+              style={{ fontSize: "12px", padding: "3px 6px", minWidth: "80px" }}
               value={cond.operator}
               onChange={(e) => {
                 const newConds = [...dc.conditions];
@@ -2765,7 +2764,7 @@ const AltFormBuilder = ({
           type="button"
           className={style.formCardIconBtn}
           title={t("builder.action.respond")}
-          onClick={() => (!isDirty || window.confirm(leaveMessage())) && onRespondForm(currentFormId)} // ?mode=만 바뀌어 길잡이가 못 봄(#2605)
+          onClick={() => confirmLeave() && onRespondForm(currentFormId)} // ?mode=만 바뀌어 길잡이가 못 봄(#2605)
         >
           <Svg type="edit" width="20px" height="20px" />
         </button>
@@ -2820,7 +2819,7 @@ const AltFormBuilder = ({
           title={isSaving ? t("builder.action.publishing") : t("builder.action.publish")}
           onClick={() => handleSave("public")}
           disabled={isSaving || isDeleting || !title.trim()}
-          style={{ color: "var(--status-success)" }}
+          style={{ color: "var(--status-success-text)" }}
         >
           <Svg type="unarchive" width="20px" height="20px" />
           <span className={style.builderActionLabel}>{t("builder.action.publish")}</span>
@@ -4335,7 +4334,7 @@ const AltFormBuilder = ({
                 type="ghost"
                 onClick={handleDeleteConfirm}
                 disabled={isDeleting}
-                style={{ color: "var(--status-error)" }}
+                style={{ color: "var(--status-error-text)" }}
               >
                 {isDeleting ? t("builder.delete.deleting") : t("builder.action.delete")}
               </Button>
@@ -4349,7 +4348,7 @@ const AltFormBuilder = ({
                 padding: "10px 12px",
                 borderRadius: 8,
                 background: "var(--status-error-bg)",
-                color: "var(--status-error)",
+                color: "var(--status-error-text)",
                 fontSize: 13,
                 fontWeight: 600,
               }}

@@ -6,6 +6,7 @@ import { directRoomStub } from "./chatWindow/directRoom";
 
 const me = { _id: "me", userId: "mina", userName: "미나" };
 const joon = { user: "joon", userId: "joon", userName: "준" };
+let mockDesign = "modern";
 const mockAPI = {
   RChatMessages: jest.fn(),
   UChatRoomRead: jest.fn(),
@@ -21,7 +22,7 @@ jest.mock("hooks/useAPIv2", () => ({
 jest.mock("hooks/useChatThreadAPI", () => ({ __esModule: true, default: () => ({}) }));
 jest.mock("hooks/useAppNavigate", () => ({ useAppNavigate: () => jest.fn() }));
 jest.mock("contexts/authContext", () => ({ useAuth: () => ({ currentUser: { _id: "me", userId: "mina", userName: "미나" } }) }));
-jest.mock("contexts/themeContext", () => ({ useTheme: () => ({ designStyle: "modern" }) }));
+jest.mock("contexts/themeContext", () => ({ useTheme: () => ({ designStyle: mockDesign }) }));
 jest.mock("components/drive/attach/DriveAttach", () => ({ __esModule: true, default: () => null }));
 jest.mock("./chatWindow/BoardChatInline", () => ({ __esModule: true, default: () => null }));
 jest.mock("./NewChat", () => ({ __esModule: true, default: () => null }));
@@ -46,7 +47,7 @@ const message = (id: string, sender: typeof me, content: string, minute: number)
   } as unknown as TChatMessage);
 const them = { _id: "joon", userId: "joon", userName: "준" };
 
-const show = (opened: TChatRoom, onRoomSelect = jest.fn()) => {
+const show = (opened: TChatRoom, onRoomSelect = jest.fn(), isWideRef = { current: false }) => {
   const props = {
     rooms: opened._id ? [opened] : [],
     onBoardRoomSelect: jest.fn(),
@@ -54,6 +55,7 @@ const show = (opened: TChatRoom, onRoomSelect = jest.fn()) => {
     onRoomSelect,
     onNewChatCreated: jest.fn(),
     onRoomLeft: jest.fn(),
+    isWideRef,
   };
   return render(<ChatWindow room={opened} {...props} />);
 };
@@ -128,4 +130,14 @@ test("scrolling to the top brings older messages and stops at the end", async ()
 
   fireEvent.scroll(area);
   expect(mockAPI.RChatMessages).toHaveBeenCalledTimes(2);
+});
+
+test.each(["modern", "classic"])("「크게」 연 창은 디자인(%s)과 상관없이 Alter와 나란히 둘 수 있다", async (design) => {
+  mockDesign = design;
+  mockAPI.RChatMessages.mockResolvedValue({ messages: [] });
+  const isWideRef = { current: false };
+  show(room(), undefined, isWideRef);
+  fireEvent.click(await screen.findByRole("button", { name: "크게 보기" }));
+  expect(isWideRef.current).toBe(true);
+  mockDesign = "modern";
 });

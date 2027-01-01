@@ -519,7 +519,7 @@
         font-size: 10px;
         font-weight: 700;
         /* 진행 잔여 — info 파랑 (할 일 soft-error와 구분) */
-        color: var(--status-info, #1677ff);
+        color: var(--status-info-text, #1677ff);
         background: var(--status-info-bg, #e6f4ff);
         border: 1px solid var(--status-info-border, #91caff);
         font-variant-numeric: tabular-nums;
@@ -867,7 +867,7 @@
             border-radius: 999px;
             /* 진행 잔여 — info 파랑 */
             background: var(--status-info-bg, #e6f4ff);
-            color: var(--status-info, #1677ff);
+            color: var(--status-info-text, #1677ff);
             border: 1px solid var(--status-info-border, #91caff);
             font-size: 9px;
             font-weight: 700;
@@ -976,7 +976,7 @@
                 background: var(--status-success);
             }
             .goals_row_badge {
-                color: var(--status-success);
+                color: var(--status-success-text);
                 background: var(--status-success-bg);
             }
         }

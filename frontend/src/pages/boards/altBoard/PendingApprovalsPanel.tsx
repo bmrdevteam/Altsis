@@ -335,7 +335,7 @@ const PendingApprovalsPanel = ({
                   <Button
                     type="ghost"
                     disabled={busy}
-                    style={{ color: "var(--status-error)" }}
+                    style={{ color: "var(--status-error-text)" }}
                     onClick={() => handleAction("rejected")}
                   >
                     {t("approvalView.reject")}
@@ -343,7 +343,7 @@ const PendingApprovalsPanel = ({
                   <Button
                     type="ghost"
                     disabled={busy}
-                    style={{ color: "var(--status-success)" }}
+                    style={{ color: "var(--status-success-text)" }}
                     onClick={() => handleAction("approved")}
                   >
                     {t("approvalView.approve")}

@@ -6,15 +6,10 @@
   .row {
   }
 
-  .note {
-    font-size: 13px;
-    color: var(--accent-3);
-  }
-
   .reason {
     margin: -8px 0 0;
     font-size: 13px;
-    color: var(--status-error);
+    color: var(--status-error-text);
   }
 
   .rowInline {
@@ -90,10 +85,4 @@
       opacity: 0.9;
     }
   }
-}
-
-.footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
 }

@@ -96,7 +96,7 @@
 .todayBadge {
   font-size: 12px;
   font-weight: 600;
-  color: var(--status-info);
+  color: var(--status-info-text);
   background: var(--status-info-bg);
   border-radius: 10px;
   padding: 2px 8px;
@@ -234,10 +234,10 @@
 
 .saveState {
   font-size: 12px;
-  color: var(--status-success);
+  color: var(--status-success-text);
 
   &.error {
-    color: var(--status-error);
+    color: var(--status-error-text);
   }
 }
 
@@ -385,7 +385,7 @@
 
 .link {
   flex: none;
-  color: var(--status-info);
+  color: var(--status-info-text);
 }
 
 .pending {

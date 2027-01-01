@@ -109,7 +109,7 @@ $line: 1px solid var(--border-default-color);
 
 .danger,
 .error {
-  color: var(--status-error);
+  color: var(--status-error-text);
 }
 
 .danger svg {
@@ -267,7 +267,7 @@ $line: 1px solid var(--border-default-color);
   }
 
   .error {
-    color: var(--status-error);
+    color: var(--status-error-text);
   }
 }
 
@@ -519,6 +519,8 @@ $line: 1px solid var(--border-default-color);
 }
 
 .table {
+  // 옆 칸들이 이름을 밀어내지 않게, 목록이 받은 너비로 칸을 줄인다(창 너비는 메뉴 때문에 넓어도 목록은 좁다)
+  container-type: inline-size;
   overflow: hidden;
   border: $line;
   border-radius: 12px;
@@ -594,6 +596,18 @@ $line: 1px solid var(--border-default-color);
   flex-shrink: 0;
   padding-right: 8px;
   @include ellipsis;
+}
+
+@container (max-width: 680px) {
+  .colBy {
+    display: none;
+  }
+}
+
+@container (max-width: 540px) {
+  .colSize {
+    display: none;
+  }
 }
 
 .item {
@@ -1017,7 +1031,7 @@ $line: 1px solid var(--border-default-color);
   }
 
   &.danger {
-    color: var(--status-error);
+    color: var(--status-error-text);
 
     svg {
       fill: currentColor;
@@ -1475,7 +1489,7 @@ p.error {
   }
 
   small.error {
-    color: var(--status-error);
+    color: var(--status-error-text);
   }
 }
 

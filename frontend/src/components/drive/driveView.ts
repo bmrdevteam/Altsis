@@ -51,9 +51,9 @@ export const momentText = (iso: string, now: Date = new Date()): string => {
 export const spaceName = (space: Pick<TDriveSpace, "type" | "name">): string =>
   space.type === "user" ? i18n.t("boards:drive.mine") : space.name;
 
-/** 찾은 것이 있는 곳, 버린 것이 있던 곳: 자리부터 폴더까지의 길. */
-export const placeText = ({ spaceName: name, space, path }: Pick<TDriveFound, "spaceName" | "space" | "path">): string =>
-  [space === MY_SPACE ? i18n.t("boards:drive.mine") : name, ...path.map((step) => step.name)].join(" › ");
+/** 찾은 것이 있는 곳, 버린 것이 있던 곳: 자리부터 폴더까지의 길. 길을 보내지 않는 예전 서버면 자리만 적는다. */
+export const placeText = ({ spaceName: name, space, path }: Pick<TDriveFound, "spaceName" | "space"> & Partial<Pick<TDriveFound, "path">>): string =>
+  [space === MY_SPACE ? i18n.t("boards:drive.mine") : name, ...(path ?? []).map((step) => step.name)].join(" › ");
 
 export const amountText = (item: TDriveItem): string =>
   item.kind === "folder"
