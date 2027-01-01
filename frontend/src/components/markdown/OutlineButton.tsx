@@ -4,6 +4,7 @@ import type { Editor } from "@tiptap/react";
 import RibbonButton from "components/editorRibbon/RibbonButton";
 import DocBarIcon from "./docBarIcons";
 import type { OutlineItem } from "./documentOutline";
+import { useKeepInView } from "./hooks/useKeepInView";
 import style from "./editorTools.module.scss";
 import ribbon from "components/editorRibbon/ribbon.module.scss";
 
@@ -13,6 +14,8 @@ type Props = { editor: Editor; headings: OutlineItem[] };
 const OutlineButton = ({ editor, headings }: Props) => {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLSpanElement>(null);
+  const nav = useRef<HTMLElement>(null);
+  useKeepInView(nav, open);
 
   // 바깥을 누르거나 Esc를 누르면 닫는다.
   useEffect(() => {
@@ -49,7 +52,7 @@ const OutlineButton = ({ editor, headings }: Props) => {
     <span className={ribbon.popup} ref={box}>
       <RibbonButton icon={<DocBarIcon name="outline" />} label={i18n.t("editor:doc.outline")} off={headings.length === 0} expanded={open} onClick={() => setOpen(!open)} />
       {open && headings.length > 0 && (
-        <nav className={style.outline} aria-label={i18n.t("editor:doc.outline")} data-editor-popup>
+        <nav ref={nav} className={style.outline} aria-label={i18n.t("editor:doc.outline")} data-editor-popup>
           {headings.map((item) => (
             <button
               key={`${item.pos}-${item.text}`}

@@ -268,11 +268,11 @@
       max-width: 110px;
     }
 
-    /* 옆으로 미는 줄은 펼친 창을 자르므로 화면에 붙인다 */
+    /* 옆으로 미는 줄은 펼친 창을 자르므로 화면에 붙인다. 가로 자리는 useKeepInView가 단추에 맞춘다 */
     [data-editor-popup] {
       position: fixed;
       top: auto;
-      left: 8px;
+      left: 0;
       margin-top: 38px;
       transform: none;
     }
