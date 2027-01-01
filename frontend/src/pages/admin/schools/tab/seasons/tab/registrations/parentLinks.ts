@@ -66,11 +66,11 @@ export const linkText = (
 
 export type ParentOption = { user: string; userId: string; userName: string };
 
-/** 학부모로 고를 수 있는 사람: 이 학기에 학부모로 등록된 사람, 그다음 선생님(교사이면서 학부모) */
-export const parentOptions = (registrations: TSeasonRegistration[]): ParentOption[] => {
+/** 학부모로 고를 수 있는 사람: 이 학기에 학부모로 등록된 사람, 그다음 선생님(교사이면서 학부모). 지금 고치는 사람(editing)은 뺀다 */
+export const parentOptions = (registrations: TSeasonRegistration[], editing: string[] = []): ParentOption[] => {
   const pick = (role: "parent" | "teacher") =>
     registrations
-      .filter((reg) => reg.role === role)
+      .filter((reg) => reg.role === role && !editing.includes(reg.user))
       .map((reg) => ({ user: reg.user, userId: reg.userId, userName: reg.userName }));
   return [...pick("parent"), ...pick("teacher")];
 };
