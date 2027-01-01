@@ -1,3 +1,4 @@
+import { rowLoginId } from "utils/personId";
 import i18n from "i18n";
 import { TITLE_FIELD_LABEL } from "./timetableFieldHints";
 import { TAltFormField } from "types/altForm";
@@ -192,7 +193,7 @@ export function buildApprovalListItem(
     approval,
     title: approvalRowTitle(row, fields),
     respondentName: row._respondentName || "",
-    respondentId: row._respondentId,
+    respondentId: rowLoginId(row),
     status,
     stepLabel: step?.label,
     currentApproverName: step?.approver?.userName,

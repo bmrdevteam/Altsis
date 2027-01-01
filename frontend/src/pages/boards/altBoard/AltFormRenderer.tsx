@@ -1904,7 +1904,7 @@ const AltFormRenderer = ({
         if (disabled && selectedUser?.userName) {
           return (
             <div className={style.userSelectDisplay}>
-              {selectedUser.userName} ({selectedUser.userId})
+              {nameWithLoginId(selectedUser, " ")}
             </div>
           );
         }
@@ -1914,7 +1914,7 @@ const AltFormRenderer = ({
             {selectedUser?.userName ? (
               <div className={style.userSelectSelected}>
                 <span>
-                  {selectedUser.userName} ({selectedUser.userId})
+                  {nameWithLoginId(selectedUser, " ")}
                 </span>
                 {!disabled && (
                   <button
