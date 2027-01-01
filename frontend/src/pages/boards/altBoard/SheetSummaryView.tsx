@@ -5,190 +5,18 @@ import { avgOfFinalKey, avgOfKey } from "./pointsKeys";
 import { TAltForm, TAltFormField } from "types/altForm";
 import { TAltSheetRow } from "types/altSheet";
 import { buildSheetSummary, TSummaryBarItem } from "./sheetSummary";
-import { NO_PRINT_CLASS } from "utils/printArea";
+import { barTones, ChartTypeToggle, defaultChartType, SummaryChart, TChartType } from "./SheetSummaryChart";
 
 type Props = {
   form: TAltForm;
+  /** 찾기·필터로 거른 응답 */
   rows: TAltSheetRow[];
+  /** 거르기 전의 응답 */
+  allRows: TAltSheetRow[];
   visibleFields: TAltFormField[];
   canManage: boolean;
   printRootRef?: Ref<HTMLDivElement>;
   printTitle?: string;
-};
-
-type TChartType = "bar" | "pie";
-
-/** 선명한 차트 팔레트 (구글 설문지 계열, SCSS --sheet-chart-N) */
-const CHART_COLOR_VARS = [
-  "var(--sheet-chart-1)",
-  "var(--sheet-chart-2)",
-  "var(--sheet-chart-3)",
-  "var(--sheet-chart-4)",
-  "var(--sheet-chart-5)",
-  "var(--sheet-chart-6)",
-  "var(--sheet-chart-7)",
-  "var(--sheet-chart-8)",
-] as const;
-
-const chartColor = (index: number) =>
-  CHART_COLOR_VARS[index % CHART_COLOR_VARS.length];
-
-const pctOf = (count: number, total: number) =>
-  total > 0 ? Math.round((count / total) * 1000) / 10 : 0;
-
-const defaultChartType = (bars: TSummaryBarItem[]): TChartType => {
-  const nonZero = bars.filter((b) => b.count > 0).length;
-  return nonZero >= 1 && nonZero <= 5 ? "pie" : "bar";
-};
-
-const buildConicGradient = (bars: TSummaryBarItem[], total: number) => {
-  if (total <= 0) return "var(--background-color-2)";
-  let acc = 0;
-  const parts: string[] = [];
-  bars.forEach((bar, i) => {
-    if (bar.count <= 0) return;
-    const start = (acc / total) * 360;
-    acc += bar.count;
-    const end = (acc / total) * 360;
-    parts.push(`${chartColor(i)} ${start}deg ${end}deg`);
-  });
-  return parts.length > 0
-    ? `conic-gradient(${parts.join(", ")})`
-    : "var(--background-color-2)";
-};
-
-const ChartTypeToggle = ({
-  value,
-  onChange,
-}: {
-  value: TChartType;
-  onChange: (next: TChartType) => void;
-}) => (
-  <div
-    className={`${style.sheetSummaryChartToggle} ${style.noPrint} ${NO_PRINT_CLASS}`}
-    role="group"
-    aria-label={i18n.t("forms:summary.chartAria")}
-  >
-    <button
-      type="button"
-      className={`${style.sheetSummaryChartToggleBtn} ${
-        value === "bar" ? style.sheetSummaryChartToggleBtnActive : ""
-      }`}
-      aria-pressed={value === "bar"}
-      onClick={() => onChange("bar")}
-    >
-      {i18n.t("forms:summary.bar")}
-    </button>
-    <button
-      type="button"
-      className={`${style.sheetSummaryChartToggleBtn} ${
-        value === "pie" ? style.sheetSummaryChartToggleBtnActive : ""
-      }`}
-      aria-pressed={value === "pie"}
-      onClick={() => onChange("pie")}
-    >
-      {i18n.t("forms:summary.pie")}
-    </button>
-  </div>
-);
-
-const SummaryChart = ({
-  bars,
-  total,
-  chartType,
-}: {
-  bars: TSummaryBarItem[];
-  total: number;
-  chartType: TChartType;
-}) => {
-  if (bars.length === 0) {
-    return (
-      <div className={style.sheetSummaryEmptyHint}>{i18n.t("forms:summary.noValues")}</div>
-    );
-  }
-
-  const pieBars = bars.filter((b) => b.count > 0);
-  const pieTotal = pieBars.reduce((s, b) => s + b.count, 0) || total;
-
-  if (chartType === "pie" && pieTotal > 0) {
-    return (
-      <div className={style.sheetSummaryPieWrap}>
-        <div
-          className={style.sheetSummaryPie}
-          style={{ background: buildConicGradient(pieBars, pieTotal) }}
-          role="img"
-          aria-label={pieBars
-            .map((b) => `${b.label} ${pctOf(b.count, pieTotal)}%`)
-            .join(", ")}
-        />
-        <ul className={style.sheetSummaryPieLegend}>
-          {pieBars.map((bar, i) => {
-            const pct = pctOf(bar.count, pieTotal);
-            return (
-              <li key={bar.key} className={style.sheetSummaryPieLegendItem}>
-                <span
-                  className={style.sheetSummaryPieSwatch}
-                  style={{ background: chartColor(i) }}
-                  aria-hidden
-                />
-                <span
-                  className={style.sheetSummaryPieLegendLabel}
-                  title={bar.label}
-                >
-                  {bar.label}
-                </span>
-                <span className={style.sheetSummaryPieLegendValue}>
-                  {bar.count} ({pct}%)
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-    );
-  }
-
-  if (chartType === "pie" && pieTotal <= 0) {
-    return (
-      <div className={style.sheetSummaryEmptyHint}>{i18n.t("forms:summary.noValues")}</div>
-    );
-  }
-
-  return (
-    <div className={style.sheetSummaryBarChart}>
-      {bars.map((bar, i) => {
-        const pct = pctOf(bar.count, total);
-        const fillWidth = total > 0 ? Math.round((bar.count / total) * 100) : 0; // 전체 중 몫으로 그린다(#2615: 50%가 가득 찬 막대로 보였다)
-        return (
-          <div key={bar.key} className={style.sheetSummaryBarRow}>
-            <div className={style.sheetSummaryBarRowTop}>
-              <span className={style.sheetSummaryBarLabel} title={bar.label}>
-                <span
-                  className={style.sheetSummaryBarSwatch}
-                  style={{ background: chartColor(i) }}
-                  aria-hidden
-                />
-                {bar.label}
-              </span>
-              <span className={style.sheetSummaryBarValue}>
-                {bar.count}
-                {total > 0 ? ` (${pct}%)` : ""}
-              </span>
-            </div>
-            <div className={style.sheetSummaryBarTrack}>
-              <div
-                className={style.sheetSummaryBarFill}
-                style={{
-                  width: `${fillWidth}%`,
-                  background: chartColor(i),
-                }}
-              />
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
 };
 
 const TextList = ({
@@ -236,6 +64,7 @@ const TextList = ({
 const SheetSummaryView = ({
   form,
   rows,
+  allRows,
   visibleFields,
   canManage,
   printRootRef,
@@ -250,6 +79,12 @@ const SheetSummaryView = ({
         includeAssessment: canManage,
       }),
     [form, rows, visibleFields, canManage]
+  );
+
+  const filtered = allRows.length !== rows.length;
+  const tones = useMemo(
+    () => barTones(filtered ? buildSheetSummary({ form, rows: allRows, fields: visibleFields, includeAssessment: canManage }) : summary),
+    [filtered, summary, form, allRows, visibleFields, canManage]
   );
 
   const [chartTypes, setChartTypes] = useState<Record<string, TChartType>>({});
@@ -275,7 +110,9 @@ const SheetSummaryView = ({
       ) : null}
 
       <div className={style.sheetSummaryMeta}>
-        {i18n.t(summary.totalRows === 1 ? "forms:summary.totalOne" : "forms:summary.totalMany", { n: summary.totalRows })}
+        {filtered
+          ? i18n.t("forms:summary.filtered", { n: summary.totalRows, total: allRows.length })
+          : i18n.t(summary.totalRows === 1 ? "forms:summary.totalOne" : "forms:summary.totalMany", { n: summary.totalRows })}
       </div>
 
       {summary.quiz && (
@@ -306,6 +143,7 @@ const SheetSummaryView = ({
             bars={summary.quiz.bars}
             total={summary.quiz.answered}
             chartType={resolveChartType("quiz", summary.quiz.bars)}
+            tones={tones.quiz}
           />
         </section>
       )}
@@ -351,6 +189,7 @@ const SheetSummaryView = ({
                 "assessment",
                 summary.assessment.scoreBars
               )}
+              tones={tones.assessment}
             />
           )}
         </section>
@@ -390,6 +229,7 @@ const SheetSummaryView = ({
                 bars={fieldBars}
                 total={field.answerCount}
                 chartType={resolveChartType(fieldKey, fieldBars)}
+                tones={tones[fieldKey]}
               />
             )}
             {field.kind === "list" && (
@@ -437,6 +277,7 @@ const SheetSummaryView = ({
                         `${fieldKey}:score`,
                         field.assessment.scoreBars || []
                       )}
+                      tones={tones[`${fieldKey}:score`]}
                     />
                   </>
                 )}
@@ -463,6 +304,7 @@ const SheetSummaryView = ({
                             group.bars.reduce((s, b) => s + b.count, 0) || 0
                           }
                           chartType={resolveChartType(rubricKey, group.bars)}
+                          tones={tones[rubricKey]}
                         />
                       </div>
                     );

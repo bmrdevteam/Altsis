@@ -32,6 +32,12 @@
       min-width: 0;
     }
 
+    .actions {
+      display: flex;
+      gap: 8px;
+      margin: -4px 12px -4px 8px;
+    }
+
     .x {
       display: block;
       padding: 0;
@@ -58,6 +64,10 @@
     scrollbar-width: none;
     /* Firefox */
     max-height: calc(100vh - 200px);
+  }
+
+  &.steady .content {
+    height: min(640px, calc(100vh - 200px));
   }
 
   .content::-webkit-scrollbar {

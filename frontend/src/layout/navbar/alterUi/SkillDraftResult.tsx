@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TAlterEvaluationRow, TAlterPageContext } from "contexts/alterContext";
 import EditorParser from "editor/EditorParser";
 import { isEmptyEval } from "utils/evaluationCsv";
+import { countFormQuestions } from "utils/formQuestions";
 import {
   applyFormDraftToBlocks,
   TFormDraftApplyInput,
@@ -636,13 +637,14 @@ const SkillDraftResult = ({
     const memberAccess = formatActivityAccessGroups(access?.members);
     const writerAccess = formatActivityAccessGroups(access?.writers);
     const fields = draft.fields || [];
+    const asked = countFormQuestions(fields);
     return (
       <DraftPreviewShell
         title={draft.title || i18n.t("alter:result.activityDraft")}
         look={draftLook(draft)}
         meta={[
           formTypeLabel || i18n.t("alter:aiTask.kind.activity"),
-          i18n.t(fields.length === 1 ? "alter:result.questionsOne" : "alter:result.questionsMany", { n: fields.length }),
+          i18n.t(asked === 1 ? "alter:result.questionsOne" : "alter:result.questionsMany", { n: asked }),
           (draft.rubrics || []).length > 0 ? i18n.t(((draft.rubrics || []).length) === 1 ? "alter:result.rubricsOne" : "alter:result.rubricsMany", { n: (draft.rubrics || []).length }) : "",
           modeBits.join(", "),
         ]}

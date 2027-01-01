@@ -19,3 +19,9 @@ export const keepFocus = (root: HTMLElement): (() => void) => {
   root.addEventListener("pointerdown", stop, true);
   return stop;
 };
+
+/** 시트 밖의 칸(파일 이름, Alter에게 쓰는 글)에 쓰는 중인가 */
+export const isWritingOutside = (root: HTMLElement): boolean => {
+  const held = document.activeElement;
+  return !!held && !root.contains(held) && held.matches('input, textarea, select, [contenteditable="true"]');
+};

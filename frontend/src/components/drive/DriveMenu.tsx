@@ -58,7 +58,7 @@ const DriveMenu = ({ entries, className, label, children, head }: Props) => {
         {children}
       </button>
       {open && !narrow && (
-        <FloatingPanel anchorRef={anchor} panelRef={list} className={style.menu} minWidth={200}>
+        <FloatingPanel anchorRef={anchor} panelRef={list} className={style.menu} minWidth={200} overlap>
           {options}
         </FloatingPanel>
       )}

@@ -114,6 +114,20 @@ test("글을 고치면 치는 동안에도 읽을 수 있고, 끝나면 되돌�
   expect(doc.querySelector("h1")?.textContent).toBe("표지");
 });
 
+test("글을 치는 동안에도 「실행 취소」가 켜져 있고, 누르면 친 글이 되돌아간다", async () => {
+  const { doc, engine, fire, state } = setup();
+  await fire("h1", "dblclick");
+  expect(state().canUndo).toBe(false);
+  const heading = doc.querySelector("h1")!;
+  heading.firstChild!.textContent = "새 표지";
+  await fire("h1", "input");
+  expect(heading.getAttribute("contenteditable")).toBe("true");
+  expect(state().canUndo).toBe(true);
+  engine.undo();
+  expect(doc.querySelector("h1")?.textContent).toBe("표지");
+  expect(state()).toMatchObject({ canUndo: false, canRedo: true });
+});
+
 test("줄을 바꾼 글도 화면과 문서의 번호가 맞는다", async () => {
   const { doc, engine, fire, key, site } = setup();
   await fire("h1", "dblclick");

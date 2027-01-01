@@ -184,9 +184,6 @@
       padding: 40px 48px;
       border: var(--border-default);
       border-radius: var(--card-radius);
-      /* 문서 본문(editor_parser_container)이 밝은 종이 색을 쓰므로
-         어두운 테마에서도 종이는 흰색으로 둔다 */
-      background: rgb(255, 255, 255);
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
 
       @media (max-width: 768px) {
@@ -500,5 +497,9 @@
     .section .paper {
         max-width: 100%;
         overflow-x: auto;
+        padding: 16px;
+        /* 문서 본문(editor_parser_container)이 밝은 종이 색을 쓰므로
+           스타일·테마, 둘레의 바탕(발급본·결재는 회색)과 상관없이 종이는 흰색으로 둔다 */
+        background: rgb(255, 255, 255);
     }
 }

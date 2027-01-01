@@ -56,6 +56,7 @@ import useAPIv2 from "hooks/useAPIv2";
 import { TSchool } from "types/schools";
 import Loading from "components/loading/Loading";
 import { TSeason } from "types/seasons";
+import { pickRegistration } from "utils/lastContext";
 import { isSchoolManager } from "utils/schoolManager";
 import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 import UserTextTrans from "i18n/UserTextTrans";
@@ -180,11 +181,13 @@ type MenuProps = {
 };
 
 const SchoolMenu = ({ schoolData, setSchoolData, seasonList, setSeasonList, recordFormKey }: MenuProps) => {
-  const { currentUser } = useAuth();
+  const { currentUser, currentSeason } = useAuth();
   const navigate = useAppNavigate();
   const open = useOpenMenuItem();
   const isAdmin = currentUser?.auth === "admin";
-  const activeSeason = seasonList.find((season) => season.isActivated);
+  // 활성 학기가 둘이면 지금 쓰는 학기를, 이 학교의 것이 아니면 오늘이 든 학기를 적는다
+  const activeSeasons = seasonList.filter((season) => season.isActivated);
+  const activeSeason = activeSeasons.find(({ _id }) => _id === currentSeason?._id) ?? pickRegistration(activeSeasons);
   const academy = schoolData.academyFeatures;
   const boardsOpen = academy?.boardEnabled !== false;
   const aiOpen = academy?.aiEnabled !== false;

@@ -67,46 +67,6 @@
         outline: none;
       }
 
-      .pager {
-        display: flex;
-        align-items: center;
-        font-size: 12px;
-        font-weight: 600;
-
-        .arrow {
-          cursor: pointer;
-          display: flex;
-        }
-
-        .number {
-          text-align: right;
-          font-weight: 500;
-          font-size: 13px;
-          padding: 6px 4px;
-          border: none;
-          outline: none;
-          width: 28px;
-          align-items: center;
-          justify-content: center;
-          display: flex;
-        }
-
-        .page_by {
-          font-weight: 600;
-          font-size: 12px;
-          position: relative;
-          text-align: center;
-          padding: 0;
-          text-align: right;
-          padding: 6px;
-          border: none;
-          outline: none;
-          -webkit-appearance: none;
-          -moz-appearance: none;
-          appearance: none;
-        }
-      }
-
       .more {
         display: flex;
         cursor: pointer;

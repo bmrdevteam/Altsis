@@ -1,3 +1,5 @@
+@use "../../../style/hoverReveal" as *;
+
 .sections {
   display: flex;
   flex-direction: column;
@@ -102,10 +104,10 @@
   cursor: pointer;
   padding: 0;
   color: var(--text-color-2);
-  opacity: 0;
   transition: opacity 0.15s ease, background 0.15s ease, color 0.15s ease;
   line-height: 1;
   z-index: 2;
+  @include hover-reveal;
 
   .card:hover &,
   &.active {
@@ -179,7 +181,7 @@
 
 .badgeSyllabus {
   background: var(--status-warning-bg, var(--background-color-2));
-  color: var(--status-warning, var(--accent-1));
+  color: var(--status-warning-text, var(--accent-1));
 }
 
 .cardDescription {

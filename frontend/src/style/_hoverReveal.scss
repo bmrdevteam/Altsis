@@ -1,0 +1,15 @@
+// 마우스를 올린 줄·카드에서만 보이는 단추. 부르는 쪽은 「줄:hover & { opacity: 1 }」만 더한다.
+//
+// 손가락 화면에는 「올리기」가 없어 늘 보이고($rest), 키보드로 닿았을 때도 보인다.
+// 숨기는 규칙을 손으로 쓰면 이 둘을 빠뜨리기 쉬워 여기 한 곳에 둔다.
+@mixin hover-reveal($rest: 1) {
+  opacity: 0;
+
+  &:focus-visible {
+    opacity: 1;
+  }
+
+  @media (hover: none) {
+    opacity: $rest;
+  }
+}

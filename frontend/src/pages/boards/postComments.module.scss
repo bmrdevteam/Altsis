@@ -1,0 +1,109 @@
+.comments {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: var(--border-default);
+}
+
+.list {
+  margin-bottom: 16px;
+}
+
+.comment {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border-color);
+  /* 방금 등록한 댓글로 밀 때 아래에 붙은 쓰는 칸에 가리지 않는다 */
+  scroll-margin-bottom: 88px;
+}
+
+.reply {
+  margin-left: 28px;
+  padding-left: 12px;
+  border-left: 2px solid var(--border-color);
+}
+
+.replyTo {
+  margin-bottom: 4px;
+  color: var(--accent-3);
+  font-size: 12px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.face {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--background-color-2) center / cover;
+  color: var(--accent-3);
+  font-size: 14px;
+}
+
+.who {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+  min-width: 0;
+  color: var(--accent-3);
+  font-size: 12px;
+
+  b {
+    color: var(--accent-1);
+    font-size: 14px;
+    font-weight: 500;
+  }
+}
+
+.actions {
+  display: flex;
+  flex: none;
+}
+
+.action {
+  min-height: 30px;
+  padding: 0 6px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--accent-3);
+  font-family: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    background-image: var(--hover-layer);
+    color: var(--accent-1);
+  }
+}
+
+.content {
+  margin: 0;
+  font-size: 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* 답글을 다는 중이라는 줄은 쓰는 칸 안 첫 줄에 둔다(칸이 화면 아래에 붙어도 함께 보인다) */
+.composer {
+  flex-wrap: wrap;
+}
+
+.replying {
+  display: flex;
+  flex: 1 0 100%;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--accent-3);
+  font-size: 13px;
+}

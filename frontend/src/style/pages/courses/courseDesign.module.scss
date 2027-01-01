@@ -3,14 +3,7 @@
     height: calc(100vh - 56px);
     overflow-y: scroll;
 
-    .title {
-        font-size: 18px;
-        font-weight: 600;
-        margin-bottom: 24px;
-        color: var(--accent-1);
-
-    }
-
-    .design_form {
+    @media (max-width: 768px) {
+        padding: 16px;
     }
 }

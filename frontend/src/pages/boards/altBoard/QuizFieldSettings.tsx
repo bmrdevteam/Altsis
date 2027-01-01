@@ -63,7 +63,7 @@ const ChoiceAnswer = ({ field, onChange }: Props) => {
   const pick = <option value="">{i18n.t("forms:builder.cond.pick")}</option>;
   if (field.type === "select" || field.type === "radio")
     return (
-      <select className={boardStyle.fieldSubPanelSelect} value={field.correctAnswer ?? ""} onChange={(e) => onChange({ correctAnswer: e.target.value || undefined })}>
+      <select aria-label={i18n.t("forms:builder.quiz.answer")} className={boardStyle.fieldSubPanelSelect} value={field.correctAnswer ?? ""} onChange={(e) => onChange({ correctAnswer: e.target.value || undefined })}>
         {pick}
         {field.options?.map((opt, i) => (
           <option key={i} value={opt}>
@@ -75,6 +75,7 @@ const ChoiceAnswer = ({ field, onChange }: Props) => {
   if (field.type === "number")
     return (
       <input
+        aria-label={i18n.t("forms:builder.quiz.answer")}
         className={boardStyle.fieldSubPanelInput}
         type="number"
         value={field.correctAnswer ?? ""}
@@ -84,6 +85,7 @@ const ChoiceAnswer = ({ field, onChange }: Props) => {
   if (field.type === "checkbox")
     return (
       <select
+        aria-label={i18n.t("forms:builder.quiz.answer")}
         className={boardStyle.fieldSubPanelSelect}
         value={field.correctAnswer === true ? "true" : field.correctAnswer === false ? "false" : ""}
         onChange={(e) => onChange({ correctAnswer: e.target.value ? e.target.value === "true" : undefined })}

@@ -74,6 +74,7 @@ const Index = (props: Props) => {
       closeBtn
       title={i18n.t("common:cal.set.title")}
       contentScroll
+      steady
     >
       <Tab
         dontUsePaths

@@ -22,6 +22,14 @@ button,
   word-break: normal;
 }
 
+/* 칸 이름은 짧은 말이라 낱말째 줄을 바꾼다(「학생·학부모 인/쇄」). 낱말 하나보다 좁은 칸에서만 글자 사이에서 바뀐다. */
+label,
+legend,
+dt {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
 body {
   height: 100vh;
   height: 100dvh;
@@ -205,6 +213,9 @@ svg {
 .btn {
   user-select: none;
   border: var(--border-default);
+  background: none;
+  color: inherit;
+  font-family: inherit;
   font-size: 14px;
   cursor: pointer;
   font-weight: 500;

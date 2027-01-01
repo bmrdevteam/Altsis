@@ -34,7 +34,7 @@ test("끄면 그 칸만 저장하고, 서버가 돌려준 값으로 바뀐다", 
   render(<Page />);
   const toggle = screen.getByLabelText("수업 초대") as HTMLInputElement;
   expect(toggle.checked).toBe(true);
-  expect((screen.getByLabelText("새 게시글") as HTMLInputElement).checked).toBe(
+  expect((screen.getByLabelText("새 글") as HTMLInputElement).checked).toBe(
     false,
   );
 
@@ -49,6 +49,6 @@ test("끄면 그 칸만 저장하고, 서버가 돌려준 값으로 바뀐다", 
 
 test("보드를 쓰지 않는 학교에는 보드 묶음이 없다", () => {
   render(<Page school={{ boardEnabled: false }} />);
-  expect(screen.queryByLabelText("새 게시글")).toBeNull();
+  expect(screen.queryByLabelText("새 글")).toBeNull();
   expect(screen.getByLabelText("학교 일정")).toBeTruthy();
 });

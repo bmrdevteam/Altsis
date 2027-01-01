@@ -36,9 +36,10 @@ test("누른 날의 수로 바뀌고, 그 막대만 눌린 것으로 표시된�
   expect(columns().filter((column) => column.getAttribute("aria-pressed") === "true")).toEqual([columns()[9]]);
 });
 
-test("날짜는 첫날과 마지막 날을 넣어 몇 개만 적는다", () => {
-  expect(labelledDays(30)).toEqual([0, 7, 15, 22, 29]);
-  expect(labelledDays(7)).toEqual([0, 2, 3, 5, 6]);
+test("날짜는 마지막 날을 넣어 같은 사이로 적고, 이레면 다 적는다", () => {
+  expect(labelledDays(30)).toEqual([4, 9, 14, 19, 24, 29]);
+  expect(labelledDays(14)).toEqual([1, 3, 5, 7, 9, 11, 13]);
+  expect(labelledDays(7)).toEqual([0, 1, 2, 3, 4, 5, 6]);
   expect(labelledDays(3)).toEqual([0, 1, 2]);
   expect(labelledDays(0)).toEqual([]);
 });

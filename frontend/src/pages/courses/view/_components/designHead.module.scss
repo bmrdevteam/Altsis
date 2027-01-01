@@ -1,0 +1,27 @@
+/* 화면(.section)의 안쪽 여백(--room)만큼 밖으로 넓혀, 밑으로 지나가는 내용을 가린다 */
+.head {
+  --room: 24px;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: calc(-1 * var(--room)) calc(-1 * var(--room)) 24px;
+  padding: 14px var(--room);
+  border-bottom: var(--border-default);
+  background: var(--background-color);
+  color: var(--accent-1);
+
+  @media (max-width: 768px) {
+    --room: 16px;
+  }
+
+  h2 {
+    flex: 1 1 auto;
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+  }
+}

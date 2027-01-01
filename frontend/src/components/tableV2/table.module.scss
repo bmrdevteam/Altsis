@@ -22,6 +22,14 @@
 
 /* 칸 너비 합이 화면보다 넓으면 옆으로 넘긴다. 넘칠 때만 얇은 가로 스크롤바가 보인다 —
  * 숨겨 두면 마지막 칸이 잘린 것처럼 보이고 넘길 수 있는지 알 수 없다(#2725). 넘치지 않는 표는 모양이 같다. */
+.table_box {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
 .table_container {
   width: 100%;
   overflow-x: auto;
@@ -29,42 +37,148 @@
   scrollbar-color: var(--scrollbar-thumb) transparent;
 }
 
-/* 카드 보기(TableCards): 표에는 찾기 줄만 남는다. 상자는 카드 목록이 따로 두른다.
-   칸이 하나뿐이라 표의 너비 셈이 필요 없다(표로 두면 찾기 칸의 원래 너비만큼 화면 밖으로 나간다). */
-.as_cards {
-  overflow: visible;
+/* 표 위의 줄(TableControls). 넘기는 상자 밖에 있어 표를 옆으로 밀어도 찾기 칸과 쪽 넘기기가 그대로 보인다. */
+.control {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px;
+  border: var(--border-default);
+  border-bottom: none;
+  background: var(--background-color);
+  color: var(--accent-1);
+  font-size: 14px;
+  user-select: none;
 
-  .table,
-  .table thead,
-  .table tbody,
-  .table tr,
-  .table td {
-    display: block;
+  &.control_pager_only {
+    justify-content: flex-end;
+  }
+
+  > [data-pager] {
+    margin-left: auto;
+  }
+}
+
+.search {
+  flex: 1 1 140px;
+  min-width: 0;
+  padding: 6px;
+  border: none;
+  outline: none;
+}
+
+.search_wrap {
+  flex: 1 1 140px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: transparent;
+  border: 1px solid var(--border-default-color, rgba(0, 0, 0, 0.08));
+}
+
+.search_icon {
+  display: flex;
+  flex-shrink: 0;
+  opacity: 0.4;
+
+  svg {
+    fill: var(--accent-4);
+  }
+}
+
+.search_external {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 4px 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 13px;
+  color: var(--accent-1);
+
+  &::placeholder {
+    color: var(--accent-4);
+    opacity: 0.85;
+  }
+}
+
+.more {
+  position: relative;
+  display: flex;
+}
+
+.more_button {
+  display: flex;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.menu_container {
+  z-index: 10;
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  padding: 4px;
+  border-radius: 4px;
+  background-color: var(--background-color);
+  box-shadow: rgba(100, 100, 111, 0.2) 0px 7px 29px 0px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.menu_item {
+  display: flex;
+  align-items: center;
+  height: 30px;
+  padding: 4px 8px;
+  border: none;
+  border-radius: 4px;
+  background-color: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-weight: 500;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    background-image: var(--hover-layer);
+  }
+}
+
+/* 카드 보기(TableCards): 표에는 줄이 없고(없다는 안내만) 상자는 카드 목록이 따로 두른다. */
+.as_cards {
+  min-height: auto;
+
+  .table_container {
+    overflow: visible;
   }
 
   .table {
     border: none;
 
     .header {
-      position: static;
       border: none;
-      background: none;
-    }
-
-    .header td {
-      padding: 0 0 12px;
     }
   }
 
-  /* 찾기 줄 아래의 선 */
-  .table thead tr + tr {
-    display: none;
-  }
+  .control {
+    padding: 0 0 12px;
+    border: none;
+    background: none;
 
-  /* 첫 줄은 찾기 칸과 ⋯, 나머지(쪽 넘기기 등)는 그 아래. ⋯의 목록은 왼쪽으로 펼쳐져 ⋯가 늘 오른쪽 끝에 있어야 잘리지 않는다 */
-  .table .header .control {
-    flex-wrap: wrap;
-
+    /* 첫 줄은 찾기 칸과 ⋯, 나머지(쪽 넘기기 등)는 그 아래. ⋯의 목록은 왼쪽으로 펼쳐져 ⋯가 늘 오른쪽 끝에 있어야 잘리지 않는다 */
     > * {
       order: 1;
     }
@@ -78,36 +192,27 @@
       order: -1;
       margin-left: auto;
     }
-
-    > .pager {
-      margin-left: auto;
-    }
-
-    .search {
-      flex: 1 1 160px;
-      min-width: 0;
-      height: 40px;
-      box-sizing: border-box;
-      padding: 0 12px;
-      border: 1px solid var(--border-default-color);
-      border-radius: 8px;
-      background: var(--background-color);
-      color: var(--accent-1);
-      font-size: 14px;
-    }
-
-    .more {
-      justify-content: center;
-      align-items: center;
-      width: 40px;
-      height: 40px;
-      margin-right: -8px;
-    }
   }
-}
 
-.pager[hidden] {
-  display: none !important;
+  .search {
+    flex: 1 1 160px;
+    height: 40px;
+    box-sizing: border-box;
+    padding: 0 12px;
+    border: 1px solid var(--border-default-color);
+    border-radius: 8px;
+    background: var(--background-color);
+    color: var(--accent-1);
+    font-size: 14px;
+  }
+
+  .more_button {
+    justify-content: center;
+    align-items: center;
+    width: 40px;
+    height: 40px;
+    margin-right: -8px;
+  }
 }
 
 .table {
@@ -141,144 +246,6 @@
     top: 0;
     background: var(--background-color);
     border: var(--border-default);
-
-    .control {
-      z-index: 2;
-      user-select: none;
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      width: 100%;
-
-      &.control_pager_only {
-        justify-content: flex-end;
-      }
-
-      .search {
-        flex: 1 1 0;
-        padding: 6px;
-        border: none;
-        outline: none;
-      }
-
-      .search_wrap {
-        flex: 1 1 0;
-        min-width: 0;
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        padding: 4px 8px;
-        border-radius: 8px;
-        background: transparent;
-        border: 1px solid var(--border-default-color, rgba(0, 0, 0, 0.08));
-      }
-
-      .search_icon {
-        display: flex;
-        flex-shrink: 0;
-        opacity: 0.4;
-
-        svg {
-          fill: var(--accent-4);
-        }
-      }
-
-      .search_external {
-        flex: 1 1 0;
-        min-width: 0;
-        padding: 4px 0;
-        border: none;
-        outline: none;
-        background: transparent;
-        font-size: 13px;
-        color: var(--accent-1);
-
-        &::placeholder {
-          color: var(--accent-4);
-          opacity: 0.85;
-        }
-      }
-
-      .search_spacer {
-        flex: 1 1 0;
-        min-width: 0;
-      }
-
-      .pager {
-        display: flex;
-        align-items: center;
-        font-size: 12px;
-        font-weight: 600;
-
-        .arrow {
-          cursor: pointer;
-          display: flex;
-        }
-
-        .number {
-          text-align: right;
-          font-weight: 500;
-          font-size: 13px;
-          padding: 6px 4px;
-          border: none;
-          outline: none;
-          width: 28px;
-          align-items: center;
-          justify-content: center;
-          display: flex;
-        }
-
-        .page_by {
-          font-weight: 600;
-          font-size: 12px;
-          position: relative;
-          text-align: center;
-          padding: 0;
-          text-align: right;
-          padding: 6px;
-          border: none;
-          outline: none;
-          -webkit-appearance: none;
-          -moz-appearance: none;
-          appearance: none;
-        }
-      }
-
-      .more {
-        display: flex;
-        cursor: pointer;
-        position: relative;
-
-        .menu_container {
-          z-index: 10;
-          position: absolute;
-          top: calc(100% + 4px);
-          right: 0;
-          padding: 4px;
-          border-radius: 4px;
-          background-color: var(--background-color);
-          box-shadow: rgba(100, 100, 111, 0.2) 0px 7px 29px 0px;
-          display: flex;
-          flex-direction: column;
-          gap: 4px;
-          font-weight: 500;
-          font-size: 12px;
-          white-space: nowrap;
-
-          .menu_item {
-            display: flex;
-            align-items: center;
-            height: 30px;
-            padding: 4px 8px;
-            border-radius: 4px;
-          }
-
-          .menu_item:hover {
-            background-image: var(--hover-layer);
-          }
-        }
-      }
-    }
 
     .item_container {
       vertical-align: middle;
@@ -500,12 +467,51 @@
   white-space: nowrap;
 }
 
+/* 칸 안의 단추. 누르는 자리는 칸 전체이고, 키보드 초점은 단추가 받는다 */
+.cell_button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+
+  .checkbox > & {
+    width: 100%;
+  }
+}
+
 /* ─── 새 디자인 스타일(베타): 둥근 카드 표, 옅은 머리 줄, 알약 모양 상태 ─── */
 :global(:root[data-style="modern"]) {
-  .table_container:not(.as_cards) {
+  .table_box:not(.as_cards) {
     border: var(--border-default);
     border-radius: var(--card-radius);
     background: var(--card-bg);
+
+    .table_container {
+      border-radius: inherit;
+    }
+
+    .control {
+      border: none;
+      background: none;
+
+      + .table_container {
+        border-top: var(--border-default);
+        border-top-left-radius: 0;
+        border-top-right-radius: 0;
+      }
+    }
+  }
+
+  .control .search_wrap,
+  .control .search {
+    border-radius: var(--radius-md);
+    background: var(--background-color);
+  }
+
+  .table_box:not(.as_cards) .search {
+    padding: 6px 10px;
   }
 
   .table {
@@ -514,22 +520,6 @@
     .header {
       border: none;
       background: var(--card-bg);
-
-      .control .search_wrap,
-      .control .search {
-        border-radius: var(--radius-md);
-        background: var(--background-color);
-      }
-
-      .control .search {
-        padding: 6px 10px;
-      }
-
-      .control .pager .number,
-      .control .pager .page_by {
-        background: transparent;
-        color: var(--accent-1);
-      }
 
       .item_container {
         height: 40px;

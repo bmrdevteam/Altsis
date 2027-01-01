@@ -32,7 +32,7 @@
     var(--status-warning, #f57c00) 18%,
     transparent
   );
-  color: var(--status-warning, #f57c00);
+  color: var(--status-warning-text, #f57c00);
   border-color: color-mix(
     in srgb,
     var(--status-warning, #f57c00) 45%,

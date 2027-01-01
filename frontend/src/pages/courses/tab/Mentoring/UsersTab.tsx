@@ -32,7 +32,16 @@ type Props = {
 
 type TView = "roster" | "attendance" | "summary";
 
-const actionStyle = { display: "flex", gap: "4px", alignItems: "center", whiteSpace: "nowrap" } as const;
+const actionStyle = {
+  display: "flex",
+  gap: "4px",
+  alignItems: "center",
+  padding: 0,
+  border: "none",
+  background: "none",
+  font: "inherit",
+  whiteSpace: "nowrap",
+} as const;
 
 const UsersTab = (props: Props) => {
   const { currentRegistration } = useAuth();
@@ -71,8 +80,10 @@ const UsersTab = (props: Props) => {
         {props.isMentor && !showAttendance && (
           <div style={{ display: "flex", justifyContent: "flex-end", marginLeft: "auto", gap: "12px", alignItems: "center" }}>
             {props.hasAltBoard && (
-              <div
+              <button
+                type="button"
                 className={courseStyle.icon}
+                aria-disabled={props.isAltBoardSyncing}
                 onClick={() => {
                   if (!props.isAltBoardSyncing) props.onSyncBoard();
                 }}
@@ -81,18 +92,18 @@ const UsersTab = (props: Props) => {
               >
                 <Svg type="refresh" width="20px" height="20px" />
                 {props.isAltBoardSyncing ? i18n.t("courses:users.syncing") : i18n.t("courses:users.sync")}
-              </div>
+              </button>
             )}
             {!props.isChecked ? (
-              <div className={courseStyle.icon} onClick={onInvite} style={actionStyle}>
+              <button type="button" className={courseStyle.icon} onClick={onInvite} style={actionStyle}>
                 <Svg type="user_check" width="24px" height="24px" />
                 {i18n.t("courses:users.invite")}
-              </div>
+              </button>
             ) : (
-              <div className={courseStyle.icon} onClick={props.onRemove} style={actionStyle}>
+              <button type="button" className={courseStyle.icon} onClick={props.onRemove} style={actionStyle}>
                 <Svg type="userX" width="24px" height="24px" />
                 {i18n.t("courses:users.uninvite")}
-              </div>
+              </button>
             )}
           </div>
         )}
