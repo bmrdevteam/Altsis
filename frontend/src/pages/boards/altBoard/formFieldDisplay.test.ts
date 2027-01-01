@@ -33,3 +33,9 @@ describe("formatReadableValue", () => {
     );
   });
 });
+
+test("아이디 자리에 사람 번호가 온 사람은 이름만 보인다", () => {
+  const masked = { user: "65a000000000000000000001", userId: "65a000000000000000000001", userName: "박교사" };
+  expect(formatReadableValue([masked])).toBe("박교사");
+  expect(formatReadableValue({ ...masked, userId: "park" })).toBe("박교사 (park)");
+});

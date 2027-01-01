@@ -157,6 +157,14 @@ describe("보드 명단", () => {
     expect(req.body.data.a[0].userId).toBe("teacher");
     expect(req.body.data.b.userId).toBe("mother");
   });
+
+  test("응답 행의 제출자와 할 일의 현재 승인자도 아이디 없이 나간다", async () => {
+    const row = (user) => ({ _respondent: user._id, _respondentId: user.userId, _respondentName: user.userName });
+    const sent = { rows: [row(at.student), row(at.mother)], outgoing: [{ currentApproverName: at.teacher.userName, currentApproverId: "teacher" }] };
+    const { body } = await call(at.mother, async (_req, res) => res.send(sent), { path: "/alt-sheet-rows" });
+    expect(body.rows.map((one) => one._respondentId)).toEqual([String(at.student._id), "mother"]);
+    expect(body.outgoing).toEqual([{ currentApproverName: at.teacher.userName, currentApproverId: "" }]);
+  });
 });
 
 describe("발급본", () => {
