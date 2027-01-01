@@ -237,10 +237,15 @@ describe("IssueList", () => {
     mount({ staff: false, manager: false, me: "me" });
 
     const cancel = await screen.findByRole("button", { name: "신청 취소" });
+    const confirm = jest.spyOn(window, "confirm").mockReturnValue(false);
+    fireEvent.click(cancel);
+    expect(mockApi.UDocRequestCancel).not.toHaveBeenCalled(); // 먼저 묻는다
+    confirm.mockReturnValue(true);
     await act(async () => {
       fireEvent.click(cancel);
     });
     expect(mockApi.UDocRequestCancel).toHaveBeenCalledWith("q1");
+    confirm.mockRestore();
   });
 
   test("아무것도 없으면 그렇게 알린다", async () => {
