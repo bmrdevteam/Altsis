@@ -1,4 +1,4 @@
-import { keepWithin, charLimit, limitOf, overLimitNote, pastedLength, statedLimit } from "../charLimit.js";
+import { countedAnswer, keepWithin, charLimit, limitOf, overLimitNote, pastedLength, statedLimit } from "../charLimit.js";
 
 const ASK = "학부모 안내문이랑, 문자로 보낼 건 공백 포함 80자 이내로 하나 써 줘.";
 const text = (size) => "가나 ".repeat(size).slice(0, size - 1) + "다";
@@ -65,5 +65,32 @@ describe("신청서의 한 칸에 정한 한도", () => {
   });
   test("그런 칸이 글에 없으면 재지 않는다", () => {
     expect(limitOf({ request, content: `# 지원 신청서\n\n${text(300)}` })).toBeNull();
+  });
+});
+
+describe("답 안에 쓴 글의 글자 수는 프로그램이 센 수로 적는다(2027-01-01: 150자를 285자라고 함)", () => {
+  const ASKED = "칸이 둘이야: 신청 사유(공백 포함 500자 이내), 예산표. 한도는 150만원";
+
+  test("칸 제목에 적은 수를 바꾸고, 한도와 다른 칸의 수는 두며, 글자 수를 말한 줄은 세지 않는다", () => {
+    const { text: out, over } = countedAnswer(`### 예산표\n\n책 285자루\n\n### 신청 사유 (공백 포함 285자, 500자 이내)\n\n${text(150)}\n\n공백 포함 285자입니다.\n\n### 확인할 점\n\n예산 285자`, ASKED);
+    expect(out).toContain("### 신청 사유 (공백 포함 150자, 500자 이내)");
+    expect(out).toContain("공백 포함 150자입니다.");
+    expect(out).toContain("예산 285자");
+    expect(over).toEqual([]);
+  });
+
+  test("넘은 칸을 알린다", () => {
+    expect(countedAnswer(`**신청 사유**\n${text(320)}`, "신청 사유도 300자 이내로 줄여 줘").over).toEqual([{ name: "신청 사유", max: 300, real: 320 }]);
+  });
+
+  test("글 전체의 한도는 인용으로 쓴 글이 하나일 때만 잰다", () => {
+    const one = countedAnswer(`문자입니다(70자).\n\n> ${text(95)}\n\n그대로 보내세요.`, "문자로 90자 이내로 써 줘");
+    expect([one.text.includes("(95자)"), one.over[0].real]).toEqual([true, 95]);
+    expect(countedAnswer(`> ${text(95)}\n\n> ${text(20)}`, "문자로 90자 이내로 써 줘").over).toEqual([]);
+    expect(countedAnswer(`줄마다 쓴 글\n\n> ${text(95)}`, "한 줄마다 20자 이내로 써 줘").over).toEqual([]);
+  });
+
+  test("한도를 말하지 않았으면 그대로 둔다", () => {
+    expect(countedAnswer("### 소개\n285자", "소개 써 줘")).toEqual({ text: "### 소개\n285자", over: [], sizes: [] });
   });
 });

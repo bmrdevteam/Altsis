@@ -1,4 +1,6 @@
 /** 이미 있는 양식에 낼 글(기안·신청서)을 써 달라는 말. 현황을 묻는 말과 가른다. No domain imports. */
+import { tellsBoxes } from "../../core/charLimit.js";
+
 const FILING_TOPIC_RE = /(기안|품의|신청서|결재|조퇴|결석|외출|조퇴서|사유서|체험학습|결석계|응답\s*(을|를)?\s*제출)/;
 /**
  * 그 낱말이 든 문장만. 현황을 묻는 말인지는 그 문장으로 본다: 뒤에 적어 준 내용(「조명 쓰는 법을 알려 줄 분도」·「명단은 붙임으로」)의
@@ -26,6 +28,8 @@ export const asksToFile = (message) => {
 export const isFilingRequest = (message) => {
   const text = String(message || "");
   if (NOTICE_OBJECT_RE.test(text) && !/(기안|품의|결재)/.test(text)) return false;
+  // 칸과 글자 수를 말로 준 공모 신청서는 학교 양식에 내는 글이 아니다. 도서관 공모 신청서를 관계없는 학생 활동에 채워 바로 내는 카드를 냈다(2027-01-01 mixB39).
+  if (tellsBoxes(text) && !FILING_TOPIC_RE.test(text.replaceAll("신청서", ""))) return false;
   return FILING_TOPIC_RE.test(text) && asksToFile(text);
 };
 

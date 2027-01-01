@@ -319,3 +319,13 @@ test("달력은 해가 바뀌는 때에만 새해를 밝힌다(of-week-plan-real
   expect(lines("2026-12-27T00:30:00Z")).toContain("1월은 2027년"); // 일요일
   for (const at of ["2026-10-12T00:30:00Z", "2027-01-04T00:30:00Z"]) expect(lines(at)).not.toContain("1월은");
 });
+
+test("점으로 적고 해가 없는 날짜도 날짜로 본다(회의록 할 일 표의 「1. 6.(수)」)", () => {
+  const { recordDates, yearOnOtherYearDates, fixWrongWeekdays } = require("../koDates.js");
+  const now = new Date("2026-12-31T05:00:00Z");
+  expect(recordDates("| 책 목록 | 1. 6.(수) |", now).text).toBe("| 책 목록 | 2027년 1월 6일(수) |");
+  expect(yearOnOtherYearDates("- 1. 6.(수)까지", now).text).toBe("- 2027. 1. 6.(수)까지");
+  expect(yearOnOtherYearDates("기간: 2027. 1. 5.(화) ~ 1. 8.(금)", now).text).toBe("기간: 2027. 1. 5.(화) ~ 1. 8.(금)");
+  for (const kept of ["27. 1. 5.(화)", "2027. 1. 5.(화)", "올해 12. 30.(수)"]) expect(yearOnOtherYearDates(kept, now).text).toBe(kept);
+  expect(fixWrongWeekdays("2. 12/30(수)", now).text).toBe("2. 12/30(수)");
+});
