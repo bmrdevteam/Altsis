@@ -25,6 +25,9 @@ const adminScreens = Object.fromEntries(
     { path: ({ school }) => `/admin/schools/${school._id}#${hash}`, open: (who) => Boolean(who.school?._id) && open(who), menuSaid: true },
   ]),
 );
+/** 설정 › Alter의 탭(frontend/src/pages/settings/settingsTab.ts ALTER_TABS). 학생과 소속 학교가 없는 계정에는 이 메뉴가 없다. */
+const ALTER_TABS = { 기억: "memory", 스킬: "skills", "예약 실행": "routine", "구글 연결": "connections", "AI 앱 연결": "mcp" };
+const hasAlterMenu = ({ school, registration }) => Boolean(school) && registration?.role !== "student";
 const SCREENS = {
   "수업›시간표": { path: "/courses#timetable" },
   "수업›수강 현황": { path: "/courses#enrolled" },
@@ -45,6 +48,7 @@ const SCREENS = {
   "설정›알림": { path: "/settings?tab=notification" },
   "설정›테마": { path: "/settings?tab=theme" },
   "설정›앱 설치": { path: "/settings?tab=app" },
+  ...Object.fromEntries(Object.entries(ALTER_TABS).map(([name, tab]) => [`설정${STEP}Alter${STEP}${name}`, { path: `/settings?tab=${tab}`, open: hasAlterMenu }])),
   ...adminScreens,
 };
 
@@ -54,7 +58,7 @@ const linkTo = (said, who) => {
   if (screen.open && !screen.open(who)) return null;
   const path = typeof screen.path === "function" ? screen.path(who) : screen.path;
   const page = path === DRIVE_PATH ? path : path.split(/[#?]/)[0];
-  const title = screen.menuSaid ? said.split(STEP).join(` ${STEP} `) : said.slice(said.indexOf(STEP) + 1);
+  const title = screen.menuSaid ? said.split(STEP).join(` ${STEP} `) : said.slice(said.lastIndexOf(STEP) + 1);
   return canSeePage(page, who) ? { kind: "page", title, path } : null;
 };
 
@@ -71,9 +75,16 @@ const squash = (text) => String(text || "").replace(/[^\p{L}\p{N}]+/gu, "");
 /** 그 이름으로 부를 수 있는 자리들. 「시간표」처럼 두 메뉴에 있는 이름이면 둘 다. 결재는 보드의 할 일에도 있어, 「결재 화면」은 정하지 않고 「결재 탭」만 문서의 탭이다. */
 const placesOf = (wanted, tab) =>
   Object.keys(SCREENS).filter((key) => {
-    const [menu, name] = key.split(STEP).map(squash);
+    const steps = key.split(STEP).map(squash);
+    const [menu, name] = [steps[0], steps.at(-1)];
     return (wanted === name && !SCREENS[key].menuSaid && (tab || !SCREENS[key].tabOnly)) || wanted === menu + name || wanted === name + menu;
   });
+
+/** 「알림 화면」은 받은 알림을 모아 보는 곳이고, 받을 것을 고르는 곳은 「알림 설정」이다(#3223 169묶음). */
+const BELL = { title: "알림", path: "/notifications" };
+/** 권한은 따로 화면이 없고 학기를 열어야 보인다. 아카데미의 학교 목록이 열렸다(#3223 168묶음). */
+const PERMISSION = "권한 설정";
+const PERMISSION_TAB = `관리${STEP}학기`;
 
 /**
  * 사람이 부른 이름과 같은 화면. 「수강 현황」·「수업 수강 현황」·「테마 설정」은 메뉴 안의 탭이고 「양식」은 메뉴 자체다.
@@ -84,6 +95,8 @@ const placesOf = (wanted, tab) =>
 export const pageNamed = (name, who = {}, { tab = false } = {}) => {
   const wanted = squash(name);
   if (!wanted) return null;
+  if (wanted === BELL.title) return canSeePage(BELL.path, who) ? { kind: "page", ...BELL } : null;
+  if (wanted === squash(PERMISSION)) return linkTo(PERMISSION_TAB, who);
   const places = placesOf(wanted, tab);
   if (places.length) return places.map((said) => linkTo(said, who)).find(Boolean) || null;
   const menu = Object.values(GUIDE_LINK_MAP).find((page) => page.pagePath && squash(page.pageTitle) === wanted);
