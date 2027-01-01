@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-95243aa7197e93ff -->
+<!-- guide-source-ko: sha256-8917ef3c3c5707c6 -->
 # From courses to report cards
 
 Open courses, take enrollments, evaluate, and issue documents.
@@ -139,6 +139,7 @@ Collect attendance, counseling, and activities for each student.
 - Set the student cell to “All” to add the same row for every student you chose.
 - Several teachers can edit together. A cell shows the name of the person editing it.
 - For large amounts, a school admin can upload everything with “Excel”.
+- To bring in activity responses that have been approved, press “Add to record” in that activity's records.
 
 See also: [Student records](../features/alt.md#record), [Records guide](../user-guide/archive.md)
 

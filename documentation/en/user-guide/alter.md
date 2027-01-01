@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-5b9bd7c48f65b333 -->
+<!-- guide-source-ko: sha256-b29012911776e5fb -->
 # Talk to Alter
 
 Alter is the AI assistant inside Altsis. Speak to it the way you would speak to a colleague at the next desk. It reads the screen you are on and the information you can see, then answers. When you ask it to do something, it shows you a card before anything is saved.
@@ -41,9 +41,26 @@ You do not need to know the names of menus. Tell Alter what you want to know. Th
 | Chatbot | Answers from the screen you have open and the files you attached. It looks up simple things such as your events and approvals. It uses little of your daily amount. | Shorten this post to three lines |
 | Agent | Looks through school data, works in several steps, and does what you ask. | Find the students with no reading record |
 
-If you are not sure which to choose, go ahead and ask. Chatbot does more when you ask in Korean. Requests to change an event, a reminder, or a setting then show a confirmation card right away, in Chatbot mode too. Chatbot also answers questions it only has to look up, such as today's events, approvals waiting for you, the number of students in your classes, and student records. Name a document, such as a quiz, a lesson plan, or a notice, and Chatbot writes it as a document card too. Follow up with “add two more questions” and it edits that document. When Chatbot cannot answer, a card asks “Continue in Agent mode?”. Press “Use Agent” and it carries on with the same question. You do not have to write it again. If you would rather not use Agent, press “Answer in Chatbot”. Chatbot answers as far as it can and does not ask again in that conversation. If your academy has turned Agent off, only “Chatbot” shows. Ask it to open a screen, as in “open the attendance screen”, and that screen, or the one that leads to it, opens along with directions. If you pick a skill and ask for something that skill does not do, such as a web search in the records skill, Agent takes over right away.
+If you are not sure which to choose, go ahead and ask. Chatbot does more when you ask in Korean. Requests to change an event, a reminder, or a setting then show a confirmation card right away, in Chatbot mode too. Chatbot also answers questions it only has to look up, such as today's events, approvals waiting for you, the number of students in your classes, and student records. Name a document, such as a quiz, a lesson plan, a notice, meeting minutes, or class rules, and Chatbot writes it as a document card too. Follow up with “add two more questions” and it edits that document. When Chatbot cannot answer, a card asks “Continue in Agent mode?”. Press “Use Agent” and it carries on with the same question. You do not have to write it again. If you would rather not use Agent, press “Answer in Chatbot”. Chatbot answers as far as it can and does not ask again in that conversation. If your academy has turned Agent off, only “Chatbot” shows. Ask it to open a screen, as in “open the attendance screen”, and that screen, or the one that leads to it, opens along with directions. Screens inside Settings open by name too, as in “open the scheduled runs screen”. If you pick a skill and ask for something that skill does not do, such as a web search in the records skill, Agent takes over right away.
 
 ![An answer with a table. The table button below it is “Download as Excel”](/guide-images/en/1-16-2.webp)
+
+### Look things up and write the message in one go
+
+Finding the students who have not submitted and writing a text to their families is one piece of work. Ask Alter for both at once. This works in Chatbot mode too, and it works best when you ask in Korean.
+
+| What you want | What to say |
+|---|---|
+| Find who has not submitted and write a text | Find the students who have not submitted, by class, and write a text to their parents |
+| Look over approvals | Check my pending approvals against the school rules and write what to say when I send them back |
+| Find free periods | List every period when both Eunho Lee and I are free |
+| Count remaining lessons | How many lessons do I have left before the final exams? |
+| See why evaluations are empty | Show the students with empty evaluations and the activities they have not submitted |
+| Divide things by conditions | Make a counseling timetable with these conditions and tell me why it comes out that way |
+
+If you do not name an activity, Alter gathers the ones with a deadline that someone has not submitted. It does not look at activities with no deadline or a deadline more than 45 days past. For timetables, it looks at the next 20 days. When it counts remaining lessons, it leaves out days off and periods that are already over.
+
+A short text or chat message appears right in the answer, not on a card. Alter only writes it and does not send it, so read it, edit it, and send it yourself.
 
 ### Get a table, Excel, Word, or PDF
 
@@ -124,7 +141,7 @@ Ask Alter about the counseling records of a student in another class, and you wi
 
 ### How much you can use today
 
-The ring at the right of the message box is what you have left today. Press it to see how much you have used and your daily limit. It goes down quickly when Alter reads a long file or the agent takes many steps, and slowly when you ask Chatbot something short. When it runs out, you see “Over limit”, and it refills at midnight. The academy sets the limit.
+The ring at the right of the message box is what you have left today. Press it to see how much you have used and your daily limit. It goes down quickly when Alter reads a long file, writes a long text such as a plan, or takes many steps as the agent, and slowly when you ask Chatbot something short. Requests to write something, such as a document or a reply, take longer to answer than short questions. When it runs out, you see “Over limit”, and it refills at midnight. The academy sets the limit.
 
 ### When students use it
 
@@ -144,7 +161,7 @@ It was saved, but Alter could not read it back to make sure. Press “Check agai
 
 ### The connection dropped in the middle of an answer.
 
-Press “Try again” under the answer. If you had asked it to do something, first check on that screen whether it is already done.
+Alter tries once more on its own. If there is still no answer, press “Try again” under it. If you had asked it to do something, first check on that screen whether it is already done.
 
 ### Can I ask it to send a message in my name?
 

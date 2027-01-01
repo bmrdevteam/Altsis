@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-667cf9362a357167 -->
+<!-- guide-source-ko: sha256-cbb074dac23a052d -->
 # Work with Alter
 
 Turn on AI, teach it your school's standards, and get drafts.
@@ -166,6 +166,6 @@ Ask about the courses, evaluations, and records you can access, and see tables a
 
 - Anything you cannot see does not show up.
 - Name the season, grade, or course for a more exact answer.
-- “Chatbot” reads the screen you are on and looks up simple things such as today's events or approvals waiting for you. If the work takes several steps, it asks whether to continue with the agent.
+- “Chatbot” reads the screen you are on and looks up simple things such as today's events or approvals waiting for you. “Find who has not submitted and write a text to send” works right away too. If the work takes several steps, it asks whether to continue with the agent.
 
 See also: [Search](../features/ctrl.md#search), [Chat guide](../user-guide/chat.md)

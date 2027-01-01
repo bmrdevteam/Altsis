@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-99f884892b7c377f -->
+<!-- guide-source-ko: sha256-96eaa786d84723a8 -->
 # Courses
 
 Write a syllabus, and you have a course. When the course teachers approve it, students see it in their enrollment list, and the courses they enroll in go into their timetable. This document covers it all, from opening a course to enrollment, invitations, and timetables.
@@ -42,7 +42,7 @@ Fill in the cells of the table below. If you have a past plan, load it and edit 
 
 ### Step 4: Create and approve
 
-Press “Create” and the course is made. It starts as “Not approved”. Approve it in the “Status” cell of **Courses › Courses I teach**. Each course teacher approves separately. When all of them have, it becomes “Approved” and shows in the enrollment list.
+Press “Create” at the top of the screen and the course is made. It starts as “Not approved”. Approve it in the “Status” cell of **Courses › Courses I teach**. Each course teacher approves separately. When all of them have, it becomes “Approved” and shows in the enrollment list.
 
 > [!NOTE]
 > **You do not have to write it all at once**
