@@ -1,0 +1,49 @@
+/**
+ * 활동의 출력 양식(낸 응답을 보이는 문서 한 장)을 짧게 적는 도구. outputs.js·outputsEnglish.js가 쓴다.
+ * 자리 표식의 모양은 src/utils/activityOutput.js와 같다. 칸은 이름으로 가리키고, 번호는 만들 때(renderOutput) 채운다.
+ */
+const HEAD = "background-color: #f1f2f4";
+const WIDTHS = [100, 228, 100, 228];
+const escaped = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const AUTO = { ko: { school: "학교 이름", submitter: "낸 사람", submittedAt: "낸 날" }, en: { school: "School name", submitter: "Submitted by", submittedAt: "Date submitted" } };
+
+/** 글 속의 자리: `{칸}` 답 · `{칸[]}` 보기를 모두 적고 고른 것에 표시 · `{칸=한글}` 금액을 한글로 · `{@school}` `{@submitter}` `{@submittedAt}` */
+const fill = (text, { idOf, locale }) =>
+  text.split(/(\{[^{}]+\})/).map((piece) => {
+    if (!piece.startsWith("{") || !piece.endsWith("}")) return escaped(piece);
+    const name = piece.slice(1, -1);
+    if (name.startsWith("@")) return `<span data-output="${name.slice(1)}">${AUTO[locale][name.slice(1)]}</span>`;
+    const [kind, label] = name.endsWith("[]") ? ["boxes", name.slice(0, -2)] : name.endsWith("=한글") ? ["won", name.slice(0, -3)] : ["field", name];
+    return `<span data-output="${kind}:${idOf(label)}">${escaped(label)}</span>`;
+  }).join("");
+
+const paragraph = (align) => (text) => (to) => `<p style="text-align: ${align}">${fill(text, to)}</p>`;
+/** 가운데 글(「위와 같이 신고합니다.」) */
+export const say = paragraph("center");
+/** 오른쪽 글(서명 줄) */
+export const sign = paragraph("right");
+export const heading = (text) => () => `### ${text}`;
+/** 문서 칸(표)이나 안내 칸을 서식째 */
+export const whole = (label) => (to) => fill(`{${label}}`, to);
+export const gap = () => "<p></p>";
+/** 결재란 */
+export const stamps = (label) => ({ idOf }) => `<div data-output-approval="${idOf(label)}"></div>`;
+export const titled = (text) => () => `<h1 style="text-align: center">${text}</h1>`;
+/** 받는 곳. 문서의 마지막 줄 */
+export const to = (text) => (at) => `<h2 style="text-align: center">${fill(text, at)}</h2>`;
+
+/**
+ * 이름과 값의 표. 한 줄은 `[이름, 값, 이름, 값]`이거나 `[이름, 값]`(한 줄을 다 쓴다). 값을 비우면 이름과 같은 칸이다.
+ */
+export const rows = (...lines) => (at) => {
+  const th = (text) => `<th colwidth="${WIDTHS[0]}" style="${HEAD}"><p>${escaped(text)}</p></th>`;
+  const td = (name, value, wide) => `<td${wide ? ` colspan="3" colwidth="${WIDTHS.slice(1).join(",")}"` : ` colwidth="${WIDTHS[1]}"`}><p>${fill(value ?? `{${name}}`, at)}</p></td>`;
+  const body = lines.map((line) => {
+    const [a, first, b, second] = typeof line === "string" ? [line] : line;
+    return `<tr>${th(a)}${td(a, first, !b)}${b ? th(b) + td(b, second) : ""}</tr>`;
+  });
+  return `<table><tbody>${body.join("")}</tbody></table>`;
+};
+
+/** @param {((to: object) => string)[]} parts @param {(label: string) => string} idOf */
+export const renderOutput = (parts, idOf, locale = "ko") => ({ content: parts.map((part) => part({ idOf, locale })).join("\n\n") });

@@ -1,6 +1,95 @@
 [
   {
     "kind": "boardActivity",
+    "locale": "en",
+    "title": "Absence Note",
+    "prints": [
+      "cb2d8a03cf28fde1",
+      "84d81813bc6510fc"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "en",
+    "title": "Counselor Request",
+    "prints": [
+      "030d0b6c42d21ea3"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "en",
+    "title": "Expense Reimbursement",
+    "prints": [
+      "3eff32b38876b4ce",
+      "33f2f54aa63f234c"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "en",
+    "title": "Field Trip Permission",
+    "prints": [
+      "81683aacb03d16d4",
+      "fb9aea0eeabf0b20"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "en",
+    "title": "Health and Emergency Information",
+    "prints": [
+      "a0e578955132b007",
+      "f25e9e0207b275e0"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "en",
+    "title": "Incident Report",
+    "prints": [
+      "a39836b074f2a43c",
+      "45827bbc350d293c"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "en",
+    "title": "Media and Technology Agreement",
+    "prints": [
+      "33b2d5644b49844e",
+      "30ca036e12d4de72"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "en",
+    "title": "Medication Authorization",
+    "prints": [
+      "6f8a1a00a73a9c7c",
+      "317e7b7436befcea"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "en",
+    "title": "Staff Leave Request",
+    "prints": [
+      "ea4f4e1c56e7d78b",
+      "00eb11176be2c0cc"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "en",
+    "title": "Student Support Referral",
+    "prints": [
+      "4a0f26e50e8e0a62",
+      "18f665089d2dfa95"
+    ]
+  },
+  {
+    "kind": "boardActivity",
     "locale": "ko",
     "title": "AI와 배우기",
     "prints": [
@@ -18,9 +107,86 @@
   {
     "kind": "boardActivity",
     "locale": "ko",
+    "title": "개인정보 수집·이용 동의서",
+    "prints": [
+      "418831d79b621458",
+      "a0278318f12aa78f"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "견적 비교",
+    "prints": [
+      "35ef9a08605d5a8f",
+      "977123c2bf1bf2a7"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "결석 신고서",
+    "prints": [
+      "3641e745f9bb883e",
+      "06f88ef7bb835817",
+      "30e9f6784ce9c88e"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "교과 활동 자기평가서",
+    "prints": [
+      "92d4a4e370866aed"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "교외체험학습 보고서",
+    "prints": [
+      "8c3dcda38a891c6f",
+      "99f3883bc9cd819b"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "교외체험학습 신청서",
+    "prints": [
+      "da4ac5ff18e69b50",
+      "1abc31c7e036c442",
+      "f226d3ea8dc4edea"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "교육비 지원 신청",
+    "prints": [
+      "ff3cdfdfeaddd66c",
+      "dda7b0057ba9a1a4",
+      "13c0ef3162ac023e"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "근무 신청",
+    "prints": [
+      "bb2b170636b72478",
+      "751e41f6360fa726"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
     "title": "기안",
     "prints": [
-      "ac1a2683fb510720"
+      "ac1a2683fb510720",
+      "451ef3a0f56f0b23",
+      "315a2f0bc772b158",
+      "b5e5be6f63f889c8"
     ]
   },
   {
@@ -34,6 +200,33 @@
   {
     "kind": "boardActivity",
     "locale": "ko",
+    "title": "대회·활동 참가 신청",
+    "prints": [
+      "a684dfb743e2ad05",
+      "48f74331eaeb8b8b",
+      "239f850327449b98"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "동아리 활동 일지",
+    "prints": [
+      "d558bff87356ac36",
+      "82172193028896f2"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "민원·건의",
+    "prints": [
+      "d611571cc7550452"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
     "title": "방과후 활동 신청",
     "prints": [
       "71d8a3f51926743b"
@@ -42,9 +235,74 @@
   {
     "kind": "boardActivity",
     "locale": "ko",
+    "title": "봉사활동 확인",
+    "prints": [
+      "d4c4143e5af1ac74",
+      "f1cefa249aac6e17"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "상담 기록",
+    "prints": [
+      "ef628125e034ad3f",
+      "b94f726278c347ac"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
     "title": "상담 예약",
     "prints": [
       "56b31df298b76c1f"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "상장 추천",
+    "prints": [
+      "a8d887945af1d0e7",
+      "2ffca78fc8b7c424"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "시설 안전 점검",
+    "prints": [
+      "d748c5e1bfb3e029",
+      "c6a05f2fae48cb4f"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "안전사고 보고",
+    "prints": [
+      "7860665ca79af8a1",
+      "a3aa887d97e59823",
+      "47fbd85d3c8f5927",
+      "2dc441ac65c54525"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "예산 요구서",
+    "prints": [
+      "aedb3a54e73faae2",
+      "02c3d22fb32c3357"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "외박·귀가 신청",
+    "prints": [
+      "2905c3fba832fcba",
+      "fd8b6632a48195f9"
     ]
   },
   {
@@ -90,6 +348,15 @@
   {
     "kind": "boardActivity",
     "locale": "ko",
+    "title": "조퇴·외출 신청",
+    "prints": [
+      "5cfafdec56dc5d69",
+      "12b8b610b2829cb1"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
     "title": "주간 성찰 일지",
     "prints": [
       "2a4c412702dc6a24"
@@ -114,9 +381,55 @@
   {
     "kind": "boardActivity",
     "locale": "ko",
+    "title": "증명서 발급 신청",
+    "prints": [
+      "98159aeddb03cb3a",
+      "75891eb51501f66f"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "지출 정산",
+    "prints": [
+      "eb7d373bc6083e65",
+      "b653cad68258105f"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "지출 품의",
+    "prints": [
+      "3f02da09247a37f1",
+      "625bb1e289f617af"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "채용 면접 심사표",
+    "prints": [
+      "407ef2e793479e23",
+      "61e8c911b97b9864"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
     "title": "출장 신청",
     "prints": [
       "4d1ffeb815257e40"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "출장·연수 보고",
+    "prints": [
+      "d73b289c2398c4a6",
+      "440c7323f531f709",
+      "621c253183162979"
     ]
   },
   {
@@ -130,9 +443,19 @@
   {
     "kind": "boardActivity",
     "locale": "ko",
+    "title": "투약 의뢰서",
+    "prints": [
+      "17dd4f7f15da9c42",
+      "b5c8962f7e1cd673"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
     "title": "프로젝트 활동 일지",
     "prints": [
-      "f0cd0f2b3c0b38a9"
+      "f0cd0f2b3c0b38a9",
+      "9ceeb143f09448f3"
     ]
   },
   {
@@ -141,6 +464,24 @@
     "title": "필기·정리 노트",
     "prints": [
       "c8332104c4df0299"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "학적 변동 신청",
+    "prints": [
+      "288b5ffae098f07b",
+      "b153f08e838c0fd5"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "행사·체험학습 참가 동의서",
+    "prints": [
+      "35d655d738748aeb",
+      "b6068b32fc92ca90"
     ]
   },
   {
@@ -225,10 +566,43 @@
   },
   {
     "kind": "board",
+    "locale": "en",
+    "title": "Family Board",
+    "prints": [
+      "be7d5de210f4d9ef",
+      "ebe9b14312b75391",
+      "7176bde4d332ff19"
+    ]
+  },
+  {
+    "kind": "board",
+    "locale": "en",
+    "title": "Staff Board",
+    "prints": [
+      "d02f8627b0759b46",
+      "6d13e76c2e35f91f",
+      "32ac40380de6d008"
+    ]
+  },
+  {
+    "kind": "board",
+    "locale": "ko",
+    "title": "교과 수업 보드",
+    "prints": [
+      "88237ea3f80cce67"
+    ]
+  },
+  {
+    "kind": "board",
     "locale": "ko",
     "title": "교무 행정 보드",
     "prints": [
-      "c9228e5c284e7155"
+      "c9228e5c284e7155",
+      "83739644dff793b3",
+      "4e7533ebfc2a2528",
+      "6c114bef4065c449",
+      "33e98ae4a5310a41",
+      "4446a4c5819ac73f"
     ]
   },
   {
@@ -250,9 +624,21 @@
   {
     "kind": "board",
     "locale": "ko",
+    "title": "보건·안전 보드",
+    "prints": [
+      "e06f1f3227f35c61",
+      "cdd51eae2f9bf69b",
+      "7f5a6a19dcc11f28",
+      "a9790681261f4595"
+    ]
+  },
+  {
+    "kind": "board",
+    "locale": "ko",
     "title": "프로젝트 수업 보드",
     "prints": [
-      "e64b1a00cc79e4fd"
+      "e64b1a00cc79e4fd",
+      "0bfbf8248201b1c3"
     ]
   },
   {
@@ -264,11 +650,83 @@
     ]
   },
   {
+    "kind": "board",
+    "locale": "ko",
+    "title": "학급 운영 보드",
+    "prints": [
+      "19df2ea55f90326b",
+      "45a777e39f955ae3",
+      "3c9e3e1059bef4c8",
+      "830e862bbd72f046"
+    ]
+  },
+  {
+    "kind": "board",
+    "locale": "ko",
+    "title": "학부모 소통 보드",
+    "prints": [
+      "2f20336aac479536",
+      "d5316096809464a2",
+      "eaefcffaf6bc5cc9"
+    ]
+  },
+  {
+    "kind": "pack",
+    "locale": "en",
+    "title": "U.S. Elementary Report Card",
+    "prints": [
+      "00bdf73b60e49d8c"
+    ]
+  },
+  {
     "kind": "pack",
     "locale": "en",
     "title": "U.S. High School",
     "prints": [
       "8edb48fb9083dcb4"
+    ]
+  },
+  {
+    "kind": "pack",
+    "locale": "en",
+    "title": "U.S. Middle School Report Card",
+    "prints": [
+      "569ace48400f2962"
+    ]
+  },
+  {
+    "kind": "pack",
+    "locale": "ko",
+    "title": "대학교 성적증명서",
+    "prints": [
+      "7cdfeebf2dad9638",
+      "b874e350c704bfbc",
+      "60d85e97d42f210f"
+    ]
+  },
+  {
+    "kind": "pack",
+    "locale": "ko",
+    "title": "중학교 생활기록부",
+    "prints": [
+      "47d49255032084af",
+      "206139bc258e376e"
+    ]
+  },
+  {
+    "kind": "pack",
+    "locale": "ko",
+    "title": "증명서와 상장",
+    "prints": [
+      "a9d46b2b285f322a"
+    ]
+  },
+  {
+    "kind": "pack",
+    "locale": "ko",
+    "title": "초등학교 생활기록부",
+    "prints": [
+      "43d7a52f254b6e6d"
     ]
   },
   {

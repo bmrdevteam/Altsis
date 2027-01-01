@@ -12,6 +12,7 @@ import { templateTraits, traitSettingName } from "components/template/templateTr
 import FormTemplateLook from "pages/admin/forms/FormTemplateLook";
 import { formTemplatePreviewRows, isFormTemplateKind } from "pages/admin/forms/formTemplates";
 import { activityRows } from "pages/boards/altBoard/activityRows";
+import { sampleAnswers } from "pages/boards/altBoard/output/sampleAnswers";
 import ActivityTemplateLook from "pages/boards/altBoard/ActivityTemplateLook";
 import { TTemplateDetail, TTemplatePreviewRow } from "types/template";
 import BoardLook from "./BoardLook";
@@ -22,6 +23,7 @@ import base from "../template.module.scss";
 import style from "./page.module.scss";
 
 /** 글 보기는 무겁다. 문서를 그릴 때 비로소 불러온다(양식·학교 화면이 함께 싣지 않게) */
+const ActivityOutputView = lazy(() => import("pages/boards/altBoard/output/ActivityOutputView"));
 const MarkdownWysiwygView = lazy(() => import("components/markdown/MarkdownWysiwygView"));
 
 export type TScene = {
@@ -72,6 +74,16 @@ const Paper = ({ markdown }: { markdown: string }) => (
 export const scenesOf = ({ kind, title, locale, payload }: TTemplateDetail): TScene[] => {
   const examples = examplesOf(locale);
   const activity = (one: any) => () => <ActivityTemplateLook payload={one} examples={examples} />;
+  /** 활동의 출력 양식: 낸 응답이 되는 문서 */
+  const document = (one: any): TScene => ({
+    key: "document",
+    label: i18n.t("forms:output.document"),
+    body: () => (
+      <Suspense fallback={null}>
+        <ActivityOutputView output={one.output} fields={one.fields} {...sampleAnswers(one.fields, locale)} />
+      </Suspense>
+    ),
+  });
   const form = (one: any) => () => <FormTemplateLook payload={one} examples={examples} />;
   const rowsScene = (rows: TTemplatePreviewRow[]): TScene => ({ key: "rows", label: i18n.t("common:template.view.rows"), body: () => <Rows rows={rows} /> });
 
@@ -93,6 +105,7 @@ export const scenesOf = ({ kind, title, locale, payload }: TTemplateDetail): TSc
   if (kind === "boardActivity") {
     const settings = templateTraits(kind, payload).map((trait) => ({ key: trait.key, label: traitSettingName(trait), meta: trait.detail }));
     return [
+      ...(payload?.output ? [document(payload)] : []),
       { key: "look", label: i18n.t("common:template.view.look"), body: activity(payload) },
       { key: "results", label: i18n.t("common:template.page.results"), body: () => <ResultLook payload={payload} examples={examples} /> },
       rowsScene([...activityRows(payload), ...settings]),

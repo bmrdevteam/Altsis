@@ -1,0 +1,3344 @@
+{
+  "format": "altsis-template",
+  "kind": "pack",
+  "locale": "ko",
+  "version": 1,
+  "title": "대학교 성적증명서",
+  "description": "4.5 만점 성적증명서와 학적 기록, 9교시 시간표, 15주 강의계획서",
+  "payload": {
+    "pack": "대학교 성적증명서",
+    "language": "ko",
+    "version": 1,
+    "formArchive": [
+      {
+        "label": "학적사항",
+        "dataType": "object",
+        "fields": [
+          {
+            "label": "성명",
+            "type": "input"
+          },
+          {
+            "label": "생년월일",
+            "type": "input"
+          },
+          {
+            "label": "학번",
+            "type": "input"
+          },
+          {
+            "label": "소속 대학",
+            "type": "input"
+          },
+          {
+            "label": "학과·전공",
+            "type": "input"
+          },
+          {
+            "label": "복수·부전공",
+            "type": "input"
+          },
+          {
+            "label": "입학 연월일",
+            "type": "input"
+          },
+          {
+            "label": "졸업 연월일",
+            "type": "input"
+          },
+          {
+            "label": "학위",
+            "type": "input"
+          }
+        ],
+        "authTeacher": "viewAndEditMyStudents",
+        "authStudent": "view",
+        "authParent": "undefined",
+        "authManager": "viewAndEdit"
+      },
+      {
+        "label": "성적 요약",
+        "dataType": "object",
+        "fields": [
+          {
+            "label": "총 취득학점",
+            "type": "input"
+          },
+          {
+            "label": "평점평균(4.5 만점)",
+            "type": "input"
+          },
+          {
+            "label": "백분위 점수",
+            "type": "input"
+          },
+          {
+            "label": "기준일",
+            "type": "input"
+          }
+        ],
+        "authTeacher": "viewAndEditMyStudents",
+        "authStudent": "view",
+        "authParent": "undefined",
+        "authManager": "viewAndEdit"
+      },
+      {
+        "label": "학적 변동",
+        "dataType": "array",
+        "fields": [
+          {
+            "label": "변동 연월일",
+            "type": "input"
+          },
+          {
+            "label": "종류",
+            "type": "select",
+            "options": [
+              "입학",
+              "휴학",
+              "복학",
+              "전과",
+              "편입",
+              "졸업",
+              "자퇴"
+            ]
+          },
+          {
+            "label": "변동 내용",
+            "type": "input"
+          }
+        ],
+        "authTeacher": "viewAndEditMyStudents",
+        "authStudent": "view",
+        "authParent": "undefined",
+        "authManager": "viewAndEdit"
+      },
+      {
+        "label": "인정 학점",
+        "dataType": "array",
+        "fields": [
+          {
+            "label": "인정 학기",
+            "type": "input"
+          },
+          {
+            "label": "이수한 기관",
+            "type": "input"
+          },
+          {
+            "label": "과목",
+            "type": "input"
+          },
+          {
+            "label": "이수구분",
+            "type": "select",
+            "options": [
+              "전공",
+              "교양",
+              "일반선택"
+            ]
+          },
+          {
+            "label": "인정학점",
+            "type": "input-number"
+          }
+        ],
+        "authTeacher": "viewAndEditMyStudents",
+        "authStudent": "view",
+        "authParent": "undefined",
+        "authManager": "viewAndEdit"
+      }
+    ],
+    "formEvaluation": [
+      {
+        "label": "이수구분",
+        "type": "select",
+        "options": [
+          "전공필수",
+          "전공선택",
+          "교양필수",
+          "교양선택",
+          "일반선택"
+        ],
+        "combineBy": "year",
+        "authOption": "editByTeacherAndStudentCanView"
+      },
+      {
+        "label": "등급",
+        "type": "select",
+        "options": [
+          "A+",
+          "A0",
+          "B+",
+          "B0",
+          "C+",
+          "C0",
+          "D+",
+          "D0",
+          "F",
+          "P",
+          "NP"
+        ],
+        "combineBy": "term",
+        "authOption": "editByTeacherAndStudentCanView"
+      }
+    ],
+    "forms": [
+      {
+        "type": "timetable",
+        "title": "시간표 (대학 9교시)",
+        "data": [
+          {
+            "id": "utt000000001",
+            "type": "table",
+            "data": {
+              "columns": [
+                2,
+                1,
+                1,
+                1,
+                1,
+                1
+              ],
+              "table": [
+                [
+                  {
+                    "id": "utt000000001-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "교시"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "utt000000001-c00000000002",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "월"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "utt000000001-c00000000003",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "화"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "utt000000001-c00000000004",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "수"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "utt000000001-c00000000005",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "목"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "utt000000001-c00000000006",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "금"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  }
+                ],
+                [
+                  {
+                    "id": "utt000000001-c00000000007",
+                    "type": "timeRange",
+                    "data": {
+                      "text": ""
+                    },
+                    "align": "center",
+                    "timeRangeStart": "09:00",
+                    "timeRangeEnd": "09:50",
+                    "timeRangeDisplayText": "1교시 09:00~09:50"
+                  },
+                  {
+                    "id": "utt000000001-c00000000008",
+                    "type": "checkbox",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "월1",
+                    "align": "center",
+                    "checked": false
+                  },
+                  {
+                    "id": "utt000000001-c00000000009",
+                    "type": "checkbox",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "화1",
+                    "align": "center",
+                    "checked": false
+                  },
+                  {
+                    "id": "utt000000001-c00000000010",
+                    "type": "checkbox",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "수1",
+                    "align": "center",
+                    "checked": false
+                  },
+                  {
+                    "id": "utt000000001-c00000000011",
+                    "type": "checkbox",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "목1",
+                    "align": "center",
+                    "checked": false
+                  },
+                  {
+                    "id": "utt000000001-c00000000012",
+                    "type": "checkbox",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "금1",
+                    "align": "center",
+                    "checked": false
+                  }
+                ],
+                [
+                  {
+                    "id": "utt000000001-c00000000013",
+                    "type": "timeRange",
+                    "data": {
+                      "text": ""
+                    },
+                    "align": "center",
+                    "timeRangeStart": "10:00",
+                    "timeRangeEnd": "10:50",
+                    "timeRangeDisplayText": "2교시 10:00~10:50"
+                  },
+                  {
+                    "id": "utt000000001-c00000000014",
+                    "type": "checkbox",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "월2",
+                    "align": "center",
+                    "checked": false
+                  },
+                  {
+                    "id": "utt000000001-c00000000015",
+                    "type": "checkbox",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "화2",
+                    "align": "center",
+                    "checked": false
+                  },
+                  {
+                    "id": "utt000000001-c00000000016",
+                    "type": "checkbox",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "수2",
+                    "align": "center",
+                    "checked": false
+                  },
+                  {
+                    "id": "utt000000001-c00000000017",
+                    "type": "checkbox",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "목2",
+                    "align": "center",
+                    "checked": false
+                  },
+                  {
+                    "id": "utt000000001-c00000000018",
+                    "type": "checkbox",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "금2",
+                    "align": "center",
+                    "checked": false
+                  }
+                ],
+                [
+                  {
+                    "id": "utt000000001-c00000000019",
+                    "type": "timeRange",
+                    "data": {
+                      "text": ""
+                    },
+                    "align": "center",
+                    "timeRangeStart": "11:00",
+                    "timeRangeEnd": "11:50",
+                    "timeRangeDisplayText": "3교시 11:00~11:50"
+                  },
+                  {
+                    "id": "utt000000001-c00000000020",
+                    "type": "checkbox",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "월3",
+                    "align": "center",
+                    "checked": false
+                  },
+                  {
+                    "id": "utt000000001-c00000000021",
+                    "type": "checkbox",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "화3",
+                    "align": "center",
+                    "checked": false
+                  },
+                  {
+                    "id": "utt000000001-c00000000022",
+                    "type": "checkbox",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "수3",
+                    "align": "center",
+                    "checked": false
+                  },
+                  {
+                    "id": "utt000000001-c00000000023",
+                    "type": "checkbox",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "목3",
+                    "align": "center",
+                    "checked": false
+                  },
+                  {
+                    "id": "utt000000001-c00000000024",
+                    "type": "checkbox",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "금3",
+                    "align": "center",
+                    "checked": false
+                  }
+                ],
+                [
+                  {
+                    "id": "utt000000001-c00000000025",
+                    "type": "timeRange",
+                    "data": {
+                      "text": ""
+                    },
+                    "align": "center",
+                    "timeRangeStart": "12:00",
+                    "timeRangeEnd": "12:50",
+                    "timeRangeDisplayText": "4교시 12:00~12:50"
+                  },
+                  {
+                    "id": "utt000000001-c00000000026",
+                    "type": "checkbox",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "월4",
+                    "align": "center",
+                    "checked": false
+                  },
+                  {
+                    "id": "utt000000001-c00000000027",
+                    "type": "checkbox",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "화4",
+                    "align": "center",
+                    "checked": false
+                  },
+                  {
+                    "id": "utt000000001-c00000000028",
+                    "type": "checkbox",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "수4",
+                    "align": "center",
+                    "checked": false
+                  },
+                  {
+                    "id": "utt000000001-c00000000029",
+                    "type": "checkbox",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "목4",
+                    "align": "center",
+                    "checked": false
+                  },
+                  {
+                    "id": "utt000000001-c00000000030",
+                    "type": "checkbox",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "금4",
+                    "align": "center",
+                    "checked": false
+                  }
+                ],
+                [
+                  {
+                    "id": "utt000000001-c00000000031",
+                    "type": "timeRange",
+                    "data": {
+                      "text": ""
+                    },
+                    "align": "center",
+                    "timeRangeStart": "13:00",
+                    "timeRangeEnd": "13:50",
+                    "timeRangeDisplayText": "5교시 13:00~13:50"
+                  },
+                  {
+                    "id": "utt000000001-c00000000032",
+                    "type": "checkbox",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "월5",
+                    "align": "center",
+                    "checked": false
+                  },
+                  {
+                    "id": "utt000000001-c00000000033",
+                    "type": "checkbox",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "화5",
+                    "align": "center",
+                    "checked": false
+                  },
+                  {
+                    "id": "utt000000001-c00000000034",
+                    "type": "checkbox",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "수5",
+                    "align": "center",
+                    "checked": false
+                  },
+                  {
+                    "id": "utt000000001-c00000000035",
+                    "type": "checkbox",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "목5",
+                    "align": "center",
+                    "checked": false
+                  },
+                  {
+                    "id": "utt000000001-c00000000036",
+                    "type": "checkbox",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "금5",
+                    "align": "center",
+                    "checked": false
+                  }
+                ],
+                [
+                  {
+                    "id": "utt000000001-c00000000037",
+                    "type": "timeRange",
+                    "data": {
+                      "text": ""
+                    },
+                    "align": "center",
+                    "timeRangeStart": "14:00",
+                    "timeRangeEnd": "14:50",
+                    "timeRangeDisplayText": "6교시 14:00~14:50"
+                  },
+                  {
+                    "id": "utt000000001-c00000000038",
+                    "type": "checkbox",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "월6",
+                    "align": "center",
+                    "checked": false
+                  },
+                  {
+                    "id": "utt000000001-c00000000039",
+                    "type": "checkbox",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "화6",
+                    "align": "center",
+                    "checked": false
+                  },
+                  {
+                    "id": "utt000000001-c00000000040",
+                    "type": "checkbox",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "수6",
+                    "align": "center",
+                    "checked": false
+                  },
+                  {
+                    "id": "utt000000001-c00000000041",
+                    "type": "checkbox",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "목6",
+                    "align": "center",
+                    "checked": false
+                  },
+                  {
+                    "id": "utt000000001-c00000000042",
+                    "type": "checkbox",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "금6",
+                    "align": "center",
+                    "checked": false
+                  }
+                ],
+                [
+                  {
+                    "id": "utt000000001-c00000000043",
+                    "type": "timeRange",
+                    "data": {
+                      "text": ""
+                    },
+                    "align": "center",
+                    "timeRangeStart": "15:00",
+                    "timeRangeEnd": "15:50",
+                    "timeRangeDisplayText": "7교시 15:00~15:50"
+                  },
+                  {
+                    "id": "utt000000001-c00000000044",
+                    "type": "checkbox",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "월7",
+                    "align": "center",
+                    "checked": false
+                  },
+                  {
+                    "id": "utt000000001-c00000000045",
+                    "type": "checkbox",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "화7",
+                    "align": "center",
+                    "checked": false
+                  },
+                  {
+                    "id": "utt000000001-c00000000046",
+                    "type": "checkbox",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "수7",
+                    "align": "center",
+                    "checked": false
+                  },
+                  {
+                    "id": "utt000000001-c00000000047",
+                    "type": "checkbox",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "목7",
+                    "align": "center",
+                    "checked": false
+                  },
+                  {
+                    "id": "utt000000001-c00000000048",
+                    "type": "checkbox",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "금7",
+                    "align": "center",
+                    "checked": false
+                  }
+                ],
+                [
+                  {
+                    "id": "utt000000001-c00000000049",
+                    "type": "timeRange",
+                    "data": {
+                      "text": ""
+                    },
+                    "align": "center",
+                    "timeRangeStart": "16:00",
+                    "timeRangeEnd": "16:50",
+                    "timeRangeDisplayText": "8교시 16:00~16:50"
+                  },
+                  {
+                    "id": "utt000000001-c00000000050",
+                    "type": "checkbox",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "월8",
+                    "align": "center",
+                    "checked": false
+                  },
+                  {
+                    "id": "utt000000001-c00000000051",
+                    "type": "checkbox",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "화8",
+                    "align": "center",
+                    "checked": false
+                  },
+                  {
+                    "id": "utt000000001-c00000000052",
+                    "type": "checkbox",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "수8",
+                    "align": "center",
+                    "checked": false
+                  },
+                  {
+                    "id": "utt000000001-c00000000053",
+                    "type": "checkbox",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "목8",
+                    "align": "center",
+                    "checked": false
+                  },
+                  {
+                    "id": "utt000000001-c00000000054",
+                    "type": "checkbox",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "금8",
+                    "align": "center",
+                    "checked": false
+                  }
+                ],
+                [
+                  {
+                    "id": "utt000000001-c00000000055",
+                    "type": "timeRange",
+                    "data": {
+                      "text": ""
+                    },
+                    "align": "center",
+                    "timeRangeStart": "17:00",
+                    "timeRangeEnd": "17:50",
+                    "timeRangeDisplayText": "9교시 17:00~17:50"
+                  },
+                  {
+                    "id": "utt000000001-c00000000056",
+                    "type": "checkbox",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "월9",
+                    "align": "center",
+                    "checked": false
+                  },
+                  {
+                    "id": "utt000000001-c00000000057",
+                    "type": "checkbox",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "화9",
+                    "align": "center",
+                    "checked": false
+                  },
+                  {
+                    "id": "utt000000001-c00000000058",
+                    "type": "checkbox",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "수9",
+                    "align": "center",
+                    "checked": false
+                  },
+                  {
+                    "id": "utt000000001-c00000000059",
+                    "type": "checkbox",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "목9",
+                    "align": "center",
+                    "checked": false
+                  },
+                  {
+                    "id": "utt000000001-c00000000060",
+                    "type": "checkbox",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "금9",
+                    "align": "center",
+                    "checked": false
+                  }
+                ]
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "type": "syllabus",
+        "title": "강의계획서 (대학 15주)",
+        "data": [
+          {
+            "id": "uns000000001",
+            "type": "paragraph",
+            "data": {
+              "text": "강의 개요",
+              "fontSize": "16px",
+              "fontWeight": 600
+            }
+          },
+          {
+            "id": "uns000000002",
+            "type": "table",
+            "data": {
+              "columns": [
+                1,
+                2,
+                1,
+                2
+              ],
+              "table": [
+                [
+                  {
+                    "id": "uns000000002-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "수강 대상"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "uns000000002-c00000000002",
+                    "type": "input",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "수강 대상",
+                    "required": true
+                  },
+                  {
+                    "id": "uns000000002-c00000000003",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "선수 과목"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "uns000000002-c00000000004",
+                    "type": "input",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "선수 과목",
+                    "required": false
+                  }
+                ],
+                [
+                  {
+                    "id": "uns000000002-c00000000005",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "면담 시간과 장소"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "uns000000002-c00000000006",
+                    "type": "input",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "면담 시간과 장소",
+                    "required": false
+                  },
+                  {
+                    "id": "uns000000002-c00000000007",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "교재"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "uns000000002-c00000000008",
+                    "type": "input",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "교재",
+                    "required": false
+                  }
+                ],
+                [
+                  {
+                    "id": "uns000000002-c00000000009",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "수업 소개"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "uns000000002-c00000000010",
+                    "type": "input",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "수업 소개",
+                    "required": true,
+                    "colSpan": 3
+                  },
+                  {
+                    "id": "uns000000002-c00000000011",
+                    "type": "paragraph",
+                    "data": {
+                      "text": ""
+                    }
+                  },
+                  {
+                    "id": "uns000000002-c00000000012",
+                    "type": "paragraph",
+                    "data": {
+                      "text": ""
+                    }
+                  }
+                ],
+                [
+                  {
+                    "id": "uns000000002-c00000000013",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "수업 목표"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "uns000000002-c00000000014",
+                    "type": "input",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "수업 목표",
+                    "required": true,
+                    "colSpan": 3
+                  },
+                  {
+                    "id": "uns000000002-c00000000015",
+                    "type": "paragraph",
+                    "data": {
+                      "text": ""
+                    }
+                  },
+                  {
+                    "id": "uns000000002-c00000000016",
+                    "type": "paragraph",
+                    "data": {
+                      "text": ""
+                    }
+                  }
+                ],
+                [
+                  {
+                    "id": "uns000000002-c00000000017",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "수업 방법"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "uns000000002-c00000000018",
+                    "type": "input",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "수업 방법",
+                    "required": false,
+                    "colSpan": 3
+                  },
+                  {
+                    "id": "uns000000002-c00000000019",
+                    "type": "paragraph",
+                    "data": {
+                      "text": ""
+                    }
+                  },
+                  {
+                    "id": "uns000000002-c00000000020",
+                    "type": "paragraph",
+                    "data": {
+                      "text": ""
+                    }
+                  }
+                ]
+              ]
+            }
+          },
+          {
+            "id": "uns000000003",
+            "type": "paragraph",
+            "data": {
+              "text": "주차별 계획",
+              "fontSize": "16px",
+              "fontWeight": 600
+            }
+          },
+          {
+            "id": "uns000000004",
+            "type": "table",
+            "data": {
+              "columns": [
+                1,
+                4,
+                3
+              ],
+              "table": [
+                [
+                  {
+                    "id": "uns000000004-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "주차"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "uns000000004-c00000000002",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "학습 내용"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "uns000000004-c00000000003",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "활동과 과제"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  }
+                ],
+                [
+                  {
+                    "id": "uns000000004-c00000000004",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "1주차"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "uns000000004-c00000000005",
+                    "type": "input",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "1주차 학습 내용",
+                    "required": false
+                  },
+                  {
+                    "id": "uns000000004-c00000000006",
+                    "type": "input",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "1주차 활동과 과제",
+                    "required": false
+                  }
+                ],
+                [
+                  {
+                    "id": "uns000000004-c00000000007",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "2주차"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "uns000000004-c00000000008",
+                    "type": "input",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "2주차 학습 내용",
+                    "required": false
+                  },
+                  {
+                    "id": "uns000000004-c00000000009",
+                    "type": "input",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "2주차 활동과 과제",
+                    "required": false
+                  }
+                ],
+                [
+                  {
+                    "id": "uns000000004-c00000000010",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "3주차"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "uns000000004-c00000000011",
+                    "type": "input",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "3주차 학습 내용",
+                    "required": false
+                  },
+                  {
+                    "id": "uns000000004-c00000000012",
+                    "type": "input",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "3주차 활동과 과제",
+                    "required": false
+                  }
+                ],
+                [
+                  {
+                    "id": "uns000000004-c00000000013",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "4주차"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "uns000000004-c00000000014",
+                    "type": "input",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "4주차 학습 내용",
+                    "required": false
+                  },
+                  {
+                    "id": "uns000000004-c00000000015",
+                    "type": "input",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "4주차 활동과 과제",
+                    "required": false
+                  }
+                ],
+                [
+                  {
+                    "id": "uns000000004-c00000000016",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "5주차"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "uns000000004-c00000000017",
+                    "type": "input",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "5주차 학습 내용",
+                    "required": false
+                  },
+                  {
+                    "id": "uns000000004-c00000000018",
+                    "type": "input",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "5주차 활동과 과제",
+                    "required": false
+                  }
+                ],
+                [
+                  {
+                    "id": "uns000000004-c00000000019",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "6주차"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "uns000000004-c00000000020",
+                    "type": "input",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "6주차 학습 내용",
+                    "required": false
+                  },
+                  {
+                    "id": "uns000000004-c00000000021",
+                    "type": "input",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "6주차 활동과 과제",
+                    "required": false
+                  }
+                ],
+                [
+                  {
+                    "id": "uns000000004-c00000000022",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "7주차"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "uns000000004-c00000000023",
+                    "type": "input",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "7주차 학습 내용",
+                    "required": false
+                  },
+                  {
+                    "id": "uns000000004-c00000000024",
+                    "type": "input",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "7주차 활동과 과제",
+                    "required": false
+                  }
+                ],
+                [
+                  {
+                    "id": "uns000000004-c00000000025",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "8주차"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "uns000000004-c00000000026",
+                    "type": "input",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "8주차 학습 내용",
+                    "required": false
+                  },
+                  {
+                    "id": "uns000000004-c00000000027",
+                    "type": "input",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "8주차 활동과 과제",
+                    "required": false
+                  }
+                ],
+                [
+                  {
+                    "id": "uns000000004-c00000000028",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "9주차"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "uns000000004-c00000000029",
+                    "type": "input",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "9주차 학습 내용",
+                    "required": false
+                  },
+                  {
+                    "id": "uns000000004-c00000000030",
+                    "type": "input",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "9주차 활동과 과제",
+                    "required": false
+                  }
+                ],
+                [
+                  {
+                    "id": "uns000000004-c00000000031",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "10주차"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "uns000000004-c00000000032",
+                    "type": "input",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "10주차 학습 내용",
+                    "required": false
+                  },
+                  {
+                    "id": "uns000000004-c00000000033",
+                    "type": "input",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "10주차 활동과 과제",
+                    "required": false
+                  }
+                ],
+                [
+                  {
+                    "id": "uns000000004-c00000000034",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "11주차"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "uns000000004-c00000000035",
+                    "type": "input",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "11주차 학습 내용",
+                    "required": false
+                  },
+                  {
+                    "id": "uns000000004-c00000000036",
+                    "type": "input",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "11주차 활동과 과제",
+                    "required": false
+                  }
+                ],
+                [
+                  {
+                    "id": "uns000000004-c00000000037",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "12주차"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "uns000000004-c00000000038",
+                    "type": "input",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "12주차 학습 내용",
+                    "required": false
+                  },
+                  {
+                    "id": "uns000000004-c00000000039",
+                    "type": "input",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "12주차 활동과 과제",
+                    "required": false
+                  }
+                ],
+                [
+                  {
+                    "id": "uns000000004-c00000000040",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "13주차"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "uns000000004-c00000000041",
+                    "type": "input",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "13주차 학습 내용",
+                    "required": false
+                  },
+                  {
+                    "id": "uns000000004-c00000000042",
+                    "type": "input",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "13주차 활동과 과제",
+                    "required": false
+                  }
+                ],
+                [
+                  {
+                    "id": "uns000000004-c00000000043",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "14주차"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "uns000000004-c00000000044",
+                    "type": "input",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "14주차 학습 내용",
+                    "required": false
+                  },
+                  {
+                    "id": "uns000000004-c00000000045",
+                    "type": "input",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "14주차 활동과 과제",
+                    "required": false
+                  }
+                ],
+                [
+                  {
+                    "id": "uns000000004-c00000000046",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "15주차"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "uns000000004-c00000000047",
+                    "type": "input",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "15주차 학습 내용",
+                    "required": false
+                  },
+                  {
+                    "id": "uns000000004-c00000000048",
+                    "type": "input",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "15주차 활동과 과제",
+                    "required": false
+                  }
+                ]
+              ]
+            }
+          },
+          {
+            "id": "uns000000005",
+            "type": "paragraph",
+            "data": {
+              "text": "평가",
+              "fontSize": "16px",
+              "fontWeight": 600
+            }
+          },
+          {
+            "id": "uns000000006",
+            "type": "table",
+            "data": {
+              "columns": [
+                1,
+                1,
+                1,
+                1,
+                1
+              ],
+              "table": [
+                [
+                  {
+                    "id": "uns000000006-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "출석(%)"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "uns000000006-c00000000002",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "과제(%)"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "uns000000006-c00000000003",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "중간시험(%)"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "uns000000006-c00000000004",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "기말시험(%)"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "uns000000006-c00000000005",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "참여(%)"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  }
+                ],
+                [
+                  {
+                    "id": "uns000000006-c00000000006",
+                    "type": "input",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "출석 반영",
+                    "required": false
+                  },
+                  {
+                    "id": "uns000000006-c00000000007",
+                    "type": "input",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "과제 반영",
+                    "required": false
+                  },
+                  {
+                    "id": "uns000000006-c00000000008",
+                    "type": "input",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "중간시험 반영",
+                    "required": false
+                  },
+                  {
+                    "id": "uns000000006-c00000000009",
+                    "type": "input",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "기말시험 반영",
+                    "required": false
+                  },
+                  {
+                    "id": "uns000000006-c00000000010",
+                    "type": "input",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "참여 반영",
+                    "required": false
+                  }
+                ]
+              ]
+            }
+          },
+          {
+            "id": "uns000000007",
+            "type": "paragraph",
+            "data": {
+              "text": "수업 규칙",
+              "fontSize": "16px",
+              "fontWeight": 600
+            }
+          },
+          {
+            "id": "uns000000008",
+            "type": "table",
+            "data": {
+              "columns": [
+                1,
+                5
+              ],
+              "table": [
+                [
+                  {
+                    "id": "uns000000008-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "출결 기준"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "uns000000008-c00000000002",
+                    "type": "input",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "출결 기준",
+                    "required": false
+                  }
+                ],
+                [
+                  {
+                    "id": "uns000000008-c00000000003",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "생성형 AI 사용"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "uns000000008-c00000000004",
+                    "type": "input",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "생성형 AI 사용",
+                    "required": false
+                  }
+                ],
+                [
+                  {
+                    "id": "uns000000008-c00000000005",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "표절과 부정행위"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "uns000000008-c00000000006",
+                    "type": "input",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "표절과 부정행위",
+                    "required": false
+                  }
+                ],
+                [
+                  {
+                    "id": "uns000000008-c00000000007",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "장애 학생 지원"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "uns000000008-c00000000008",
+                    "type": "input",
+                    "data": {
+                      "text": ""
+                    },
+                    "name": "장애 학생 지원",
+                    "required": false
+                  }
+                ]
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "type": "print",
+        "title": "성적증명서",
+        "data": [
+          {
+            "id": "unv000000001",
+            "type": "paragraph",
+            "data": {
+              "text": "성적증명서",
+              "fontSize": "22px",
+              "fontWeight": 700,
+              "textAlign": "center"
+            }
+          },
+          {
+            "id": "unv000000002",
+            "type": "table",
+            "data": {
+              "columns": [
+                1,
+                2,
+                1,
+                2,
+                1,
+                2
+              ],
+              "table": [
+                [
+                  {
+                    "id": "unv000000002-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "성명"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "unv000000002-c00000000002",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//학적사항//성명"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "unv000000002-c00000000003",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "생년월일"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "unv000000002-c00000000004",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//학적사항//생년월일"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "unv000000002-c00000000005",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "학번"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "unv000000002-c00000000006",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//학적사항//학번"
+                      }
+                    ]
+                  }
+                ],
+                [
+                  {
+                    "id": "unv000000002-c00000000007",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "소속 대학"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "unv000000002-c00000000008",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//학적사항//소속 대학"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "unv000000002-c00000000009",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "학과·전공"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "unv000000002-c00000000010",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//학적사항//학과·전공"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "unv000000002-c00000000011",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "복수·부전공"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "unv000000002-c00000000012",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//학적사항//복수·부전공"
+                      }
+                    ]
+                  }
+                ],
+                [
+                  {
+                    "id": "unv000000002-c00000000013",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "입학 연월일"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "unv000000002-c00000000014",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//학적사항//입학 연월일"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "unv000000002-c00000000015",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "졸업 연월일"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "unv000000002-c00000000016",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//학적사항//졸업 연월일"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "unv000000002-c00000000017",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "학위"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "unv000000002-c00000000018",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//학적사항//학위"
+                      }
+                    ]
+                  }
+                ]
+              ],
+              "fontSize": "12px"
+            }
+          },
+          {
+            "id": "unv000000003",
+            "type": "table",
+            "data": {
+              "columns": [
+                1,
+                1,
+                1,
+                1
+              ],
+              "table": [
+                [
+                  {
+                    "id": "unv000000003-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "총 취득학점"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "unv000000003-c00000000002",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "평점평균(4.5 만점)"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "unv000000003-c00000000003",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "백분위 점수"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "unv000000003-c00000000004",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "기준일"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  }
+                ],
+                [
+                  {
+                    "id": "unv000000003-c00000000005",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//성적 요약//총 취득학점"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "unv000000003-c00000000006",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//성적 요약//평점평균(4.5 만점)"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "unv000000003-c00000000007",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//성적 요약//백분위 점수"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "unv000000003-c00000000008",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//성적 요약//기준일"
+                      }
+                    ],
+                    "align": "center"
+                  }
+                ]
+              ]
+            }
+          },
+          {
+            "id": "unv000000004",
+            "type": "paragraph",
+            "data": {
+              "text": "1학기 이수 과목",
+              "fontSize": "16px",
+              "fontWeight": 600
+            }
+          },
+          {
+            "id": "unv000000005",
+            "type": "table",
+            "data": {
+              "columns": [
+                1.2,
+                1.2,
+                1.3,
+                3,
+                0.8,
+                0.8
+              ],
+              "table": [
+                [
+                  {
+                    "id": "unv000000005-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "학년도"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "unv000000005-c00000000002",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "이수구분"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "unv000000005-c00000000003",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "영역"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "unv000000005-c00000000004",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "교과목"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "unv000000005-c00000000005",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "학점"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "unv000000005-c00000000006",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "등급"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  }
+                ],
+                [
+                  {
+                    "id": "unv000000005-c00000000007",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//학년도"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "unv000000005-c00000000008",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//연도별/이수구분"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "unv000000005-c00000000009",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//영역"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "unv000000005-c00000000010",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//교과목"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "unv000000005-c00000000011",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//1학기/단위수"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "unv000000005-c00000000012",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//1학기/등급"
+                      }
+                    ],
+                    "align": "center"
+                  }
+                ]
+              ],
+              "fontSize": "12px",
+              "dataRepeat": {
+                "by": "{{schoolId}}//evaluation",
+                "index": 1,
+                "max": 0
+              },
+              "dataFilter": [
+                {
+                  "key": "unv000000005-f1",
+                  "by": "1학기/등급",
+                  "operator": "notEmpty",
+                  "value": ""
+                }
+              ],
+              "dataOrder": [
+                {
+                  "key": "unv000000005-s1",
+                  "by": "학년도",
+                  "priority": "",
+                  "order": "asc"
+                },
+                {
+                  "key": "unv000000005-s2",
+                  "by": "교과목",
+                  "priority": "",
+                  "order": "asc"
+                }
+              ]
+            }
+          },
+          {
+            "id": "unv000000006",
+            "type": "table",
+            "data": {
+              "columns": [
+                4,
+                1
+              ],
+              "table": [
+                [
+                  {
+                    "id": "unv000000006-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "1학기 취득학점"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "unv000000006-c00000000002",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//1학기/단위수[합산]"
+                      }
+                    ],
+                    "align": "center"
+                  }
+                ]
+              ],
+              "fontSize": "12px",
+              "dataRepeat": {
+                "by": "{{schoolId}}//evaluation",
+                "index": 0,
+                "max": 1
+              },
+              "dataFilter": [
+                {
+                  "key": "unv000000006-f1",
+                  "by": "1학기/단위수",
+                  "operator": "notEmpty",
+                  "value": ""
+                },
+                {
+                  "key": "unv000000006-f2",
+                  "by": "1학기/등급",
+                  "operator": "notEmpty",
+                  "value": ""
+                },
+                {
+                  "key": "unv000000006-f3",
+                  "by": "1학기/등급",
+                  "operator": "!==",
+                  "value": "F"
+                },
+                {
+                  "key": "unv000000006-f4",
+                  "by": "1학기/등급",
+                  "operator": "!==",
+                  "value": "NP"
+                }
+              ]
+            }
+          },
+          {
+            "id": "unv000000007",
+            "type": "paragraph",
+            "data": {
+              "text": "2학기 이수 과목",
+              "fontSize": "16px",
+              "fontWeight": 600
+            }
+          },
+          {
+            "id": "unv000000008",
+            "type": "table",
+            "data": {
+              "columns": [
+                1.2,
+                1.2,
+                1.3,
+                3,
+                0.8,
+                0.8
+              ],
+              "table": [
+                [
+                  {
+                    "id": "unv000000008-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "학년도"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "unv000000008-c00000000002",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "이수구분"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "unv000000008-c00000000003",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "영역"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "unv000000008-c00000000004",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "교과목"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "unv000000008-c00000000005",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "학점"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "unv000000008-c00000000006",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "등급"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  }
+                ],
+                [
+                  {
+                    "id": "unv000000008-c00000000007",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//학년도"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "unv000000008-c00000000008",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//연도별/이수구분"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "unv000000008-c00000000009",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//영역"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "unv000000008-c00000000010",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//교과목"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "unv000000008-c00000000011",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//2학기/단위수"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "unv000000008-c00000000012",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//2학기/등급"
+                      }
+                    ],
+                    "align": "center"
+                  }
+                ]
+              ],
+              "fontSize": "12px",
+              "dataRepeat": {
+                "by": "{{schoolId}}//evaluation",
+                "index": 1,
+                "max": 0
+              },
+              "dataFilter": [
+                {
+                  "key": "unv000000008-f1",
+                  "by": "2학기/등급",
+                  "operator": "notEmpty",
+                  "value": ""
+                }
+              ],
+              "dataOrder": [
+                {
+                  "key": "unv000000008-s1",
+                  "by": "학년도",
+                  "priority": "",
+                  "order": "asc"
+                },
+                {
+                  "key": "unv000000008-s2",
+                  "by": "교과목",
+                  "priority": "",
+                  "order": "asc"
+                }
+              ]
+            }
+          },
+          {
+            "id": "unv000000009",
+            "type": "table",
+            "data": {
+              "columns": [
+                4,
+                1
+              ],
+              "table": [
+                [
+                  {
+                    "id": "unv000000009-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "2학기 취득학점"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "unv000000009-c00000000002",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//2학기/단위수[합산]"
+                      }
+                    ],
+                    "align": "center"
+                  }
+                ]
+              ],
+              "fontSize": "12px",
+              "dataRepeat": {
+                "by": "{{schoolId}}//evaluation",
+                "index": 0,
+                "max": 1
+              },
+              "dataFilter": [
+                {
+                  "key": "unv000000009-f1",
+                  "by": "2학기/단위수",
+                  "operator": "notEmpty",
+                  "value": ""
+                },
+                {
+                  "key": "unv000000009-f2",
+                  "by": "2학기/등급",
+                  "operator": "notEmpty",
+                  "value": ""
+                },
+                {
+                  "key": "unv000000009-f3",
+                  "by": "2학기/등급",
+                  "operator": "!==",
+                  "value": "F"
+                },
+                {
+                  "key": "unv000000009-f4",
+                  "by": "2학기/등급",
+                  "operator": "!==",
+                  "value": "NP"
+                }
+              ]
+            }
+          },
+          {
+            "id": "unv000000010",
+            "type": "paragraph",
+            "data": {
+              "text": "인정 학점",
+              "fontSize": "16px",
+              "fontWeight": 600
+            }
+          },
+          {
+            "id": "unv000000011",
+            "type": "table",
+            "data": {
+              "columns": [
+                1,
+                2,
+                2.5,
+                1,
+                1
+              ],
+              "table": [
+                [
+                  {
+                    "id": "unv000000011-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "인정 학기"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "unv000000011-c00000000002",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "이수한 기관"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "unv000000011-c00000000003",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "과목"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "unv000000011-c00000000004",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "이수구분"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "unv000000011-c00000000005",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "인정학점"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  }
+                ],
+                [
+                  {
+                    "id": "unv000000011-c00000000006",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//인정 학점//인정 학기"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "unv000000011-c00000000007",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//인정 학점//이수한 기관"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "unv000000011-c00000000008",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//인정 학점//과목"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "unv000000011-c00000000009",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//인정 학점//이수구분"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "unv000000011-c00000000010",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//인정 학점//인정학점"
+                      }
+                    ],
+                    "align": "center"
+                  }
+                ]
+              ],
+              "fontSize": "12px",
+              "dataRepeat": {
+                "by": "{{schoolId}}//archive//인정 학점",
+                "index": 1,
+                "max": 0
+              },
+              "dataOrder": [
+                {
+                  "key": "unv000000011-s1",
+                  "by": "인정 학기",
+                  "priority": "",
+                  "order": "asc"
+                }
+              ]
+            }
+          },
+          {
+            "id": "unv000000012",
+            "type": "paragraph",
+            "data": {
+              "text": "학적 변동",
+              "fontSize": "16px",
+              "fontWeight": 600
+            }
+          },
+          {
+            "id": "unv000000013",
+            "type": "table",
+            "data": {
+              "columns": [
+                1,
+                1,
+                4
+              ],
+              "table": [
+                [
+                  {
+                    "id": "unv000000013-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "변동 연월일"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "unv000000013-c00000000002",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "종류"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "unv000000013-c00000000003",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "변동 내용"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  }
+                ],
+                [
+                  {
+                    "id": "unv000000013-c00000000004",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//학적 변동//변동 연월일"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "unv000000013-c00000000005",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//학적 변동//종류"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "unv000000013-c00000000006",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//학적 변동//변동 내용"
+                      }
+                    ]
+                  }
+                ]
+              ],
+              "fontSize": "12px",
+              "dataRepeat": {
+                "by": "{{schoolId}}//archive//학적 변동",
+                "index": 1,
+                "max": 0
+              },
+              "dataOrder": [
+                {
+                  "key": "unv000000013-s1",
+                  "by": "변동 연월일",
+                  "priority": "",
+                  "order": "asc"
+                }
+              ]
+            }
+          },
+          {
+            "id": "unv000000014",
+            "type": "paragraph",
+            "data": {
+              "text": "등급과 평점",
+              "fontSize": "16px",
+              "fontWeight": 600
+            }
+          },
+          {
+            "id": "unv000000015",
+            "type": "table",
+            "data": {
+              "columns": [
+                1,
+                0.8,
+                0.8,
+                0.8,
+                0.8,
+                0.8,
+                0.8,
+                0.8,
+                0.8,
+                0.8
+              ],
+              "table": [
+                [
+                  {
+                    "id": "unv000000015-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "등급"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "unv000000015-c00000000002",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "A+"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "unv000000015-c00000000003",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "A0"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "unv000000015-c00000000004",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "B+"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "unv000000015-c00000000005",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "B0"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "unv000000015-c00000000006",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "C+"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "unv000000015-c00000000007",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "C0"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "unv000000015-c00000000008",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "D+"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "unv000000015-c00000000009",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "D0"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "unv000000015-c00000000010",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "F"
+                    },
+                    "align": "center"
+                  }
+                ],
+                [
+                  {
+                    "id": "unv000000015-c00000000011",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "평점"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "unv000000015-c00000000012",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "4.5"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "unv000000015-c00000000013",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "4.0"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "unv000000015-c00000000014",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "3.5"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "unv000000015-c00000000015",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "3.0"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "unv000000015-c00000000016",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "2.5"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "unv000000015-c00000000017",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "2.0"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "unv000000015-c00000000018",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "1.5"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "unv000000015-c00000000019",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "1.0"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "unv000000015-c00000000020",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "0"
+                    },
+                    "align": "center"
+                  }
+                ],
+                [
+                  {
+                    "id": "unv000000015-c00000000021",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "점수"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "unv000000015-c00000000022",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "95~100"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "unv000000015-c00000000023",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "90~94"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "unv000000015-c00000000024",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "85~89"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "unv000000015-c00000000025",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "80~84"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "unv000000015-c00000000026",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "75~79"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "unv000000015-c00000000027",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "70~74"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "unv000000015-c00000000028",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "65~69"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "unv000000015-c00000000029",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "60~64"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "unv000000015-c00000000030",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "0~59"
+                    },
+                    "align": "center"
+                  }
+                ]
+              ],
+              "fontSize": "11px"
+            }
+          },
+          {
+            "id": "unv000000016",
+            "type": "paragraph",
+            "data": {
+              "text": "P(통과)와 NP(미통과)는 평점에 넣지 않습니다.",
+              "fontSize": "12px"
+            }
+          },
+          {
+            "id": "unv000000017",
+            "type": "paragraph",
+            "data": {
+              "text": "위 사실을 증명합니다.",
+              "fontSize": "14px",
+              "textAlign": "center"
+            }
+          },
+          {
+            "id": "unv000000018",
+            "type": "table",
+            "data": {
+              "columns": [
+                1,
+                2,
+                1,
+                2
+              ],
+              "table": [
+                [
+                  {
+                    "id": "unv000000018-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "발급일"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "unv000000018-c00000000002",
+                    "type": "paragraph",
+                    "data": {
+                      "text": ""
+                    }
+                  },
+                  {
+                    "id": "unv000000018-c00000000003",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "발급 책임자"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "unv000000018-c00000000004",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "\n\n"
+                    }
+                  }
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

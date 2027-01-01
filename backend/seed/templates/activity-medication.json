@@ -1,0 +1,137 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "투약 의뢰서",
+  "description": "학교에서 먹을 약의 이름, 양, 시간을 보호자가 적어 맡깁니다.",
+  "category": "request",
+  "payload": {
+    "title": "투약 의뢰서",
+    "description": "학교에서 먹을 약의 이름, 양, 시간을 보호자가 적어 맡깁니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "학생 이름과 반",
+        "type": "text",
+        "required": true,
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "증상 또는 진단",
+        "type": "text",
+        "required": true,
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "약 이름",
+        "type": "text",
+        "required": true,
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "한 번에 먹는 양",
+        "type": "text",
+        "required": true,
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "먹는 날",
+        "type": "multiDate",
+        "required": true,
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "먹는 때",
+        "type": "multiSelect",
+        "required": true,
+        "options": [
+          "아침",
+          "점심 먹기 전",
+          "점심 먹은 뒤",
+          "저녁",
+          "증상이 있을 때"
+        ],
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "보관 방법",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "실온",
+          "냉장"
+        ],
+        "order": 6
+      },
+      {
+        "_id": "f8",
+        "label": "알레르기와 주의할 점",
+        "type": "textarea",
+        "required": false,
+        "order": 7
+      },
+      {
+        "_id": "f9",
+        "label": "처방전 또는 약 봉투 사진",
+        "type": "file",
+        "required": true,
+        "order": 8
+      },
+      {
+        "_id": "f10",
+        "label": "급할 때 연락처",
+        "type": "text",
+        "required": true,
+        "order": 9
+      },
+      {
+        "_id": "f11",
+        "label": "보호자 서명",
+        "type": "signature",
+        "required": true,
+        "order": 10
+      },
+      {
+        "_id": "f12",
+        "label": "확인",
+        "type": "select",
+        "required": false,
+        "options": [
+          "접수",
+          "보호자와 통화 필요",
+          "투약 마침"
+        ],
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 11
+      },
+      {
+        "_id": "f13",
+        "label": "투약 기록",
+        "type": "textarea",
+        "required": false,
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 12
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "output": {
+      "content": "<h1 style=\"text-align: center\">투약 의뢰서</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학생</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f1\">학생 이름과 반</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>증상, 진단</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f2\">증상 또는 진단</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>약 이름</p></th><td colwidth=\"228\"><p><span data-output=\"field:f3\">약 이름</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>한 번 양</p></th><td colwidth=\"228\"><p><span data-output=\"field:f4\">한 번에 먹는 양</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>먹는 날</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f5\">먹는 날</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>먹는 때</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f6\">먹는 때</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>보관 방법</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f7\">보관 방법</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>주의할 점</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f8\">알레르기와 주의할 점</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>급한 연락처</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f10\">급할 때 연락처</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>붙임</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f9\">처방전 또는 약 봉투 사진</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\">위와 같이 투약을 의뢰합니다.</p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">보호자 <span data-output=\"field:f11\">보호자 서명</span></p>\n\n### 보건실 기록\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>확인</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f12\">확인</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>투약 기록</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f13\">투약 기록</span></p></td></tr></tbody></table>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+    },
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

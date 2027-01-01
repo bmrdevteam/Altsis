@@ -435,6 +435,9 @@
         "따라 하기",
         "더 보기"
       ]
+    },
+    "한국어 문서에만 쓰는 셈말(언어가 아니라 문서의 값)": {
+      "frontend/src/utils/activityOutput/tables.ts": "*"
     }
   }
 }

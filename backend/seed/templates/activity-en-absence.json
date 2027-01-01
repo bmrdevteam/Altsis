@@ -1,0 +1,150 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "en",
+  "version": 1,
+  "title": "Absence Note",
+  "description": "Families report an absence, late arrival or early dismissal.",
+  "category": "request",
+  "payload": {
+    "title": "Absence Note",
+    "description": "Families report an absence, late arrival or early dismissal.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "Student name and grade",
+        "type": "text",
+        "required": true,
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "Type",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "Absence",
+          "Late arrival",
+          "Early dismissal"
+        ],
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "Date",
+        "type": "multiDate",
+        "required": true,
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "Time",
+        "type": "time",
+        "required": true,
+        "order": 3,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f2",
+              "operator": "equals",
+              "value": "Late arrival"
+            },
+            {
+              "fieldId": "f2",
+              "operator": "equals",
+              "value": "Early dismissal"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f5",
+        "label": "Who will pick up the student",
+        "type": "text",
+        "required": true,
+        "order": 4,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f2",
+              "operator": "equals",
+              "value": "Early dismissal"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f6",
+        "label": "Reason",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Illness",
+          "Medical appointment",
+          "Family emergency",
+          "Religious observance",
+          "School activity",
+          "Other"
+        ],
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "Details",
+        "type": "textarea",
+        "required": false,
+        "order": 6
+      },
+      {
+        "_id": "f8",
+        "label": "Doctor's note or document",
+        "type": "file",
+        "required": false,
+        "order": 7
+      },
+      {
+        "_id": "f9",
+        "label": "Parent or guardian name",
+        "type": "text",
+        "required": true,
+        "order": 8
+      },
+      {
+        "_id": "f10",
+        "label": "Parent or guardian signature",
+        "type": "signature",
+        "required": true,
+        "order": 9
+      },
+      {
+        "_id": "f11",
+        "label": "Attendance code",
+        "type": "select",
+        "required": false,
+        "options": [
+          "Excused",
+          "Unexcused",
+          "More information needed"
+        ],
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 10
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "output": {
+      "content": "<h1 style=\"text-align: center\">Absence Note</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>School</p></th><td colwidth=\"228\"><p><span data-output=\"school\">School name</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Date</p></th><td colwidth=\"228\"><p><span data-output=\"submittedAt\">Date submitted</span></p></td></tr></tbody></table>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Student</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f1\">Student name and grade</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Type</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f2\">Type</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Date of absence</p></th><td colwidth=\"228\"><p><span data-output=\"field:f3\">Date</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Time</p></th><td colwidth=\"228\"><p><span data-output=\"field:f4\">Time</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Pick-up person</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f5\">Who will pick up the student</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Reason</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f6\">Reason</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Details</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f7\">Details</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Attached</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f8\">Doctor's note or document</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Office use</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f11\">Attendance code</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: right\">Parent or guardian: <span data-output=\"field:f9\">Parent or guardian name</span> <span data-output=\"field:f10\">Parent or guardian signature</span></p>\n\n<p style=\"text-align: right\">Date: <span data-output=\"submittedAt\">Date submitted</span></p>"
+    },
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

@@ -1,12 +1,8 @@
 import { BOARD_TAB } from "utils/boardTabs";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import i18n from "i18n";
 import { formatDateTimeWithWeekday } from "i18n/format";
-import { dayKeyBriefLabel, dayKeyLabel, instantLabel, isDayKey } from "./formDates";
-import { FormImageAnswerView } from "./FormImageAnswer";
-import { formatSpecialAnswer } from "./formSpecialAnswer";
-import { FormLocationAnswerView } from "./FormLocationAnswer";
+import { instantLabel } from "./formDates";
 import { useNavigate } from "react-router-dom";
 import style from "./altBoard.module.scss";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
@@ -14,25 +10,26 @@ import { useAuth } from "contexts/authContext";
 import Button from "components/button/Button";
 import Popup from "components/popup/Popup";
 import Svg from "assets/svg/Svg";
-import { DocumentView, MarkdownWysiwygView } from "components/markdown";
 import { isCurrentApprover, normalizeApprovalValue } from "utils/approvalLine";
 import { shownStepLabel } from "utils/approvalStepLabel";
-import { TApprovalLine } from "types/altForm";
+import { TActivityOutput, TApprovalLine } from "types/altForm";
+import ApprovalAnswerView from "./ApprovalAnswerView";
 import ApprovalProgressBlock from "./ApprovalProgressBlock";
 import ApprovalReasonField, { confirmDecisionReason } from "./ApprovalReasonField";
-import { fileAnswerLabel } from "./formDocLink";
 import FilePreviewModal from "./FilePreviewModal";
-import FormFileAnswerList from "./FormFileAnswerList";
 import { TFormFileRef } from "./formFilePreview";
-import { formatAiChatCell } from "./formAiChat";
-import { formatReadableValue } from "./formFieldDisplay";
 import { composeApprovalCardTitle } from "./sheetApprovalList";
+import ActivityOutputView from "./output/ActivityOutputView";
+import OutputBar from "./output/OutputBar";
+import type { TOutputView } from "./output/OutputViewSwitch";
+import outputStyle from "./output/output.module.scss";
 
 type FieldMeta = {
   _id: string;
   label: string;
   type: string;
   content?: string;
+  options?: string[];
   approvalLine?: TApprovalLine;
 };
 
@@ -103,60 +100,6 @@ const pendingMatchesKeyword = (item: PendingItem, keyword: string) => {
 const SUBMITTED_STAMP = { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" } as const;
 const formatSubmittedAt = (iso?: string) => (iso ? formatDateTimeWithWeekday(iso) : null);
 
-/** 승인 대기 팝업용 — JSON이 아닌 읽기 쉬운 표시 */
-const formatFieldDisplay = (value: any, field?: FieldMeta): string => {
-  if (value === null || value === undefined || value === "") return "-";
-
-  if (field?.type === "userSelect" && typeof value === "object") {
-    return value.userName
-      ? `${value.userName}${value.userId ? `(${value.userId})` : ""}`
-      : "-";
-  }
-
-  if (field?.type === "date" && isDayKey(value)) return dayKeyLabel(value);
-
-  if (field?.type === "multiDate" && Array.isArray(value)) {
-    return (
-      value.map((v: string) => (isDayKey(v) ? dayKeyBriefLabel(v) : v)).join(", ") || "-"
-    );
-  }
-
-  if (field?.type === "link" && typeof value === "object" && value?.url) {
-    return value.title || value.ogTitle || value.url;
-  }
-
-  const special = formatSpecialAnswer(field?.type, value);
-  if (special !== null) return special || "-";
-
-  if (field?.type === "file" && Array.isArray(value)) {
-    return (
-      value.map((item) => fileAnswerLabel(item)).filter(Boolean).join(", ") ||
-      "-"
-    );
-  }
-
-  if (field?.type === "rating") {
-    return value ? `${"★".repeat(Number(value))}` : "-";
-  }
-
-  if (field?.type === "circulation") {
-    return formatReadableValue(value) || "-";
-  }
-
-  if (field?.type === "checkbox" || field?.type === "multiSelect") {
-    if (Array.isArray(value)) {
-      return formatReadableValue(value) || "-";
-    }
-  }
-
-  if (Array.isArray(value)) return formatReadableValue(value) || "-";
-  if (typeof value === "boolean") return i18n.t(value ? "forms:approvalView.yes" : "forms:approvalView.no");
-  if (typeof value === "object") {
-    return formatReadableValue(value) || "-";
-  }
-  return String(value);
-};
-
 const PendingApprovalsPanel = ({
   boardId,
   canDeleteAnyRow = false,
@@ -180,6 +123,9 @@ const PendingApprovalsPanel = ({
   const [outgoing, setOutgoing] = useState<PendingItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [active, setActive] = useState<PendingItem | null>(null);
+  const [outputs, setOutputs] = useState<Record<string, TActivityOutput>>({});
+  const [outputView, setOutputView] = useState<TOutputView>("document");
+  const paperRef = useRef<HTMLDivElement>(null);
   const [activeKind, setActiveKind] = useState<ActiveKind>("approve");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
@@ -191,6 +137,7 @@ const PendingApprovalsPanel = ({
   const openItem = (item: PendingItem, kind: ActiveKind) => {
     setActive(item);
     setActiveKind(kind);
+    setOutputView("document");
     setReason("");
     setPreviewFile(null);
   };
@@ -199,13 +146,14 @@ const PendingApprovalsPanel = ({
     const gen = ++loadGenRef.current;
     setLoading(true);
     try {
-      const { items: list, outgoing: outList, count } =
+      const { items: list, outgoing: outList, outputs: documents, count } =
         await AltSheetRowAPI.RAltSheetRowPendingApprovals({
           query: { board: boardId },
         });
       if (gen !== loadGenRef.current) return;
       setItems(list);
       setOutgoing(outList);
+      setOutputs(documents);
       onCountChange?.(count);
     } catch (err) {
       if (gen !== loadGenRef.current) return;
@@ -316,98 +264,6 @@ const PendingApprovalsPanel = ({
     (f) => f.type !== "approval"
   );
 
-  const renderFieldValue = (f: FieldMeta) => {
-    const val = active?.rowData?.[f._id];
-
-    if (f.type === "file") {
-      const items = Array.isArray(val) ? val : [];
-      return (
-        <FormFileAnswerList items={items} onPreview={setPreviewFile} />
-      );
-    }
-
-    if (f.type === "link" && val && typeof val === "object" && val.url) {
-      return (
-        <a
-          href={val.url.startsWith("http") ? val.url : `https://${val.url}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={style.uploadedFileLink}
-        >
-          {val.title || val.ogTitle || val.url}
-        </a>
-      );
-    }
-
-    if (f.type === "docResponse" && val) {
-      return (
-        <div className={style.contentFieldBody}>
-          <MarkdownWysiwygView content={formatReadableValue(val)} />
-        </div>
-      );
-    }
-
-    if (f.type === "aiChat") {
-      const label = formatAiChatCell(val);
-      return label || (
-        <span style={{ color: "var(--text-color-2)", fontStyle: "italic" }}>
-          —
-        </span>
-      );
-    }
-
-    if (f.type === "signature" || f.type === "drawing") {
-      return <FormImageAnswerView mode={f.type} value={val} />;
-    }
-
-    if (f.type === "location") {
-      return <FormLocationAnswerView value={val} />;
-    }
-
-    if (f.type === "content") {
-      const md = f.content || val;
-      if (!md) {
-        return (
-          <span style={{ color: "var(--text-color-2)", fontStyle: "italic" }}>
-            —
-          </span>
-        );
-      }
-      return (
-        <div className={style.contentFieldBody}>
-          <DocumentView content={String(md)} />
-        </div>
-      );
-    }
-
-    if (f.type === "textarea" && val) {
-      const text = formatReadableValue(val) || (typeof val === "string" ? val : "");
-      if (!text) {
-        return (
-          <span style={{ color: "var(--text-color-2)", fontStyle: "italic" }}>
-            —
-          </span>
-        );
-      }
-      return (
-        <div style={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
-          {text}
-        </div>
-      );
-    }
-
-    const display = formatFieldDisplay(val, f);
-    if (display === "-") {
-      return (
-        <span style={{ color: "var(--text-color-2)", fontStyle: "italic" }}>
-          —
-        </span>
-      );
-    }
-
-    return <>{display}</>;
-  };
-
   const activeSubmittedAt = formatSubmittedAt(active?.submittedAt);
 
   const activeApprovalField = active
@@ -434,6 +290,53 @@ const PendingApprovalsPanel = ({
     setActive(null);
     navigate(`/boards/${boardId}?sheet=${formId}&row=${rowId}&edit=1#${BOARD_TAB.activities}`);
   };
+
+  const activeOutput = active ? outputs[active.formId] : undefined;
+  const asDocument = !!activeOutput && outputView === "document";
+  /** 문서가 있는 활동은 문서 위의 줄에, 없으면 창 아래에 놓는다 */
+  const actionButtons = (withClose: boolean) => (
+    <>
+              {canEditActive && (
+                <Button type="ghost" disabled={busy} onClick={handleEdit}>
+                  {t("approvalView.edit")}
+                </Button>
+              )}
+              {withClose && (
+              <Button
+                type="ghost"
+                disabled={busy}
+                onClick={() => setActive(null)}
+              >
+                {t("approvalView.close")}
+              </Button>
+              )}
+              {!isReadonly && (
+                <>
+                  <Button
+                    type="ghost"
+                    disabled={busy}
+                    style={{ color: "var(--status-error)" }}
+                    onClick={() => handleAction("rejected")}
+                  >
+                    {t("approvalView.reject")}
+                  </Button>
+                  <Button
+                    type="ghost"
+                    disabled={busy}
+                    style={{ color: "var(--status-success)" }}
+                    onClick={() => handleAction("approved")}
+                  >
+                    {t("approvalView.approve")}
+                  </Button>
+                </>
+              )}
+    </>
+  );
+  const reasonField = !isReadonly && (
+    <div className={style.approvalReasonSection}>
+      <ApprovalReasonField id="approval-reason" value={reason} onChange={setReason} disabled={busy} />
+    </div>
+  );
 
   return (
     <>
@@ -588,7 +491,7 @@ const PendingApprovalsPanel = ({
             maxWidth: "min(960px, 96vw)",
             width: "100%",
           }}
-          footer={
+          footer={activeOutput ? undefined : (
             <div
               style={{
                 display: "flex",
@@ -597,43 +500,34 @@ const PendingApprovalsPanel = ({
                 width: "100%",
               }}
             >
-              {canEditActive && (
-                <Button type="ghost" disabled={busy} onClick={handleEdit}>
-                  {t("approvalView.edit")}
-                </Button>
-              )}
-              <Button
-                type="ghost"
-                disabled={busy}
-                onClick={() => setActive(null)}
-              >
-                {t("approvalView.close")}
-              </Button>
-              {!isReadonly && (
-                <>
-                  <Button
-                    type="ghost"
-                    disabled={busy}
-                    style={{ color: "var(--status-error)" }}
-                    onClick={() => handleAction("rejected")}
-                  >
-                    {t("approvalView.reject")}
-                  </Button>
-                  <Button
-                    type="ghost"
-                    disabled={busy}
-                    style={{ color: "var(--status-success)" }}
-                    onClick={() => handleAction("approved")}
-                  >
-                    {t("approvalView.approve")}
-                  </Button>
-                </>
-              )}
+              {actionButtons(true)}
             </div>
-          }
+          )}
         >
           <div className={style.approvalPopupBody}>
             <div className={style.rendererBody}>
+              {activeOutput && (
+                <>
+                  <OutputBar view={outputView} onView={setOutputView} paperRef={paperRef} title={pendingItemCardTitle(active)}>
+                    {actionButtons(false)}
+                  </OutputBar>
+                  {reasonField}
+                </>
+              )}
+              {activeOutput && asDocument && (
+                <div className={outputStyle.desk} ref={paperRef}>
+                  <ActivityOutputView
+                    output={activeOutput}
+                    fields={active.fields || []}
+                    data={{ ...active.rowData, [active.fieldId]: active.approval }}
+                    submitter={active.respondentName}
+                    submittedAt={active.submittedAt}
+                    onPreview={setPreviewFile}
+                  />
+                </div>
+              )}
+              {!asDocument && (
+              <>
               <div className={style.rendererMeta}>
                 <span
                   className={`${style.formCardBadge} ${
@@ -681,8 +575,10 @@ const PendingApprovalsPanel = ({
                   )}
                 </div>
               </div>
+              </>
+              )}
 
-              {visibleFields.map((f) => {
+              {!asDocument && visibleFields.map((f) => {
                 const val = active.rowData?.[f._id];
                 const empty =
                   f.type === "content"
@@ -705,7 +601,7 @@ const PendingApprovalsPanel = ({
                       </div>
                     )}
                     <div className={style.docViewValue}>
-                      {renderFieldValue(f)}
+                      <ApprovalAnswerView field={f} value={val} onPreview={setPreviewFile} />
                     </div>
                   </div>
                 );
@@ -716,11 +612,7 @@ const PendingApprovalsPanel = ({
                 currentStepIndex={activeApprovalData?.currentStep ?? 0}
               />
 
-              {!isReadonly && (
-                <div className={style.approvalReasonSection}>
-                  <ApprovalReasonField id="approval-reason" value={reason} onChange={setReason} disabled={busy} />
-                </div>
-              )}
+              {!activeOutput && reasonField}
             </div>
           </div>
         </Popup>

@@ -1,0 +1,214 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "채용 면접 심사표",
+  "description": "심사 위원이 지원자마다 같은 기준으로 점수와 근거를 남깁니다.",
+  "category": "record",
+  "payload": {
+    "title": "채용 면접 심사표",
+    "description": "심사 위원이 지원자마다 같은 기준으로 점수와 근거를 남깁니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "지원 분야",
+        "type": "text",
+        "required": true,
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "지원자 번호",
+        "type": "text",
+        "required": true,
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "이해관계가 있나요",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "없습니다",
+          "있습니다"
+        ],
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "심사 제외",
+        "type": "content",
+        "required": false,
+        "content": "이 지원자는 심사하지 않습니다. 그대로 내면 담당자가 다른 위원으로 바꿉니다.",
+        "order": 3,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f3",
+              "operator": "equals",
+              "value": "있습니다"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f5",
+        "label": "전문성",
+        "type": "scale",
+        "required": true,
+        "validation": {
+          "min": 1,
+          "max": 5,
+          "minLabel": "부족하다",
+          "maxLabel": "뛰어나다"
+        },
+        "order": 4,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f3",
+              "operator": "equals",
+              "value": "없습니다"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f6",
+        "label": "수업·업무 실행력",
+        "type": "scale",
+        "required": true,
+        "validation": {
+          "min": 1,
+          "max": 5,
+          "minLabel": "부족하다",
+          "maxLabel": "뛰어나다"
+        },
+        "order": 5,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f3",
+              "operator": "equals",
+              "value": "없습니다"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f7",
+        "label": "학생 이해",
+        "type": "scale",
+        "required": true,
+        "validation": {
+          "min": 1,
+          "max": 5,
+          "minLabel": "부족하다",
+          "maxLabel": "뛰어나다"
+        },
+        "order": 6,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f3",
+              "operator": "equals",
+              "value": "없습니다"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f8",
+        "label": "협력과 소통",
+        "type": "scale",
+        "required": true,
+        "validation": {
+          "min": 1,
+          "max": 5,
+          "minLabel": "부족하다",
+          "maxLabel": "뛰어나다"
+        },
+        "order": 7,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f3",
+              "operator": "equals",
+              "value": "없습니다"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f9",
+        "label": "점수의 근거",
+        "type": "textarea",
+        "required": true,
+        "order": 8,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f3",
+              "operator": "equals",
+              "value": "없습니다"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f10",
+        "label": "종합 의견",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "추천",
+          "보류",
+          "추천하지 않음"
+        ],
+        "order": 9,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f3",
+              "operator": "equals",
+              "value": "없습니다"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f11",
+        "label": "심사 위원 서명",
+        "type": "signature",
+        "required": true,
+        "order": 10
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "output": {
+      "content": "<h1 style=\"text-align: center\">면접 심사표</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>지원 분야</p></th><td colwidth=\"228\"><p><span data-output=\"field:f1\">지원 분야</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>지원자 번호</p></th><td colwidth=\"228\"><p><span data-output=\"field:f2\">지원자 번호</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>이해관계</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f3\">이해관계가 있나요</span></p></td></tr></tbody></table>\n\n### 심사\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>전문성</p></th><td colwidth=\"228\"><p><span data-output=\"field:f5\">전문성</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>실행력</p></th><td colwidth=\"228\"><p><span data-output=\"field:f6\">수업·업무 실행력</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학생 이해</p></th><td colwidth=\"228\"><p><span data-output=\"field:f7\">학생 이해</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>협력과 소통</p></th><td colwidth=\"228\"><p><span data-output=\"field:f8\">협력과 소통</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>점수의 근거</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f9\">점수의 근거</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>종합 의견</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f10\">종합 의견</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">심사 위원 <span data-output=\"submitter\">낸 사람</span> <span data-output=\"field:f11\">심사 위원 서명</span></p>"
+    },
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}
