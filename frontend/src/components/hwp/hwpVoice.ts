@@ -2,7 +2,7 @@
  * 말로 쓰기가 한글 편집기에 쓰는 일. 편집기는 커서 자리에 글을 넣는 손잡이를 주지 않아, 사람이 붙여넣은 것처럼 넣는다:
  * 편집기가 글자를 받는 칸에 붙여넣기 신호를 보내면 커서 자리에 들어가고 실행 취소 기록에도 하나씩 남는다.
  */
-import { minutesWord as t, TMinutes, TMinutesWord } from "components/voice/minutes";
+import { notesWord as t, todoRows, TTalkNotes, TNotesWord } from "components/voice/talkNotes";
 import type { TVoiceTarget } from "components/voice/useVoiceDocument";
 import type { THwpStudio } from "./hwpStudio";
 
@@ -30,21 +30,21 @@ export const pasteIntoStudio = (frame: HTMLIFrameElement, studio: THwpStudio, te
 
 const escape = (text: string) => text.replace(/[&<>"]/g, (one) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[one] as string);
 
-/** 회의록의 글과 HTML. 표를 담으려고 HTML로 넣고, 받지 못하면 편집기가 글로 넣는다. said가 있으면 그 아래 받아쓴 글로 둔다. */
-export const minutesPaste = ({ agenda, decisions, todos }: TMinutes, said = ""): { text: string; html: string } => {
-  const title = (name: TMinutesWord) => `<p><b>${escape(t(name))}</b></p>`;
-  const lines = (name: TMinutesWord, items: string[]) =>
+/** 대화 정리를 글과 HTML로. 표를 담으려고 HTML로 넣고, 받지 못하면 편집기가 글로 넣는다. said가 있으면 그 아래 받아쓴 글로 둔다. */
+export const notesPaste = ({ talked, decisions, todos }: TTalkNotes, said = ""): { text: string; html: string } => {
+  const title = (name: TNotesWord) => `<p><b>${escape(t(name))}</b></p>`;
+  const lines = (name: TNotesWord, items: string[]) =>
     items.length ? [{ text: [t(name), ...items.map((item) => `- ${item}`), ""], html: `${title(name)}${items.map((item) => `<p>- ${escape(item)}</p>`).join("")}<p></p>` }] : [];
-  const rows = [[t("task"), t("who"), t("due")], ...todos.map(({ task, who, due }) => [task, who, due])];
+  const rows = todoRows(todos);
   const table = {
     text: [t("todos"), ...rows.map((row) => row.join("\t")), ""],
     html: `${title("todos")}<table border="1" style="border-collapse:collapse">${rows.map((row) => `<tr>${row.map((cell) => `<td>${escape(cell)}</td>`).join("")}</tr>`).join("")}</table><p></p>`,
   };
   const words = said.split("\n");
   const parts = [
-    ...lines("agenda", agenda),
+    ...lines("talked", talked),
     ...lines("decisions", decisions),
-    ...(todos.length ? [table] : []),
+    ...(rows[0].length > 1 ? [table] : lines("todos", todos.map(({ task }) => task))),
     ...(said ? [{ text: [t("said"), ...words], html: `${title("said")}${words.map((line) => `<p>${escape(line)}</p>`).join("")}` }] : []),
   ];
   return { text: ["", ...parts.flatMap(({ text }) => text)].join("\n"), html: `<p></p>${parts.map(({ html }) => html).join("")}` };
@@ -57,7 +57,7 @@ export const hwpVoiceTarget = (now: () => THwpDesk, onStuck: (stuck: boolean) =>
   let said = "";
   /** 아직 넣지 못한 말 */
   let waiting = "";
-  /** 말하기 전과 회의록을 넣기 전의 글. 실행 취소로 돌아갈 곳이다 */
+  /** 말하기 전과 정리한 글을 넣기 전의 글. 실행 취소로 돌아갈 곳이다 */
   let start = "";
   let under = "";
   /** 사이에 사람이 고치지 않았다. 고쳤으면 실행 취소로 걷어 낼 수 없다 */
@@ -120,19 +120,19 @@ export const hwpVoiceTarget = (now: () => THwpDesk, onStuck: (stuck: boolean) =>
       });
       flush();
     },
-    addMinutes: (minutes, onTouched) => {
-      // 회의록이 위에, 받아쓴 글이 아래에 오게 말로 넣은 것을 걷고 함께 넣는다.
-      // 사이에 고친 것이 있으면 잃지 않게, 받아쓴 글은 두고 커서 자리에 회의록만 넣는다.
+    addNotes: (notes, onTouched) => {
+      // 정리한 글이 위에, 받아쓴 글이 아래에 오게 말로 넣은 것을 걷고 함께 넣는다.
+      // 사이에 고친 것이 있으면 잃지 않게, 받아쓴 글은 두고 커서 자리에 정리한 글만 넣는다.
       const lifted = clean && !waiting && undoTo(start);
       under = now().studio?.text() ?? "";
-      const { text, html } = minutesPaste(minutes, lifted ? said : "");
+      const { text, html } = notesPaste(notes, lifted ? said : "");
       if (!paste(text, html)) {
         if (lifted) paste(said);
         throw new Error("HWP_NO_CARET");
       }
       touched = onTouched;
     },
-    removeMinutes: () => {
+    removeNotes: () => {
       touched = null;
       if (undoTo(under) && clean && under === start) paste(said);
     },

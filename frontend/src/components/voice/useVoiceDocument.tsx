@@ -1,11 +1,11 @@
-/** 문서와 한글이 함께 쓰는 말로 쓰기: 도구 줄의 단추, 그 아래 한 줄, 회의록 정리. 글을 넣는 법만 편집기마다 다르다(TVoiceTarget). */
+/** 문서와 한글이 함께 쓰는 말로 쓰기: 도구 줄의 단추, 그 아래 한 줄, 대화 정리. 글을 넣는 법만 편집기마다 다르다(TVoiceTarget). */
 import { ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import ribbon from "components/editorRibbon/ribbon.module.scss";
 import { useAuthMaybe } from "contexts/authContext";
 import useAlterEnabled from "hooks/useAlterEnabled";
 import { alterPlaceOf } from "utils/alterPlace";
-import { requestMinutes, TMinutes } from "./minutes";
+import { requestNotes, TTalkNotes } from "./talkNotes";
 import useVoice from "./useVoice";
 import VoiceIcon from "./VoiceIcon";
 import { supportsVoice } from "./voiceLib";
@@ -18,9 +18,9 @@ export type TVoiceTarget = {
   write: (pieces: TPiece[]) => void;
   /** 아직 바뀔 수 있는 말. 문서 안에 흐리게 보일 수 있는 편집기만 */
   hint?: (text: string) => void;
-  /** @param onTouched 그 뒤에 글을 더 고쳐 회의록만 되돌릴 수 없게 됐다 */
-  addMinutes: (minutes: TMinutes, onTouched: () => void) => void;
-  removeMinutes: () => void;
+  /** @param onTouched 그 뒤에 글을 더 고쳐 정리한 글만 되돌릴 수 없게 됐다 */
+  addNotes: (notes: TTalkNotes, onTouched: () => void) => void;
+  removeNotes: () => void;
 };
 
 type Options = {
@@ -77,11 +77,11 @@ const useVoiceDocument = ({ target, on, stuck }: Options): { button: ReactNode; 
   const make = async () => {
     setState("making");
     try {
-      const minutes = await requestMinutes(place, said);
+      const notes = await requestNotes(place, said);
       if (!alive.current) return;
-      if (!minutes.agenda.length && !minutes.decisions.length && !minutes.todos.length) throw new Error("NO_MINUTES");
+      if (!notes.talked.length && !notes.decisions.length && !notes.todos.length) throw new Error("NO_NOTES");
       setState("made");
-      target.addMinutes(minutes, () => alive.current && setState((was) => (was === "made" ? "kept" : was)));
+      target.addNotes(notes, () => alive.current && setState((was) => (was === "made" ? "kept" : was)));
     } catch (failure) {
       console.error(failure);
       if (alive.current) setState("failed");
@@ -105,13 +105,13 @@ const useVoiceDocument = ({ target, on, stuck }: Options): { button: ReactNode; 
         partial={stuck ? t("voice.place") : partial}
         written={!!said}
         onClose={close}
-        minutes={
+        notes={
           alter && place && auth?.currentRegistration?.role !== "student"
             ? {
                 state,
                 make: () => void make(),
                 undo: () => {
-                  target.removeMinutes();
+                  target.removeNotes();
                   setState("none");
                 },
               }

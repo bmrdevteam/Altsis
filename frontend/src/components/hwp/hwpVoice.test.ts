@@ -1,8 +1,8 @@
 /** 편집기는 흉내 낸다: 붙여넣기 신호를 받은 글을 그대로 잇고, 실행 취소는 한 번에 하나씩 걷는다. */
-import { hwpVoiceTarget, minutesPaste } from "./hwpVoice";
+import { hwpVoiceTarget, notesPaste } from "./hwpVoice";
 import type { THwpStudio } from "./hwpStudio";
 
-const minutes = { agenda: ["캠프 <일정>"], decisions: [], todos: [{ task: "안내문", who: "", due: "금요일" }] };
+const notes = { talked: ["캠프 <일정>"], decisions: [], todos: [{ task: "안내문", who: "", due: "금요일" }] };
 const piece = (text: string, paragraph = false) => ({ text, join: false, paragraph });
 
 const desk = (frozen = { on: false }) => {
@@ -44,16 +44,16 @@ it("커서 자리에 이어 쓰고, 문단을 나눈다", () => {
   expect(studio.text()).toBe("안녕하세요. 오늘은\n다음은");
 });
 
-it("회의록은 받아쓴 글 위에 넣고, 되돌리면 받아쓴 글만 남는다", () => {
+it("정리한 글은 받아쓴 글 위에 넣고, 되돌리면 받아쓴 글만 남는다", () => {
   const { studio, target } = desk();
   target.begin();
   target.write([piece("캠프를")]);
   target.write([piece("정합니다.")]);
-  target.addMinutes(minutes, jest.fn());
+  target.addNotes(notes, jest.fn());
   const made = studio.text();
-  expect(made.indexOf("안건")).toBeLessThan(made.indexOf("캠프를 정합니다."));
+  expect(made.indexOf("나눈 이야기")).toBeLessThan(made.indexOf("캠프를 정합니다."));
   expect(made.split("캠프를 정합니다.")).toHaveLength(2);
-  target.removeMinutes();
+  target.removeNotes();
   expect(studio.text()).toBe("캠프를 정합니다.");
 });
 
@@ -62,18 +62,18 @@ it("사이에 사람이 고쳤으면 고친 것을 걷지 않는다", () => {
   target.begin();
   target.write([piece("말한 글.")]);
   put("고친 글.");
-  target.addMinutes(minutes, jest.fn());
-  expect(studio.text()).toMatch(/^말한 글\.고친 글\.\n안건/);
-  target.removeMinutes();
+  target.addNotes(notes, jest.fn());
+  expect(studio.text()).toMatch(/^말한 글\.고친 글\.\n나눈 이야기/);
+  target.removeNotes();
   expect(studio.text()).toBe("말한 글.고친 글.");
 });
 
-it("회의록을 넣은 뒤 사람이 고치면 알린다", () => {
+it("정리한 글을 넣은 뒤 사람이 고치면 알린다", () => {
   const { put, target } = desk();
   const onTouched = jest.fn();
   target.begin();
   target.write([piece("말")]);
-  target.addMinutes(minutes, onTouched);
+  target.addNotes(notes, onTouched);
   expect(onTouched).not.toHaveBeenCalled();
   put("더");
   expect(onTouched).toHaveBeenCalled();
@@ -91,6 +91,16 @@ it("넣을 자리가 없으면 말을 쥐고 있다가 자리가 생기면 넣�
   expect(onStuck).toHaveBeenLastCalledWith(false);
 });
 
-it("회의록의 HTML은 글자를 태그로 읽지 않게 한다", () => {
-  expect(minutesPaste(minutes).html).toContain("캠프 &lt;일정&gt;");
+it("정리한 글의 HTML은 글자를 태그로 읽지 않게 한다", () => {
+  expect(notesPaste(notes).html).toContain("캠프 &lt;일정&gt;");
+});
+
+it("상담처럼 정한 것이 없으면 그 칸을 빼고, 맡은 이와 기한이 없는 할 일은 줄로 적는다", () => {
+  const { text, html } = notesPaste({ talked: ["요즘 아침에 일어나기 어렵다고 했다"], decisions: [], todos: [{ task: "잠드는 시간 적어 보기", who: "", due: "" }] });
+  expect(text).toBe("\n나눈 이야기\n- 요즘 아침에 일어나기 어렵다고 했다\n\n할 일\n- 잠드는 시간 적어 보기\n");
+  expect(html).not.toContain("<table");
+});
+
+it("할 일 표에는 나온 칸만 둔다", () => {
+  expect(notesPaste(notes).text).toContain("할 일\t언제까지\n안내문\t금요일");
 });
