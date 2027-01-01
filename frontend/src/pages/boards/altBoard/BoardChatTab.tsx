@@ -610,6 +610,7 @@ const BoardChatTab = ({
         <BoardChatSearchPanel
           boardId={board._id}
           roomId={roomId}
+          messages={messages}
           onJump={handleJumpToMessage}
           onClose={() => setShowSearch(false)}
         />
