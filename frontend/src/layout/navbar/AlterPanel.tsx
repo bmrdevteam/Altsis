@@ -4340,6 +4340,11 @@ const AlterPanel = ({ onClose }: Props) => {
               placeholder={i18n.t("alter:history.searchPlaceholder")}
               aria-label={i18n.t("alter:history.search")}
             />
+            {historySelectMode ? null : (
+              <button type="button" className={style.actionBtn} onClick={() => startNewConversation()}>
+                {i18n.t("alter:history.newChat")}
+              </button>
+            )}
           </div>
         ) : null}
         {conversations.length > 0 && historySkillChips.length > 0 ? (
@@ -4360,7 +4365,7 @@ const AlterPanel = ({ onClose }: Props) => {
                 clearHistorySelection();
               }}
             >
-              {i18n.t("alter:history.all", { n: conversations.length })}
+              {historyHasMore ? i18n.t("alter:history.allSkills") : i18n.t("alter:history.all", { n: conversations.length })}
             </button>
             {historySkillChips.map((chip) => (
               <button
@@ -4377,7 +4382,7 @@ const AlterPanel = ({ onClose }: Props) => {
                 }}
                 title={skillChipHint(chip.id)}
               >
-                {chip.label} {chip.count}
+                {chip.label}{historyHasMore ? "" : ` ${chip.count}`}
               </button>
             ))}
           </div>
@@ -4399,9 +4404,28 @@ const AlterPanel = ({ onClose }: Props) => {
                   : i18n.t("alter:history.selectAllShown", { n: selectableFilteredIds.length })}
               </span>
             </label>
-            <span className={style.historySelectCount}>
-              {i18n.t("alter:history.selectedCount", { n: selectedHistoryIds.size })}
-            </span>
+            <div className={style.historySelectActions}>
+              {historySkillFilter !== "all" ? (
+                <button
+                  type="button"
+                  className={style.actionBtn}
+                  onClick={() => void bulkDeleteConversations(filteredConversations.map((c) => c._id))}
+                  disabled={historyDeleting}
+                >
+                  {i18n.t("alter:history.deleteBadge")}
+                </button>
+              ) : null}
+              <button
+                type="button"
+                className={style.actionBtn}
+                onClick={() => void bulkDeleteConversations(Array.from(selectedHistoryIds))}
+                disabled={historyDeleting || selectedHistoryIds.size === 0}
+              >
+                {historyDeleting
+                  ? i18n.t("alter:history.deleting")
+                  : i18n.t("alter:history.deleteSelected", { n: selectedHistoryIds.size })}
+              </button>
+            </div>
           </div>
         ) : null}
         <div className={chatUiStyle.listItems}>
@@ -4539,63 +4563,18 @@ const AlterPanel = ({ onClose }: Props) => {
             })
           )}
         </div>
-        <div className={chatUiStyle.listFooter}>
-          {historySelectMode ? (
-            <>
-              <Button
-                type="ghost"
-                onClick={() =>
-                  void bulkDeleteConversations(
-                    Array.from(selectedHistoryIds)
-                  )
-                }
-                disabled={
-                  historyDeleting || selectedHistoryIds.size === 0
-                }
-                style={{ width: "100%" }}
-              >
-                {historyDeleting
-                  ? i18n.t("alter:history.deleting")
-                  : i18n.t("alter:history.deleteSelected", { n: selectedHistoryIds.size })}
-              </Button>
-              {historySkillFilter !== "all" &&
-              filteredConversations.length > 0 ? (
-                <Button
-                  type="ghost"
-                  onClick={() =>
-                    void bulkDeleteConversations(
-                      filteredConversations.map((c) => c._id)
-                    )
-                  }
-                  disabled={historyDeleting}
-                  style={{ width: "100%" }}
-                >
-                  {i18n.t("alter:history.deleteBadge")}
-                </Button>
-              ) : null}
-            </>
-          ) : (
-            <>
-              {historyHasMore ? (
-                <Button
-                  type="ghost"
-                  onClick={() => void loadConversations({ append: true })}
-                  disabled={historyLoadingMore}
-                  style={{ width: "100%" }}
-                >
-                  {historyLoadingMore ? i18n.t("alter:panel.loading") : i18n.t("alter:history.loadMore")}
-                </Button>
-              ) : null}
-              <Button
-                type="ghost"
-                onClick={startNewConversation}
-                style={{ width: "100%" }}
-              >
-                {i18n.t("alter:history.newChat")}
-              </Button>
-            </>
-          )}
-        </div>
+        {historyHasMore && !historySelectMode ? (
+          <div className={chatUiStyle.listFooter}>
+            <Button
+              type="ghost"
+              onClick={() => void loadConversations({ append: true })}
+              disabled={historyLoadingMore}
+              style={{ width: "100%" }}
+            >
+              {historyLoadingMore ? i18n.t("alter:panel.loading") : i18n.t("alter:history.loadMore")}
+            </Button>
+          </div>
+        ) : null}
       </div>
     </>
   );
