@@ -458,6 +458,7 @@
     "aiBarTitle": "{{date}} · {{alts}} Alt · Requests: {{requests}}",
     "noAi": "No AI usage in this period.",
     "topUsers": "Top users (period)",
+    "topUsersSchool": "Top users at this school (period)",
     "user": "User",
     "requests": "Requests",
     "byFeature": "By feature (period)",

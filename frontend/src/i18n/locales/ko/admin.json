@@ -458,6 +458,7 @@
     "aiBarTitle": "{{date}}: {{alts}} Alt · {{requests}}회",
     "noAi": "기간 내 AI 사용 기록이 없습니다.",
     "topUsers": "사용자 Top (기간)",
+    "topUsersSchool": "이 학교 사용자 Top (기간)",
     "user": "사용자",
     "requests": "요청",
     "byFeature": "기능별 (기간)",

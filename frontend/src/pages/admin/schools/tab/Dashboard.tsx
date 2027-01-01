@@ -586,7 +586,7 @@ const AIUsageSection = ({
       )}
       {topUsers.length > 0 && (
         <div className={style.aiTopUsers}>
-          <h4 className={style.aiTopUsersTitle}>{i18n.t("admin:dashboard.topUsers")}</h4>
+          <h4 className={style.aiTopUsersTitle}>{i18n.t(aiUsage.topUsersScope === "school" ? "admin:dashboard.topUsersSchool" : "admin:dashboard.topUsers")}</h4>
           <table className={style.aiTopTable}>
             <thead>
               <tr>
