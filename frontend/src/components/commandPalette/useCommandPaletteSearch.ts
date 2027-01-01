@@ -12,13 +12,16 @@ import { goalsSidebarMode } from "pages/goals/goalSidebarVisibility";
 import { roleName } from "utils/roleName";
 import { myInfoPath } from "utils/myInfoPath";
 import { personalPages } from "./personalPages";
-import { CommandItem, CommandGroup } from "./types";
+import { CommandItem, CommandGroup, RecentItem } from "./types";
 
 const MAX_RESULTS_PER_CATEGORY = 5;
 
 /** 영어 이름은 대소문자를 가리지 않고 찾는다. */
 const matches = (text: string | undefined, query: string): boolean =>
   !!text && text.toLowerCase().includes(query.toLowerCase());
+
+/** 주소로 여는 항목. 「최근 검색」이 나중에 그 주소로 다시 간다. */
+const linkTo = (navigate: (path: string) => void, path: string) => ({ path, action: () => navigate(path) });
 
 /** 어느 검색어의 결과인지 함께 둔다. 글자를 더 치는 동안 앞 검색어의 결과가 보이거나 눌리지 않는다. */
 type Found<T> = { query: string; list: T[] };
@@ -214,7 +217,7 @@ const useCommandPaletteSearch = (rawQuery: string) => {
         label: s.classTitle,
         description: parts.join(" · "),
         icon: "menuBook",
-        action: () => navigate(`/courses/mentoring/${s._id}`),
+        ...linkTo(navigate, `/courses/mentoring/${s._id}`),
       };
     });
   }, [courses, query, navigate]);
@@ -228,7 +231,7 @@ const useCommandPaletteSearch = (rawQuery: string) => {
         category: "board" as const,
         label: board.name,
         icon: "dashboard",
-        action: () => navigate(`/boards/${board._id}`),
+        ...linkTo(navigate, `/boards/${board._id}`),
       }));
   }, [boards, searching, query, navigate]);
 
@@ -244,7 +247,7 @@ const useCommandPaletteSearch = (rawQuery: string) => {
         label: post.title,
         description: parts.join(" · "),
         icon: "article",
-        action: () => navigate(`/boards/${post.board}/post/${post._id}`),
+        ...linkTo(navigate, `/boards/${post.board}/post/${post._id}`),
       };
     });
   }, [posts, query, navigate]);
@@ -334,7 +337,18 @@ const useCommandPaletteSearch = (rawQuery: string) => {
     [results]
   );
 
-  return { results, flatResults, isLoading };
+  /**
+   * 「최근 검색」의 한 줄을 지금 열 수 있는 것으로. 열 수 없으면 null이다.
+   * 화면과 사람은 지금 볼 수 있는 목록에서 찾고, 나머지는 저장한 학교에서만 그 주소로 간다.
+   */
+  const itemOfRecent = (recent: RecentItem): CommandItem | null => {
+    const known = [...pageItems, ...personalItems.map(({ item }) => item), ...userItems].find(({ id }) => id === recent.id);
+    if (known) return known;
+    const { path, school, ...item } = recent;
+    return path && school === currentSchool?._id ? { ...item, ...linkTo(navigate, path) } : null;
+  };
+
+  return { results, flatResults, isLoading, itemOfRecent };
 };
 
 export default useCommandPaletteSearch;

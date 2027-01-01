@@ -1,6 +1,8 @@
 /** 상단 검색: 설정·내 정보도 찾고, 글자를 고치는 동안 앞 검색어의 결과를 보이지 않는다. */
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { setStorageAccount } from "utils/accountStorage";
 import CommandPalette from "./CommandPalette";
+import { saveRecentSearch } from "./recentSearches";
 
 const mockNavigate = jest.fn();
 const mockSearchPosts = jest.fn();
@@ -84,4 +86,43 @@ test("내가 볼 수 있는 보드를 이름으로 찾아 연다. 목록은 한 
   expect(mockBoards).toHaveBeenCalledTimes(1);
   fireEvent.click(screen.getByText("교무 행정"));
   expect(mockNavigate).toHaveBeenCalledWith("/boards/b1");
+});
+
+describe("최근 검색", () => {
+  const user = { _id: "r1", user: "u9", userId: "s9", userName: "김별", role: "student", grade: "2" };
+  const save = (id: string, label: string, path?: string, school = "school") =>
+    saveRecentSearch({ id, category: id.split("-")[0] as "user", label, icon: "search", path, action: () => {} }, school);
+  const reopen = () => {
+    cleanup();
+    render(<CommandPalette onClose={jest.fn()} />);
+  };
+  beforeEach(() => {
+    localStorage.clear();
+    setStorageAccount("me");
+  });
+  afterEach(() => {
+    mockAuth.currentSeason = { registrations: [] };
+    setStorageAccount(null);
+  });
+
+  test("고르면 검색어를 채우지 않고 바로 연다", () => {
+    mockAuth.currentSeason = { registrations: [user] };
+    save("user-u9", "김별");
+    reopen();
+    fireEvent.click(screen.getByText("김별"));
+    expect(mockNavigate).toHaveBeenLastCalledWith("/search/u9");
+    save("post-p1", "안내문", "/boards/b1/post/p1");
+    reopen();
+    fireEvent.keyDown(screen.getByPlaceholderText("검색..."), { key: "Enter" });
+    expect(mockNavigate).toHaveBeenLastCalledWith("/boards/b1/post/p1");
+  });
+
+  test("이번 학기에서 볼 수 없는 사람과 다른 학교의 글은 나오지 않는다", () => {
+    save("user-u9", "김별");
+    save("post-p1", "안내문", "/boards/b1/post/p1", "other");
+    reopen();
+    expect(screen.queryByText("김별")).toBeNull();
+    expect(screen.queryByText("안내문")).toBeNull();
+    expect(screen.queryByText("최근 검색")).toBeNull();
+  });
 });
