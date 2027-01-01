@@ -197,7 +197,7 @@ $line: 1px solid var(--border-default-color, var(--border-color));
     width: 100%;
     min-width: 44px;
     height: 40px;
-    padding: 0 8px;
+    padding: 0 7px;
     border: 0;
     border-radius: 0;
     background: none;
@@ -223,11 +223,11 @@ $line: 1px solid var(--border-default-color, var(--border-color));
   }
 
   td:first-child {
-    width: 32%;
+    width: 30%;
   }
 
   td[data-number] {
-    width: 16%;
+    width: 15%;
   }
 
   [data-auto] {
