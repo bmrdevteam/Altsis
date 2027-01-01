@@ -10,6 +10,7 @@
  * @typedef {import('../models/School.js').TLink} TLink
  */
 
+import { removeKeptEvaluations } from "../services/keptEvaluation.js";
 import { checkStarter, runStarter } from "../services/academyStarter.js";
 import { isMaxBytes } from "../services/archiveFieldLimit.js";
 import { removeArchiveHistory } from "../services/archiveHistory.js";
@@ -808,6 +809,7 @@ export const remove = async (req, res) => {
     await Promise.all(users.map((user) => user.save()));
     await Promise.all([
       Enrollment(admin.academyId).deleteMany({ school: school._id }),
+      removeKeptEvaluations(admin.academyId, { school: school._id }),
       Syllabus(admin.academyId).deleteMany({ school: school._id }),
       Registration(admin.academyId).deleteMany({ school: school._id }),
       Season(admin.academyId).deleteMany({ school: school._id }),

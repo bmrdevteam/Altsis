@@ -5,9 +5,11 @@
  * @returns {Promise<number>} 연결을 푼 보드 수
  */
 import { Board } from "../models/index.js";
+import { removeKeptEvaluations } from "./keptEvaluation.js";
 
 export const deleteSyllabus = async (academyId, syllabus) => {
   const unlinked = await Board(academyId).updateMany({ syllabus: syllabus._id }, { $unset: { syllabus: 1 } });
   await syllabus.delete();
+  await removeKeptEvaluations(academyId, { syllabus: syllabus._id }); // 취소한 학생의 보관한 평가(#2552)
   return Number(unlinked?.modifiedCount) || 0;
 };
