@@ -1,5 +1,6 @@
 import i18n from "i18n";
 import { useEffect, useRef, useState } from "react";
+import { useKeepInView } from "./hooks/useKeepInView";
 import style from "./markdown.module.scss";
 import {
   DEFAULT_LINE_HEIGHT,
@@ -17,6 +18,7 @@ type Props = {
 
 const LineHeightDropdown = ({ current, onSelect, onClose }: Props) => {
   const ref = useRef<HTMLDivElement>(null);
+  useKeepInView(ref);
   const selected = clampLineHeight(current);
   const [custom, setCustom] = useState(
     selected != null ? String(selected) : ""

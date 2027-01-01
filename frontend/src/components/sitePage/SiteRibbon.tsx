@@ -1,9 +1,10 @@
-import { ReactNode, useState } from "react";
+import { ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Ribbon, { TRibbonTab } from "components/editorRibbon/Ribbon";
 import RibbonButton from "components/editorRibbon/RibbonButton";
 import { useRibbonHost } from "components/editorRibbon/ribbonHost";
 import useRibbonTab from "components/editorRibbon/useRibbonTab";
+import { useKeepInView } from "components/markdown/hooks/useKeepInView";
 import ribbon from "components/editorRibbon/ribbon.module.scss";
 import { SITE_BLOCKS, SITE_ELEMENTS, siteBlock, siteElement, siteWords, TSiteBlock, TSiteElement } from "./sitePage";
 import { EMBED_KINDS, TEmbedKind } from "./siteEmbed";
@@ -57,13 +58,15 @@ const SiteRibbon = ({ state, engine, onImage, onEmbed, onLink, onCrop, onFind, o
   const host = useRibbonHost();
   const [tab, setTab] = useRibbonTab();
   const [coloring, setColoring] = useState(false);
+  const palette = useRef<HTMLSpanElement>(null);
+  useKeepInView(palette, coloring);
   const now = state?.color || SITE_COLORS[0];
 
   const color = (
     <span className={ribbon.popup} onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && setColoring(false)}>
       <RibbonButton icon={<i className={ribbon.swatch} style={{ background: now }} />} label={t("site.color")} expanded={coloring} onClick={() => setColoring(!coloring)} />
       {coloring && (
-        <span className={ribbon.palette} role="group" aria-label={t("site.color")} data-editor-popup>
+        <span ref={palette} className={ribbon.palette} role="group" aria-label={t("site.color")} data-editor-popup>
           {SITE_COLORS.map((item) => (
             <button
               key={item}
