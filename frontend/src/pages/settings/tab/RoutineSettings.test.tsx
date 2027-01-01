@@ -278,3 +278,11 @@ it("보드를 빼면 그 보드의 양식 선택도 함께 뺀다", async () => 
     }),
   });
 });
+
+it("이름이나 지시가 비어 있으면 「저장」을 누를 수 없다", async () => {
+  await mount();
+  const save = () => Array.from(container.querySelectorAll("button")).find((el) => el.textContent?.trim() === "저장")!;
+  expect(save().disabled).toBe(true);
+  await click("수정");
+  expect(save().disabled).toBe(false);
+});

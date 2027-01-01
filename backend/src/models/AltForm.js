@@ -101,7 +101,7 @@ const altFormFieldSchema = mongoose.Schema({
 
   // Phase 2: 퀴즈 모드
   correctAnswer: { type: mongoose.Schema.Types.Mixed },
-  points: { type: Number, default: 0 },
+  points: { type: Number }, // 비운 배점과 적은 0을 가른다(둘 다 채점하지 않는다)
 
   // 평가 모드: 항목별 채점 방식
   gradingMethod: {

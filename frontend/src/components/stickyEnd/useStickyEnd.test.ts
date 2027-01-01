@@ -1,4 +1,5 @@
-import { actionColumnsAtEnd, stickyOffsets } from "./useStickyEnd";
+import { fireEvent, renderHook } from "@testing-library/react";
+import useStickyEnd, { actionColumnsAtEnd, stickyOffsets } from "./useStickyEnd";
 
 test("줄 끝에서 이어지는 실행 칸만 센다", () => {
   const text = { type: "text" };
@@ -19,4 +20,25 @@ test("표가 넘칠 때만, 뒤 칸의 너비만큼 떨어뜨려 붙인다", () 
 test("휴대폰에서 내용을 가릴 만큼 넓으면 붙이지 않는다", () => {
   expect(stickyOffsets([80, 80, 80], 360, 900)).toBeNull();
   expect(stickyOffsets([72], 360, 900)).toEqual([0]);
+});
+
+test("붙인 칸이 다른 칸을 가리는 동안만 경계를 긋는다", () => {
+  const box = document.createElement("div");
+  box.innerHTML = "<table><thead><tr><th></th><th></th><th></th></tr></thead></table>";
+  const table = box.firstElementChild as HTMLTableElement;
+  const set = (target: object, sizes: Record<string, number>) => Object.entries(sizes).forEach(([name, value]) => Object.defineProperty(target, name, { value, configurable: true, writable: true }));
+  set(box, { clientWidth: 1000, scrollWidth: 1400, scrollLeft: 0 });
+  set(table, { offsetWidth: 1400 });
+  const columns = [{ type: "text" }, { type: "button" }, { type: "button" }];
+  const { unmount } = renderHook(() => useStickyEnd({ current: table }, columns));
+  const edge = () => table.getAttribute("data-sticky-end-edge");
+  expect(edge()).toBe("2");
+  box.scrollLeft = 400;
+  fireEvent.scroll(box);
+  expect(edge()).toBeNull();
+  box.scrollLeft = 100;
+  fireEvent.scroll(box);
+  expect(edge()).toBe("2");
+  unmount();
+  expect(edge()).toBeNull();
 });

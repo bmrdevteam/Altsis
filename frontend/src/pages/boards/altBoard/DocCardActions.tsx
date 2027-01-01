@@ -57,7 +57,7 @@ const DocCardActions = ({
       {button(t("docs.edit"), "write", onEdit)}
       {button(t(`docs.${downloadLabel(post.docSource?.mode)}`), "download", onDownload)}
       {button(t("activity.duplicate"), "copy", onDuplicate)}
-      {button(t("activity.saveAsTemplate"), "save", onSaveTemplate)}
+      {button(t("activity.saveAsTemplate"), "article", onSaveTemplate)}
       {post.isDraft
         ? button(t("activity.delete"), "trash", onDelete, {
             danger: true,

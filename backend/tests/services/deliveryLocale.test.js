@@ -122,7 +122,7 @@ beforeEach(() => {
 
 describe("알림 푸시", () => {
   const KO_PAYLOAD =
-    '{"title":"미적분 수업에 초대되었습니다","body":"김하늘님이 미적분 수업에 초대하였습니다.","url":"https://app.example/acad/hs/?openNotification=n1","tag":"classInvitation:n1","notificationType":"classInvitation","badgeCount":2}';
+    '{"title":"「미적분」 수업에 초대되었습니다","body":"김하늘님이 「미적분」 수업에 초대하였습니다.","url":"https://app.example/acad/hs/?openNotification=n1","tag":"classInvitation:n1","notificationType":"classInvitation","badgeCount":2}';
 
   test("[ko] 한국어 받는 사람은 저장된 글 그대로(바이트 같음)", async () => {
     await sendWebPushesForNotifications({ academyId: "acad", notifications: [invited(KO, "n1")] });
@@ -145,8 +145,8 @@ describe("알림 푸시", () => {
 
   test("한 알림에 ko·en 받는 사람이 섞이면 각자 언어로, 언어 조회는 묶음 한 번", async () => {
     await sendWebPushesForNotifications({ academyId: "acad", notifications: [invited(KO, "n1"), invited(EN, "n2")] });
-    expect(payloadOf("ko.kim")).toMatchObject({ title: "미적분 수업에 초대되었습니다", body: "김하늘님이 미적분 수업에 초대하였습니다." });
-    expect(payloadOf("en.lee")).toMatchObject({ title: "You were invited to 미적분", body: "김하늘 invited you to 미적분." });
+    expect(payloadOf("ko.kim")).toMatchObject({ title: "「미적분」 수업에 초대되었습니다", body: "김하늘님이 「미적분」 수업에 초대하였습니다." });
+    expect(payloadOf("en.lee")).toMatchObject({ title: 'You were invited to "미적분"', body: '김하늘 invited you to "미적분".' });
     expect(Academy.findOne).toHaveBeenCalledTimes(1);
     expect(userFinds).toBe(1);
   });
@@ -154,7 +154,7 @@ describe("알림 푸시", () => {
   test("스위치가 꺼진 학원은 사용자 언어를 읽지 않는다", async () => {
     academy.i18nEnabled = false;
     await sendWebPushesForNotifications({ academyId: "acad", notifications: [invited(KO, "n1"), invited(EN, "n2")] });
-    expect(payloadOf("en.lee").title).toBe("미적분 수업에 초대되었습니다");
+    expect(payloadOf("en.lee").title).toBe("「미적분」 수업에 초대되었습니다");
     expect(userFinds).toBe(0);
   });
 
@@ -227,8 +227,8 @@ describe("테스트 푸시", () => {
 describe("알림 이메일", () => {
   const koMail = () =>
     buildNotificationEmail({
-      title: "미적분 수업에 초대되었습니다",
-      description: "김하늘님이 미적분 수업에 초대하였습니다.",
+      title: "「미적분」 수업에 초대되었습니다",
+      description: "김하늘님이 「미적분」 수업에 초대하였습니다.",
       url: "https://app.example/acad/hs/?openNotification=n1",
       category: "수업 초대",
     });
@@ -246,7 +246,7 @@ describe("알림 이메일", () => {
     expect(sha(buildNotificationEmail({ title: "알림", description: "", url: "https://app.example/x", category: "" }))).toBe(
       "ae1a958000ebad2f33ad43c9de29379f89b450fe1d547d49f7ebdb510afc2a73"
     );
-    expect(sha(koMail())).toBe("7c1f48e6b18d80682d7be48882a0e5c929d8d77da19d35d1bd5fa5d27affa851");
+    expect(sha(koMail())).toBe("55b4697398f460c5e06f35a63c9a55fc351d0222f698923f07122744cbebf057");
   });
 
   test("[ko] 한국어 받는 사람과 스위치 꺼진 학원의 영어 사용자는 같은 메일을 받는다", async () => {
@@ -254,7 +254,7 @@ describe("알림 이메일", () => {
     academy.i18nEnabled = false;
     await sendNotificationEmails({ academyId: "acad", notifications: [invited(EN, "n1")] });
     const { subject, text, html } = mails[0];
-    expect(sha({ subject, text, html })).toBe("7c1f48e6b18d80682d7be48882a0e5c929d8d77da19d35d1bd5fa5d27affa851");
+    expect(sha({ subject, text, html })).toBe("55b4697398f460c5e06f35a63c9a55fc351d0222f698923f07122744cbebf057");
     expect(mails[1]).toEqual({ ...mails[0], to: "en@school.org" });
   });
 
@@ -264,8 +264,8 @@ describe("알림 이메일", () => {
     const [ko, en] = mails;
     expect(ko).toMatchObject({ to: "ko@school.org", ...koMail() });
     expect(en.to).toBe("en@school.org");
-    expect(en.subject).toBe("You were invited to 미적분");
-    expect(en.text).toBe("You were invited to 미적분\n\n김하늘 invited you to 미적분.\n\nhttps://app.example/acad/hs/?openNotification=n2");
+    expect(en.subject).toBe('You were invited to "미적분"');
+    expect(en.text).toBe('You were invited to "미적분"\n\n김하늘 invited you to "미적분".\n\nhttps://app.example/acad/hs/?openNotification=n2');
     expect(en.html).toContain('<html lang="en">');
     expect(en.html).toContain(">Course invitation</td>");
     expect(en.html).toContain(">Open in app</a>");
