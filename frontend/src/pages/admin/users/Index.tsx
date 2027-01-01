@@ -195,6 +195,7 @@ const Users = (props: Props) => {
                 card: "title",
                 lead: (row: any) => <img src={avatarFallback(row.userName, row._id)} alt="" width={40} height={40} />,
                 type: "text",
+                whiteSpace: "pre",
                 textAlign: "center",
               },
               {
