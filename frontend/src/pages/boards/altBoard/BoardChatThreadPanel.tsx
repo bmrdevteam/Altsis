@@ -308,6 +308,7 @@ const BoardChatThreadPanel = ({
             sendActive={!!input.trim()}
             sendTitle={edit.editing ? t("chat.edit") : t("chat.thread.send")}
             focusNonce={focusNonce}
+            voice={parentId}
           />
         </div>
       ) : null}

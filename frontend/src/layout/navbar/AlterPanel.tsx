@@ -4794,7 +4794,7 @@ const AlterPanel = ({ onClose }: Props) => {
         })()}
         {studentMode && <StudentAiCare />}
         <ChatInputBar
-          bare composeChannel={ALTER_COMPOSE_CHANNEL}
+          bare composeChannel={ALTER_COMPOSE_CHANNEL} voice=""
           value={draft}
           onChange={setDraft}
           onSend={sendComposer}

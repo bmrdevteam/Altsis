@@ -10,6 +10,8 @@ export type THwpStudio = {
   onEdit: (listener: () => void) => () => void;
   onHostKeys: (keys: { KeyS?: () => void; KeyP?: () => void }) => void;
   theme: (mode: "light" | "dark", colors: Record<string, string>) => void;
+  /** 편집기의 명령(edit:undo …). 지금 할 수 없는 것이면 ok가 false다 */
+  run: (id: string) => { ok: boolean } | undefined;
 };
 
 type TStudioWindow = Window & {
