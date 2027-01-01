@@ -16,11 +16,10 @@ const escapeRegex = (text) => String(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"
 
 const PERSON_FIELDS = "_id userId userName profile isParent auth schools";
 
-/** 1:1 메시지를 쓰는 사람들의 계정(학부모 전용 계정을 뺀다). */
-const loadMessagePeople = async (academyId, userIds) => {
+/** 계정과, 그 가운데 1:1 메시지를 쓰지 않는 사람(학부모 전용 계정)의 user._id 문자열. */
+const loadPeople = async (academyId, userIds) => {
   const users = await User(academyId).find({ _id: { $in: userIds } }).select(PERSON_FIELDS).lean();
-  const parents = await findParentAccountIds(academyId, users);
-  return users.filter((user) => !parents.has(String(user._id)));
+  return { users, parents: await findParentAccountIds(academyId, users) };
 };
 
 const roleLabel = (role) => (role === "teacher" ? "교사" : role === "student" ? "학생" : "");
@@ -67,8 +66,8 @@ export const findRecipient = async ({ academyId, seasonId, senderId, query }) =>
     .select("user userId userName role grade")
     .sort({ userName: 1, _id: 1 })
     .lean();
-  const people = new Set((await loadMessagePeople(academyId, rows.map((row) => row.user))).map((user) => String(user._id)));
-  return pickPerson(rows.filter((row) => people.has(String(row.user))), text);
+  const { parents } = await loadPeople(academyId, rows.map((row) => row.user));
+  return pickPerson(rows.filter((row) => !parents.has(String(row.user))), text);
 };
 
 /** 확인 카드를 누를 때: 카드의 그 사람이 아직 이번 학기에 등록되어 있는가. */
@@ -79,5 +78,6 @@ export const reloadRecipient = async ({ academyId, seasonId, senderId, userObjec
     .select("user")
     .lean();
   if (!registration) return null;
-  return (await loadMessagePeople(academyId, [registration.user]))[0] || null;
+  const { users, parents } = await loadPeople(academyId, [registration.user]);
+  return users.find((user) => !parents.has(String(user._id))) || null;
 };
