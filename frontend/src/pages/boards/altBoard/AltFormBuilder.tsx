@@ -2769,9 +2769,22 @@ const AltFormBuilder = ({
     source.bar && createPortal(source.saveButton({ onClick: () => handleSave("keep"), disabled: isSaving || !title.trim() }), source.bar)
   ) : (
     <>
+      {/* 줄이 오른쪽에 붙어 있어 맨 앞에 둔다. 첫 저장 뒤 생겨도 「저장」·「공개」의 자리가 밀리지 않는다 */}
+      {currentFormId && isDraft && (
+        <button
+          type="button"
+          className={`${style.formCardIconBtn} ${style.builderTextAction} ${style.formCardIconBtnDanger}`}
+          title={t("builder.action.delete")}
+          onClick={requestDelete}
+          disabled={isSaving || isDeleting}
+        >
+          <Svg type="trash" width="20px" height="20px" />
+          <span className={style.builderActionLabel}>{t("builder.action.delete")}</span>
+        </button>
+      )}
       <button
         type="button"
-        className={`${style.formCardIconBtn} ${style.builderTextAction} ${
+        className={`${style.formCardIconBtn} ${style.builderTextAction} ${style.builderSaveAction} ${
           isDirty ? style.formCardIconBtnDirty : ""
         }`}
         title={isSaving ? t("builder.action.saving") : t("builder.action.save")}
@@ -2803,18 +2816,6 @@ const AltFormBuilder = ({
         >
           <Svg type="archive" width="20px" height="20px" />
           <span className={style.builderActionLabel}>{t("builder.action.unpublish")}</span>
-        </button>
-      )}
-      {currentFormId && isDraft && (
-        <button
-          type="button"
-          className={`${style.formCardIconBtn} ${style.builderTextAction} ${style.formCardIconBtnDanger}`}
-          title={t("builder.action.delete")}
-          onClick={requestDelete}
-          disabled={isSaving || isDeleting}
-        >
-          <Svg type="trash" width="20px" height="20px" />
-          <span className={style.builderActionLabel}>{t("builder.action.delete")}</span>
         </button>
       )}
     </>
