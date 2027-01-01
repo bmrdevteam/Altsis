@@ -222,6 +222,7 @@ export const getOrCreateNotificationSetting = async (academyId, user) => {
   let setting = await NotificationSetting(academyId).findOne({ user: user._id });
 
   if (!setting) {
+    // 처음 들어온 사람의 화면은 설정을 한꺼번에 여러 번 부른다. 늦은 쪽은 먼저 만든 것을 쓴다.
     setting = await NotificationSetting(academyId).create({
       user: user._id,
       userId: user.userId,
@@ -245,6 +246,10 @@ export const getOrCreateNotificationSetting = async (academyId, user) => {
         emailEnabled: true,
         emailDefaultsVersion: EMAIL_DEFAULTS_VERSION,
       },
+    }).catch(async (err) => {
+      const made = err?.code === 11000 && (await NotificationSetting(academyId).findOne({ user: user._id }));
+      if (!made) throw err;
+      return made;
     });
   } else if (
     (Number(setting.settings?.emailDefaultsVersion) || 0) <
