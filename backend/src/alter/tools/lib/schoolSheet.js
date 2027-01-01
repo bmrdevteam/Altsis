@@ -99,12 +99,13 @@ export const sheetText = ({ today, now, last, periods, events = [], mine = [], p
   const exam = days.findIndex(isExam);
   const until = exam > 0 ? days.slice(0, exam) : days;
   const left = until.filter((one) => !one.holiday).flatMap((one) => mySlots.filter((slot) => slot.day === one.day && !one.over.includes(slot.period)).map((slot) => ({ ...slot, t: one.t })));
+  const lost = until.filter((one) => one.holiday).flatMap((one) => mySlots.filter((slot) => slot.day === one.day).map((slot) => `${koDateLabel(one.t)} ${slot.period}${PERIOD} ${clip(slot.course.classTitle, TITLE_CHARS)}(${one.holiday})`));
   const taken = [...mySlots, ...people.flatMap((one) => slotsOf(one.courses))];
   const free = people.length
     ? school.slice(0, 10).map((one) => {
         const open = [...periods].filter(([period]) => !one.over.includes(period) && !taken.some((slot) => slot.day === one.day && slot.period === period));
         const clash = open.flatMap(([period, clock]) => one.timed.filter((e) => e.start < clock.end && e.end > clock.start).map((e) => `${period}${PERIOD}에 ${e.title} ${e.start}~${e.end}`));
-        return `- ${koDateLabel(one.t)}: ${open.map(([period]) => `${period}${PERIOD}`).join(", ") || "없음"}${[...clash, ...one.whole].length ? ` (${[...clash, ...one.whole].join(", ")})` : ""}`;
+        return `- ${koDateLabel(one.t)}: ${open.length ? `${open.length}개 — ${open.map(([period]) => `${period}${PERIOD}`).join(", ")}` : "없음"}${[...clash, ...one.whole].length ? ` (${[...clash, ...one.whole].join(", ")})` : ""}`;
       })
     : [];
   const marked = days.filter((one) => one.holiday || one.whole.length || one.timed.length);
@@ -118,7 +119,7 @@ export const sheetText = ({ today, now, last, periods, events = [], mine = [], p
     ...people.map((one) => `${one.name} 선생님 수업 시간표: ${weekLine(slotsOf(one.courses))}`),
     homeroom ? `내 담임 반(${homeroom.name}, ${size}명) 학생들이 듣는 수업: ${weekLine(slotsOf([...few.keys()]), ({ course }) => `${clip(course.classTitle, TITLE_CHARS)}${few.get(course) < size ? `(${few.get(course)}명만)` : ""}`)}` : "",
     others.length ? `말한 이름의 다른 수업: ${others.map((course) => `${clip(course.classTitle, TITLE_CHARS)}(${(course.teachers || []).map((one) => one.userName).join(", ")}) ${weekLine(slotsOf([course]), () => "").trim()}`).join(" / ")}` : "",
-    mySlots.length ? `오늘부터 ${exam > 0 ? `${koDateLabel(days[exam].t)} 시험 전날` : koDateLabel(last)}까지 남은 내 수업(끝난 교시와 쉬는 날은 뺐음):\n${mine.filter((course) => slotsOf([course]).length).map((course) => countLine(course.classTitle, left.filter((one) => one.course === course))).join("\n")}` : "",
+    mySlots.length ? `오늘부터 ${exam > 0 ? `${koDateLabel(days[exam].t)} 시험 전날` : koDateLabel(last)}까지 남은 내 수업(끝난 교시와 쉬는 날은 뺐음):\n${mine.filter((course) => slotsOf([course]).length).map((course) => countLine(course.classTitle, left.filter((one) => one.course === course))).join("\n")}${lost.length ? `\n- 쉬는 날이라 없는 수업: ${lost.join(", ")}` : ""}` : "",
     free.length ? `나와 ${people.map((one) => one.name).join("·")} 선생님이 모두 수업이 없는 교시:\n${free.join("\n")}` : "",
   ].filter(Boolean).join("\n");
 };

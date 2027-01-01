@@ -47,7 +47,7 @@ test("내 수업의 일을 시험 전에 끝낼 수 있는지 물으면 「수�
 test("말한 교사의 시간표와 함께 비는 교시를 주고, 앞말에서 말한 사람을 이어 간다", async () => {
   const text = await sheet("한바다 선생님이 수업을 바꿔 달래. 언제가 비어?");
   expect(text).toContain("한바다 선생님 수업 시간표: 월 1교시 3학년 역사 / 수 3교시 3학년 역사");
-  expect(text).toContain("5월 12일(수): 1교시");
+  expect(text).toContain("5월 12일(수): 1개 — 1교시");
   expect(text).not.toContain("서들");
   expect(await sheet("서들 선생님도 같이 봐 줘. 몇 교시가 좋아?", [{ role: "user", content: "한바다 선생님이랑 회의하려고" }])).toContain("나와 서들·한바다 선생님이 모두 수업이 없는 교시");
 });
