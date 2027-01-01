@@ -374,7 +374,12 @@
       "product": "Calculate amounts",
       "left": "Quantity column",
       "right": "Unit price column",
-      "target": "Amount column"
+      "target": "Amount column",
+      "name": {
+        "left": "Quantity",
+        "right": "Unit price",
+        "target": "Amount"
+      }
     },
     "next": {
       "label": "Next activity",

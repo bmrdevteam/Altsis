@@ -374,7 +374,12 @@
       "product": "금액 자동 계산",
       "left": "수량 칸",
       "right": "단가 칸",
-      "target": "금액 칸"
+      "target": "금액 칸",
+      "name": {
+        "left": "수량",
+        "right": "단가",
+        "target": "금액"
+      }
     },
     "next": {
       "label": "이어 쓸 활동",

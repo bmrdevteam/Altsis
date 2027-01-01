@@ -1,5 +1,6 @@
 /** 만드는 화면의 칸 설정: 사람(학생만), 숫자(자동 계산), 응답 문서(표로 쓰기와 금액 칸) */
 import { ReactNode } from "react";
+import i18n from "i18n";
 import { useTranslation } from "react-i18next";
 import { Segmented } from "components/panel/Panel";
 import type { TAltFormField } from "types/altForm";
@@ -139,10 +140,8 @@ export const TableSettings = ({ field, onChange }: Props) => {
   );
 };
 
-const NAMES = { left: /수량|개수|인원|횟수|시간|qty|quantity|hours/i, right: /단가|가격|unit|price|rate/i, target: /금액|합계|amount|total/i };
-/** 칸 이름을 보고 먼저 채운다 */
+/** 칸 이름에 「수량」「단가」「금액」이 들어 있으면 먼저 채운다 */
 const guessProduct = (columns: string[]): TProduct => {
-  const find = (pattern: RegExp) => columns.find((column) => pattern.test(column)) ?? "";
-  return { left: find(NAMES.left), right: find(NAMES.right), target: find(NAMES.target) };
+  const find = (key: "left" | "right" | "target") => columns.find((column) => column.toLowerCase().includes(i18n.t(`forms:builder.table.name.${key}`).toLowerCase())) ?? "";
+  return { left: find("left"), right: find("right"), target: find("target") };
 };
-
