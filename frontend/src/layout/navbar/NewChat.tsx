@@ -14,7 +14,7 @@ type Props = {
 };
 
 const NewChat = ({ onClose, onChatCreated }: Props) => {
-  const { currentUser, currentSchool, currentRegistration } = useAuth();
+  const { currentSchool, currentRegistration } = useAuth();
   const { ChatAPI } = useAPIv2();
 
   const [searchQuery, setSearchQuery] = useState("");

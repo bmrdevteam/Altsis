@@ -15,6 +15,7 @@ import Button from "components/button/Button";
 import Popup from "components/popup/Popup";
 import Svg from "assets/svg/Svg";
 import SlotMaker from "./SlotMaker";
+import useEscapeLayer from "components/popup/useEscapeLayer";
 import ActivityCreateMenu from "./ActivityCreateMenu";
 import ActivityTemplateDialogs from "./ActivityTemplateDialogs";
 import { TTemplatePeople } from "types/template";
@@ -167,6 +168,7 @@ const AltFormList = ({
   const [deleteForm, setDeleteForm] = useState<TAltForm | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [actionMenu, setActionMenu] = useState<string | null>(null);
+  useEscapeLayer(() => setActionMenu(null), actionMenu !== null);
   const [approvalsSettled, setApprovalsSettled] = useState(false);
   const [activityKeyword, setActivityKeyword] = useState("");
   const { open: filterBarOpen, onToggle: toggleFilterBar } = useFilterBarOpen(
