@@ -54,6 +54,7 @@ import ApprovalCirculationPicker, {
   approvalCandidatesForForm,
   circulationCandidatesForBoard,
 } from "./ApprovalCirculationPicker";
+import { countFormQuestions } from "utils/formQuestions";
 import { NO_PRINT_CLASS, printArea } from "utils/printArea";
 import { shownStepLabel } from "utils/approvalStepLabel";
 import {
@@ -2306,7 +2307,7 @@ const AltSheetView = ({
                         <div className={style.formCardTitle}>{form.title}</div>
                         <div className={style.formCardMeta}>
                           <span>
-                            {t((form.fields.filter((f) => f.type !== "content").length) === 1 ? "sheet.list.itemCountOne" : "sheet.list.itemCountMany", { n: form.fields.filter((f) => f.type !== "content").length })}
+                            {t(countFormQuestions(form.fields) === 1 ? "sheet.list.itemCountOne" : "sheet.list.itemCountMany", { n: countFormQuestions(form.fields) })}
                           </span>
                           {(form.responseCount ?? 0) > 0 && (
                             <span className={style.responseCount}>
