@@ -26,14 +26,23 @@ const KEPT = 1.3;
 
 const plain = (value) => Number(String(value).replace(/,/g, ""));
 
-/** 넘으면 안 되는 글자 수. 하나로 정해지지 않으면 null. */
-export const charLimit = (said) => {
+const squash = (text) => String(text || "").replace(/[^\p{L}\p{N}]+/gu, "");
+
+/** 말에 나온 한도들. clause: 그 수 바로 앞의 말, boxed: 「모임 소개(400자 이내)」처럼 괄호 안에 적었다 */
+const limitsIn = (said) => {
   const text = String(said || "");
-  const found = [...text.matchAll(COUNT)].filter((m) => m[3] === CHARS && isBound(m[4])).map((m) => ({ max: plain(m[1]), clause: text.slice(0, m.index).split(CLAUSE).at(-1), after: m[4] }));
-  const whole = found.filter((one) => !isPart(one.clause, one.after));
+  return [...text.matchAll(COUNT)]
+    .filter((m) => m[3] === CHARS && isBound(m[4]))
+    .map((m) => ({ max: plain(m[1]), clause: text.slice(0, m.index).split(CLAUSE).at(-1), after: m[4], spaceless: text.includes(SPACELESS) }))
+    .map((one) => ({ ...one, boxed: one.clause.lastIndexOf("(") > one.clause.lastIndexOf(")") }));
+};
+
+/** 글 전체가 넘으면 안 되는 글자 수. 하나로 정해지지 않으면 null. */
+export const charLimit = (said) => {
+  const whole = limitsIn(said).filter((one) => !one.boxed && !isPart(one.clause, one.after));
   if (whole.length !== 1) return null;
-  const [{ max, clause }] = whole;
-  return { max, sms: clause.includes(TEXT), spaceless: text.includes(SPACELESS) };
+  const [{ max, clause, spaceless }] = whole;
+  return { max, sms: clause.includes(TEXT), spaceless };
 };
 
 /** 붙여 넣을 글의 글자 수: 맨 앞 제목 줄과 굵게 표시는 세지 않는다. */
@@ -42,8 +51,27 @@ export const pastedLength = (content, spaceless = false) => {
   return [...(spaceless ? body.replace(/\s+/g, "") : body)].length;
 };
 
-/** 이 글에 정해 준 한도와 센 수 { max, real }. 이 글의 한도가 아니면 null. heard: 앞에서 한 말, prior: 고치기 전 글 */
+/** 작은 제목으로 나눈 칸들. [{ name, body }] */
+const sectionsOf = (content) =>
+  String(content || "").split(/^#{2,4}[ \t]+/m).slice(1).map((part) => {
+    const [head, ...rest] = part.split("\n");
+    return { name: head.replace(/\([^)]*\)|\*/g, "").replace(/^\s*\d+[.)]\s*/, "").trim(), body: rest.join("\n") };
+  });
+
+/** 그 칸에 정한 한도(「신청 사유(500자 이내)」, 「신청 사유도 300자 이내로」). 신청서 전체에 대면 멀쩡한 글을 넘는다고 했다(2027-01-01 mixB34). */
+const sectionLimit = (said, content) => {
+  const sections = sectionsOf(content);
+  const sized = limitsIn(said).flatMap((one) => {
+    const section = sections.find(({ name }) => squash(name).length > 1 && squash(one.clause).includes(squash(name)));
+    return section ? [{ name: section.name, max: one.max, real: pastedLength(section.body, one.spaceless) }] : [];
+  });
+  return sized.find((one) => one.real > one.max) || sized[0] || null;
+};
+
+/** 이 글에 정해 준 한도와 센 수 { max, real, name? }. 이 글의 한도가 아니면 null. heard: 앞에서 한 말, prior: 고치기 전 글 */
 export const limitOf = ({ request = "", heard = "", prior = "", title = "", content = "" }) => {
+  const inSection = sectionLimit(request, content) || (prior && !limitsIn(request).length ? sectionLimit(heard, content) : null);
+  if (inSection) return inSection;
   const now = charLimit(request);
   const limit = now || (prior ? charLimit(heard) : null);
   if (!limit) return null;
@@ -65,7 +93,7 @@ export const keepWithin = (before, after, about) => {
 export const overLimitNote = (about) => {
   const limit = limitOf(about);
   if (!limit || limit.real <= limit.max) return "";
-  return `한도는 ${limit.max}자인데 프로그램이 센 글자 수는 ${limit.real}자라 ${limit.real - limit.max}자 넘습니다. 인사말과 되풀이한 말, 날짜의 해와 꾸미는 말부터 덜어 ${Math.floor(limit.max * 0.9)}자쯤으로 글 전체를 다시 쓰세요. 날짜·시각·장소와 받는 사람이 할 일은 남깁니다.`;
+  return `${limit.name ? `「${limit.name}」 칸의 ` : ""}한도는 ${limit.max}자인데 프로그램이 센 글자 수는 ${limit.real}자라 ${limit.real - limit.max}자 넘습니다. 인사말과 되풀이한 말, 날짜의 해와 꾸미는 말부터 덜어 ${Math.floor(limit.max * 0.9)}자쯤으로 ${limit.name ? "그 칸만" : "글 전체를"} 다시 쓰세요. 날짜·시각·장소와 받는 사람이 할 일은 남깁니다.`;
 };
 
 /** 답이 말한 글자 수를 센 수로 맞추고, 아직 넘으면 그렇다고 밝힌다. */
@@ -75,5 +103,5 @@ export const statedLimit = (text, about) => {
   const fixed = String(text || "").replace(/(?<![\d,.])(\d[\d,]*)(\s*)(\p{L})/gu, (all, said, gap, unit) =>
     unit === CHARS && plain(said) !== limit.max && Math.abs(plain(said) - limit.real) <= limit.real / 2 ? `${limit.real}${gap}${unit}` : all,
   );
-  return limit.real > limit.max ? `${fixed}\n\n이 글은 ${limit.real}자로, 말씀하신 ${limit.max}자를 넘습니다. 보내기 전에 줄여 주세요.` : fixed;
+  return limit.real > limit.max ? `${fixed}\n\n${limit.name ? `「${limit.name}」 칸은` : "이 글은"} ${limit.real}자로, 말씀하신 ${limit.max}자를 넘습니다. 보내기 전에 줄여 주세요.` : fixed;
 };
