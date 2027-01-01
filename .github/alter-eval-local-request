@@ -1,4 +1,4 @@
-/alter-eval set=office only=of-after-minutes,of-reply-two,of-reply-student
-code=3340cce2cc0bea3ba08e796319fe06d6bfcfa189
+/alter-eval set=office only=of-rubric-debate,of-paper-rubric-report,of-paper-script,of-why-dept,of-paper-rubric-talk
+code=d9b21192a26abd96d4d46507fa393b159ba7ec1e
 at=2026-12-31T14:00+09:00
-# 섞인 부탁 (2027-01-01T00:06:49Z)
+# 섞인 부탁 (2027-01-01T00:18:21Z)
