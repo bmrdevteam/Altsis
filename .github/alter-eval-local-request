@@ -1,4 +1,4 @@
-/alter-eval set=chat only=ch-w-dm,ch-w-dm-group,ch-w-remind-missing,ch-w-remind-dm,ch-w-remind-none,ch-w-setting,ch-w-remind
-code=aa98c5c6f71deb7fc3606ce902e5caf1f4dc5f6f
+/alter-eval set=chat only=ch-w-remind-none,ch-w-event,ch-w-dm-quote,ch-w-period
+code=fa4055654e35e84370a90c65c6169f54f0b0bab9
 at=2026-12-31T14:00+09:00
-# 섞인 부탁 (2027-01-01T10:47:36Z)
+# 섞인 부탁 (2027-01-01T10:54:12Z)
