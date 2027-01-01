@@ -229,8 +229,7 @@ member ──► 일반 기능
 | `isOwner` | owner | 시스템 소유자만 허용 |
 | `ownerToAdmin` | owner | owner가 특정 아카데미에 admin으로 접근 |
 | `isAdmin` | admin | 아카데미 관리자만 허용 |
-| `isAdManager` | admin, manager | 관리자 또는 학교 관리자 허용 |
-| `isOwAdManager` | owner, admin, manager | 소유자/관리자/학교 관리자 허용 |
+| `isAdManager` | admin, 학교 관리자 | 아카데미 관리자 또는 어느 학교든 학교 관리자 허용. 계정 등급이 아니라 소속(`schoolAuth`)으로 정한다 |
 | `isOwAdmin` | owner, admin | 소유자 또는 아카데미 관리자 허용 |
 
 ### 미들웨어 사용 예시

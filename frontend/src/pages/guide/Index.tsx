@@ -11,6 +11,7 @@ import {
   finalizeChatSnapshot,
 } from "utils/alterChatSnapshot";
 import { isAltsisPageUrl, isSiteDocs, SITE_DOCS_BASE } from "pages/altsis/altsisPath";
+import { downloadGuideBook } from "pages/altsis/guideBooks";
 import GuideToc from "./GuideToc";
 import { GUIDE_DOCS, GUIDE_DOCS_BY_LOCALE } from "./guideDocs.generated";
 import { guideDocsFor } from "./guideLocale";
@@ -52,7 +53,7 @@ const Guide = () => {
 
   const inApp = !isSiteDocs(location.pathname);
   const guideBase = inApp ? guideBaseFromPathname(location.pathname) : SITE_DOCS_BASE;
-  const fallbackKey = defaultGuidePath(inApp ? currentUser?.auth : null);
+  const fallbackKey = defaultGuidePath(inApp && currentUser ? currentUser : undefined);
   const queried = docKeyFromSearch(location.search, ALLOWED);
   const requestedKey = queried.present ? queried.key : fallbackKey;
   const docKey =
@@ -144,6 +145,10 @@ const Guide = () => {
     if (href.startsWith("#")) {
       event.preventDefault();
       navigate(`${location.pathname}${location.search}${href}`);
+      return;
+    }
+    if (downloadGuideBook(href)) {
+      event.preventDefault();
       return;
     }
     if (!isGuideInternalHref(href, guideBase)) return;

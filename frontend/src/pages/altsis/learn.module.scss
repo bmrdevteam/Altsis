@@ -26,23 +26,23 @@
 
     &::-webkit-progress-value {
       border-radius: 10px;
-      background: var(--amber);
+      background: var(--press);
       transition: width 0.5s;
     }
 
     &::-moz-progress-bar {
       border-radius: 10px;
-      background: var(--amber);
+      background: var(--press);
     }
   }
 }
 
 .go {
   padding: 13px 22px 11px;
-  border-bottom: 5px solid var(--amber-edge);
+  border-bottom: 5px solid var(--press-edge);
   border-radius: 9px;
-  background: var(--amber);
-  color: var(--ink);
+  background: var(--press);
+  color: var(--on-press);
   font-weight: 650;
   line-height: 1.2;
   text-decoration: none;
@@ -130,8 +130,8 @@
   }
 
   .toc_done::before {
-    border-color: var(--amber);
-    background: var(--amber);
+    border-color: var(--press);
+    background: var(--press);
   }
 }
 
@@ -264,8 +264,8 @@
   }
 
   &.step_done::before {
-    background: var(--amber);
-    color: var(--ink);
+    background: var(--press);
+    color: var(--on-press);
     content: "✓";
   }
 }
@@ -287,8 +287,8 @@
     }
 
     &[aria-pressed="true"] {
-      background: var(--amber);
-      color: var(--ink);
+      background: var(--press);
+      color: var(--on-press);
     }
 
     &.primary {

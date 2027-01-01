@@ -16,6 +16,8 @@ export type HistoryMessageLike = {
   id?: string;
   /** 보내기 실패 말풍선. 실패 말풍선과 그 질문은 history에 넣지 않는다. */
   failure?: { userMsgId: string; stopped?: boolean; said?: string } | null;
+  /** 다시 연 대화에서 쓰다가 멈춘 답(서버가 쓴 데까지 저장한다) */
+  outcome?: { state: string } | null;
   /** 이 답에 붙었던 확인 카드. 눌렀는지·취소했는지를 기록에 적는다(#718). */
   confirmation?: { id: string; stage: string; status?: string; expiresAt?: string } | null;
   /** 이 답의 되묻기 카드. 보인 보기와 그 대상(ref)을 기록에 남긴다(#772). */
@@ -47,7 +49,11 @@ export const buildHistoryForSkill = (
     msgs.map((m) => (m.failure?.stopped ? null : m.failure?.userMsgId)).filter((id): id is string => !!id)
   );
   // 쓰다가 멈춘 답은 쓴 데까지 남긴다: 「두 번째 것 자세히」처럼 화면에 보인 글을 두고 이어 말한다.
-  const said = msgs.map((m) => (m.failure?.stopped && m.failure.said ? { ...m, content: `${m.failure.said}\n[사용자가 여기서 멈춤]`, failure: null } : m));
+  // 한 글자도 쓰기 전에 멈춘 말은 답 자리가 비고, 서버가 모델에 실을 때 채운다(backend alter/core/historyTags.js closeUnanswered).
+  const said = msgs.map((m) => {
+    const text = m.failure?.stopped ? m.failure.said : m.outcome?.state === "stopped" ? m.content : "";
+    return text ? { ...m, content: `${text}\n[사용자가 여기서 멈춤]`, failure: null } : m;
+  });
   const kept = said.filter(
     (m) =>
       (m.role === "user" || m.role === "assistant") &&

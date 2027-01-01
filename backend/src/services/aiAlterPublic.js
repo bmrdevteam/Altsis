@@ -76,6 +76,7 @@ export { fixStrayScript } from "../alter/agent/strayScript.js";
 export { createNextAsk } from "../alter/agent/nextAsk.js";
 // 챗봇 답을 쓰는 대로 보내며 받기
 export { writeLive } from "./alterLiveAnswer.js";
+export { closeUnanswered } from "../alter/core/historyTags.js";
 export { reviewFindingsBlock } from "./alterReviewFindings.js";
 export { reviewTarget } from "./alterReviewTarget.js";
 export { syllabusRevision } from "./alterSyllabusRevise.js";

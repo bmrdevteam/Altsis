@@ -62,6 +62,7 @@ import {
   writePlansToAcademy,
 } from "../services/entitlement.js";
 import { refreshAcademyStorageUsage } from "../services/academyStorage.js";
+import { isOwnerOrAnySchoolManager } from "../utils/schoolManager.js";
 import { fail, bodyOf } from "../messages/sentences.js";
 
 /** 아카데미 경계 규칙은 utils/academyScope.js 한 곳에 둔다. */
@@ -223,9 +224,9 @@ export const find = async (req, res) => {
       return res.status(200).send({ academies });
     }
 
-    /* 한 아카데미 조회: 소유자는 어디든, 관리자·매니저는 자기 아카데미만 */
+    /* 한 아카데미 조회: 소유자는 어디든, 아카데미·학교 관리자는 자기 아카데미만 */
     if (
-      !["owner", "admin", "manager"].includes(req.user.auth) ||
+      !isOwnerOrAnySchoolManager(req.user) ||
       !isWithinAcademyScope(req.user, req.query.academyId)
     ) {
       return res.status(403).send({ message: PERMISSION_DENIED });

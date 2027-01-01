@@ -4,6 +4,7 @@
  * 원글에는 답글 수(threadReplyCount)와 마지막 답글 시각(threadLastReplyAt)을 둔다.
  * @namespace Services.BoardChatThreads
  */
+import { lastMessagePreview } from "./chatPreview.js";
 import { FIELD_INVALID, FIELD_REQUIRED, PERMISSION_DENIED, __NOT_FOUND } from "../messages/index.js";
 import { logger } from "../log/logger.js";
 import { viewableChatAttachment } from "./chatAttachment.js";
@@ -136,7 +137,7 @@ export const sendThreadReplyPushes = ({ academyId, board, room, sender, follower
       academyId,
       recipients: list.map((p) => ({ user: p.user, userId: p.userId })),
       title,
-      body: String(content).substring(0, 100),
+      body: lastMessagePreview({ content }),
       roomId: String(room._id),
       boardId: String(board._id),
       schoolId: board.schoolId ? String(board.schoolId) : undefined,

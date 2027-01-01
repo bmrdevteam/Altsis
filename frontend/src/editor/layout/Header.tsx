@@ -2,6 +2,7 @@ import i18n from "i18n";
 import { screenParts } from "i18n/schoolTime";
 import { useEffect, useState } from "react";
 import { useAppNavigate } from "hooks/useAppNavigate";
+import { formListPath } from "pages/admin/forms/formTabs";
 import Svg from "../../assets/svg/Svg";
 import style from "../editor.module.scss";
 import useEditorStore from "../store/useEditorStore";
@@ -119,7 +120,7 @@ const Header = () => {
         <button
           type="button"
           className={`${style.header_button} ${style.tool}`}
-          onClick={() => (source ? source.onBack() : navigate(`/admin/forms`))}
+          onClick={() => (source ? source.onBack() : navigate(formListPath(useEditorStore.getState().formType)))}
           aria-label={i18n.t(source ? "common:template.copy.back" : "editor:form.toList")}
           title={i18n.t(source ? "common:template.copy.back" : "editor:form.toList")}
         >

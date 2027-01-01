@@ -252,5 +252,8 @@ describe("formAiPermission", () => {
     expect(isAlterStudent({ role: "student", user: { auth: "member" } })).toBe(true);
     expect(isAlterStudent({ role: "student", user: { auth: "owner" } })).toBe(false);
     expect(isAlterStudent({ role: "student", user: { auth: "admin" } })).toBe(false);
+    const at = (schoolAuth: "manager" | "member") => [{ school: "s1", schoolAuth }];
+    expect(isAlterStudent({ role: "student", user: { auth: "member", schools: at("manager") }, schoolId: "s1" })).toBe(false);
+    expect(isAlterStudent({ role: "student", user: { auth: "manager", schools: at("member") }, schoolId: "s1" })).toBe(true);
   });
 });

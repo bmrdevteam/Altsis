@@ -27,6 +27,13 @@ const teacherCtx = {
 };
 
 describe("skill gate", () => {
+  test("a manager grade counts only at the school the account manages", () => {
+    const at = (isSchoolManager) =>
+      actorFromAlterCtx({ user: { auth: "manager" }, registration: { role: "teacher" }, isSchoolManager });
+    expect(at(true).role).toBe("manager");
+    expect(at(false).role).toBe("teacher");
+  });
+
   test("flags block the owner before the role check", () => {
     const image = getCapability("generate_image");
     const owner = actorFromAlterCtx({ user: { auth: "owner" }, registration: { role: "teacher" } });

@@ -8,7 +8,7 @@ jest.mock("../../src/services/aiEntry.js", () => ({
 
 import { runAlterSkill } from "../../src/services/aiSkills.js";
 import { academy } from "../fixtures/approvalForm.js";
-import { answerWith, restoreNetwork } from "../helpers/fakeNetwork.js";
+import { answerWith, restoreNetwork, sentText } from "../helpers/fakeNetwork.js";
 
 Object.assign(mockAcademy, academy());
 afterEach(restoreNetwork);
@@ -40,4 +40,12 @@ test("안내를 찾아 달라는 표시는 비치지 않고, 고른 안내로 �
   expect(result.text).toContain("출석이 보이지 않습니다");
   expect(result.links.map((link) => link.title)).toEqual(["안내: 학부모가 보는 화면"]);
   expect(events.filter(([event]) => event === "delta").map(([, data]) => data.text).join("")).not.toContain("[[");
+});
+
+test("답을 받기 전에 멈춘 말은 이번 말과 따로 모델에 간다", async () => {
+  answerWith(() => "이번 주 일정입니다.");
+  await runAlterSkill({ academyId: "test", user: { _id: "u1", auth: "member" }, skill: "chat", seasonId: "s1", message: "이번 주 일정 알려 줘", history: [{ role: "user", content: "가정통신문 초안을 길게 써 줘" }], context: {} });
+  const said = JSON.parse(sentText()).messages.filter((row) => row.role !== "system");
+  expect(said.map((row) => row.role)).toEqual(["user", "assistant", "user"]);
+  expect(said[1].content).toContain("앞 말에는 답하지 않고");
 });

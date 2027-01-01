@@ -27,8 +27,10 @@
  *
  */
 
-import { CSSProperties, ReactNode, useEffect, useRef } from "react";
+import { CSSProperties, ReactNode, useEffect, useId, useRef } from "react";
+import i18n from "i18n";
 import Svg from "../../assets/svg/Svg";
+import useDialogFocus from "./useDialogFocus";
 import style from "./popup.module.scss";
 
 type Props = {
@@ -90,6 +92,10 @@ const Popup = (props: Props) => {
   setStateRef.current = props.setState;
   const onEscapeRef = useRef(props.onEscape);
   onEscapeRef.current = props.onEscape;
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const keepTabInside = useDialogFocus(dialogRef);
+  // 제목이 없는 창(기다리는 창)은 내용이 곧 이름이다
+  const nameId = useId();
 
   // ESC로 닫는다. 바깥을 눌러 닫는 것과 같은 동작이다(#711: 캘린더 설정·일정 상세 팝업이 ESC로 닫히지 않음).
   useEffect(() => {
@@ -130,23 +136,35 @@ const Popup = (props: Props) => {
         ...(props.full && { width: "100%", height: "100%", margin: 0 }),
       }}
     >
-      <div className={`${style.popup_container} ${props.full ? style.full : ""}`} style={props.full ? undefined : props.style}>
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={nameId}
+        tabIndex={-1}
+        onKeyDown={keepTabInside}
+        className={`${style.popup_container} ${props.full ? style.full : ""}`}
+        style={props.full ? undefined : props.style}
+      >
         <div className={style.popup}>
-          <div className={style.title} data-popup-title>
+          <div className={style.title} id={props.title ? nameId : undefined} data-popup-title>
             {props.title}
           </div>
           {props.closeBtn && (
-            <div
+            <button
+              type="button"
               className={style.x}
+              aria-label={i18n.t("common:ui.close")}
               onClick={() => {
                 props.setState(false);
               }}
             >
               <Svg type="x" width="24px" height="24px" />
-            </div>
+            </button>
           )}
         </div>
         <div
+          id={props.title ? undefined : nameId}
           className={style.content}
           style={{
             overflowY:

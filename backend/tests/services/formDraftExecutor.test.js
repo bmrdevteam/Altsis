@@ -78,6 +78,10 @@ describe("② 프롬프트 계약", () => {
 describe("③ 잘못된 입력·응답·오류", () => {
   test("관리자가 아니면 403, 쓸 정보가 없으면 400, 둘 다 모델을 부르지 않는다", async () => {
     await expect(run({}, "양식 만들어 줘", { ...ADMIN, auth: "teacher" })).rejects.toMatchObject({ status: 403 });
+    // 계정 등급이 아니라 소속으로 정한 학교 관리자를 본다: 맡은 학교가 없는 매니저는 막고, 학교 관리자인 멤버는 연다.
+    const at = (schoolAuth) => [{ school: "school1", schoolAuth }];
+    await expect(run({}, "양식 만들어 줘", { ...ADMIN, auth: "manager", schools: at("member") })).rejects.toMatchObject({ status: 403 });
+    await expect(run({}, "", { ...ADMIN, auth: "member", schools: at("manager") })).rejects.toMatchObject({ status: 400 });
     await expect(run({}, "")).rejects.toMatchObject({ status: 400 });
     expect(fakeProvider.calls).toHaveLength(0);
   });

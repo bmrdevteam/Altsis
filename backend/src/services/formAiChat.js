@@ -33,11 +33,14 @@ import { roleWithoutSeason } from "./schoolRole.js";
 import {
   canRespondForm,
   canViewAllRows,
+  filterSheetRowDataForViewer,
+  getFormViewerRole,
   isFormMember,
 } from "./altForms.js";
 import { checkDraftSaveLimit } from "./sheetRowDraft.js";
 import { isDraftSheetRow, splitSheetRows } from "../utils/sheetRowQuery.js";
 import { isAiForbidden } from "../utils/formAiUse.js";
+import { previewOf, withShownPreview } from "../utils/aiChatPreview.js";
 import { addMonths, RETENTION_MONTHS } from "../utils/aiChatRetention.js";
 import {
   FIELD_REQUIRED,
@@ -50,7 +53,6 @@ import { loadSchoolTimeZone } from "./academyTimeZone.js";
 export const FORM_AI_CHAT_TYPE = "aiChat";
 export const FORM_AI_CHAT_FEATURE = "form-ai-chat";
 
-const PREVIEW_CHARS = 100;
 const HISTORY_LIMIT = 16;
 export const FORM_AI_CHAT_ATTACHMENT_LIMIT = 3;
 const GUIDELINE_CHARS = 8000;
@@ -903,14 +905,21 @@ export const sendFormAiChatMessage = async ({
   });
 
   session.lastMessageAt = new Date();
-  session.lastMessagePreview = text.substring(0, PREVIEW_CHARS);
+  session.lastMessagePreview = previewOf(text);
   session.messageCount = (session.messageCount || 0) + 2;
   session.studentMessageCount = (session.studentMessageCount || 0) + 1;
   await session.save();
   await writeRowSummary(academyId, row, String(field._id), session);
 
+  const seen = row.toObject();
   return {
-    row,
+    row: {
+      ...seen,
+      data: filterSheetRowDataForViewer(form, seen.data, {
+        role: getFormViewerRole(form, board, user, schoolRole) || "respondent",
+        canSeeFull: canViewAllRows(form, board, user, schoolRole),
+      }),
+    },
     session,
     messages: await attachFormAiChatPreviews([userMsg, aiMsg], academyId),
     summary: buildAiChatRowSummary(session),
@@ -967,7 +976,7 @@ export const listFormAiChatSessions = async ({
           .lean()
       : [];
   return annotateSessionsWithRowStatus(
-    sessions,
+    sessions.map(withShownPreview),
     new Set(activeRows.map((row) => String(row._id)))
   );
 };
@@ -1010,7 +1019,7 @@ export const listFormAiChatMessages = async ({
     .limit(cap)
     .lean();
   return {
-    session,
+    session: withShownPreview(session.toObject()),
     messages: await attachFormAiChatPreviews(withoutFeedbackScores(form, messages), academyId),
   };
 };

@@ -7,6 +7,7 @@ import useEditorShortcuts from "./functions/useEditorShortcuts";
 
 import style from "./editor.module.scss";
 import useEditorStore from "./store/useEditorStore";
+import { typingProps } from "./store/typingStep";
 import { useEditorSource } from "./editorSource";
 import Loading from "../components/loading/Loading";
 import Content from "./layout/Content";
@@ -82,7 +83,7 @@ function Editor(props: Props) {
   }
 
   return (
-    <div className={style.editor}>
+    <div className={style.editor} {...typingProps}>
       <Header />
       <div style={{ position: "relative", display: "flex", flex: 1, minHeight: 0, overflow: "hidden" }}>
         <Content />

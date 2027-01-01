@@ -60,7 +60,7 @@ const FileCellSettings = ({ cell, onChange }: Props) => (
     </div>
     <div className={style.grid_item}>
       <label>{i18n.t("editor:panel.required")}</label>
-      <ToggleSwitch
+      <ToggleSwitch ariaLabel={i18n.t("editor:panel.required")}
         checked={!!cell.required}
         onChange={(e: boolean) => onChange({ required: e })}
       />

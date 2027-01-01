@@ -46,14 +46,14 @@ const CASES = [
     { category: "보드", title: "1학년 공지 보드에 초대되었습니다", description: '김하늘님이 "1학년 공지" 보드에 초대했습니다.' },
     { category: ref("cat.board"), title: ref("board.invited.title", { boardName: "1학년 공지" }), description: ref("board.invited.description", { userName: "김하늘", boardName: "1학년 공지" }) }],
   ["approvalRequestedBy", { form, rowData: {}, userName: "김하늘", stepLabel: "1차 승인" },
-    { category: "승인", title: "체험학습 신청서 · 승인 요청", description: "김하늘님이 「1차 승인」승인을 요청했습니다." },
+    { category: "승인", title: "체험학습 신청서 · 승인 요청", description: "김하늘님이 「1차 승인」 단계의 결재를 요청했습니다." },
     { category: ref("cat.approval"), title: ref("approval.title.request", { head: "체험학습 신청서" }), description: ref("approval.desc.requestedByNth", { userName: "김하늘", n: "1" }) }],
   ["approvalRequestedBy", { form, rowData: {}, userName: "김하늘", stepLabel: "담임" },
-    { category: "승인", title: "체험학습 신청서 · 승인 요청", description: "김하늘님이 「담임」승인을 요청했습니다." },
+    { category: "승인", title: "체험학습 신청서 · 승인 요청", description: "김하늘님이 「담임」 단계의 결재를 요청했습니다." },
     { category: ref("cat.approval"), title: ref("approval.title.request", { head: "체험학습 신청서" }), description: ref("approval.desc.requestedBy", { userName: "김하늘", step: "담임" }) }],
   ["approvalRequestedBy", { form, rowData: {}, userName: "김하늘", stepLabel: undefined },
-    { category: "승인", title: "체험학습 신청서 · 승인 요청", description: "김하늘님이 「undefined」승인을 요청했습니다." },
-    { category: ref("cat.approval"), title: ref("approval.title.request", { head: "체험학습 신청서" }) }],
+    { category: "승인", title: "체험학습 신청서 · 승인 요청", description: "김하늘님이 결재를 요청했습니다." },
+    { category: ref("cat.approval"), title: ref("approval.title.request", { head: "체험학습 신청서" }), description: ref("approval.desc.requestedByDefault", { userName: "김하늘" }) }],
   ["circulated", { form, rowData: {}, userName: "김하늘" },
     { category: "회람", title: "체험학습 신청서 · 회람", description: "김하늘님이 문서를 회람했습니다." },
     { category: ref("cat.circulation"), title: ref("approval.title.circulation", { head: "체험학습 신청서" }), description: ref("approval.desc.circulated", { userName: "김하늘" }) }],
@@ -64,34 +64,34 @@ const CASES = [
     { category: "승인", title: "체험학습 신청서 · 반려됨", description: "서류 부족" },
     { category: ref("cat.approval"), title: ref("approval.title.rejected", { head: "체험학습 신청서" }) }],
   ["approvalStepApproved", { form, rowData: {}, actedLabel: "1차 승인", nextLabel: "교장" },
-    { category: "승인", title: "체험학습 신청서 · 「1차 승인」승인됨", description: "다음: 「교장」승인 대기" },
+    { category: "승인", title: "체험학습 신청서 · 「1차 승인」 단계 완료", description: "다음: 「교장」 단계 대기" },
     { category: ref("cat.approval"), title: ref("approval.title.stepApprovedNth", { head: "체험학습 신청서", n: "1" }), description: ref("approval.desc.nextWaiting", { step: "교장" }) }],
   ["approvalStepApproved", { form, rowData: {}, actedLabel: undefined, nextLabel: undefined },
-    { category: "승인", title: "체험학습 신청서 · 「이전 단계」승인됨", description: "다음: 「다음」승인 대기" },
+    { category: "승인", title: "체험학습 신청서 · 이전 단계 완료", description: "다음 단계 결재 대기" },
     { category: ref("cat.approval"), title: ref("approval.title.stepApprovedDefault", { head: "체험학습 신청서" }), description: ref("approval.desc.nextWaitingDefault") }],
   ["approvalStepApproved", { form, rowData: {}, actedLabel: "담임", nextLabel: "2차 승인" },
-    { category: "승인", title: "체험학습 신청서 · 「담임」승인됨", description: "다음: 「2차 승인」승인 대기" },
+    { category: "승인", title: "체험학습 신청서 · 「담임」 단계 완료", description: "다음: 「2차 승인」 단계 대기" },
     { category: ref("cat.approval"), title: ref("approval.title.stepApproved", { head: "체험학습 신청서", step: "담임" }), description: ref("approval.desc.nextWaitingNth", { n: "2" }) }],
   ["approvalNeeded", { form, rowData: {}, stepLabel: "2차 승인" },
-    { category: "승인", title: "체험학습 신청서 · 승인 요청", description: "「2차 승인」승인이 필요합니다." },
+    { category: "승인", title: "체험학습 신청서 · 승인 요청", description: "「2차 승인」 단계의 결재가 필요합니다." },
     { category: ref("cat.approval"), title: ref("approval.title.request", { head: "체험학습 신청서" }), description: ref("approval.desc.neededNth", { n: "2" }) }],
   ["approvalNeeded", { form, rowData: {}, stepLabel: "" },
-    { category: "승인", title: "체험학습 신청서 · 승인 요청", description: "「다음」승인이 필요합니다." },
+    { category: "승인", title: "체험학습 신청서 · 승인 요청", description: "결재가 필요합니다." },
     { category: ref("cat.approval"), title: ref("approval.title.request", { head: "체험학습 신청서" }), description: ref("approval.desc.neededDefault") }],
   ["approvalReopened", { form, rowData: {}, stepLabel: "교장" },
-    { category: "승인", title: "체험학습 신청서 · 최종 승인 취소", description: "결재가 「교장」단계로 돌아갔습니다." },
+    { category: "승인", title: "체험학습 신청서 · 최종 승인 취소", description: "결재가 「교장」 단계로 돌아갔습니다." },
     { category: ref("cat.approval"), title: ref("approval.title.approvalReopened", { head: "체험학습 신청서" }), description: ref("approval.desc.returned", { step: "교장" }) }],
   ["approvalStepCancelled", { form, rowData: {}, stepLabel: undefined },
-    { category: "승인", title: "체험학습 신청서 · 「이전 단계」승인 취소", description: "결재가 「이전 단계」단계로 돌아갔습니다." },
+    { category: "승인", title: "체험학습 신청서 · 이전 단계 취소", description: "결재가 이전 단계로 돌아갔습니다." },
     { category: ref("cat.approval"), title: ref("approval.title.stepCancelledDefault", { head: "체험학습 신청서" }), description: ref("approval.desc.returnedDefault") }],
   ["approvalStepCancelled", { form, rowData: {}, stepLabel: "3차 승인" },
-    { category: "승인", title: "체험학습 신청서 · 「3차 승인」승인 취소", description: "결재가 「3차 승인」단계로 돌아갔습니다." },
+    { category: "승인", title: "체험학습 신청서 · 「3차 승인」 단계 취소", description: "결재가 「3차 승인」 단계로 돌아갔습니다." },
     { category: ref("cat.approval"), title: ref("approval.title.stepCancelledNth", { head: "체험학습 신청서", n: "3" }), description: ref("approval.desc.returnedNth", { n: "3" }) }],
   ["approvalRequestWithdrawn", { form, rowData: {}, nextLabel: "교장" },
-    { category: "승인", title: "체험학습 신청서 · 승인 요청 철회", description: "「교장」승인 요청이 철회되었습니다." },
+    { category: "승인", title: "체험학습 신청서 · 승인 요청 철회", description: "「교장」 단계의 결재 요청이 철회되었습니다." },
     { category: ref("cat.approval"), title: ref("approval.title.requestWithdrawn", { head: "체험학습 신청서" }), description: ref("approval.desc.withdrawn", { step: "교장" }) }],
   ["approvalRequestWithdrawn", { form, rowData: {}, nextLabel: undefined },
-    { category: "승인", title: "체험학습 신청서 · 승인 요청 철회", description: "「다음」승인 요청이 철회되었습니다." },
+    { category: "승인", title: "체험학습 신청서 · 승인 요청 철회", description: "결재 요청이 철회되었습니다." },
     { category: ref("cat.approval"), title: ref("approval.title.requestWithdrawn", { head: "체험학습 신청서" }), description: ref("approval.desc.withdrawnDefault") }],
   ["formReminder", { formTitle: "급식 설문" },
     { category: "보드", title: "급식 설문 - 응답 요청", description: "아직 응답하지 않은 양식이 있습니다." },
@@ -176,12 +176,12 @@ describe("알림 종류 표", () => {
   test("영어 꼴 기본 단계 이름(Approval step N): 저장 글은 그대로이고 키만 …Nth로 붙는다", () => {
     const label = "Approval step 2";
     const needed = notices.approvalNeeded({ form, rowData: {}, stepLabel: label });
-    expect(needed.description).toBe("「Approval step 2」승인이 필요합니다.");
+    expect(needed.description).toBe("「Approval step 2」 단계의 결재가 필요합니다.");
     expect(needed.i18n.description).toEqual(ref("approval.desc.neededNth", { n: "2" }));
     const approved = notices.approvalStepApproved({ form, rowData: {}, actedLabel: "Approval step 1", nextLabel: label });
-    expect(approved.title).toBe("체험학습 신청서 · 「Approval step 1」승인됨");
+    expect(approved.title).toBe("체험학습 신청서 · 「Approval step 1」 단계 완료");
     expect(approved.i18n.title).toEqual(ref("approval.title.stepApprovedNth", { head: "체험학습 신청서", n: "1" }));
-    expect(approved.description).toBe("다음: 「Approval step 2」승인 대기");
+    expect(approved.description).toBe("다음: 「Approval step 2」 단계 대기");
     expect(approved.i18n.description).toEqual(ref("approval.desc.nextWaitingNth", { n: "2" }));
     // 영어로 그리면 한국어 꼴로 저장된 이름과 같은 글이 된다.
     const korean = notices.approvalNeeded({ form, rowData: {}, stepLabel: "2차 승인" });
@@ -200,7 +200,7 @@ describe("알림 종류 표", () => {
       for (const label of [undefined, "", "2차", "2차 승인", "담임"]) {
         for (const f of forms) {
           const made = approvalTitleSay(f, {}, kind, label);
-          expect(made.text).toBe(approvalNotificationTitle(f, {}, kind, label || "이전 단계"));
+          expect(made.text).toBe(approvalNotificationTitle(f, {}, kind, label));
           if (!f?.title?.trim()) expect(made.ref).toBeUndefined();
           else expect(fillNotice(lookupNotice("ko", made.ref.key), made.ref.params)).toBe(made.text);
         }

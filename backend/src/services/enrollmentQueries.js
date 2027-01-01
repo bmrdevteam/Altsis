@@ -9,9 +9,11 @@ import {
   checkEnrollmentTarget,
   decideEnrollmentListAccess,
   hideOthersPrivateFields,
+  isCourseStaff,
   isOwnEnrollmentQuery,
   parseEnrollmentListQuery,
 } from "./enrollmentAccess.js";
+import { PERMISSION_DENIED, __NOT_FOUND } from "../messages/index.js";
 
 const statusError = ({ status, message }) => Object.assign(new Error(message), { status });
 
@@ -74,6 +76,36 @@ export const listEnrollmentsFor = async (user, rawQuery) => {
 
   const enrollments = await Enrollment(user.academyId).find(access.filter).select("-evaluation").lean();
   return { status: 200, body: { enrollments: hideOthersPrivateFields(enrollments, user._id) } };
+};
+
+/**
+ * 수강 하나 조회(GET /enrollments/:_id). 내용은 본인만 읽는다(평가는 학생에게 열린 항목만).
+ * 담당 교사와 학교 관리자에게는 어느 수업인지(_id, syllabus)만 준다: 수강 링크를 연 화면이 담당 화면으로 보낸다.
+ *
+ * @param {{ _id: unknown, academyId: string, auth?: string, schools?: unknown[] }} user req.user
+ * @param {string} enrollmentId
+ * @returns {Promise<{ status: number, body: object }>}
+ */
+export const readEnrollmentFor = async (user, enrollmentId) => {
+  const { academyId } = user;
+  const enrollment = await Enrollment(academyId).findById(enrollmentId);
+  if (!enrollment) return { status: 404, body: { message: __NOT_FOUND("enrollment") } };
+
+  if (!isOwnEnrollmentQuery(user, enrollment)) {
+    const syllabus = await Syllabus(academyId).findById(enrollment.syllabus).select("school teachers").lean();
+    return isCourseStaff(user, syllabus)
+      ? { status: 200, body: { enrollment: { _id: enrollment._id, syllabus: enrollment.syllabus } } }
+      : { status: 403, body: { message: PERMISSION_DENIED } };
+  }
+
+  const registration = await Registration(academyId).findOne({ season: enrollment.season, user: user._id });
+  if (!registration) return { status: 404, body: { message: __NOT_FOUND("registration") } };
+  enrollment.evaluation = Object.fromEntries(
+    registration.formEvaluation
+      .filter((item) => item.auth.view.student)
+      .map((item) => [item.label, enrollment.evaluation?.[item.label]])
+  );
+  return { status: 200, body: { enrollment } };
 };
 
 /**

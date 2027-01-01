@@ -121,7 +121,7 @@ function Basic(props: Props) {
           <div className={style.title}>{i18n.t("admin:seasons.perm.byRole")}</div>
           <div className={style.row}>
             <span>{i18n.t("admin:ai.teacher")}</span>
-            <ToggleSwitch
+            <ToggleSwitch ariaLabel={i18n.t("admin:ai.teacher")}
               key={"toggleTeacher"}
               defaultChecked={teacher}
               onChange={(b) => {
@@ -140,7 +140,7 @@ function Basic(props: Props) {
               }}
             />
             <span>{i18n.t("admin:goals.student")}</span>
-            <ToggleSwitch
+            <ToggleSwitch ariaLabel={i18n.t("admin:goals.student")}
               key={"toggleStudent"}
               defaultChecked={student}
               onChange={(b) => {

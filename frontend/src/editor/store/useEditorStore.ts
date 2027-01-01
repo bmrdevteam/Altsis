@@ -2,13 +2,14 @@ import i18n from "i18n";
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
 import useGenerateId from "../../hooks/useGenerateId";
-import { ALERT_ERROR } from "../../hooks/useAPIv2";
+import { alertReason } from "../../hooks/_message";
 import { dropIndexFor } from "../functions/blockDrag";
 import { createDefaultChartData } from "../functions/chartData";
 import { insertColumnAt, insertRowAt, removeColumnAt, removeRowAt, setSpanAt, shownCellAt } from "../functions/tableGrid";
 import { repeatAfterRowChange } from "../parser/tableRepeat";
 import { BlockType, CellData, CellPosition, EditorBlock, EditorStore, FormType, TableBlockData } from "../types";
 import { contentFingerprint, createSaveActions } from "./saveActions";
+import { endTyping, recordStep } from "./typingStep";
 
 const generateId = useGenerateId;
 
@@ -127,6 +128,7 @@ const useEditorStore = create<EditorStore>()(
     // ========== Initialization ==========
     loadForm: async (formId: string, FormAPI: any) => {
       loadingFormId = formId;
+      endTyping();
       // 앞 양식을 비우고 시작한다. 남겨 두면 열기에 실패했을 때 앞 양식이 보이고 그대로 저장된다.
       set((state) => {
         state.formId = "";
@@ -187,7 +189,7 @@ const useEditorStore = create<EditorStore>()(
           alert(i18n.t("editor:form.openError", { message: err.message }));
           return false;
         }
-        ALERT_ERROR(err);
+        alertReason(err);
         return false;
       }
     },
@@ -615,20 +617,14 @@ const useEditorStore = create<EditorStore>()(
         // back to the saved content).
         state.isDirty = differsFromSave(state, snapshot);
 
-        const lastSnapshot = state.history[state.history.length - 1];
-        if (snapshot === lastSnapshot) return; // nothing new to record
-
-        state.history.push(snapshot);
-        state.future = [];
-        if (state.history.length > state.maxHistory) {
-          state.history.shift();
-        }
+        if (recordStep(state.history, snapshot, state.maxHistory)) state.future = [];
       });
     },
 
     // 쓰는 중인 글은 아직 기록에 없다(칸을 떠날 때 남는다). 먼저 기록해야 옮겨 간 뒤에도 잃지 않는다.
     undo: () => {
       get().saveSnapshot();
+      endTyping();
       set((state) => {
         if (state.history.length <= 1) return;
         const current = state.history.pop()!;
@@ -645,6 +641,7 @@ const useEditorStore = create<EditorStore>()(
 
     redo: () => {
       get().saveSnapshot();
+      endTyping();
       set((state) => {
         if (state.future.length === 0) return;
         const next = state.future.pop()!;

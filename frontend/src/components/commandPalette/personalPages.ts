@@ -14,12 +14,12 @@ export type PersonalPage = {
   searchOnly?: boolean;
 };
 
-type Options = { userId: string; goals: boolean; isParent: boolean; isStudent: boolean };
+type Options = { myInfo: string; goals: boolean; isParent: boolean; isStudent: boolean; noSchool: boolean };
 
-export const personalPages = ({ userId, goals, ...open }: Options): PersonalPage[] => {
+export const personalPages = ({ myInfo, goals, ...open }: Options): PersonalPage[] => {
   const settings = i18n.t("common:shell.settings");
   return [
-    { key: "myInfo", label: i18n.t("common:shell.myInfo"), path: `/search/${userId}` },
+    { key: "myInfo", label: i18n.t("common:shell.myInfo"), path: myInfo },
     ...(goals ? [{ key: "goals", label: i18n.t("common:shell.goals.title"), path: "/goals" }] : []),
     { key: "settings", label: settings, path: "/settings" },
     ...SETTINGS_MENU.filter(({ key }) => isSettingsMenuVisible(key, open)).map(({ key }) => ({

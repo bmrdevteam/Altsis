@@ -29,11 +29,11 @@ describe("alter sse parser", () => {
   });
 
   test("쓰는 중인 글(delta)은 빈칸과 줄바꿈까지 그대로 넘긴다", async () => {
-    const chunks = ['event: delta\ndata: {"text":"첫째는"}\n\nevent: delta\nda', 'ta: {"text":"\\n\\n 둘째"}\n\nevent: done\ndata: {"message":"끝"}\n\n'].map((one) => new TextEncoder().encode(one));
+    const chunks = ['event: delta\ndata: {"text":"첫째는"}\n\nevent: delta\nda', 'ta: {"text":"\\n\\n 둘째"}\n\nevent: delta\ndata: {"text":"","reset":true}\n\nevent: done\ndata: {"message":"끝"}\n\n'].map((one) => new TextEncoder().encode(one));
     const body = { getReader: () => ({ read: async () => (chunks.length ? { done: false, value: chunks.shift() } : { done: true }) }) } as unknown as ReadableStream<Uint8Array>;
     const said: string[] = [];
-    const done = await readAlterSse({ ok: true, body }, { onStep: () => {}, onDelta: (text) => said.push(text) });
-    expect(said).toEqual(["첫째는", "\n\n 둘째"]);
+    const done = await readAlterSse({ ok: true, body }, { onStep: () => {}, onDelta: (text, reset) => said.push(reset ? "(거둠)" : text) });
+    expect(said).toEqual(["첫째는", "\n\n 둘째", "(거둠)"]);
     expect(done.message).toBe("끝");
   });
 
