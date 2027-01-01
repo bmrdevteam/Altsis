@@ -168,3 +168,31 @@ test("「확인 카드 준비하는 중」은 카드를 쓰게 된 때만 말한
   expect(await stepsOf("내일 3시에 회의 일정 넣어 줘", card({ tool: "create_calendar_event", args: { title: "회의", date: "2027-01-05", startTime: "15:00" } }))).toEqual(["확인 카드 준비하는 중…"]);
   for (const told of ["<<<PASS>>>", "<<<NEED>>>\n날짜"]) expect(await stepsOf("내일 3시에 회의 일정 넣어 줘", told)).toEqual([]);
 });
+
+describe("이름을 부른 사람에게 1:1 메시지 보내기", () => {
+  const SEND = "이서진 선생님에게 1:1 메시지로 「내일 회의는 3시입니다.」라고 보내 줘";
+  const sent = { tool: "send_direct_message", args: { to: "이서진", message: "내일 회의는 3시입니다." } };
+
+  test("한 번 불러 바로 카드를 낸다", async () => {
+    const fake = tools();
+    const reply = says(card(sent));
+    const out = await make(turn(SEND), reply, fake);
+    expect(reply.seen).toHaveLength(1);
+    expect(fake.calls).toEqual([{ name: "send_direct_message", args: sent.args }]);
+    expect(out).toMatchObject({ confirmation: { id: "c1" }, text: "확인 카드를 누르면 보냅니다." });
+  });
+
+  test("무엇을 내라는데 날짜가 없으면 답에 알린다", async () => {
+    const out = await make(turn("이서진에게 계획서 제출하라고 메시지 보내 줘"), says(card({ ...sent, args: { to: "이서진", message: "계획서를 제출해 주세요." } })));
+    expect(out.text).toContain("언제까지인지는 없습니다");
+  });
+
+  test("학교가 켜지 않았으면 이 길로 오지 않고, 글만 써 달라는 말·묻는 말도 오지 않는다", () => {
+    const gate = { actor: { auth: "member", registrationRole: "teacher", role: "teacher", student: false }, flags: { alterDmEnabled: false, seasonActive: true }, chip: null };
+    const mine = (flags) => (findQuick({ prepared: turn(SEND), skillGate: { ...gate, flags: { ...gate.flags, ...flags } } })?.tools || []).map((tool) => tool.name);
+    expect(mine({})).not.toContain("send_direct_message");
+    expect(mine({ alterDmEnabled: true })).toContain("send_direct_message");
+    expect(names(turn("이서진 선생님이 메시지 보냈어?")) || []).not.toContain("send_direct_message");
+    for (const said of ["학부모께 보낼 메시지 써 줘", "이서진 선생님 메시지 읽고 답장 써 줘", "안 읽은 1:1 메시지 정리해 줘"]) expect(names(turn(said)) || []).not.toContain("send_direct_message");
+  });
+});

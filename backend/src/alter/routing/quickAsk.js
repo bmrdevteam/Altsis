@@ -1,5 +1,5 @@
 /**
- * 그 자리에서 확인 카드 한 장으로 끝나는 말인가: 일정 넣기·바꾸기·지우기, 알림, 설정 바꾸기. 모델을 부르지 않는다.
+ * 그 자리에서 확인 카드 한 장으로 끝나는 말인가: 일정 넣기·바꾸기·지우기, 알림, 설정 바꾸기, 이름을 부른 사람에게 1:1 메시지 보내기. 모델을 부르지 않는다.
  *
  * 챗봇은 이런 말에 「에이전트로 이어서 할까요?」를 물었다. 맞으면 묻지 않고 runners/chat/quickDelegate.js가 카드를 낸다.
  * 여기서는 넓게 받고 뜻은 스킬이 가른다. 문서·활동을 만드는 말, 다른 화면에서 하는 일, 강의실 예약처럼 제 도구가 있는 일은 받지 않는다.
@@ -15,6 +15,9 @@ import { asksForScreen, screenSkillFor } from "./screenSkill.js";
 
 /** 붙여 준 자료나 여러 가지를 시킨 긴 말은 받지 않는다. */
 const MAX_CHARS = 240;
+/** 보낼 글(200자까지)을 그대로 적어 준 말은 그만큼 길다. */
+const SEND_MAX_CHARS = 400;
+const DIRECT = "메시지";
 const EVENT = "일정";
 const CALENDAR = "캘린더";
 const NOTIFY = "알려";
@@ -35,13 +38,14 @@ export const namesDocument = (message) => !["", ...LOOSE_KINDS].includes(docKind
 /** 캘린더나 알림이라고 짚어 말했는가. 방금 만든 발표·문서에 넣으라는 말과 가른다. */
 export const namesCalendar = (message) => [CALENDAR, NOTIFY, ALERT, REMINDER].some((word) => message.includes(word));
 
-/** @returns {{ message: string, calendar: boolean, settings: boolean } | null} message: 되묻기에 답한 말이면 처음 부탁과 합친 말 */
+/** @returns {{ message: string, calendar: boolean, settings: boolean, send: boolean } | null} message: 되묻기에 답한 말이면 처음 부탁과 합친 말 */
 export const quickAsk = ({ message: said = "", history = [], pageContext = null } = {}) => {
   const message = taskRequest(said, history);
-  if (!message || message.length > MAX_CHARS || (asksOnly(message) && !message.includes(REMIND)) || asksForScreen(message) || screenSkillFor({ message, pageContext })) return null;
+  const send = message.includes(DIRECT) && message.length <= SEND_MAX_CHARS && asksToAct(message);
+  if (!message || (message.length > MAX_CHARS && !send) || (asksOnly(message) && !message.includes(REMIND)) || asksForScreen(message) || screenSkillFor({ message, pageContext })) return null;
   const answers = message !== String(said).trim(); // 「아 마감을 잘못 썼다. 15일이야」는 불만이 아니라 되물은 값에 답한 말이다
   const { families } = routeTurn({ message });
-  if (families.some((one) => OWN_TOOLS.includes(one))) return null;
+  if (families.some((one) => OWN_TOOLS.includes(one))) return send ? { message, calendar: false, settings: false, send } : null;
   // 「「학습 계획 설문」 활동 기간을 바꿔 줘」의 「계획」은 문서가 아니라 활동의 이름이다. 설정은 따옴표 밖의 말로만 가린다.
   const document = namesDocument(message);
   const acts = asksToAct(message);
@@ -49,5 +53,5 @@ export const quickAsk = ({ message: said = "", history = [], pageContext = null 
   const onlySchedule = families.length === 1 && families[0] === SCHEDULE;
   const calendar = !document && ((alert && families.includes(SCHEDULE)) || (acts && (alert || onlySchedule || message.includes(EVENT) || message.includes(CALENDAR))));
   const settings = !namesDocument(withoutQuoted(message)) && !message.includes(MAKE) && (answers || !isQuestionOrComplaint(message)) && matchSettings(withoutQuoted(message)).length > 0;
-  return calendar || settings ? { message, calendar, settings } : null;
+  return calendar || settings || send ? { message, calendar, settings, send } : null;
 };
