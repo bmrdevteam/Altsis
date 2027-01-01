@@ -206,11 +206,14 @@
     "newTitle": "새 기억",
     "kindLabel": "종류",
     "content": "내용",
-    "placeholder": "답은 세 줄 안으로 정리해 줘",
     "count": "{{len}}/{{max}}자 · {{n}}/{{limit}}개",
     "saved_list": "저장된 기억",
     "eraseAll": "모두 지우기",
-    "empty": "저장된 기억이 없습니다."
+    "empty": "저장된 기억이 없습니다.",
+    "placeholderOf": {
+      "context": "2학년 국어를 맡고 있어",
+      "preference": "답은 세 줄 안으로 정리해 줘"
+    }
   },
   "schoolMemory": {
     "loadFailed": "학교 맥락을 불러오지 못했습니다.",

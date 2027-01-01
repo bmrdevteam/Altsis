@@ -206,11 +206,14 @@
     "newTitle": "New memory",
     "kindLabel": "Type",
     "content": "Content",
-    "placeholder": "Keep answers within three lines",
     "count": "{{len}}/{{max}} chars · {{n}}/{{limit}} saved",
     "saved_list": "Saved memories",
     "eraseAll": "Delete all",
-    "empty": "No saved memories."
+    "empty": "No saved memories.",
+    "placeholderOf": {
+      "context": "I teach 2nd-grade Korean",
+      "preference": "Keep answers within three lines"
+    }
   },
   "schoolMemory": {
     "loadFailed": "Could not load school context.",
