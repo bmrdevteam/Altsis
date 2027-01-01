@@ -1,14 +1,14 @@
 import i18n from "i18n";
-import RoleToggles, { FormPermissionRole } from "components/formPermission/RoleToggles";
+import FormPermissionEditor, { DEFAULT_FORM_PERMISSION, FormPermission } from "components/formPermission/FormPermissionEditor";
 import React, { useState, useEffect } from "react";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import Popup from "components/popup/Popup";
 import Button from "components/button/Button";
 import Input from "components/input/Input";
-import Autofill from "components/input/Autofill";
-import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
-import { useAuth } from "contexts/authContext";
+import useAPIv2 from "hooks/useAPIv2";
+import { alertReason } from "hooks/_message";
 import { objectDownloadAsJson } from "functions/functions";
+import { formListPath } from "pages/admin/forms/formTabs";
 import useEditorStore from "../store/useEditorStore";
 
 type Props = {
@@ -17,8 +17,7 @@ type Props = {
 
 const FormSettingsPopup = ({ setState }: Props) => {
   const navigate = useAppNavigate();
-  const { FormAPI, UserAPI } = useAPIv2();
-  const { currentSchool } = useAuth();
+  const { FormAPI } = useAPIv2();
   const formId = useEditorStore((s) => s.formId);
   const title = useEditorStore((s) => s.title);
   const setTitle = useEditorStore((s) => s.setTitle);
@@ -32,49 +31,30 @@ const FormSettingsPopup = ({ setState }: Props) => {
 
   const [localTitle, setLocalTitle] = useState(title);
   const [activeTab, setActiveTab] = useState<"general" | "permission">("general");
-  const [permissionView, setPermissionView] = useState<{
-    teacher: boolean;
-    student: boolean;
-    parent?: boolean;
-    exceptions: { user: string; userId: string; userName: string; isAllowed: boolean }[];
-  }>({
-    teacher: true,
-    student: false,
-    exceptions: [],
-  });
-  const [users, setUsers] = useState<any[]>([]);
+  const [permission, setPermission] = useState<FormPermission>(DEFAULT_FORM_PERMISSION);
 
   useEffect(() => {
-    // Load form permission data
     FormAPI.RForm({ params: { _id: formId } })
       .then(({ form }) => {
-        if (form.permissionView) {
-          setPermissionView(form.permissionView);
-        }
+        if (form.permissionView) setPermission(form.permissionView);
       })
-      .catch((err) => ALERT_ERROR(err));
-
-    // Load users for permission exceptions
-    if (formType === "print") {
-      UserAPI.RUsers({ query: { sid: currentSchool?.school } })
-        .then(({ users }) => {
-          setUsers(users);
-        })
-        .catch((err) => ALERT_ERROR(err));
-    }
-  }, [formId, formType]);
+      .catch(alertReason);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [formId]);
 
   const handleTitleSave = () => {
     setTitle(localTitle);
   };
 
+  // 사본은 보고 있는 내용 그대로다. 아직 저장하지 않은 글도 담는다.
   const handleCopy = async () => {
     try {
-      await FormAPI.CCopyForm({ params: { _id: formId } });
+      const { title, blocks } = useEditorStore.getState();
+      await FormAPI.CCopyForm({ params: { _id: formId }, data: { title: title.trim(), data: blocks } });
       alert(i18n.t("editor:form.copied"));
-      navigate("/admin/forms");
+      navigate(formListPath(formType));
     } catch (err) {
-      ALERT_ERROR(err);
+      alertReason(err);
     }
   };
 
@@ -82,9 +62,9 @@ const FormSettingsPopup = ({ setState }: Props) => {
     try {
       await FormAPI.UArchiveForm({ params: { _id: formId } });
       alert(i18n.t("editor:form.archived"));
-      navigate("/admin/forms");
+      navigate(formListPath(formType));
     } catch (err) {
-      ALERT_ERROR(err);
+      alertReason(err);
     }
   };
 
@@ -94,54 +74,9 @@ const FormSettingsPopup = ({ setState }: Props) => {
       objectDownloadAsJson(form);
       alert(i18n.t("editor:form.downloaded"));
     } catch (err) {
-      ALERT_ERROR(err);
+      alertReason(err);
     }
   };
-
-  const toggleRole = async (role: FormPermissionRole) => {
-    try {
-      const newValue = !permissionView[role];
-      const { form: updatedForm } = await FormAPI.UFormPermission({
-        params: { _id: formId },
-        data: { [role]: newValue },
-      });
-      setPermissionView(updatedForm.permissionView);
-    } catch (err) {
-      ALERT_ERROR(err);
-    }
-  };
-
-  const addException = async (user: any, isAllowed: boolean) => {
-    try {
-      const { form: updatedForm } = await FormAPI.CFormPermissionException({
-        params: { _id: formId },
-        data: {
-          user: user._id,
-          userId: user.userId,
-          userName: user.userName,
-          isAllowed,
-        },
-      });
-      setPermissionView(updatedForm.permissionView);
-    } catch (err) {
-      ALERT_ERROR(err);
-    }
-  };
-
-  const removeException = async (userId: string) => {
-    try {
-      const { form: updatedForm } = await FormAPI.DFormPermissionException({
-        params: { _id: formId },
-        query: { userId },
-      });
-      setPermissionView(updatedForm.permissionView);
-    } catch (err) {
-      ALERT_ERROR(err);
-    }
-  };
-
-  const exceptedUserIds = permissionView.exceptions.map((e) => e.userId);
-  const availableUsers = users.filter((u) => !exceptedUserIds.includes(u.userId));
 
   return (
     <Popup
@@ -268,83 +203,7 @@ const FormSettingsPopup = ({ setState }: Props) => {
         )}
 
         {activeTab === "permission" && formType === "print" && (
-          <>
-            <div style={{ fontWeight: 600, marginBottom: "12px" }}>{i18n.t("editor:form.basePermission")}</div>
-
-            <RoleToggles value={permissionView} onToggle={toggleRole} />
-
-
-            <div style={{ fontWeight: 600, marginBottom: "12px" }}>{i18n.t("editor:form.exceptions")}</div>
-            <div style={{ display: "flex", gap: "8px", marginBottom: "16px", alignItems: "center" }}>
-              <div style={{ flex: 1 }}>
-                <Autofill
-                  placeholder={i18n.t("editor:form.searchUser")}
-                  style={{ borderRadius: "4px" }}
-                  options={availableUsers.map((u: any) => ({
-                    text: `${u.userName} / ${u.userId}`,
-                    value: JSON.stringify(u),
-                  }))}
-                  onChange={(value: string | number) => {
-                    if (!value || value === "") return;
-                    const user = JSON.parse(`${value}`);
-                    addException(user, true);
-                  }}
-                  resetOnClick
-                />
-              </div>
-            </div>
-
-            <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-              {permissionView.exceptions.length === 0 && (
-                <div style={{ color: "var(--accent-3)", padding: "8px 0", fontSize: "14px" }}>
-                  {i18n.t("editor:form.noExceptions")}
-                </div>
-              )}
-              {permissionView.exceptions.map((exception) => (
-                <div
-                  key={exception.userId}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    padding: "8px 12px",
-                    borderRadius: "8px",
-                    backgroundColor: "var(--background-color-2)",
-                  }}
-                >
-                  <span>
-                    {exception.userName} ({exception.userId})
-                  </span>
-                  <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-                    <span
-                      onClick={() =>
-                        addException(
-                          { _id: exception.user, userId: exception.userId, userName: exception.userName },
-                          !exception.isAllowed
-                        )
-                      }
-                      style={{
-                        padding: "2px 8px",
-                        borderRadius: "4px",
-                        fontSize: "12px",
-                        cursor: "pointer",
-                        backgroundColor: exception.isAllowed ? "var(--green)" : "var(--red)",
-                        color: "#fff",
-                      }}
-                    >
-                      {i18n.t(exception.isAllowed ? "editor:form.allow" : "editor:form.block")}
-                    </span>
-                    <span
-                      onClick={() => removeException(exception.userId)}
-                      style={{ cursor: "pointer", color: "var(--accent-3)", fontSize: "14px" }}
-                    >
-                      {i18n.t("editor:c.delete")}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </>
+          <FormPermissionEditor formId={formId} value={permission} onSaved={setPermission} />
         )}
       </div>
     </Popup>

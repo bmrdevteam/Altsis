@@ -28,7 +28,7 @@
         "_id": "f3",
         "label": "내가 맡은 역할",
         "type": "textarea",
-        "required": true,
+        "required": false,
         "order": 2
       },
       {
@@ -42,7 +42,7 @@
         "_id": "f5",
         "label": "다음에 할 일",
         "type": "textarea",
-        "required": true,
+        "required": false,
         "order": 4
       },
       {

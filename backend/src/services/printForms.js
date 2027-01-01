@@ -27,6 +27,10 @@ export const readPermissionView = (raw) => ({
 /** 열람 권한에서 켜고 끄는 역할 */
 export const PERMISSION_VIEW_ROLES = Object.freeze(["teacher", "student", "parent"]);
 
+/** 이 양식의 학교 관리자인지. 학교가 적히지 않은 양식은 아카데미의 것이라 어느 학교든 학교 관리자면 된다. */
+const managesForm = (form, user) =>
+  form.school ? isSchoolManager(user, form.school) : hasAnySchoolManagerRole(user);
+
 /**
  * 사용자의 양식 열람 권한 확인
  * @param {Object} form - 양식 문서
@@ -35,11 +39,7 @@ export const PERMISSION_VIEW_ROLES = Object.freeze(["teacher", "student", "paren
  * @returns {boolean}
  */
 export const hasFormViewPermission = (form, user, role) => {
-  if (form.school) {
-    if (isSchoolManager(user, form.school)) return true;
-  } else if (hasAnySchoolManagerRole(user)) {
-    return true;
-  }
+  if (managesForm(form, user)) return true;
 
   const permission = form.permissionView;
   if (!permission) {
@@ -74,10 +74,10 @@ export const getUserRole = async (academyId, user) => {
   return registration?.role || null;
 };
 
-/** 계정 등급 admin·manager는 모든 양식을 본다(RForm과 같은 규칙). */
+/** 이 양식을 볼 수 있는지. 양식 화면(RForm)과 문서 자료·발급이 함께 쓴다. */
 export const canViewForm = async (academyId, user, form) => {
   if (!form) return false;
-  if (user?.auth === "admin" || user?.auth === "manager") return true;
+  if (managesForm(form, user)) return true;
   return hasFormViewPermission(form, user, await getUserRole(academyId, user));
 };
 
@@ -158,7 +158,8 @@ export const sanitizeIssueSettings = (raw) => {
     const label = String(step.label || "").trim().slice(0, LABEL_MAX) || `${i + 1}차 승인`;
     const mode = step.mode === "fixed" ? "fixed" : "pick";
     const approver = mode === "fixed" ? cleanPerson(step.approver) : undefined;
-    if (mode === "fixed" && !approver) {
+    // 신청을 껐으면 결재선은 쓰이지 않고 화면에도 없다. 사람을 아직 안 정한 단계가 저장을 막지 않게 한다.
+    if (request && mode === "fixed" && !approver) {
       return { ok: false, ...sentence("issueStepApproverRequired", { label }) };
     }
     steps.push({ order: i, label, mode, ...(approver ? { approver } : {}) });
@@ -176,7 +177,7 @@ export const sanitizeIssueSettings = (raw) => {
   if (circUsers.length > MAX_GROUP_MEMBERS) {
     return { ok: false, ...sentence("issueCirculationMax", { n: MAX_GROUP_MEMBERS }) };
   }
-  if (circMode === "fixed" && circUsers.length === 0) {
+  if (request && circMode === "fixed" && circUsers.length === 0) {
     return { ok: false, ...sentence("issueCirculationRequired") };
   }
 

@@ -19,6 +19,7 @@ import { isStudentAiClosed } from "../services/aiCredentials.js";
 import { getPlatformSettings } from "../services/platformSettings.js";
 import { isSchoolAiOn, newSchoolAi, schoolAiSwitch, schoolsAiOn, withSchoolAi } from "../services/schoolAi.js";
 import { aiRoleWithoutSeason } from "../services/schoolRole.js";
+import { schoolForViewer } from "../services/schoolView.js";
 import { normalizeSchoolLinks } from "../services/schoolLinks.js";
 import { parentCoursesOpen } from "../services/parentAccess.js";
 import { logger } from "../log/logger.js";
@@ -369,7 +370,7 @@ export const find = async (req, res) => {
 
       return res.status(200).send({
         school: {
-          ...(await withSchoolAi(academyId, school)),
+          ...schoolForViewer(req.user, await withSchoolAi(academyId, school)),
           aiRoleWithoutSeason: await aiRoleWithoutSeason(academyId, req.user, school),
         },
         academyFeatures,
@@ -378,9 +379,8 @@ export const find = async (req, res) => {
 
     const schools = await School(academyId).find({}).lean();
     const aiOn = await schoolsAiOn(academyId, schools);
-    return res
-      .status(200)
-      .send({ schools: schools.map((school) => ({ ...school, aiEnabled: aiOn.get(String(school._id)) })) });
+    const shown = schools.map((school) => schoolForViewer(req.user, { ...school, aiEnabled: aiOn.get(String(school._id)) }));
+    return res.status(200).send({ schools: shown });
   } catch (err) {
     logger.error(err.message);
     return fail(res, 500, "serverError");

@@ -1,0 +1,32 @@
+/**
+ * Altsis 페이지와 안내 문서의 색: 하늘 바탕에 파랑 단추.
+ * 로그인하지 않은 사람도 보는 자리라 앱의 테마 색을 따르지 않는다.
+ * 첫 페이지와 도입 문서는 앱 밖에서 열려 altsis-site/page.css에 같은 값을 적는다(siteDocs.test.ts가 견준다).
+ */
+@mixin colors {
+  --brand: #1f56b0; // 흰 바탕 위의 글자와 단추
+  --brand-deep: #d3e2fa; // 머리와 차례의 바탕
+  --on: #1a1c20; // 그 위의 글자
+  --on-soft: #1b2b44;
+  --dim: #afcaf3; // 그 위의 누르지 않은 키
+  --edge: #7799d1;
+  --pale: #1e488c;
+  --press: #1f56b0; // 눌린 키와 단추
+  --press-edge: #163c7b;
+  --on-press: #fff;
+  --band: #edf3fd;
+  --line: #c8cfd9;
+}
+
+// 앱이 어두운 테마일 때의 차례
+@mixin dark {
+  --brand: #8fb6f5;
+  --brand-deep: #14213a;
+  --on: #fff;
+  --on-soft: #cddcf5;
+  --dim: #223759;
+  --edge: #0c1526;
+  --pale: #9dbdf0;
+  --band: #1b2c49;
+  --line: #34496d;
+}

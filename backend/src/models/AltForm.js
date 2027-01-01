@@ -370,6 +370,12 @@ const altFormSchema = mongoose.Schema(
       default: { allowResubmit: false },
     },
 
+    /** 출력 양식: 낸 응답을 문서 한 장으로 보일 때 쓰는 글(utils/activityOutput.js). 없으면 답을 문항 차례로 보인다 */
+    output: {
+      type: mongoose.Schema({ content: { type: String, required: true } }, { _id: false }),
+      default: undefined,
+    },
+
     sheet: mongoose.Types.ObjectId,
 
     isActive: { type: Boolean, default: true },

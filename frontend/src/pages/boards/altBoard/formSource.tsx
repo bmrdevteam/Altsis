@@ -7,7 +7,7 @@ import { createContext, MutableRefObject, ReactNode, useContext } from "react";
 import useAPIv2 from "hooks/useAPIv2";
 import { TAltForm } from "types/altForm";
 
-export type TFormBody = Pick<TAltForm, "title" | "description" | "fields" | "rubrics" | "approvalGroups" | "settings">;
+export type TFormBody = Pick<TAltForm, "title" | "description" | "fields" | "rubrics" | "approvalGroups" | "settings" | "output">;
 
 export type TFormSource = {
   form: TFormBody;

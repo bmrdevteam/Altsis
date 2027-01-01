@@ -139,7 +139,7 @@
     "doc": {
       "contentHint": "An info document shown on the response screen. (No mail merge)",
       "contentPlaceholder": "Write the guide in Markdown.",
-      "aiHint": "A study chatbot students talk to only in this item. Give it instructions and references and it answers within them. Conversations appear in the response records.",
+      "aiHint": "Answers within your instructions and references. Conversations are kept in the response records.",
       "aiPlaceholder": "Write the chatbot instructions in Markdown.",
       "withoutAi": "What students not using AI do instead",
       "responseHint": "A template pre-filled for respondents. Mark the spots Alter should fill with brackets ending in 「작성」, like <c>(작성)</c>, <c>(본문 작성)</c>, <c>(금액 작성)</c>. (Also accepted: <c>(이곳에 입력하세요.)</c>) Keep the skeleton such as tables and logos, and change only the blanks.",
@@ -1556,5 +1556,39 @@
       "064": "National Forestry Cooperative",
       "050": "Savings Bank"
     }
+  },
+  "output": {
+    "tab": "Print form",
+    "document": "Document",
+    "answers": "Answers",
+    "write": "Write",
+    "viewAria": "View",
+    "print": "Print",
+    "signature": "(signed)",
+    "attachments": "Attachments",
+    "missing": "Deleted question",
+    "approval": "Approval",
+    "school": "School name",
+    "submitter": "Submitted by",
+    "submittedAt": "Date submitted",
+    "questions": "Questions",
+    "automatic": "Automatic",
+    "boxes": "{{label}}: all options",
+    "sum": "{{column}} total",
+    "won": "{{column}} in Korean words",
+    "make": "Auto-create",
+    "remake": "Replace the current document with a new one made from the questions?",
+    "remove": "Delete",
+    "removeConfirm": "Delete this print form? Responses you received stay as they are.",
+    "empty": "See each response as a one-page document.",
+    "auto": {
+      "submitter": "Submitted by",
+      "school": "School name",
+      "submittedAt": "Date submitted",
+      "title": "Title",
+      "addressee": "{{school}}"
+    },
+    "sumOf": "{{label}} total",
+    "addSum": "Add total"
   }
 }

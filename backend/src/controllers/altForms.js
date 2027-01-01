@@ -3,6 +3,7 @@
  * @namespace APIs.AltFormAPI
  * @see TAltForm in {@link Models.AltForm}
  */
+import { outputOf, outputTooLong } from "../utils/activityOutput.js";
 import { answerKeyBefore, syncAnswersAfterEdit } from "../services/quizRegrade.js";
 import { settleOptions } from "../services/optionIds.js";
 import { formForViewer, hasSubmittedForReveal } from "../services/quizReveal.js";
@@ -323,6 +324,7 @@ export const create = async (req, res) => {
       throw e;
     }
 
+    if (outputTooLong(req.body.output)) return res.status(400).send({ message: "ACTIVITY_OUTPUT_TOO_LONG" });
     const examErr = settleExamSettings(createSettings, fields);
     if (examErr) return res.status(400).send(examErr);
 
@@ -338,6 +340,7 @@ export const create = async (req, res) => {
       rubrics: Array.isArray(req.body.rubrics) ? req.body.rubrics : [],
       approvalGroups: sanitizeApprovalGroups(req.body.approvalGroups),
       settings: createSettings,
+      output: outputOf(req.body.output),
       members: normalizeFormMembers(req.body.members),
       writers: normalizeFormWriters(req.body.writers),
       // 기본 비공개. 명시적으로 isDraft:false 일 때만 공개 생성
@@ -567,10 +570,12 @@ export const update = async (req, res) => {
       form.markModified("settings");
     }
 
+    if (outputTooLong(req.body.output)) return res.status(400).send({ message: "ACTIVITY_OUTPUT_TOO_LONG" });
     const examErr = settleExamSettings(form.settings, form.fields);
     if (examErr) return res.status(400).send(examErr);
     if (form.settings?.quizSettings?.exam?.enabled) form.markModified("settings");
 
+    if ("output" in req.body) form.output = outputOf(req.body.output);
     if ("isDraft" in req.body) {
       form.isDraft = !!req.body.isDraft;
     }

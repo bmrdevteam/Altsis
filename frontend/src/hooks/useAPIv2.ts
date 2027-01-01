@@ -72,6 +72,7 @@ import {
   TSeasonWithRegistrations,
 } from "types/seasons";
 import { TRegistration } from "types/registrations";
+import { AcademyLocaleSetting } from "i18n/locale";
 import { TSyllabus } from "types/syllabuses";
 import { TEnrollment } from "types/enrollments";
 import { TNotification, TNotificationSettings } from "types/notification";
@@ -87,7 +88,7 @@ import {
   TSurveyExportData,
   TSurveyAnswer,
 } from "types/survey";
-import { TAltForm, TAltFormFavorite, TAltFormField, TAltFormSettings } from "types/altForm";
+import { TActivityOutput, TAltForm, TAltFormFavorite, TAltFormField, TAltFormSettings } from "types/altForm";
 import {
   TAltSheet,
   TAltSheetRow,
@@ -1273,7 +1274,7 @@ export default function useAPIv2() {
    * @auth user
    */
   async function RMySelf() {
-    const { user, registrations } = await database.R({
+    const { user, registrations, academy } = await database.R({
       location: `users/current`,
     });
 
@@ -1283,7 +1284,7 @@ export default function useAPIv2() {
       ["desc"]
     );
 
-    return { user: user as TCurrentUser };
+    return { user: user as TCurrentUser, academy: academy as AcademyLocaleSetting | null | undefined };
   }
 
   /**
@@ -5526,6 +5527,8 @@ export default function useAPIv2() {
       rubrics?: TAltForm["rubrics"];
       approvalGroups?: TAltForm["approvalGroups"];
       settings?: Partial<TAltFormSettings>;
+      /** null이면 지운다 */
+      output?: TActivityOutput | null;
       members?: TAltForm["members"];
       writers?: TAltForm["writers"];
       isDraft?: boolean;
@@ -5660,6 +5663,8 @@ export default function useAPIv2() {
       rubrics?: TAltForm["rubrics"];
       approvalGroups?: TAltForm["approvalGroups"];
       settings?: Partial<TAltFormSettings>;
+      /** null이면 지운다 */
+      output?: TActivityOutput | null;
       members?: TAltForm["members"];
       writers?: TAltForm["writers"];
       isDraft?: boolean;
@@ -5931,7 +5936,7 @@ export default function useAPIv2() {
   async function RAltSheetRowPendingApprovals(props: {
     query: { board: string };
   }) {
-    const { items, outgoing, count } = await database.R({
+    const { items, outgoing, outputs, count } = await database.R({
       location:
         "alt-sheet-rows/pending-approvals" + QUERY_BUILDER(props.query),
     });
@@ -5956,6 +5961,8 @@ export default function useAPIv2() {
     return {
       items: (items || []) as PendingApprovalItem[],
       outgoing: (outgoing || []) as PendingApprovalItem[],
+      /** 활동 id → 출력 양식 */
+      outputs: (outputs || {}) as Record<string, TActivityOutput>,
       count: (count as number) || 0,
     };
   }

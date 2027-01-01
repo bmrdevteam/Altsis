@@ -77,10 +77,14 @@ describe("보드 활동 템플릿", () => {
 describe("보드 템플릿", () => {
   test("담는 활동과 문서", () => {
     expect(BOARD_TEMPLATE_FILES.map((name) => [seedOf(name).title, titles(seedOf(name).payload.activities), titles(seedOf(name).payload.posts)])).toEqual([
-      ["교무 행정 보드", ["기안", "지출 품의", "근무 신청", "시설·기자재 예약", "고장 수리 요청", "안전사고 보고"], ["업무 안내", "회의록"]],
+      ["교무 행정 보드", ["기안", "지출 품의", "지출 정산", "근무 신청", "시설·기자재 예약", "고장 수리 요청", "안전사고 보고"], ["업무 안내", "회의록"]],
       ["학급 운영 보드", ["학생 기초 조사", "결석 신고서", "조퇴·외출 신청", "교외체험학습 신청서", "교외체험학습 보고서", "상담 신청"], ["학급 규칙", "가정통신문"]],
       ["교과 수업 보드", ["수행평가 제출", "AI와 배우기", "교과 활동 자기평가서", "수업 설문"], ["수업 안내"]],
       ["프로젝트 수업 보드", ["프로젝트 활동 일지", "수행평가 제출", "교과 활동 자기평가서"], ["프로젝트 안내", "프로젝트 계획서"]],
+      ["Family Board", ["Absence Note", "Field Trip Permission", "Health and Emergency Information", "Medication Authorization", "Conference Sign-Up", "Family Volunteer Sign-Up"], ["Family Newsletter"]],
+      ["Staff Board", ["Staff Leave Request", "Expense Reimbursement", "Work Order Request", "Incident Report", "Student Support Referral"], ["Meeting Notes"]],
+      ["학부모 소통 보드", ["학부모 상담 예약", "민원·건의", "행사·체험학습 참가 동의서", "투약 의뢰서", "증명서 발급 신청"], ["가정통신문"]],
+      ["보건·안전 보드", ["시설 안전 점검", "고장 수리 요청", "안전사고 보고", "보건실 방문 기록"], ["회의록"]],
     ]);
   });
 
@@ -139,14 +143,14 @@ describe("보드 템플릿", () => {
 describe("보드 문서 템플릿", () => {
   test("저마다 설명과 문서 분류가 있다", () => {
     const docs = DOC_TEMPLATE_FILES.map(seedOf);
-    expect(titles(docs)).toEqual(["가정통신문", "회의록", "행사·체험학습 운영 계획", "업무 인수인계서", "교과 평가 계획", "수업 지도안"]);
+    expect(titles(docs)).toEqual(["가정통신문", "회의록", "행사·체험학습 운영 계획", "업무 인수인계서", "교과 평가 계획", "수업 지도안", "Family Newsletter", "Meeting Notes"]);
     for (const file of docs) expect([file.title, file.description.length > 10, typeof file.payload.category, file.payload.isPinned]).toEqual([file.title, true, "string", false]);
   });
 
   test("보드 템플릿에 담긴 같은 이름의 문서는 문서 템플릿과 같은 틀이다", () => {
     const single = new Map(filesOf("boardPost").map((file) => [file.payload.title, file.payload]));
     const shared = BOARD_TEMPLATE_FILES.flatMap((name) => seedOf(name).payload.posts).filter((post) => single.has(post.title));
-    expect(titles(shared)).toEqual(["회의록", "가정통신문"]);
+    expect(titles(shared)).toEqual(["회의록", "가정통신문", "Family Newsletter", "Meeting Notes", "가정통신문", "회의록"]);
     for (const post of shared) expect({ ...post, isPinned: false }).toEqual(single.get(post.title));
   });
 });

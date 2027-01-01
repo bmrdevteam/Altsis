@@ -364,7 +364,7 @@ export const find = async (req, res) => {
     const currentSeasonId = req.query.season || null;
     const isManageMode = req.query.mode === "manage";
 
-    if (isManageMode && !canManageBoard({ creator: null }, req.user)) {
+    if (isManageMode && !isSchoolManager(req.user, school._id)) {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 

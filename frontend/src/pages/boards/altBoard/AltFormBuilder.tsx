@@ -22,6 +22,7 @@ import { weekdayLabel } from "i18n/format";
 import style from "./altBoard.module.scss";
 import { TBoard, TBoardMembers, TMemberUser } from "types/board";
 import {
+  TActivityOutput,
   TAiUse,
   TAltForm,
   TAltFormField,
@@ -86,6 +87,8 @@ import { objectDownloadAsJson } from "functions/functions";
 import FilePreviewModal from "./FilePreviewModal";
 import MemberInvitePicker from "./MemberInvitePicker";
 import EditorFieldSettings from "./editorField/EditorFieldSettings";
+import OutputEditor from "./output/OutputEditor";
+import useWideScreen from "./output/useWideScreen";
 import { editorOf, extraFilesOf, shownTypeOf, withoutEditor } from "./editorField/fieldEditor";
 import DepositSettings from "./deposit/DepositSettings";
 import { DEPOSIT_ICON, depositPatch, fieldKindIcon, fieldKindLabel, isDepositField } from "./deposit/depositAccount";
@@ -309,6 +312,10 @@ const AltFormBuilder = ({
   const [approvalGroups, setApprovalGroups] = useState<TApprovalPersonGroup[]>(
     []
   );
+  /** 새 디자인의 넓은 화면: 왼쪽 목차 안에 꽂을 것 목록을 그린다 */
+  const [paletteHost, setPaletteHost] = useState<HTMLDivElement | null>(null);
+  const outlineShown = useWideScreen(901);
+  const [output, setOutput] = useState<TActivityOutput | undefined>();
   const [expandedRubricIds, setExpandedRubricIds] = useState<Set<string>>(
     () => new Set()
   );
@@ -357,7 +364,7 @@ const AltFormBuilder = ({
   // Google Forms style: active field (expanded) + builder tab
   const [activeFieldId, setActiveFieldId] = useState<string | null>(null);
   const [expandedField, setExpandedField] = useState<string | null>(null);
-  const [builderTab, setBuilderTab] = useState<"form" | "settings">("form");
+  const [builderTab, setBuilderTab] = useState<"form" | "output" | "settings">("form");
   const builderBodyRef = useRef<HTMLDivElement>(null);
   const isModernStyle = useTheme().designStyle === "modern";
   /** 새 디자인 목차에서 고른 곳 — 탭이 바뀌어 그려진 뒤 그리로 스크롤 */
@@ -443,6 +450,7 @@ const AltFormBuilder = ({
         settings: next?.settings ?? settings,
         rubrics: next?.rubrics ?? rubrics,
         approvalGroups: next?.approvalGroups ?? approvalGroups,
+        output: output?.content ?? "",
         restrictMembers,
         restrictWriters,
         memberGroups,
@@ -457,6 +465,7 @@ const AltFormBuilder = ({
       settings,
       rubrics,
       approvalGroups,
+      output,
       restrictMembers,
       restrictWriters,
       memberGroups,
@@ -559,6 +568,7 @@ const AltFormBuilder = ({
       settings: nextSettings,
       rubrics: nextRubrics,
       approvalGroups: nextApprovalGroups,
+      output: form.output?.content ?? "",
       restrictMembers: membersCustom,
       restrictWriters: writersCustom,
       memberGroups: form.members?.groups || emptyFormAccess().groups,
@@ -586,6 +596,7 @@ const AltFormBuilder = ({
       );
     }
     if (take("approvalGroups")) setApprovalGroups(nextApprovalGroups);
+    if (take("output")) setOutput(form.output?.content ? { content: form.output.content } : undefined);
     if (take("restrictMembers")) setRestrictMembers(membersCustom);
     if (take("restrictWriters")) setRestrictWriters(writersCustom);
     if (take("memberGroups")) setMemberGroups(server.memberGroups);
@@ -768,6 +779,7 @@ const AltFormBuilder = ({
         sentOptionIds: true, // 보기 번호를 함께 옮겼다(#2676)
         rubrics: settings.assessmentMode ? rubrics : [],
         approvalGroups: sanitizeApprovalGroups(approvalGroups),
+        output: output?.content.trim() ? output : null,
         settings: {
           allowResubmit: settings.allowResubmit,
           allowMultipleResponses: settings.allowMultipleResponses,
@@ -2508,7 +2520,7 @@ const AltFormBuilder = ({
             <>
               <label className={style.requiredToggle}>
                 {t("builder.field.required")}
-                <ToggleSwitch
+                <ToggleSwitch ariaLabel={t("builder.field.required")}
                   checked={field.required}
                   onChange={(v) => updateField(index, { required: v })}
                 />
@@ -2861,7 +2873,7 @@ const AltFormBuilder = ({
       >
         {t("builder.outline.form", { n: fields.length })}
       </button>
-      {fields.map((field, index) => (
+      {builderTab !== "output" && fields.map((field, index) => (
         <button
           type="button"
           key={field._id}
@@ -2891,6 +2903,19 @@ const AltFormBuilder = ({
       ))}
       <button
         type="button"
+        className={`${style.builderOutlineHeading} ${style.builderOutlineHeadingBtn} ${style.builderOutlineDivider} ${builderTab === "output" ? style.builderOutlineHeadingActive : ""}`}
+        aria-pressed={builderTab === "output"}
+        onClick={() => {
+          setBuilderTab("output");
+          setOutlineTarget(null);
+          builderBodyRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }}
+      >
+        {t("output.tab")}
+      </button>
+      {builderTab === "output" && <div ref={setPaletteHost} />}
+      <button
+        type="button"
         className={`${style.builderOutlineHeading} ${
           style.builderOutlineHeadingBtn
         } ${style.builderOutlineDivider} ${
@@ -2908,7 +2933,7 @@ const AltFormBuilder = ({
       >
         {t("builder.tab.settings")}
       </button>
-      {sections.map((name) => (
+      {builderTab !== "output" && sections.map((name) => (
         <button
           type="button"
           key={name}
@@ -2935,7 +2960,7 @@ const AltFormBuilder = ({
       {source ? saveActions : !isModernStyle && (
         <div className={style.builderHeader}>
           <div className={style.builderHeaderLeft}>
-            <button className={style.backBtn} onClick={leaveBuilder}>
+            <button type="button" className={style.backBtn} title={t("builder.header.back")} aria-label={t("builder.header.back")} onClick={leaveBuilder}>
               <Svg type="chevronLeft" width="20px" height="20px" />
             </button>
             <span className={style.rendererHeaderTitle}>
@@ -2947,7 +2972,7 @@ const AltFormBuilder = ({
         </div>
       )}
 
-      <div className={style.builderBody} ref={builderBodyRef}>
+      <div className={style.builderBody} ref={builderBodyRef} style={builderTab === "output" ? { maxWidth: isModernStyle ? 1200 : 1130 } : undefined}>
         {isModernStyle && renderOutline()}
 
         {/* Title Card — 새 디자인: 뒤로·상태·작업 단추를 카드 안에 */}
@@ -3000,6 +3025,13 @@ const AltFormBuilder = ({
           </button>
           <button
             type="button"
+            className={`${style.builderTabItem} ${builderTab === "output" ? style.builderTabItemActive : ""}`}
+            onClick={() => setBuilderTab("output")}
+          >
+            {t("output.tab")}
+          </button>
+          <button
+            type="button"
             className={`${style.builderTabItem} ${
               builderTab === "settings" ? style.builderTabItemActive : ""
             }`}
@@ -3008,6 +3040,10 @@ const AltFormBuilder = ({
             {t("builder.tab.settings")}
           </button>
         </div>
+
+        {builderTab === "output" && (
+          <OutputEditor paletteHost={isModernStyle && outlineShown ? paletteHost : undefined} title={title} fields={fields} value={output} onChange={setOutput} onImageUpload={source ? undefined : handleEditorImageUpload} />
+        )}
 
         {builderTab === "settings" && (
           <div className={style.settingsCard}>
@@ -3080,7 +3116,7 @@ const AltFormBuilder = ({
                       )}
                     </div>
                     <div className={style.settingsToggle}>
-                      <ToggleSwitch
+                      <ToggleSwitch ariaLabel={t("builder.settings.weekday")}
                         checked={settings.weekdaySchedule.enabled}
                         disabled={!canEnableWeekdaySchedule(settings)}
                         onChange={(v) =>
@@ -3242,7 +3278,7 @@ const AltFormBuilder = ({
                       </div>
                     </div>
                     <div className={style.settingsToggle}>
-                      <ToggleSwitch
+                      <ToggleSwitch ariaLabel={t("builder.settings.multi")}
                         checked={settings.allowMultipleResponses}
                         onChange={(v) =>
                           setSettings((s) => ({
@@ -3264,7 +3300,7 @@ const AltFormBuilder = ({
                       </div>
                     </div>
                     <div className={style.settingsToggle}>
-                      <ToggleSwitch
+                      <ToggleSwitch ariaLabel={t("builder.settings.edit")}
                         checked={settings.allowResubmit}
                         onChange={(v) =>
                           setSettings((s) => ({ ...s, allowResubmit: v }))
@@ -3283,7 +3319,7 @@ const AltFormBuilder = ({
                       </div>
                     </div>
                     <div className={style.settingsToggle}>
-                      <ToggleSwitch
+                      <ToggleSwitch ariaLabel={t("builder.settings.required")}
                         checked={settings.requiredMode}
                         onChange={(v) =>
                           setSettings((s) => ({ ...s, requiredMode: v }))
@@ -3348,7 +3384,7 @@ const AltFormBuilder = ({
                       </div>
                     </div>
                     <div className={style.settingsToggle}>
-                      <ToggleSwitch
+                      <ToggleSwitch ariaLabel={t("builder.settings.own")}
                         checked={settings.showOwnResponse}
                         onChange={(v) =>
                           setSettings((s) => ({ ...s, showOwnResponse: v }))
@@ -3376,7 +3412,7 @@ const AltFormBuilder = ({
                       </div>
                     </div>
                     <div className={style.settingsToggle}>
-                      <ToggleSwitch
+                      <ToggleSwitch ariaLabel={t("builder.settings.quiz")}
                         checked={settings.quizMode}
                         onChange={(v) =>
                           setSettings((s) => ({
@@ -3402,7 +3438,7 @@ const AltFormBuilder = ({
                       </div>
                     </div>
                     <div className={style.settingsToggle}>
-                      <ToggleSwitch
+                      <ToggleSwitch ariaLabel={t("builder.settings.assessment")}
                         checked={settings.assessmentMode}
                         onChange={(v) =>
                           setSettings((s) => ({
@@ -3960,7 +3996,7 @@ const AltFormBuilder = ({
                       </div>
                     </div>
                     <div className={style.settingsToggle}>
-                      <ToggleSwitch
+                      <ToggleSwitch ariaLabel={t("builder.settings.members")}
                         checked={restrictMembers}
                         onChange={(v) => setRestrictMembers(v)}
                       />
@@ -4007,7 +4043,7 @@ const AltFormBuilder = ({
                       </div>
                     </div>
                     <div className={style.settingsToggle}>
-                      <ToggleSwitch
+                      <ToggleSwitch ariaLabel={t("builder.settings.writers")}
                         checked={restrictWriters}
                         onChange={(v) => setRestrictWriters(v)}
                       />
@@ -4072,7 +4108,7 @@ const AltFormBuilder = ({
                       </div>
                     </div>
                     <div className={style.settingsToggle}>
-                      <ToggleSwitch
+                      <ToggleSwitch ariaLabel={t("builder.settings.direct")}
                         checked={settings.directInputMode}
                         onChange={(v) => // 켜면 응답에만 쓰는 설정을 끈다(#2635)
                           setSettings((s) => ({ ...s, directInputMode: v, ...(v ? { requiredMode: false, allowMultipleResponses: false, allowResubmit: false } : {}) }))
@@ -4100,7 +4136,7 @@ const AltFormBuilder = ({
                       </div>
                     </div>
                     <div className={style.settingsToggle}>
-                      <ToggleSwitch
+                      <ToggleSwitch ariaLabel={t("builder.settings.share")}
                         checked={settings.shareResponses}
                         onChange={(v) =>
                           setSettings((s) => ({ ...s, shareResponses: v }))
@@ -4121,7 +4157,7 @@ const AltFormBuilder = ({
                       </div>
                     </div>
                     <div className={style.settingsToggle}>
-                      <ToggleSwitch
+                      <ToggleSwitch ariaLabel={t("builder.settings.ownerFields")}
                         checked={settings.showOwnerFields}
                         onChange={(v) =>
                           setSettings((s) => ({ ...s, showOwnerFields: v }))

@@ -41,6 +41,11 @@ export const checkEnrollmentTarget = ({ syllabus, registration, season }) => {
   return { ok: true };
 };
 
+/** 그 수업의 담당 교사이거나 그 학교 관리자인지. 수강생 명부와 평가를 담당 화면에서 이미 읽는 사람이다. */
+export const isCourseStaff = (user, syllabus) =>
+  Boolean(syllabus) &&
+  (isSchoolManager(user, syllabus.school) || (syllabus.teachers || []).some((t) => sameId(t?._id, user?._id)));
+
 const LIST_FIELDS = ["syllabus", "season", "student"];
 
 /**
@@ -90,14 +95,11 @@ export const decideEnrollmentListAccess = ({ user, query, syllabus = null, seaso
   if (query.syllabus && !syllabus) return deny(404, __NOT_FOUND("syllabus"));
   if (query.season && !syllabus && !season) return deny(404, __NOT_FOUND("season"));
 
-  const school = syllabus?.school ?? season?.school;
-  const manager = school != null ? isSchoolManager(user, school) : user.auth === "admin";
-
   if (syllabus) {
-    const teaches = (syllabus.teachers || []).some((t) => sameId(t?._id, user._id));
-    return manager || teaches || viewerInSeason ? { ok: true, filter } : deny(403, PERMISSION_DENIED);
+    return isCourseStaff(user, syllabus) || viewerInSeason ? { ok: true, filter } : deny(403, PERMISSION_DENIED);
   }
   if (season) {
+    const manager = season.school != null ? isSchoolManager(user, season.school) : user.auth === "admin";
     if (query.student) return manager || viewerInSeason || parentOfStudent ? { ok: true, filter } : deny(403, PERMISSION_DENIED);
     return manager ? { ok: true, filter } : deny(403, PERMISSION_DENIED);
   }

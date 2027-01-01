@@ -1,0 +1,130 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "봉사활동 확인",
+  "description": "계획과 다녀온 확인서를 한곳에 모아 시간을 인정합니다.",
+  "category": "record",
+  "payload": {
+    "title": "봉사활동 확인",
+    "description": "계획과 다녀온 확인서를 한곳에 모아 시간을 인정합니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "지금 내는 것",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "미리 내는 계획",
+          "다녀온 확인"
+        ],
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "봉사한 곳",
+        "type": "text",
+        "required": true,
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "날짜",
+        "type": "multiDate",
+        "required": true,
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "봉사 시간",
+        "type": "number",
+        "required": true,
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "하는 일",
+        "type": "textarea",
+        "required": true,
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "확인서",
+        "type": "file",
+        "required": true,
+        "order": 5,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f1",
+              "operator": "equals",
+              "value": "다녀온 확인"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f7",
+        "label": "느낀 점",
+        "type": "textarea",
+        "required": true,
+        "order": 6,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f1",
+              "operator": "equals",
+              "value": "다녀온 확인"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f8",
+        "label": "담임 확인",
+        "type": "approval",
+        "required": true,
+        "approvalLine": {
+          "steps": [
+            {
+              "order": 0,
+              "label": "담임",
+              "mode": "pick"
+            }
+          ],
+          "circulation": {
+            "mode": "off",
+            "users": []
+          }
+        },
+        "order": 7
+      },
+      {
+        "_id": "f9",
+        "label": "인정한 시간",
+        "type": "number",
+        "required": false,
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 8
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "output": {
+      "content": "<div data-output-approval=\"f8\"></div>\n\n<h1 style=\"text-align: center\">봉사활동 확인서</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>이름</p></th><td colwidth=\"228\"><p><span data-output=\"submitter\">낸 사람</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>구분</p></th><td colwidth=\"228\"><p><span data-output=\"field:f1\">지금 내는 것</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>봉사한 곳</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f2\">봉사한 곳</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>날짜</p></th><td colwidth=\"228\"><p><span data-output=\"field:f3\">날짜</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>봉사 시간</p></th><td colwidth=\"228\"><p><span data-output=\"field:f4\">봉사 시간</span>시간</p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>하는 일</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f5\">하는 일</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>느낀 점</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f7\">느낀 점</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>붙임</p></th><td colwidth=\"228\"><p><span data-output=\"field:f6\">확인서</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>인정한 시간</p></th><td colwidth=\"228\"><p><span data-output=\"field:f9\">인정한 시간</span>시간</p></td></tr></tbody></table>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+    },
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

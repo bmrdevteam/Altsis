@@ -5,8 +5,6 @@ import { messageFromBody } from "hooks/_message";
 import { shownStepLabel } from "utils/approvalStepLabel";
 import { formatDateTimeWithWeekday } from "i18n/format";
 import { confirmDecisionReason } from "./ApprovalReasonField";
-import { FormImageAnswerView } from "./FormImageAnswer";
-import { FormLocationAnswerView } from "./FormLocationAnswer";
 import style from "./altBoard.module.scss";
 import bStyle from "../boards.module.scss";
 import { TAltForm, TAltFormField } from "types/altForm";
@@ -15,14 +13,15 @@ import { DateRange } from "components/dateRangeFilter/DateRangeFilterDropdown";
 import Button from "components/button/Button";
 import Popup from "components/popup/Popup";
 import Svg from "assets/svg/Svg";
-import { DocumentView, MarkdownWysiwygView } from "components/markdown";
 import { NO_PRINT_CLASS } from "utils/printArea";
-import { formatAiChatCell } from "./formAiChat";
-import { formatReadableValue } from "./formFieldDisplay";
 import FilePreviewModal from "./FilePreviewModal";
-import FormFileAnswerList from "./FormFileAnswerList";
 import { TFormFileRef } from "./formFilePreview";
+import ApprovalAnswerView from "./ApprovalAnswerView";
 import SheetApprovalDocSection from "./SheetApprovalDocSection";
+import ActivityOutputView from "./output/ActivityOutputView";
+import OutputBar from "./output/OutputBar";
+import type { TOutputView } from "./output/OutputViewSwitch";
+import outputStyle from "./output/output.module.scss";
 import {
   useApprovalFullRow,
   useApprovalListData,
@@ -244,6 +243,10 @@ const SheetApprovalView = ({
     ? visibleItems.findIndex((item) => item.rowId === activeRowId)
     : -1;
 
+  const [outputView, setOutputView] = useState<TOutputView>("document");
+  const paperRef = useRef<HTMLDivElement>(null);
+  const asDocument = !!form.output && outputView === "document";
+
   const openItem = (item: TApprovalListItem) => {
     setActiveRowId(item.rowId);
     setPopupReason("");
@@ -345,85 +348,19 @@ const SheetApprovalView = ({
     }
   };
 
-  const renderFieldValue = (field: TAltFormField) => {
-    if (!activeItem) return null;
-    const val = activeItem.row.data?.[field._id];
-
-    if (field.type === "file") {
-      const fileItems = Array.isArray(val) ? val : [];
-      return (
-        <FormFileAnswerList items={fileItems} onPreview={setPreviewFile} />
-      );
-    }
-    if (field.type === "link" && val && typeof val === "object" && val.url) {
-      const href = String(val.url).startsWith("http")
-        ? val.url
-        : `https://${val.url}`;
-      return (
-        <a
-          href={href}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={style.uploadedFileLink}
-        >
-          {val.title || val.ogTitle || val.url}
-        </a>
-      );
-    }
-    if (field.type === "docResponse" && val) {
-      return (
-        <div className={style.contentFieldBody}>
-          <MarkdownWysiwygView content={formatReadableValue(val)} />
-        </div>
-      );
-    }
-    if (field.type === "aiChat") {
-      return formatAiChatCell(val) || (
-        <span style={{ color: "var(--text-color-2)", fontStyle: "italic" }}>
-          —
-        </span>
-      );
-    }
-    if (field.type === "signature" || field.type === "drawing") {
-      return <FormImageAnswerView mode={field.type} value={val} />;
-    }
-
-    if (field.type === "location") {
-      return <FormLocationAnswerView value={val} />;
-    }
-
-    if (field.type === "content") {
-      const md = field.content || val;
-      if (!md) {
-        return (
-          <span style={{ color: "var(--text-color-2)", fontStyle: "italic" }}>
-            —
-          </span>
-        );
-      }
-      return (
-        <div className={style.contentFieldBody}>
-          <DocumentView content={String(md)} />
-        </div>
-      );
-    }
-    const display = formatReadableValue(val);
-    if (!display) {
-      return (
-        <span style={{ color: "var(--text-color-2)", fontStyle: "italic" }}>
-          —
-        </span>
-      );
-    }
-    if (field.type === "textarea") {
-      return (
-        <div style={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
-          {display}
-        </div>
-      );
-    }
-    return <>{display}</>;
-  };
+  const approvalSection = activeItem && (
+    <SheetApprovalDocSection
+      field={activeItem.field}
+      row={activeItem.row}
+      currentUserId={currentUserId}
+      reason={popupReason}
+      onReasonChange={setPopupReason}
+      onApprove={() => handleSingleDecide("approved")}
+      onReject={() => handleSingleDecide("rejected")}
+      onCancel={handleCancelApproval}
+      actionsDisabled={busy}
+    />
+  );
 
   const emptyMessage = t(`approvalView.empty.${inboxFilter}`);
   const isReadonlyPopup = !!popupItem && !popupItem.isMyTurn;
@@ -774,6 +711,23 @@ const SheetApprovalView = ({
               </div>
             ) : (
             <div className={style.rendererBody}>
+              {form.output && <OutputBar view={outputView} onView={setOutputView} paperRef={paperRef} title={form.title} />}
+              {form.output && asDocument ? (
+                <>
+                  {approvalSection}
+                  <div className={outputStyle.desk} ref={paperRef}>
+                    <ActivityOutputView
+                      output={form.output}
+                      fields={form.fields}
+                      data={activeItem.row.data}
+                      submitter={activeItem.respondentName}
+                      submittedAt={activeItem.submittedAt}
+                      onPreview={setPreviewFile}
+                    />
+                  </div>
+                </>
+              ) : (
+                <>
               <div className={style.readonlyBanner}>
                 <div className={style.readonlyBannerText}>
                   <strong>
@@ -798,22 +752,13 @@ const SheetApprovalView = ({
                       </div>
                     )}
                     <div className={style.docViewValue}>
-                      {renderFieldValue(field)}
+                      <ApprovalAnswerView field={field} value={activeItem.row.data?.[field._id]} onPreview={setPreviewFile} />
                     </div>
                   </div>
                 ))}
-
-              <SheetApprovalDocSection
-                field={activeItem.field}
-                row={activeItem.row}
-                currentUserId={currentUserId}
-                reason={popupReason}
-                onReasonChange={setPopupReason}
-                onApprove={() => handleSingleDecide("approved")}
-                onReject={() => handleSingleDecide("rejected")}
-                onCancel={handleCancelApproval}
-                actionsDisabled={busy}
-              />
+                  {approvalSection}
+                </>
+              )}
             </div>
             )}
           </div>

@@ -75,6 +75,7 @@ const MarkdownEditor = ({
   onDraftRestore,
   searchMentionUsers,
   toolbarMoreItems,
+  extraExtensions,
   onUserEdit,
 }: Props) => {
   const { fullscreen, toggleFullscreen } = useEditorFullscreen();
@@ -141,7 +142,9 @@ const MarkdownEditor = ({
               searchMentionUsersRef.current?.(query) ?? Promise.resolve([])
           : undefined,
         getSlashActions: () => slashActionsRef.current,
+        extraExtensions,
       }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 노드는 처음 준 것을 끝까지 쓴다
     [placeholder, mentionEnabled]
   );
 

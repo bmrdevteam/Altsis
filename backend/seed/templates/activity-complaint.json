@@ -1,0 +1,147 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "민원·건의",
+  "description": "학생과 보호자의 의견을 한 창구로 받고 처리 결과를 답합니다.",
+  "category": "request",
+  "payload": {
+    "title": "민원·건의",
+    "description": "학생과 보호자의 의견을 한 창구로 받고 처리 결과를 답합니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "종류",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "건의",
+          "문의",
+          "불편 신고",
+          "칭찬"
+        ],
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "분야",
+        "type": "select",
+        "required": true,
+        "options": [
+          "수업·평가",
+          "생활 지도",
+          "급식",
+          "시설·안전",
+          "통학",
+          "행정",
+          "기타"
+        ],
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "한 줄로 쓰면",
+        "type": "text",
+        "required": true,
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "내용",
+        "type": "textarea",
+        "required": true,
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "바라는 해결 방법",
+        "type": "textarea",
+        "required": false,
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "참고 자료",
+        "type": "file",
+        "required": false,
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "답변 받을 방법",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "여기에서",
+          "전화",
+          "만나서"
+        ],
+        "order": 6
+      },
+      {
+        "_id": "f8",
+        "label": "연락처",
+        "type": "text",
+        "required": true,
+        "order": 7,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f7",
+              "operator": "equals",
+              "value": "전화"
+            },
+            {
+              "fieldId": "f7",
+              "operator": "equals",
+              "value": "만나서"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f9",
+        "label": "처리 상태",
+        "type": "select",
+        "required": false,
+        "options": [
+          "접수",
+          "확인 중",
+          "답변 마침"
+        ],
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 8
+      },
+      {
+        "_id": "f10",
+        "label": "답변",
+        "type": "textarea",
+        "required": false,
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 9
+      },
+      {
+        "_id": "f11",
+        "label": "내부 메모",
+        "type": "textarea",
+        "required": false,
+        "permission": "owner",
+        "visibleToRespondent": false,
+        "order": 10
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

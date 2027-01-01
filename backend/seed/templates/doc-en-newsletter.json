@@ -1,0 +1,14 @@
+{
+  "format": "altsis-template",
+  "kind": "boardPost",
+  "locale": "en",
+  "version": 1,
+  "title": "Family Newsletter",
+  "description": "Dates, class news and what families need to send back, on one page",
+  "payload": {
+    "title": "Family Newsletter",
+    "content": "## Hello families\n\n## Dates to remember\n\n| Date | Event | What to bring |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |\n|  |  |  |\n\n## What we are learning\n\n## Please send back\n\n- Form:\n- Due:\n- Questions:",
+    "isPinned": false,
+    "category": "News"
+  }
+}

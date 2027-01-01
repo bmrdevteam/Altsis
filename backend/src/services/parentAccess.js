@@ -123,6 +123,9 @@ const SECTION_METHODS = Object.freeze({
   "theme-settings": ANY,
   // 자료 드라이브: 읽을 수 있는 보드의 자료만 본다. 내 자료가 없는 것은 services/drive/access.js가 정한다.
   drive: READ,
+  // 드라이브 「받은 파일」과 활동의 「불러오기」: 읽을 수 있는 보드·참여한 방의 파일과 내가 낸 응답만(services/materialScope.js).
+  // 지우기는 내가 올린 파일만 된다(services/materials.js hideMaterialFile).
+  materials: ["GET", "DELETE"],
   boards: ANY,
   "board-favorites": ANY,
   posts: ANY,
@@ -131,18 +134,21 @@ const SECTION_METHODS = Object.freeze({
   "alt-forms": ANY,
   "alt-form-favorites": ANY,
   "alt-sheet-rows": ANY,
+  "quiz-exams": ANY,
 });
 
 /** 영역 일부만 여는 규칙. self: 주소의 사용자 _id가 나일 때만. */
 const PATH_RULES = Object.freeze([
   { methods: READ, pattern: /^\/users\/current$/ },
   { methods: READ, pattern: /^\/users\/logout$/ },
-  { methods: ["PUT"], pattern: /^\/users\/profile$/ },
+  { methods: ["PUT"], pattern: /^\/users\/(profile|locale)$/ },
   { methods: READ, pattern: /^\/users\/[^/]+\/profile$/ },
   { methods: ["PUT"], pattern: /^\/users\/([^/]+)\/(password|email|tel)$/, self: true },
   // 채팅은 보드 채팅만. 보드 채팅방 목록 말고는 일반 채팅 API를 열지 않는다(방 만들기·사용자 검색 포함).
   { methods: READ, pattern: /^\/chats\/board-rooms$/ },
   { methods: READ, pattern: /^\/files\/(archive|document)\/signed$/ },
+  // 양식 첨부의 내용. 볼 수 있는 범위는 위의 document/signed와 같다.
+  { methods: READ, pattern: /^\/files\/document\/body$/ },
   { methods: ["POST"], pattern: /^\/files\/form$/ },
   // 외부 공유 링크: 로그인하지 않은 사람도 여는 주소다. 링크를 켜고 끄는 길은 열지 않는다.
   { methods: READ, pattern: /^\/shares\/open\// },

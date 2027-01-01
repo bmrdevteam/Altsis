@@ -1,0 +1,26 @@
+/** 월 보기의 앞뒤 달 칸과 시간 축의 말 */
+import { fireEvent, render, screen } from "@testing-library/react";
+import { Calendar, DateItem } from "components/calendarV2/calendarData";
+import i18n from "i18n";
+import MonthlyView from "./MonthlyViewer/Index";
+import { hourLabel } from "./WeeklyViewer/Index";
+
+test("앞뒤 달 칸의 하루짜리 일정도 보이고 눌러 연다", () => {
+  const calendar = new Calendar({ startDate: "2026-12-01", endDate: "2027-02-28" });
+  const event = (day: string) => ({ _id: day, title: day, start: `${day}T00:00:00Z`, end: `${day}T00:00:00Z`, isAllDay: true, scope: "personal" });
+  calendar.addCustomEvents(["2026-12-30", "2027-01-05", "2027-02-02"].map(event), "personalCalendar");
+  const month = new DateItem({ fields: { yyyy: 2027, mm: 1, dd: 1 } });
+  const onClickEvent = jest.fn();
+  render(<MonthlyView year={2027} month={1} eventMap={calendar.getFullMonthlyEventMap(month)} onClickEvent={onClickEvent} />);
+  expect(screen.getByText("2027-01-05").closest("[data-value]")).toHaveClass("current");
+  expect(screen.getByText("2026-12-30").closest("[data-value]")).not.toHaveClass("current");
+  fireEvent.click(screen.getByText("2027-02-02"));
+  expect(onClickEvent).toHaveBeenCalledWith(expect.objectContaining({ eventId: "2027-02-02" }));
+});
+
+test("시간 축은 화면 언어를 따른다", async () => {
+  expect([1, 12, 23].map(hourLabel)).toEqual(["오전 1시", "오후 12시", "오후 11시"]);
+  await i18n.changeLanguage("en");
+  expect([1, 12, 23].map(hourLabel)).toEqual(["1:00 AM", "12:00 PM", "11:00 PM"]);
+  await i18n.changeLanguage("ko");
+});

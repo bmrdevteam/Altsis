@@ -35,7 +35,7 @@
         "authTeacher": "undefined",
         "authStudent": "view",
         "authParent": "undefined",
-        "authManager": "undefined"
+        "authManager": "viewAndEdit"
       },
       {
         "label": "인적 사항",
@@ -81,7 +81,7 @@
         "authTeacher": "undefined",
         "authStudent": "view",
         "authParent": "undefined",
-        "authManager": "undefined"
+        "authManager": "viewAndEdit"
       },
       {
         "label": "출결",
@@ -156,7 +156,7 @@
         "authTeacher": "undefined",
         "authStudent": "undefined",
         "authParent": "undefined",
-        "authManager": "undefined"
+        "authManager": "viewAndEdit"
       },
       {
         "label": "수상 경력",
@@ -195,7 +195,7 @@
         "authTeacher": "undefined",
         "authStudent": "view",
         "authParent": "undefined",
-        "authManager": "undefined"
+        "authManager": "viewAndEdit"
       },
       {
         "label": "자격증",
@@ -221,7 +221,7 @@
         "authTeacher": "undefined",
         "authStudent": "view",
         "authParent": "undefined",
-        "authManager": "undefined"
+        "authManager": "viewAndEdit"
       },
       {
         "label": "창의적 체험활동",
@@ -258,7 +258,7 @@
         "authTeacher": "undefined",
         "authStudent": "undefined",
         "authParent": "undefined",
-        "authManager": "undefined"
+        "authManager": "viewAndEdit"
       },
       {
         "label": "봉사활동",
@@ -295,7 +295,7 @@
         "authTeacher": "undefined",
         "authStudent": "view",
         "authParent": "undefined",
-        "authManager": "undefined"
+        "authManager": "viewAndEdit"
       },
       {
         "label": "독서활동",
@@ -322,7 +322,7 @@
         "authTeacher": "undefined",
         "authStudent": "undefined",
         "authParent": "undefined",
-        "authManager": "undefined"
+        "authManager": "viewAndEdit"
       },
       {
         "label": "행동특성 및 종합의견",
@@ -345,7 +345,7 @@
         "authTeacher": "undefined",
         "authStudent": "undefined",
         "authParent": "undefined",
-        "authManager": "undefined"
+        "authManager": "viewAndEdit"
       },
       {
         "label": "진로 희망",
@@ -372,7 +372,7 @@
         "authTeacher": "undefined",
         "authStudent": "undefined",
         "authParent": "undefined",
-        "authManager": "undefined"
+        "authManager": "viewAndEdit"
       },
       {
         "label": "상담 일지",
@@ -404,7 +404,7 @@
         "authTeacher": "undefined",
         "authStudent": "undefined",
         "authParent": "undefined",
-        "authManager": "undefined"
+        "authManager": "viewAndEdit"
       }
     ],
     "formEvaluation": [

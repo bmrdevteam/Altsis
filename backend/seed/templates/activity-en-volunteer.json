@@ -1,0 +1,105 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "en",
+  "version": 1,
+  "title": "Family Volunteer Sign-Up",
+  "description": "Families choose how and when they can help.",
+  "category": "survey",
+  "payload": {
+    "title": "Family Volunteer Sign-Up",
+    "description": "Families choose how and when they can help.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "Your name",
+        "type": "text",
+        "required": true,
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "Student name and grade",
+        "type": "text",
+        "required": true,
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "Phone or email",
+        "type": "text",
+        "required": true,
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "Ways to help",
+        "type": "multiSelect",
+        "required": true,
+        "options": [
+          "Classroom",
+          "Library",
+          "Field trips",
+          "Events",
+          "Lunch and recess",
+          "From home"
+        ],
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "Good days",
+        "type": "multiSelect",
+        "required": true,
+        "options": [
+          "Monday",
+          "Tuesday",
+          "Wednesday",
+          "Thursday",
+          "Friday"
+        ],
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "Volunteer clearance",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "Done",
+          "Not yet"
+        ],
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "Skills or interests to share",
+        "type": "textarea",
+        "required": false,
+        "order": 6
+      },
+      {
+        "_id": "f8",
+        "label": "Status",
+        "type": "select",
+        "required": false,
+        "options": [
+          "Received",
+          "Cleared",
+          "Scheduled"
+        ],
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 7
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

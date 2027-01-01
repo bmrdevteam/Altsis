@@ -9,12 +9,29 @@ import { importFromTransfer } from "../../src/services/templateConverter/index.j
 import { templateKey, templatePrint } from "../../src/services/templatePrint.js";
 import { TEMPLATE_SEED_DIR, loadPastTemplates, loadTemplateSeeds } from "../../src/services/templateSeeds.js";
 import * as constants from "../../scripts/lib/templateSeeds/constants.js";
-import { HAND_KEPT_FILES, PROJECT_PACK_FILE, STANDARD_PACK_FILE, US_PACK_FILE, buildTemplateSeedFiles, seedFileText } from "../../scripts/lib/templateSeeds/index.js";
+import {
+  CERTIFICATE_PACK_FILE,
+  ELEMENTARY_PACK_FILE,
+  HAND_KEPT_FILES,
+  MIDDLE_PACK_FILE,
+  PROJECT_PACK_FILE,
+  STANDARD_PACK_FILE,
+  UNIVERSITY_PACK_FILE,
+  US_ELEMENTARY_PACK_FILE,
+  US_MIDDLE_PACK_FILE,
+  US_PACK_FILE,
+  buildTemplateSeedFiles,
+  seedFileText,
+} from "../../scripts/lib/templateSeeds/index.js";
 import { rememberTemplates } from "../../scripts/lib/templateSeeds/past.js";
 import { checkPrintLinks } from "../../scripts/lib/templateSeeds/links.js";
 import { TERMS } from "../../scripts/lib/templateSeeds/projectRecord.js";
 import { SUBJECT_HEADS, TERMS as STANDARD_TERMS } from "../../scripts/lib/templateSeeds/standardRecord.js";
 import { US_SUBJECT_HEADS, US_TERMS } from "../../scripts/lib/templateSeeds/usHighSchool.js";
+import { MIDDLE_SUBJECT_HEADS, MIDDLE_TERMS } from "../../scripts/lib/templateSeeds/middleRecord.js";
+import { ELEMENTARY_SUBJECT_HEADS } from "../../scripts/lib/templateSeeds/elementaryRecord.js";
+import { UNIVERSITY_SUBJECT_HEADS, UNIVERSITY_TERMS } from "../../scripts/lib/templateSeeds/universityRecord.js";
+import { US_ELEMENTARY_HEADS, US_ELEMENTARY_TERMS, US_MIDDLE_HEADS, US_MIDDLE_TERMS } from "../../scripts/lib/templateSeeds/usReportCards.js";
 import { matchPack, packNames } from "../../src/services/templateConverter/packMatch.js";
 
 const { readFile } = require("fs").promises;
@@ -25,6 +42,11 @@ const SCHOOL_NAMES = Object.freeze({
   [PROJECT_PACK_FILE]: { terms: TERMS, subjectHeads: ["교과"] },
   [STANDARD_PACK_FILE]: { terms: STANDARD_TERMS, subjectHeads: SUBJECT_HEADS },
   [US_PACK_FILE]: { terms: US_TERMS, subjectHeads: US_SUBJECT_HEADS },
+  [MIDDLE_PACK_FILE]: { terms: MIDDLE_TERMS, subjectHeads: MIDDLE_SUBJECT_HEADS },
+  [ELEMENTARY_PACK_FILE]: { terms: TERMS, subjectHeads: ELEMENTARY_SUBJECT_HEADS },
+  [UNIVERSITY_PACK_FILE]: { terms: UNIVERSITY_TERMS, subjectHeads: UNIVERSITY_SUBJECT_HEADS },
+  [US_ELEMENTARY_PACK_FILE]: { terms: US_ELEMENTARY_TERMS, subjectHeads: US_ELEMENTARY_HEADS },
+  [US_MIDDLE_PACK_FILE]: { terms: US_MIDDLE_TERMS, subjectHeads: US_MIDDLE_HEADS },
 });
 const PACK_FILES = Object.keys(SCHOOL_NAMES);
 
@@ -82,6 +104,27 @@ describe("지난 기본 템플릿의 기록", () => {
     for (const { name, file } of seeds) expect([name, templatePrint(readTemplateFile(file).payload)]).toEqual([name, templatePrint(file.payload)]);
     const { payload } = seedOf("activity-draft.json");
     expect(templatePrint({ ...payload, title: "다른 이름" })).not.toBe(templatePrint(payload));
+  });
+});
+
+describe("증명서와 상장", () => {
+  const { formSignLabels, ISSUE_FIELDS } = require("../../src/services/docIssueInfo.js");
+  const forms = () => seedOf(CERTIFICATE_PACK_FILE).payload.forms;
+
+  test("다섯 양식의 자료 연결이 모두 맞고, 저마다 문서 번호·날짜·직인 자리가 있다", () => {
+    const pack = seedOf(CERTIFICATE_PACK_FILE).payload;
+    expect(forms()).toHaveLength(5);
+    for (const form of forms()) {
+      expect(checkPrintLinks(form, pack, { terms: [], subjectHeads: [] }).problems).toEqual([]);
+      expect(formSignLabels(form.data, SCHOOL_ID_PLACEHOLDER)).toEqual(["직인"]);
+      const asked = [...JSON.stringify(form.data).matchAll(/\/\/issue\/\/(\w+)"/g)].map((one) => one[1]);
+      expect([form.title, asked.includes("no"), asked.every((one) => ISSUE_FIELDS.includes(one))]).toEqual([form.title, true, true]);
+    }
+  });
+
+  test("시스템이 모르는 발급 자리는 떨어진다", () => {
+    const pack = seedOf(CERTIFICATE_PACK_FILE).payload;
+    expect(checkPrintLinks(replaced(forms()[0], "//issue//no", "//issue//number"), pack, { terms: [], subjectHeads: [] }).problems.join()).toMatch(/issue\/\/number/);
   });
 });
 

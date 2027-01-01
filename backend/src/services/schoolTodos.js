@@ -202,12 +202,7 @@ export const getSchoolTodosForUser = async (
     if (form.settings?.directInputMode) continue;
     const board = boardsById.get(form.board.toString());
     if (!board) continue;
-    if (
-      !canViewAllRows(form, board, user, schoolRole) &&
-      user.auth !== "manager"
-    ) {
-      continue;
-    }
+    if (!canViewAllRows(form, board, user, schoolRole)) continue;
     gradeFormIds.push(form._id);
   }
 

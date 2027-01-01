@@ -9,13 +9,11 @@
 import { quoteWith } from "../../core/particle.js";
 import { isSafeAppPath } from "../../../services/alterGuideLinks.js";
 import { logger } from "../../../log/logger.js";
-import { canManageAdminForm } from "../../policy/formAdminAccess.js";
+import { canManageAdminForm, canManageAdminForms } from "../../policy/formAdminAccess.js";
 import { count, withMustSay } from "../../core/counts.js";
 import { wallLabel } from "./wallTime.js";
 
 export const ADMIN_FORM_TYPE_LABELS = { timetable: "시간표", syllabus: "강의계획서", print: "출력" };
-
-const ADMIN_AUTH = new Set(["owner", "admin", "manager"]);
 
 const escapeRe = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const squash = (s) => String(s || "").replace(/\s+/g, "").toLowerCase();
@@ -34,7 +32,7 @@ const FIND_CAP = 50;
 export const findAdminForms = async (ctx, name) => {
   const query = String(name || "").replace(/[「」'"]/g, "").trim().slice(0, 80);
   if (!query || !ctx?.academyId) return [];
-  if (!ADMIN_AUTH.has(String(ctx.user?.auth || ""))) return [];
+  if (!canManageAdminForms(ctx.user)) return [];
   try {
     const load =
       ctx.deps?.findAdminForms ||

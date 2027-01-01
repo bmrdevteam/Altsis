@@ -139,7 +139,7 @@
     "doc": {
       "contentHint": "응답 화면에 표시되는 안내·설명 문서입니다. (메일머지 없음)",
       "contentPlaceholder": "마크다운으로 안내문을 작성하세요.",
-      "aiHint": "학생이 이 항목에서만 대화하는 학습 챗봇입니다. 지침과 참고 자료를 넣으면 그 범위 안에서 답합니다. 대화는 응답 기록에서 확인할 수 있습니다.",
+      "aiHint": "지침과 참고 자료 안에서 답합니다. 대화는 응답 기록에 남습니다.",
       "aiPlaceholder": "챗봇 지침을 마크다운으로 작성하세요.",
       "withoutAi": "AI를 쓰지 않는 학생이 할 일",
       "responseHint": "응답자에게 미리 채워지는 템플릿입니다. Alter가 채울 자리는 <c>(작성)</c>, <c>(본문 작성)</c>, <c>(금액 작성)</c>처럼 괄호 안이 「작성」으로 끝나게 표시하세요. (호환: <c>(이곳에 입력하세요.)</c>) 표·로고 등 골격은 그대로 두고 칸만 바꾸면 됩니다.",
@@ -1556,5 +1556,39 @@
       "064": "산림조합",
       "050": "저축은행"
     }
+  },
+  "output": {
+    "tab": "출력 양식",
+    "document": "문서",
+    "answers": "답",
+    "write": "쓰기",
+    "viewAria": "보기",
+    "print": "인쇄",
+    "signature": "(서명)",
+    "attachments": "붙임",
+    "missing": "없어진 문항",
+    "approval": "결재",
+    "school": "학교 이름",
+    "submitter": "낸 사람",
+    "submittedAt": "낸 날",
+    "questions": "문항",
+    "automatic": "자동",
+    "boxes": "{{label}} 보기 모두",
+    "sum": "{{column}} 합계",
+    "won": "{{column}} 한글",
+    "make": "자동 만들기",
+    "remake": "지금 문서를 지우고 문항으로 다시 만들까요?",
+    "remove": "지우기",
+    "removeConfirm": "출력 양식을 지울까요? 받은 응답은 그대로입니다.",
+    "empty": "낸 답을 문서 한 장으로 봅니다.",
+    "auto": {
+      "submitter": "낸 사람",
+      "school": "학교 이름",
+      "submittedAt": "낸 날",
+      "title": "제목",
+      "addressee": "{{school}}장 귀하"
+    },
+    "sumOf": "{{label}} 합계",
+    "addSum": "합계 넣기"
   }
 }

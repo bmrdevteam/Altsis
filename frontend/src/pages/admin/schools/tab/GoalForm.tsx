@@ -443,7 +443,7 @@ function GoalForm(props: Props) {
             </label>
           )}
         </div>
-        <ToggleSwitch
+        <ToggleSwitch ariaLabel={goalItemLabel(item.id, item.label)}
           checked={on}
           onChange={(checked) =>
             setItemEnabled(role, sectionKey, item.id, checked)
@@ -578,7 +578,7 @@ function GoalForm(props: Props) {
                 className={style.sectionSwitch}
                 onClick={(e) => e.stopPropagation()}
               >
-                <ToggleSwitch
+                <ToggleSwitch ariaLabel={goalSectionLabel(section.key, section.title)}
                   checked={sectionOn}
                   onChange={(checked) =>
                     setSection(role, section.key, checked)

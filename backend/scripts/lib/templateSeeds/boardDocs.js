@@ -32,6 +32,36 @@ const todoTable = () => table(["할 일", "맡은 사람", "기한"], 3);
  * @type {Readonly<Record<string, { title: string, category: string, description: string, content: string }>>}
  */
 export const BOARD_DOCS = Object.freeze({
+  familyNewsletter: {
+    locale: "en",
+    title: "Family Newsletter",
+    category: "News",
+    description: "Dates, class news and what families need to send back, on one page",
+    content: body(
+      section("Hello families"),
+      section("Dates to remember"),
+      table(["Date", "Event", "What to bring"], 3),
+      section("What we are learning"),
+      section("Please send back"),
+      labels("Form", "Due", "Questions")
+    ),
+  },
+  staffMeeting: {
+    locale: "en",
+    title: "Meeting Notes",
+    category: "Meetings",
+    description: "Topics, decisions and who does what by when",
+    content: body(
+      section("Meeting details"),
+      labels("Date and time", "Place", "Attendees", "Notes by"),
+      section("Topics and decisions"),
+      table(["Topic", "Discussion", "Decision"], 3),
+      section("Next steps"),
+      table(["Task", "Owner", "Due"], 3),
+      section("Next meeting"),
+      labels("Date and time", "Topics")
+    ),
+  },
   parentLetter: {
     title: "가정통신문",
     category: "안내",
@@ -202,6 +232,7 @@ export const BOARD_DOCS = Object.freeze({
       table(["업무", "올리는 곳", "결재선", "담당"], [
         ["문서 결재", "기안"],
         ["물품 구입", "지출 품의"],
+        ["영수증 정산", "지출 정산"],
         ["휴가·출장", "근무 신청"],
         ["장소·기자재", "시설·기자재 예약"],
         ["고장", "고장 수리 요청"],
@@ -233,4 +264,6 @@ export const DOC_TEMPLATES = Object.freeze({
   "doc-handover.json": { doc: "handover" },
   "doc-assessment-plan.json": { doc: "assessmentPlan" },
   "doc-lesson-plan.json": { doc: "lessonPlan" },
+  "doc-en-newsletter.json": { doc: "familyNewsletter" },
+  "doc-en-meeting-notes.json": { doc: "staffMeeting" },
 });

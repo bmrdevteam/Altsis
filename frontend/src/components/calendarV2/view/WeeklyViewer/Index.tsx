@@ -250,8 +250,9 @@ type Props = {
   referenceTime?: string | null;
 };
 
-/** 1시~23시 줄 이름. 낮 12시는 「12:00 PM」(#2538). */
-export const hourLabel = (hour: number) => `${hour % 12 === 0 ? 12 : hour % 12}:00 ${hour < 12 ? "AM" : "PM"}`;
+/** 1시~23시 줄 이름. 한국어 「오후 12시」, 영어 「12:00 PM」(#2538). */
+export const hourLabel = (hour: number) =>
+  i18n.t("common:cal.time.hour", { half: i18n.t(hour < 12 ? "common:cal.time.am" : "common:cal.time.pm"), hour: hour % 12 === 0 ? 12 : hour % 12 });
 
 const TimeLabels = () => {
   const labels = [<div className={style.label} key="empty"></div>];

@@ -19,7 +19,7 @@ const MAX_USER_LIMITS = 500;
  */
 export const canManageAiUsageLimits = (user, academyId) => {
   if (user?.auth === "owner") return true;
-  if (user?.auth !== "manager" && !hasAnySchoolManagerRole(user)) return false;
+  if (!hasAnySchoolManagerRole(user)) return false;
   return String(user?.academyId || "") === String(academyId || "");
 };
 

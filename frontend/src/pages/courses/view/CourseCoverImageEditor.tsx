@@ -117,9 +117,9 @@ const CourseCoverImageEditor = ({
               alt="cover preview"
               className={style.preview_image}
             />
-            <div className={style.remove_btn} onClick={handleRemove}>
+            <button type="button" className={style.remove_btn} aria-label={i18n.t("common:ui.table.delete")} onClick={handleRemove}>
               <Svg type="x" width="16px" height="16px" />
-            </div>
+            </button>
           </div>
         ) : tab === "file" ? (
           <div

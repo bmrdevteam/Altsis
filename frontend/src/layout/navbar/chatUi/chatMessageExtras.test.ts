@@ -184,6 +184,11 @@ describe("shownLastMessage: 방 목록의 마지막 글 미리보기", () => {
     expect(shownLastMessage(undefined)).toBe("");
   });
 
+  test("답장은 인용한 원문이 아니라 답장 글을 보인다", () => {
+    expect(shownLastMessage("> 남구름[05:34] : 내일 몇 시예요?\n\n세 시예요")).toBe("세 시예요");
+    expect(shownLastMessage("> 남구름[05:34] : 잘려서 답장이 없는 글")).toBe("> 남구름[05:34] : 잘려서 답장이 없는 글");
+  });
+
   test("영어 화면은 지운 글 표시만 사전의 글로", async () => {
     await i18n.changeLanguage("en");
     expect(shownLastMessage("삭제된 메시지")).toBe("This message was deleted");

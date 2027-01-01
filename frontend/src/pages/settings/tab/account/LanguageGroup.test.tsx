@@ -11,6 +11,7 @@ const mockDb = { R: jest.fn(), C: jest.fn(), U: jest.fn(), D: jest.fn() };
 const mockSetCurrentUser = jest.fn();
 const onSaved = jest.fn();
 let mockEnabled = true;
+let mockNoSchool = false;
 let mockUser: Record<string, unknown> = { _id: "u1" };
 
 jest.mock("hooks/useDatabase", () => () => mockDb);
@@ -19,7 +20,9 @@ jest.mock("contexts/authContext", () => ({
   useAuth: () => ({
     currentUser: mockUser,
     setCurrentUser: mockSetCurrentUser,
-    currentSchool: { academyFeatures: { i18nEnabled: mockEnabled, defaultLocale: "ko" } },
+    ...(mockNoSchool
+      ? { schoollessAcademy: { i18nEnabled: mockEnabled, defaultLocale: "ko" } }
+      : { currentSchool: { academyFeatures: { i18nEnabled: mockEnabled, defaultLocale: "ko" } } }),
   }),
 }));
 
@@ -44,6 +47,7 @@ beforeEach(async () => {
   jest.clearAllMocks();
   mockUser = { _id: "u1" };
   mockEnabled = true;
+  mockNoSchool = false;
   await i18n.changeLanguage("ko");
   container = document.createElement("div");
   document.body.appendChild(container);
@@ -93,6 +97,15 @@ describe("설정 › 사용자 정보 › 언어", () => {
   });
 
   test("언어 전환을 끈 학원에는 보이지 않는다", async () => {
+    mockEnabled = false;
+    await draw();
+    expect(container.textContent).toBe("");
+  });
+
+  test("소속 학교가 없는 계정도 학원의 설정에 따라 고른다", async () => {
+    mockNoSchool = true;
+    await draw();
+    expect(pressed("한국어")).toBe("true");
     mockEnabled = false;
     await draw();
     expect(container.textContent).toBe("");

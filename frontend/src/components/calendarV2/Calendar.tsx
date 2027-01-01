@@ -758,7 +758,8 @@ const Calender = (props: Props) => {
               </div>
               <div className={style.controls}>
                 {!props.readOnly && (
-                  <div
+                  <button
+                    type="button"
                     className={`${style.svgBtn} ${style.addBtn}`}
                     onClick={() => {
                       setEventFormMode("create");
@@ -768,32 +769,22 @@ const Calender = (props: Props) => {
                       setIsEventFormPopupActive(true);
                     }}
                     title={i18n.t("common:cal.addEventTitle")}
+                    aria-label={i18n.t("common:cal.addEvent")}
                   >
                     <Svg type="plus" width="20px" height="20px" />
                     <span className={style.modernOnly}>{i18n.t("common:cal.addEvent")}</span>
-                  </div>
+                  </button>
                 )}
                 <div className={style.btn}>
-                  <div
-                    className={style.subBtn}
-                    onClick={() => onClickNavHandler("left")}
-                  >
+                  <button type="button" className={style.subBtn} aria-label={i18n.t("common:cal.prev")} onClick={() => onClickNavHandler("left")}>
                     <Svg type={"chevronLeft"} />
-                  </div>
-
-                  <div
-                    className={style.subBtn}
-                    onClick={() => onClickNavHandler("center")}
-                  >
+                  </button>
+                  <button type="button" className={style.subBtn} onClick={() => onClickNavHandler("center")}>
                     {i18n.t("common:cal.today")}
-                  </div>
-
-                  <div
-                    className={style.subBtn}
-                    onClick={() => onClickNavHandler("right")}
-                  >
+                  </button>
+                  <button type="button" className={style.subBtn} aria-label={i18n.t("common:cal.next")} onClick={() => onClickNavHandler("right")}>
                     <Svg type={"chevronRight"} />
-                  </div>
+                  </button>
                 </div>
                 {isModernStyle ? (
                   <div className={style.segmented} role="group" aria-label={i18n.t("common:cal.viewAria")}>
@@ -812,26 +803,29 @@ const Calender = (props: Props) => {
                 ) : (
                   <div className={style.selector}>
                     <Select
+                      ariaLabel={i18n.t("common:cal.viewAria")}
                       options={modeOptions()}
                       onChange={changeMode}
                       defaultSelectedValue={mode}
                     />
                   </div>
                 )}
-                <div
+                <button
+                  type="button"
                   className={style.svgBtn}
-                  onClick={() => {
-                    updateCalendar(dateItem, mode, true);
-                  }}
+                  aria-label={i18n.t("common:cal.refresh")}
+                  onClick={() => updateCalendar(dateItem, mode, true)}
                 >
                   <Svg type="refresh" width="20px" height="20px" />
-                </div>
-                <div
+                </button>
+                <button
+                  type="button"
                   className={style.svgBtn}
+                  aria-label={i18n.t("common:cal.set.title")}
                   onClick={() => setIsSettingPopupActive(true)}
                 >
                   <Svg type="gear" width="20px" height="20px" />
-                </div>
+                </button>
                 {showAgenda && (
                   <button
                     type="button"
