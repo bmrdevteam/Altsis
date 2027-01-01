@@ -8,6 +8,7 @@ import { addUsage } from "../../core/usage.js";
 import { delegableKind, delegatesDoc, editableDoc, FILED, workOnPriorDoc, writeDelegated } from "./docDelegate.js";
 import { letterAnswer } from "./letterAnswer.js";
 import { runBest, triesTwice } from "./pickBest.js";
+import { deepComplete } from "./planTurn.js";
 
 /** 「가정통신문 첫 인사말 한 문단 써 줘」는 문서가 아니라 채팅에 바로 받을 글이다. */
 const PIECE = "문단";
@@ -32,7 +33,7 @@ export const writePaper = async ({ prepared, skillGate, complete }) => {
   if (judged?.activity || !(doc || judged?.yes)) return { made: null, usage: judged?.usage || null, toAgent: Boolean(judged?.activity) || NEEDS_AGENT.includes(judged?.miss), miss: judged?.miss || (judged?.activity ? "doc:with-activity" : "") }; // 활동도 함께면 확인 카드까지 내는 에이전트의 일이다
   let spent = judged?.usage || null;
   const run = async () => {
-    const out = await (doc ? workOnPriorDoc({ prepared, doc, complete, skillGate }) : writeDelegated({ prepared, skillGate, complete, parts: judged.parts }));
+    const out = await (doc ? workOnPriorDoc({ prepared, doc, complete: deepComplete(complete), skillGate }) : writeDelegated({ prepared, skillGate, complete: deepComplete(complete), parts: judged.parts }));
     if (out?.draft || out?.told) return { ...letterAnswer(out, prepared.input.message), toolNames: ["use_skill"], tokenUsage: out.usage };
     spent = addUsage(spent, out?.usage);
     throw new Error("document skill made no draft");

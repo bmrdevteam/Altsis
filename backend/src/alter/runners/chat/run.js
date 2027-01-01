@@ -32,7 +32,7 @@ import { findFiling, writeFiling } from "./filingDelegate.js";
 import { findGrading, gradeNow } from "./gradeDelegate.js";
 import { addUsage } from "../../core/usage.js";
 import { PANEL_WORDS } from "../../core/panelWords.js";
-import { defaultComplete, planTurn } from "./planTurn.js";
+import { deepComplete, defaultComplete, planTurn } from "./planTurn.js";
 import { findRecord, writeRecord } from "./recordDelegate.js";
 import { openBoard, openScreen } from "./boardOpen.js";
 import { directClosed } from "./directClosed.js";
@@ -180,7 +180,7 @@ export const runChatAgent = (args = {}) =>
       const seen = small ? await findReads({ prepared, skillGate: turned.skillGate }).catch(() => null) : null;
       const found = onlyReads || seen?.named ? seen : null;
       if (found) prepared.onEvent?.("step", { message: PANEL_WORDS.stepMessage.readingRecords.ko });
-      const read = found ? await answerFromReads({ prepared, skillGate: turned.skillGate, complete: small, reads: found }).catch(() => null) : null;
+      const read = found ? await answerFromReads({ prepared, skillGate: turned.skillGate, complete: deepComplete(small), reads: found }).catch(() => null) : null;
       if (read?.text) return withPlanUsage({ ...idleResult(read.text, { ...read, toolSteps: 1 }), model: String(prepared.provider?.model || "") }, guideUsage, "handoff");
       const spent = addUsage(guideUsage, read?.usage);
       if (onlyReads || !small || !paperAsked({ ...prepared.input, pageContext: prepared.ctx?.pageContext })) return { ...idleResult("", { usage: spent }), passed: true };
@@ -189,7 +189,7 @@ export const runChatAgent = (args = {}) =>
       const { made, usage, toAgent, miss: planMiss } = await writePaper({ prepared, skillGate: turned.skillGate, complete: small });
       let all = addUsage(spent, usage);
       // 「미제출 학생 찾고 학부모에게 보낼 문자 써 줘」는 가정통신문으로 읽혀 문서 스킬이 먼저 받는다. 찾아볼 것이 있다고 넘기면 읽기 스킬이 읽고 쓴다(147묶음).
-      const letter = !made && seen?.letters ? await answerFromReads({ prepared, skillGate: turned.skillGate, complete: small, reads: seen }).catch(() => null) : null;
+      const letter = !made && seen?.letters ? await answerFromReads({ prepared, skillGate: turned.skillGate, complete: deepComplete(small), reads: seen }).catch(() => null) : null;
       if (letter?.text) return withPlanUsage({ ...idleResult(letter.text, { ...letter, toolSteps: 1 }), model: String(prepared.provider?.model || ""), planMiss }, all, "handoff");
       all = addUsage(all, letter?.usage);
       return made ? withPlanUsage({ ...idleResult(made.text, { ...made, usage: made.tokenUsage, toolSteps: 1 }), model: String(prepared.provider?.model || "") }, all, "handoff") : { ...idleResult("", { usage: all }), passed: true, toAgent, planMiss };
@@ -237,8 +237,8 @@ export const runChatAgent = (args = {}) =>
       return made ? { made: withPlanUsage({ ...made, model: String(prepared.provider?.model || "") }, usage, "handoff"), usage } : { usage, miss: `doc:${miss}` };
     };
     if (open || app || makesCard || handed.yes) {
-      const common = { prepared, skillGate: turned.skillGate, complete: reader };
-      const { made, usage, miss } = await byDocSkill(() => (app ? writeApp({ ...common, app }) : reads ? answerFromReads({ ...common, reads }) : data ? workOnData({ ...common, data }) : grading ? gradeNow({ ...common, grading }) : record ? writeRecord({ ...common, record }) : filing ? writeFiling({ ...common, filing }) : open ? workOnPriorDoc({ ...common, doc: open }) : activity ? makeActivity({ ...common, prior: activity.prior }) : withActivity({ ...common, name: handed.activity, write: () => writeDelegated({ ...common, parts: handed.parts, activity: handed.activity }) })));
+      const common = { prepared, skillGate: turned.skillGate, complete: deepComplete(reader) }; // 웹 앱은 코드가 길어 깊이 생각하게 하지 않는다
+      const { made, usage, miss } = await byDocSkill(() => (app ? writeApp({ ...common, complete: reader, app }) : reads ? answerFromReads({ ...common, reads }) : data ? workOnData({ ...common, data }) : grading ? gradeNow({ ...common, grading }) : record ? writeRecord({ ...common, record }) : filing ? writeFiling({ ...common, filing }) : open ? workOnPriorDoc({ ...common, doc: open }) : activity ? makeActivity({ ...common, prior: activity.prior }) : withActivity({ ...common, name: handed.activity, write: () => writeDelegated({ ...common, parts: handed.parts, activity: handed.activity }) })));
       if (made) return withPlanUsage(dispatched?.byDoc && made.draft ? { ...made, text: `${dispatched.byDoc}\n\n${made.text}` } : { ...made, ...(handed.miss ? { planMiss: handed.miss } : {}) }, handed.usage, "handoff");
       const by = app ? "app" : reads ? "reads" : data ? "data" : activity ? "activity" : filing ? "filing" : grading ? "grading" : record ? "record" : ""; // 측정 기록이 어느 스킬이 넘겼는지 남긴다
       Object.assign(handed, { usage: addUsage(handed.usage, usage), miss, trail: [handed.trail || handed.miss, by ? `${miss}@${by}` : miss].filter(Boolean).join(">") });
@@ -249,7 +249,7 @@ export const runChatAgent = (args = {}) =>
     const given = Boolean(data || (early && findData({ prepared, skillGate: turned.skillGate }))); // 수를 다 적어 준 말은 읽지 않고 대화 스킬이 답한다
     const after = early && !given && handed.miss === "doc:pass" ? await findReads({ prepared, skillGate: turned.skillGate, doc: String(handed.trail).startsWith("doc:judge-lookup") }) : null;
     if (after) {
-      const { made, usage, miss } = await byDocSkill(() => answerFromReads({ prepared, skillGate: turned.skillGate, complete: reader, reads: after }), true);
+      const { made, usage, miss } = await byDocSkill(() => answerFromReads({ prepared, skillGate: turned.skillGate, complete: deepComplete(reader), reads: after }), true);
       if (made) return withPlanUsage({ ...made, planMiss: handed.trail }, handed.usage, "handoff");
       Object.assign(handed, { usage: addUsage(handed.usage, usage), miss, trail: `${handed.trail}>${miss}@reads` });
     }
@@ -265,7 +265,7 @@ export const runChatAgent = (args = {}) =>
     const fromDoc = Boolean(open) && handed.miss === "doc:pass" && asksToWrite(message);
     const talk = small && (!data || handed.miss === "doc:pass") && (!handed.miss || TALK_AFTER.has(handed.miss)) ? findTalk({ prepared, skillGate: turned.skillGate, given: given || fromDoc || handed.miss === "doc:told" }) : null;
     if (talk) {
-      const { made, usage, miss } = await byDocSkill(() => workOnData({ prepared, skillGate: turned.skillGate, complete: small, data: talk }), true);
+      const { made, usage, miss } = await byDocSkill(() => workOnData({ prepared, skillGate: turned.skillGate, complete: deepComplete(small), data: talk }), true);
       if (made) return withPlanUsage({ ...made, ...(handed.miss ? { planMiss: handed.trail || handed.miss } : {}) }, handed.usage, "handoff");
       Object.assign(handed, { usage: addUsage(handed.usage, usage), miss, trail: [handed.trail || handed.miss, miss].filter(Boolean).join(">") });
     }
