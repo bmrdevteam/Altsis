@@ -9,7 +9,7 @@
 import i18n from "i18n";
 import { afterRowWrite } from "pages/boards/schoolTodosCache";
 import { afterGoalWrite } from "pages/goals/goalsCache"; // 목표 수가 바뀌는 쓰기(#2733)
-import { afterChatDelete } from "utils/chatRoomsReload"; // 지운 뒤 목록 미리보기(#2704)
+import { afterChatWrite } from "utils/chatRoomsReload"; // 보내거나 지운 뒤 목록 미리보기(#2704)
 import useDatabase from "hooks/useDatabase";
 import { aiLibraryAPI } from "hooks/aiLibraryAPI";
 import { alertErrorText } from "./_message";
@@ -6372,9 +6372,9 @@ export default function useAPIv2() {
       CChatRoomParticipants,
       DChatRoomParticipant,
       RChatMessages,
-      CChatMessage,
+      CChatMessage: afterChatWrite(CChatMessage),
       UChatMessageReaction,
-      DChatMessage: afterChatDelete(DChatMessage),
+      DChatMessage: afterChatWrite(DChatMessage),
       UChatRoomRead,
       UChatRoomPin,
       UChatRoomArchive,
@@ -6390,10 +6390,10 @@ export default function useAPIv2() {
       CBoardChatRoomParticipants,
       DBoardChatRoomParticipant,
       RBoardChatMessages,
-      CBoardChatMessage,
+      CBoardChatMessage: afterChatWrite(CBoardChatMessage),
       UBoardChatMessageReaction,
       UBoardChatMessage,
-      DBoardChatMessage: afterChatDelete(DBoardChatMessage),
+      DBoardChatMessage: afterChatWrite(DBoardChatMessage),
       UBoardChatRoomNotice,
       DBoardChatRoomNotice,
       UBoardChatRoomMute,
