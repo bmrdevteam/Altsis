@@ -22,5 +22,5 @@ export const messagesFromMissing = async ({ at, outs, tools }) => {
   const rooms = await directReadsOf(at).loadDirectRooms(at).catch(() => []);
   const people = [...new Set(rooms.map((room) => room.other?.userName).filter((name) => names.includes(name)))].slice(0, TALKS);
   if (!people.length) return "";
-  return `${people.join(", ")} 학생과 나눈 1:1 메시지가 있습니다. 교사가 까닭을 묻거나 사정을 알면 반영하라고 했으면 답하기 전에 ${readDirectMessages.name}를 학생마다 with에 이름, query에 그 활동이나 수업을 가리키는 짧은 낱말 하나(「보고서」)를 넣어 읽고, 누가 무엇이라고 했는지 답에 넣습니다. 까닭을 묻지 않았으면 읽지 않고 메시지가 있다는 말도 하지 않습니다. 학생이 선생님께만 한 말은 학부모나 다른 학생에게 보낼 글에 옮기지 않습니다.`;
+  return `${people.join(", ")} 학생과 나눈 1:1 메시지가 있습니다. 교사가 까닭을 묻거나 사정을 알면 반영하라고 했으면 답하기 전에 학생마다 도구 ${readDirectMessages.name} 하나씩(with에 이름, query에 그 활동이나 수업을 가리키는 짧은 낱말 하나, 예: 「보고서」)으로 읽고, 누가 무엇이라고 했는지 답에 넣습니다. 까닭을 묻지 않았으면 읽지 않고 메시지가 있다는 말도 하지 않습니다. 학생이 선생님께만 한 말은 학부모나 다른 학생에게 보낼 글에 옮기지 않습니다.`;
 };
