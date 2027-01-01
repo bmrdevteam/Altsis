@@ -198,3 +198,15 @@ export const levelLeftFact = (users, registrations, { pick, level = "", role = "
     `${named ? `, 그중 ${cond} ${hits}명` : ""}. 등급은 계정 권한이라 교사·학생 역할과 별개입니다`
   );
 };
+
+/**
+ * 학교 관리자만 거를 때 함께 적는 사실: 아카데미 관리자도 이 학교를 관리한다(utils/schoolManager.js와 같은 기준).
+ * 「우리 학교 관리자가 누구야」에 따로 지정한 학교 관리자가 없으면 「0명」이라고만 답했다.
+ */
+export const academyAdminFact = (users, registrations, { pick, level = "", role = "" }) => {
+  if (level !== "manager" || role) return "";
+  const admins = schoolUserRows(users, registrations, { ...pick, level: "admin" });
+  if (!admins.length) return "";
+  const names = admins.slice(0, 12).map((row) => row.name).join(", ");
+  return `이 학교를 함께 관리하는 아카데미 관리자 ${admins.length}명: ${names}${admins.length > 12 ? " 등" : ""}`;
+};
