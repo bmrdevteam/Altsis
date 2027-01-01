@@ -30,6 +30,10 @@ export const stickyOffsets = (widths: number[], available: number, content: numb
   return widths.map((_, index) => widths.slice(0, index).reduce((sum, width) => sum + width, 0));
 };
 
+/** 붙인 칸이 지금 다른 칸을 가리고 있는가(끝까지 넘기지 않았는가). 소수점 너비 때문에 1px은 봐준다 */
+export const coversCells = ({ scrollLeft, clientWidth, scrollWidth }: Pick<HTMLElement, "scrollLeft" | "clientWidth" | "scrollWidth">) =>
+  scrollLeft + clientWidth < scrollWidth - 1;
+
 const headWidths = (table: HTMLTableElement, count: number): number[] => {
   const cells = Array.from(table.tHead?.rows[table.tHead.rows.length - 1]?.cells ?? []);
   if (cells.length <= count) return []; // 휴대폰의 카드 보기에는 머리 줄이 없다
@@ -45,21 +49,33 @@ const useStickyEnd = (tableRef: RefObject<HTMLTableElement>, columns: TEndColumn
     const table = tableRef.current;
     const box = table?.parentElement;
     if (!table || !box || !count) return;
+    // 가리는 동안만 맨 왼쪽 붙인 칸에 경계를 긋는다
+    const edge = () => {
+      if (table.hasAttribute("data-sticky-end") && coversCells(box)) table.setAttribute("data-sticky-end-edge", String(count));
+      else table.removeAttribute("data-sticky-end-edge");
+    };
     const place = () => {
       const measure = () => stickyOffsets(headWidths(table, count), box.clientWidth, table.offsetWidth);
       const offsets = measure();
-      if (!offsets) return table.removeAttribute("data-sticky-end");
+      if (!offsets) {
+        table.removeAttribute("data-sticky-end");
+        return edge();
+      }
       table.setAttribute("data-sticky-end", offsets.map((_, index) => index + 1).join(" "));
       // 붙이면 선이 달라져 칸 너비도 조금 바뀐다. 붙인 모양으로 다시 잰다
       (measure() ?? offsets).forEach((offset, index) => table.style.setProperty(`--sticky-end-${index + 1}`, `${offset}px`));
+      edge();
     };
     place();
+    box.addEventListener("scroll", edge, { passive: true });
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(place);
     observer?.observe(box);
     observer?.observe(table);
     return () => {
       observer?.disconnect();
+      box.removeEventListener("scroll", edge);
       table.removeAttribute("data-sticky-end");
+      table.removeAttribute("data-sticky-end-edge");
     };
   }, [tableRef, count, shape]);
 };
