@@ -124,8 +124,6 @@ export type TTableHeader = {
   /** "toggle" 칸: 새 줄에서 켜진 채로 시작한다 */
   defaultOn?: boolean;
   render?: (value: any, row: any) => React.ReactNode;
-  /** 표가 옆으로 넘칠 때 줄 끝에 붙여 둔다(components/stickyEnd). 단추 칸은 적지 않아도 붙는다 */
-  stickyEnd?: boolean;
   /** 휴대폰의 카드 보기에서 놓일 자리(TableCards). "title"인 칸이 있는 표만 휴대폰에서 카드가 된다 */
   card?: TCardSlot;
   /** 이름 앞의 그림(카드 보기) */

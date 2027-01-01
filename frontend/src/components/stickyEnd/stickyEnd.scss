@@ -35,12 +35,13 @@ table[data-sticky-end] {
     z-index: 3;
   }
 
-  /* 가려진 칸이 있을 때만 맨 왼쪽 붙인 칸의 바깥에 표와 같은 선을 긋는다(왼쪽에 남는 칸 .sticky와 같게) */
+  /* 가려진 칸이 있을 때만 맨 왼쪽 붙인 칸에 표와 같은 선을 긋는다(왼쪽에 남는 칸 .sticky와 같게).
+     칸 안쪽에 둔다: 본문 칸은 넘치는 것을 자르는(overflow) 표가 있어, 바깥에 그으면 머리 줄에만 보인다 */
   table[data-sticky-end-edge="#{$i}"] > * > tr > :nth-last-child(#{$i}):not([colspan])::before {
     content: "";
     position: absolute;
     top: 0;
-    right: 100%;
+    left: 0;
     bottom: 0;
     border-left: var(--border-default);
     pointer-events: none;
