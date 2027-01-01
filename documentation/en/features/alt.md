@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-26d9438fc950c558 -->
+<!-- guide-source-ko: sha256-347faf0d1766b825 -->
 # School essentials
 
 ## Opening courses <!-- course syl -->
@@ -94,6 +94,7 @@ Keep attendance, counseling, reading, and personal details in your school's own 
 
 - Cumulative records keep many rows. Single records keep one.
 - Add the same row for many students at once.
+- Add approved activity responses, such as volunteer forms, straight to the records.
 - Several people can edit together. A cell shows the name of the person editing it.
 - See who changed what and when in the history, and undo it.
 - Text length is counted in bytes, as NEIS does.

@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-c97f5cd6abdcf12f -->
+<!-- guide-source-ko: sha256-f9d4323dbfcac720 -->
 # Admin guide
 
 This guide is for the admins who set up Altsis and look after it. Three kinds of people share the work: the owner, academy admins, and school admins. Find out which one you are first, and then go straight to the document you need.
@@ -74,7 +74,7 @@ Every account has a level of its own. On screen it is called “Role”, but it 
 |---|---|---|
 | Member | An ordinary account with no rights to manage. | Teachers, students, school admins |
 | Parent | An account that sees only the children connected to it. You choose this when you create it. | Parents |
-| Manager | A role that turns on “Admin of this school” by itself when you register the person in a school. | If you are just starting, you do not need it. |
+| Manager | A role that turns on “Admin of this school” by itself when you register the person in a school. Without a school to manage, the person does not see “Manage”. | If you are just starting, you do not need it. |
 | Admin | An academy admin. They are an admin in every school. | The two people in overall charge |
 
 When you choose a school admin, leave the role as “Member” and only turn on the switch. Then you can see at a glance who looks after which school.

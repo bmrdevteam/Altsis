@@ -574,7 +574,7 @@ const memberMatchesFormWriterGroup = (member, groups, schoolRef) => {
   if (groups.manager && isSchoolManager(member, schoolRef)) {
     return true;
   }
-  return !!(member.role && groups[member.role]);
+  return !!member.role && groups[member.role] === true; // 문서의 parent 함수를 참으로 읽지 않는다
 };
 
 /**

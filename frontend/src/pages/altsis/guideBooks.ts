@@ -1,4 +1,7 @@
-/** 내려받는 책자(public/guide-books). 첫 페이지와 안내 문서의 링크가 함께 쓴다 */
+/** 안내서와 소책자(public/guide-books). 첫 페이지와 안내 문서의 링크를 누르면 그 자리에서 펼쳐 본다(BookReader) */
+
+/** 펼친 책자를 적어 두는 주소의 값(?book=teacher). 뒤로 가기로 닫힌다 */
+export const BOOK_QUERY = "book";
 
 /** 주소의 이름 → 받은 파일의 이름 */
 export const GUIDE_BOOKS: Record<string, string> = {
@@ -19,21 +22,29 @@ export const GUIDE_BOOKS: Record<string, string> = {
   "leaflet-a4": "Altsis 소개 리플릿 (A4 인쇄)",
 };
 
-/** 책자의 주소면 받을 파일 이름, 아니면 빈 글 */
-export const guideBookName = (href: string): string => {
+export const guideBookFile = (id: string) => `/guide-books/${id}.pdf`;
+
+/** 책자의 주소면 그 이름, 아니면 빈 글 */
+export const guideBookOf = (href: string): string => {
   const id = /^\/guide-books\/([\w-]+)\.pdf$/.exec(href)?.[1] ?? "";
-  return Object.hasOwn(GUIDE_BOOKS, id) ? `${GUIDE_BOOKS[id]}.pdf` : "";
+  return Object.hasOwn(GUIDE_BOOKS, id) ? id : "";
 };
 
-/** 책자의 주소면 내려받는다. @returns 책자였는가 */
-export const downloadGuideBook = (href: string): boolean => {
-  const name = guideBookName(href);
-  if (!name) return false;
+/** 지금 화면 위에 책자를 펼치는 주소(id가 없으면 닫은 주소) */
+export const bookSearch = (search: string, id = ""): string => {
+  const query = new URLSearchParams(search);
+  if (id) query.set(BOOK_QUERY, id);
+  else query.delete(BOOK_QUERY);
+  const text = query.toString();
+  return text && `?${text}`;
+};
+
+/** 책자 파일을 내려받는다 */
+export const downloadGuideBook = (id: string) => {
   const anchor = document.createElement("a");
-  anchor.href = href;
-  anchor.download = name;
+  anchor.href = guideBookFile(id);
+  anchor.download = `${GUIDE_BOOKS[id]}.pdf`;
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
-  return true;
 };

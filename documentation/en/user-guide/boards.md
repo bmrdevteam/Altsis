@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-431ab434befc4ced -->
+<!-- guide-source-ko: sha256-c3223e67a28466e9 -->
 # Boards
 
 A board is a place for people who work together. Sign-ups and notices, files and conversations all sit in one spot. A class, a department, or a camp that lasts a few days: one board is enough.
@@ -35,7 +35,7 @@ Choose a name and a scope, and you can open a board. Fill in the rest as you go.
 
 ![The “Create board” window that opens when you choose “Start blank”](/guide-images/en/1-10-2.webp)
 
-You can change the board name, the description, the cover, and “Docs list view” later in “Manage board”. If you do not see “+”, you do not have permission to create boards. Ask a school admin.
+You can change the board name, the description, the cover, and “Docs list view” later in “Manage board”. If you do not see “+”, you do not have permission to create boards. Ask a school admin. If your role differs from season to season, the season you have chosen now decides it.
 
 ### Create a board from a template
 
@@ -69,7 +69,7 @@ A new board holds only the person who created it. Add the people you will share 
 1. Open the board, press “⋮” at the top right, and choose “Manage board”.
 2. Under “Members”, search by name or grade and check people. Check a group name to choose everyone in that group at once.
 3. Check the people who will write posts and make activities with you under “Editors” too.
-4. Press “Save”.
+4. Press “Save” next to the title. If you close the window without saving, you are asked once.
 
 ![Where you choose members and editors in “Manage board”](/guide-images/en/1-10-4.webp)
 
@@ -169,7 +169,7 @@ Keep the boards you open every day at the top of the list. Press the pin button 
 
 ![A board pinned to the top with the pin button](/guide-images/en/1-10-7.webp)
 
-Only you see your pins. Other people's lists stay as they are. For the rest, press the funnel button.
+Only you see your pins. Other people's lists stay as they are. If you know a board's name, type it in the search at the top of the screen (Ctrl+K) to open it straight away. For the rest, press the funnel button.
 
 - **Search**: Look for a name, a description, or the person who created the board.
 - **Filter**: Show only boards with to-dos, course boards, or “This season only” boards.

@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-5942f0e32123ffd6 -->
+<!-- guide-source-ko: sha256-b97fce8425cdba0d -->
 # User management
 
 This is where you create and look after the accounts of teachers, students, and parents. Move the list you already have into the Excel template, and you can register hundreds of people at once. You will also find how to link parents to their children, set a new password for someone who forgot theirs, and deactivate people who have left.
@@ -119,7 +119,7 @@ Phone numbers change. Names have typos. People move between schools. You take ca
 | ③ | Deactivate selected, Activate selected | Stops the chosen people from signing in, or lets them in again. |
 | ④ | Details | Opens one person's window. |
 
-Type a name or an ID in the search box above the table, and only that person stays. On a phone, the table turns into one card for each person. Use a computer to choose several people or to upload Excel.
+Type anything shown in the table, such as a name, an ID, a phone number, or a school, in the search box above it, and only the matching people stay. Anyone you made a school admin shows as “Manager” under “Grade”. On a phone, the table turns into one card for each person. Use a computer to choose several people or to upload Excel.
 
 When you correct a name, the old one stays on the lists of seasons where the person is already registered. Look through the names once before a season begins.
 
@@ -143,7 +143,7 @@ You made an account for a parent, and then the phone rings: “I cannot see anyt
 2. In the school's admin screen, open **Seasons › Details › Users**.
 3. Press “Register users”, choose the parents, change “Role” to “Parent”, and press “+ Register users in the season”.
 4. In the child's row, press “Edit”.
-5. At the bottom of the window, choose the name in “Add” under ① “Parent”, and press ② “Edit”.
+5. At the bottom of the window, choose the name in “Add” under ① “Parent”, and press ② “Edit” next to the title.
 
 ![On the left, the season's “Edit” window for a student. On the right, the ways you can link people](/guide-images/en/2-03-5.webp)
 

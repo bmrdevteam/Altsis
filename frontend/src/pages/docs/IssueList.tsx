@@ -99,6 +99,10 @@ const IssueList = ({ formId, registration, staff, manager, canReissue, me, refre
     window.confirm(i18n.t("pages:docs.reissueConfirm")) &&
     run(async () => setPickedId((await api.CReissue(issue._id))._id));
 
+  const cancelRequest = (id: string) =>
+    window.confirm(i18n.t("pages:docs.cancelRequestConfirm")) &&
+    run(() => api.UDocRequestCancel(id));
+
   const revoke = (issue: TDocIssue) => {
     const reason = window.prompt(i18n.t("pages:docs.cancelReason"))?.trim();
     if (reason) run(() => api.URevokeIssue(issue._id, reason));
@@ -133,7 +137,7 @@ const IssueList = ({ formId, registration, staff, manager, canReissue, me, refre
                   {(mine || (r.status === "failed" && manager)) && (
                     <div className={style.acts}>
                       {mine && (
-                        <button className={style.btn} disabled={busy} onClick={() => run(() => api.UDocRequestCancel(r._id))}>
+                        <button className={style.btn} disabled={busy} onClick={() => cancelRequest(r._id)}>
                           {i18n.t("pages:docs.cancelRequest")}
                         </button>
                       )}
