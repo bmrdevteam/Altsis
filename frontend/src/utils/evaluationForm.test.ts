@@ -38,6 +38,13 @@ describe("isCourseMentor", () => {
     ).toBe(true);
   });
 
+  test("학부모 전용 계정은 담당 명단에 남아 있어도 멘토가 아니다", () => {
+    const user = { auth: "member", _id: "t1", userId: "teacher", schools: [] };
+    const course = { school: "school", teachers: [{ _id: "t1", userId: "teacher" }] };
+    expect(isCourseMentor(user, course)).toBe(true);
+    expect(isCourseMentor({ ...user, isParent: true }, course)).toBe(false);
+  });
+
   test("학생은 담당이 아니면 멘토가 아니다", () => {
     expect(
       isCourseMentor(

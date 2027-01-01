@@ -9,6 +9,7 @@ import { outputOf, outputTooLong } from "../utils/activityOutput.js";
 import { answerKeyBefore, syncAnswersAfterEdit } from "../services/quizRegrade.js";
 import { settleOptions } from "../services/optionIds.js";
 import { formForViewer, hasSubmittedForReveal } from "../services/quizReveal.js";
+import { boardRoster } from "../services/parentRoster.js";
 import { hasStartedExam, settleExpiredAttempts } from "../services/quizExam.js";
 import { settleExamSettings } from "../services/quizExamRules.js";
 import { fullCounterFormIds } from "../services/formCounterFull.js";
@@ -33,6 +34,7 @@ import { aiUseOf } from "../utils/formAiUse.js";
 import { isBoardNotificationEnabled } from "../services/notifications.js";
 import { emitDomainEvent } from "../events/domainEvents.js";
 import { boardAccess } from "../services/boardAccess.js";
+import { isMaker } from "../services/duty.js";
 import { requestTimeZone } from "../services/academyTimeZone.js";
 import {
   submittedSheetRowFilter,
@@ -404,9 +406,7 @@ export const find = async (req, res) => {
       const viewer = await boardAccess(req.user.academyId, board, req.user);
       const role = getAltBoardRole(board, req.user, viewer);
       if (form.isDraft) {
-        const isCreator =
-          form.creator && form.creator.equals(req.user._id);
-        if (!isCreator) {
+        if (!isMaker(req.user, form.creator)) {
           return res.status(403).send({ message: PERMISSION_DENIED });
         }
       } else if (!isFormMember(form, board, req.user, viewer)) {
@@ -427,7 +427,8 @@ export const find = async (req, res) => {
       const submitted = !canSeeFull && (!isFormMember(form, board, req.user, viewer) || (await hasSubmittedForReveal(req.user.academyId, req.user._id, form)));
       const examOpen = submitted || canSeeFull || (await hasStartedExam(req.user.academyId, req.user._id, form));
       const schoolApprovers = picksFromSchool(form) ? await listSchoolApprovers(req.user.academyId, board) : undefined;
-      return res.status(200).send({ form: formForViewer(form, { canSeeFull, submitted, examOpen }), schoolApprovers });
+      const roster = await boardRoster(req.user.academyId, board, req.user);
+      return res.status(200).send({ form: roster.form(formForViewer(form, { canSeeFull, submitted, examOpen })), schoolApprovers });
     }
 
     /* RAltForms */
@@ -442,6 +443,7 @@ export const find = async (req, res) => {
 
     const viewer = await boardAccess(req.user.academyId, board, req.user);
     const role = getAltBoardRole(board, req.user, viewer);
+    const roster = await boardRoster(req.user.academyId, board, req.user);
 
     const forms = await AltForm(req.user.academyId)
       .find({
@@ -480,7 +482,7 @@ export const find = async (req, res) => {
         req.user._id,
         { includeResponseCount: false, isResponder: () => false, zone: await requestTimeZone(req) }
       );
-      return res.status(200).send({ forms: enrichedApprover });
+      return res.status(200).send({ forms: enrichedApprover.map(roster.form) });
     }
 
     const canSeeAnyCounts = visibleForms.some((form) =>
@@ -498,7 +500,7 @@ export const find = async (req, res) => {
         canSeeAnswers: (form) => canViewAllRows(form, board, req.user, viewer),
       }
     );
-    return res.status(200).send({ forms: enriched });
+    return res.status(200).send({ forms: enriched.map(roster.form) });
   } catch (err) {
     logger.error(err.message);
     return fail(res, 500, "serverError");

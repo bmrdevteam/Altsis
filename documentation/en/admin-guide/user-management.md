@@ -119,7 +119,7 @@ Phone numbers change. Names have typos. People move between schools. You take ca
 | ③ | Deactivate selected, Activate selected | Stops the chosen people from signing in, or lets them in again. |
 | ④ | Details | Opens one person's window. |
 
-Type anything shown in the table, such as a name, an ID, a phone number, or a school, in the search box above it, and only the matching people stay. Anyone you made a school admin shows as “Manager” under “Grade”. On a phone, the table turns into one card for each person. Use a computer to choose several people or to upload Excel.
+Type anything shown in the table, such as a name, an ID, a phone number, or a school, in the search box above it, and only the matching people stay. Anyone you made a school admin shows as “Manager” under “Role”. On a phone, the table turns into one card for each person. Use a computer to choose several people or to upload Excel.
 
 When you correct a name, the old one stays on the lists of seasons where the person is already registered. Look through the names once before a season begins.
 

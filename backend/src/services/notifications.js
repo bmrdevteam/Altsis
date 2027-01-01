@@ -267,3 +267,26 @@ export const notifyNotificationsChecked = (user) => {
   if (!io || !user?.academyId || !user?.userId) return;
   io.to(`${user.academyId}/${user.userId}`).emit("checked");
 };
+
+/**
+ * 할 일이 끝난 「결재 요청」 알림 가운데 읽지 않은 것을 거둔다(#2368: 눌러도 결재할 것이 없었다). 실패해도 결재·취소는 그대로다.
+ * @param {{ academyId: string, entity: { type: string, id: any }, userId?: string }} params - userId를 주면 그 사람 것만
+ */
+export const withdrawApprovalRequestNotices = async ({ academyId, entity, userId }) => {
+  try {
+    const unread = {
+      type: "received",
+      notificationType: "altFormApprovalRequest",
+      "relatedEntity.type": entity.type,
+      "relatedEntity.id": entity.id,
+      checked: false,
+      ...(userId && { userId }),
+    };
+    const people = await Notification(academyId).find(unread).select("userId").lean();
+    if (!people.length) return;
+    await Notification(academyId).deleteMany(unread);
+    for (const one of people) notifyNotificationsChecked({ academyId, userId: one.userId });
+  } catch (err) {
+    logger.warn(`approval request notice withdraw failed: ${err?.message || err}`);
+  }
+};

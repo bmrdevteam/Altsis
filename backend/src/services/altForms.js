@@ -20,6 +20,8 @@ import {
   hasSubmittedOccurrence,
 } from "./weekdaySchedule.js";
 import { resolveAltBoardRole } from "./boards.js";
+import { isMaker } from "./duty.js";
+import { isParentAccount } from "./parentAccess.js";
 import { boardViewer } from "./boardViewer.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import { sentence } from "../messages/sentences.js";
@@ -94,10 +96,7 @@ export const canManageForm = (board, user) => {
  */
 export const canModifyForm = (form, board, user) => {
   // 비공개는 작성자만 수정
-  if (form.isDraft) {
-    return !!(form.creator && form.creator.equals(user._id));
-  }
-  if (form.creator && form.creator.equals(user._id)) return true;
+  if (form.isDraft || isMaker(user, form.creator)) return isMaker(user, form.creator);
   if (getAltBoardRole(board, user) === "admin") return true;
   if (isSchoolManager(user, board?.school || board?.schoolId)) return true;
   return false;
@@ -133,7 +132,7 @@ export const userMatchesAccessList = (access, user, schoolRole, schoolRef) => {
 export const isFormStaff = (form, board, user) => {
   if (!user) return false;
   if (isSchoolManager(user, board?.school || board?.schoolId)) return true;
-  if (form?.creator && idsEqual(form.creator, user._id)) return true;
+  if (isMaker(user, form?.creator)) return true;
   if (getAltBoardRole(board, user) === "admin") return true;
   return false;
 };
@@ -184,12 +183,12 @@ export const owesForm = (form, board, user, schoolRole = null) => {
 };
 
 /**
- * 기록 전체 보기·시트 관리. 미지정이면 보드 admin/writer.
+ * 기록 전체 보기·시트 관리. 미지정이면 보드 admin/writer. 남의 응답을 보는 자리라 학부모 전용 계정은 명단에 있어도 아니다.
  * @param {{ allowed?: boolean, role?: string|null }|string|null} [schoolRole] 보드 판정 결과 또는 학교 역할(services/boardViewer.js)
  */
 export const canViewAllRows = (form, board, user, schoolRole = null) => {
   if (isFormStaff(form, board, user)) return true;
-  if (!getAltBoardRole(board, user, schoolRole)) return false;
+  if (isParentAccount(user) || !getAltBoardRole(board, user, schoolRole)) return false;
   if (!isAccessListCustom(form?.writers)) {
     return canManageForm(board, user);
   }

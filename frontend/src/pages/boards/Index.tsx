@@ -28,6 +28,7 @@ import useDriveEnabled from "components/drive/useDriveEnabled";
 import BoardsMaterials from "./BoardsMaterials";
 
 import { TBoard, TBoardLinkFilter, TBoardListViewMode } from "types/board";
+import { canManageBoard } from "utils/boardAccess";
 import { isSchoolManager } from "utils/schoolManager";
 import { resolveBoardCoverColor } from "utils/boardCoverColor";
 import { getBoardScopeLabel, isSchoolOnlyBoard, isSeasonLinkedBoard } from "utils/boardLabels";
@@ -115,18 +116,7 @@ const Boards = () => {
     return false;
   }, [currentUser, currentSchool, currentRegistration, isManager]);
 
-  const canManageBoard = (board: TBoard) => {
-    if (isManager) return true;
-    if (
-      board.creator &&
-      String(board.creator) === String(currentUser?._id)
-    ) {
-      return true;
-    }
-    const uid = currentUser?._id ? String(currentUser._id) : "";
-    if (uid && board.altBoardRole?.[uid] === "admin") return true;
-    return false;
-  };
+  const canManage = (board: TBoard) => isManager || canManageBoard(board, currentUser);
 
   // 학교·시즌 변경 시 목록 다시 로드
   useEffect(() => {
@@ -482,7 +472,7 @@ const Boards = () => {
           >
             <Svg type="pin" width="16px" height="16px" />
           </button>
-          {canManageBoard(board) && (
+          {canManage(board) && (
             <>
               <button
                 type="button"
@@ -630,7 +620,7 @@ const Boards = () => {
               onTogglePin={handleTogglePin}
               onDuplicate={handleDuplicateBoard}
               onManage={handleManageBoard}
-              canManageBoard={canManageBoard}
+              canManageBoard={canManage}
               todoCountByBoard={todoCountByBoard}
             />
           ) : (

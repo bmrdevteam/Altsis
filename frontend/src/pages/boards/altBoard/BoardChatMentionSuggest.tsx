@@ -1,5 +1,6 @@
 import i18n from "i18n";
 import { avatarFallback, profileSrc } from "utils/avatarFallback";
+import { shownLoginId } from "utils/personId";
 import type { TMentionCandidate } from "./useMentionSuggest";
 import style from "./boardChatWorkspace.module.scss";
 
@@ -38,7 +39,7 @@ const BoardChatMentionSuggest = ({ list, active, onPick }: Props) => {
             }}
           />
           <span className={style.mention_name}>{c.userName}</span>
-          <span className={style.mention_id}>{c.userId}</span>
+          <span className={style.mention_id}>{shownLoginId(c)}</span>
         </button>
       ))}
     </div>

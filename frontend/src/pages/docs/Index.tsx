@@ -207,13 +207,17 @@ function Docs() {
   const canSetUp = manager && !!formData?._id && !kept && onPaper;
   /** 볼 양식이 하나도 없다: 고르는 칸과 인쇄도 할 일이 없다 */
   const noForms = !loading && displayForms.length === 0;
-  const canPrint = (staff || settings.print) && !noForms;
+  /** 이 학기에 자녀가 없는 학부모: 볼 문서가 없다. 학기 자료가 오기 전에는 아직 모른다 */
+  const noChild = isParent && !rid;
+  const noDoc = noForms || noChild;
+  const canPrint = (staff || settings.print) && !noDoc;
 
   const body = () => {
     if (loading) return <Loading height={"calc(100vh - 55px)"} />;
     if (shownTab === "appr") {
       return <ApprovalList school={currentSchool.school} paperClassName={style.paper} onCount={setApprovalCount} />;
     }
+    if (noChild) return seasonRegistrations ? <div className={docStyle.empty}>{i18n.t("pages:archiveViewer.noChildren")}</div> : <Loading height={"calc(100vh - 55px)"} />;
     if (noForms) return <div className={docStyle.empty}>{i18n.t("pages:docs.noDocs")}</div>;
     // 학생을 고르기 전에는 고른 양식을 빈 채로 보인다.
     if (!rid) {
@@ -287,7 +291,7 @@ function Docs() {
                   ))}
                 </div>
               )}
-              {!noForms && <DocFormPick forms={displayForms} selected={formData?._id} onSelect={loadForm} />}
+              {!noDoc && <DocFormPick forms={displayForms} selected={formData?._id} onSelect={loadForm} />}
               <div className={style.actions}>
                 {canPrint && (
                   <button type="button" className={style.actBtn} disabled={!rid || (shownTab === "issued" && !issueShown)} onClick={() => window.print()}>
@@ -328,7 +332,7 @@ function Docs() {
         </div>
 
         <div className={style.sheet}>
-          {tabs.length > 1 && (
+          {tabs.length > 1 && !noChild && (
             <div className={style.tabRow}>
               <div className={style.tabs} role="group" aria-label={i18n.t("pages:docs.view")}>
                 {tabs.map((t) => (

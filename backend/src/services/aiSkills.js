@@ -22,6 +22,7 @@ import {
   Board,
 } from "../models/index.js";
 import { canManageForm } from "./altForms.js";
+import { isCourseTeacher } from "./duty.js";
 import { archiveTeacherPath } from "./archiveAuthority.js";
 import { isKeptFromAi, keptFromAiText, withoutKeptRecords } from "../utils/archiveKeptFromAi.js";
 import { withRecordItems } from "./schoolRecordItems.js";
@@ -1304,9 +1305,7 @@ export const executeEvaluationDraftSkill = async ({
     throw err;
   }
 
-  const isMentor = (syllabus.teachers || []).some(
-    (t) => String(t._id) === String(user._id)
-  );
+  const isMentor = isCourseTeacher(user, syllabus);
   const isManager = isSchoolManager(user, syllabus.school || season.school);
   if (!registration?.permissionEvaluationV2 && !isManager) {
     const err = new Error(PERMISSION_DENIED);

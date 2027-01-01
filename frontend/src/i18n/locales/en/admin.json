@@ -92,6 +92,9 @@
       "gradeConfirm": "Change {{name}}'s role to “{{grade}}”?",
       "managerOnConfirm": "Make {{name}} an admin of “{{school}}”?",
       "managerOffConfirm": "Remove {{name}} as an admin of “{{school}}”?",
+      "schoolRemoveConfirm": "Remove {{name}} from “{{school}}”?",
+      "schoolRemoveManagerConfirm": "Remove {{name}} from “{{school}}”, along with the admin permission?",
+      "googleRemoveConfirm": "Delete {{name}}'s Google sign-in?",
       "nameRequired": "Enter a name.",
       "nameInvalid": "The name format is not valid.",
       "emailInvalid": "The email format is not valid.",
@@ -109,7 +112,9 @@
       "title": "Set schools in bulk",
       "desc": "Register the selected academy users in schools, or remove them.",
       "add": "Register in selected schools",
-      "remove": "Remove from selected schools"
+      "remove": "Remove from selected schools",
+      "removeConfirmOne": "Remove {{n}} user from the selected schools? ({{schools}})",
+      "removeConfirmMany": "Remove {{n}} users from the selected schools? ({{schools}})"
     },
     "schoolBtn": "Set school"
   },
@@ -620,6 +625,7 @@
     "allowed": "Allowed",
     "denied": "Not allowed",
     "exceptions": "Exceptions",
+    "exceptionRemoveConfirm": "Delete the exception for {{name}}?",
     "status": "Status",
     "dailyLimit": "Daily Alt limit per user",
     "dailyLimitDesc": "Applies to every user in the academy. It refills every day at midnight (school time); when it runs out, AI can't be used for the rest of that day.",

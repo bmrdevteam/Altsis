@@ -28,6 +28,7 @@ import { conn } from "../_database/mongodb/index.js";
  * @prop {ObjectId} _respondent - 응답자 user._id (직접 입력 모드에서는 수동 지정)
  * @prop {string} _respondentId - 응답자 userId
  * @prop {string} _respondentName - 응답자 userName
+ * @prop {{grade: string, group: string}} [_respondentClass] - 낼 때의 학년과 반. 학생이 올라가도 낸 서류는 그대로다
  * @prop {Map<string, Mixed>} data - 필드별 데이터 (필드 _id → 값)
  * @prop {Date} _submittedAt - 최초 제출 시각 (초안은 비움)
  * @prop {Date} _updatedAt - 마지막 수정 시각
@@ -44,6 +45,7 @@ const altSheetRowSchema = mongoose.Schema(
     _respondent: mongoose.Types.ObjectId,
     _respondentId: String,
     _respondentName: String,
+    _respondentClass: { type: mongoose.Schema({ grade: String, group: String }, { _id: false }), default: undefined },
 
     data: {
       type: Map,

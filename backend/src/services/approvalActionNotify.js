@@ -2,9 +2,11 @@ import { logger } from "../log/logger.js";
 import {
   sendAutoNotification,
   isBoardNotificationEnabled,
+  withdrawApprovalRequestNotices,
 } from "./notifications.js";
 import {
   collectStoredCirculatees,
+  isCurrentApprover,
   recipientsForFinalApprovalResult,
 } from "../utils/approvalLine.js";
 import { notices } from "../notices/catalog.js";
@@ -16,6 +18,17 @@ function respondentOf(row) {
     userId: row._respondentId,
     userName: row._respondentName || "",
   };
+}
+
+/** 이 제출에서 더 결재할 것이 없는 사람의 「결재 요청」 알림을 거둔다. 결재 칸이 여럿이면 다른 칸의 차례가 남았을 수 있다. */
+async function withdrawDoneRequest(academyId, form, row, userId) {
+  const stillTheirs = form.fields.some((field) => {
+    const key = String(field._id);
+    return field.type === "approval" && isCurrentApprover(row.data?.get?.(key) ?? row.data?.[key], userId, field);
+  });
+  if (userId && !stillTheirs) {
+    await withdrawApprovalRequestNotices({ academyId, entity: { type: "altSheetRow", id: row._id }, userId });
+  }
 }
 
 /**
@@ -34,6 +47,7 @@ export async function sendApprovalActionNotifications({
   if (!result?.ok || !row?._id) return;
 
   try {
+    await withdrawDoneRequest(academyId, form, row, fromUser?.userId);
     if (result.finished) {
       const resultNotifEnabled = await isBoardNotificationEnabled(
         academyId,

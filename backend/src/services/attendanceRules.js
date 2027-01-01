@@ -9,6 +9,7 @@
  */
 
 import { isSchoolManager } from "../utils/schoolManager.js";
+import { isParentAccount } from "./parentAccess.js";
 import { blockWeekday } from "../utils/weekday.js";
 import { FIELD_INVALID, FIELD_REQUIRED } from "../messages/index.js";
 
@@ -82,6 +83,7 @@ export const listSessionDates = ({ time, period }) => {
 export const canManageAttendance = (user, syllabus) => {
   if (!user || !syllabus) return false;
   if (isSchoolManager(user, syllabus.school)) return true;
+  if (isParentAccount(user)) return false;
   const meId = user._id != null ? String(user._id) : "";
   const meLogin = user.userId || "";
   return (Array.isArray(syllabus.teachers) ? syllabus.teachers : []).some(

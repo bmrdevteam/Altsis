@@ -3812,7 +3812,7 @@ export default function useAPIv2() {
       coverColor?: string;
       coverImage?: string;
       notificationEvents?: TBoardNotificationEvents;
-      chatEnabled?: boolean; chatIcon?: string; memberGroups?: TBoard["members"]["groups"]; writerGroups?: TBoard["members"]["groups"];
+      chatEnabled?: boolean; parentsSeeMembers?: boolean; chatIcon?: string; memberGroups?: TBoard["members"]["groups"]; writerGroups?: TBoard["members"]["groups"];
     };
   }) {
     const { board } = await database.U({
@@ -5944,6 +5944,7 @@ export default function useAPIv2() {
       fieldLabel: string;
       stepLabel?: string;
       respondentName?: string;
+      respondentClass?: { grade?: string; group?: string };
       respondentId?: string;
       currentApproverName?: string;
       currentApproverId?: string;
@@ -5981,6 +5982,7 @@ export default function useAPIv2() {
         fieldLabel?: string;
         stepLabel?: string;
         respondentName?: string;
+        respondentClass?: { grade?: string; group?: string };
         respondentId?: string;
         currentApproverName?: string;
         currentApproverId?: string;
