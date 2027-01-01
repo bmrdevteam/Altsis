@@ -1,0 +1,31 @@
+name: router-model-trial
+on:
+  push:
+    branches: [claude/router-model-trial]
+permissions:
+  contents: read
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { model: google/embeddinggemma-2, prefix: "task: classification | query: " }
+          - { model: intfloat/multilingual-e5-small, prefix: "query: " }
+          - { model: Qwen/Qwen3-Embedding-0.6B, prefix: "" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install
+        run: |
+          pip install -q torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install -q sentence-transformers scikit-learn
+      - name: 견주기
+        env:
+          MODEL: ${{ matrix.model }}
+          PREFIX: ${{ matrix.prefix }}
+        run: python trial/trial.py "$MODEL" "$PREFIX"

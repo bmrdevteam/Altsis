@@ -1,0 +1,1862 @@
+[
+ {
+  "id": "new-001",
+  "tags": [
+   "plain"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "독서 감상문 과제 하나 내 줘. 다음 주 월요일까지",
+  "kind": "plain",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent",
+    "activity-draft"
+   ],
+   "families": [
+    "form"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-002",
+  "tags": [
+   "plain"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "동아리 희망 조사 설문 만들어 줘",
+  "kind": "plain",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent",
+    "activity-draft"
+   ],
+   "families": [
+    "form"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-003",
+  "tags": [
+   "plain"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "삼각함수 퀴즈 세 문제만 만들어 줘",
+  "kind": "plain",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent",
+    "activity-draft"
+   ],
+   "families": [
+    "form"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-004",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "애들한테 수학여행 어디로 가고 싶은지 물어보고 싶어",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent",
+    "activity-draft"
+   ],
+   "families": [
+    "form"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-005",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "현장학습 갈 사람 이름 받게 해 줘",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent",
+    "activity-draft"
+   ],
+   "families": [
+    "form"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-006",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "내일까지 독후감 내라고 아이들에게 걸어 줘",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent",
+    "activity-draft"
+   ],
+   "families": [
+    "form"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-007",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "단원 끝났으니까 쪽지 시험 하나 준비해 줘",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent",
+    "activity-draft"
+   ],
+   "families": [
+    "form"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-008",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "방과후에 남을 학생 손들게 할 방법 좀 만들어 줘",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent",
+    "activity-draft"
+   ],
+   "families": [
+    "form"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-009",
+  "tags": [
+   "plain"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "세포 관찰 과제 누가 안 냈어?",
+  "kind": "plain",
+  "expect": {
+   "action": [
+    "read"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "form"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-010",
+  "tags": [
+   "plain"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "급식 설문 응답 몇 개 들어왔어?",
+  "kind": "plain",
+  "expect": {
+   "action": [
+    "read"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "form"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-011",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "독후감 아직 안 낸 애들 누구야?",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "read"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "form"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-012",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "어제 낸 쪽지 시험 몇 명이나 풀었어?",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "read"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "form"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-013",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "수학여행 어디가 제일 많이 나왔어?",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "read"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "form"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-014",
+  "tags": [
+   "plain"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "1학년 보드에 준비물 글 하나 써 줘",
+  "kind": "plain",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "board"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-015",
+  "tags": [
+   "plain"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "학급 게시판에 교실 청소 안내 올려 줘",
+  "kind": "plain",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "board"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-016",
+  "tags": [
+   "plain"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "최선생님께 메시지 보내 줘. 내일 자료 좀 부탁한다고",
+  "kind": "plain",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "board"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-017",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "우리 반 애들한테 내일 체육복 입고 오라고 전해 줘",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "board"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-018",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "박선생님한테 회의 늦는다고 말해 줘",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "board"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-019",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "아까 올린 거 학부모는 못 보게 해 줘",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "board"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-020",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "방금 올린 거 맨 위에 붙여 놔",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "board"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-021",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "민수 글에 잘했다고 한마디 남겨 줘",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "board"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-022",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "학부모님들께 내일 휴업이라고 알려 드려",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "board"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-023",
+  "tags": [
+   "plain"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "공지 안 읽은 학생 있어?",
+  "kind": "plain",
+  "expect": {
+   "action": [
+    "read"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "board"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-024",
+  "tags": [
+   "plain"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "2학년 보드에 새 글 올라왔어?",
+  "kind": "plain",
+  "expect": {
+   "action": [
+    "read"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "board"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-025",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "어제 올린 거 몇 명이나 봤어?",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "read"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "board"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-026",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "나한테 온 연락 있어?",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "read"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "board"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-027",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "애들이 뭐라고 답했어? 내가 올린 소풍 글에",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "read"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "board"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-028",
+  "tags": [
+   "plain"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "김선생님 출장 기안 승인해 줘",
+  "kind": "plain",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "approval"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-029",
+  "tags": [
+   "plain"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "그 품의서 반려해 줘. 금액이 안 맞아",
+  "kind": "plain",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "approval"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-030",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "교감 선생님이 올린 거 통과시켜 줘",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "approval"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-031",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "이건 금액이 이상하니까 돌려보내 줘",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "approval"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-032",
+  "tags": [
+   "plain"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "결재 대기 몇 건이야?",
+  "kind": "plain",
+  "expect": {
+   "action": [
+    "read"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "approval"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-033",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "내가 올린 출장 건 어디까지 갔어?",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "read"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "approval"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-034",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "내 도장 기다리는 거 있어?",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "read"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "approval"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-035",
+  "tags": [
+   "plain"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "금요일 2시에 학년 회의 일정 넣어 줘",
+  "kind": "plain",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "schedule"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-036",
+  "tags": [
+   "plain"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "다음 주 연수 일정 하루 미뤄 줘",
+  "kind": "plain",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "schedule"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-037",
+  "tags": [
+   "plain"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "25일에 치과 예약 적어 둬",
+  "kind": "plain",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "schedule"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-038",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "14일 오후는 비워 둬. 교육청 가야 해",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "schedule"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-039",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "목요일 3시에 민준이 어머니 뵙기로 했어. 적어 둬",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "schedule"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-040",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "소풍 21일에서 22일로 바뀌었어",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "schedule"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-041",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "아침 8시에 우유 당번 챙기라고 나한테 말해 줘",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "schedule"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-042",
+  "tags": [
+   "plain"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "이번 주 회의 언제야?",
+  "kind": "plain",
+  "expect": {
+   "action": [
+    "read"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "schedule"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-043",
+  "tags": [
+   "plain"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "1월 방학식 날짜 알려 줘",
+  "kind": "plain",
+  "expect": {
+   "action": [
+    "read"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "schedule"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-044",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "나 내일 뭐 해?",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "read"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "schedule"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-045",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "수요일 오후에 시간 돼?",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "read"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "schedule"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-046",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "개학이 며칠이지?",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "read"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "schedule"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-047",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "다음 주 바빠?",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "read"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "schedule"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-048",
+  "tags": [
+   "plain"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "이선생님 학교 관리자에서 빼 줘",
+  "kind": "plain",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "adminSetup"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-049",
+  "tags": [
+   "plain"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "2027학년도 1학기 만들어 줘",
+  "kind": "plain",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "adminSetup"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-050",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "새 학년 열 준비하자. 작년 거 그대로 가져와서",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "adminSetup"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-051",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "새로 오신 정선생님도 학교 설정 만질 수 있게 해 줘",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "adminSetup"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-052",
+  "tags": [
+   "plain"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "결석계 양식 이름을 결석 신고서로 바꿔 줘",
+  "kind": "plain",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "formAdmin"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-053",
+  "tags": [
+   "plain"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "출장 서식 하나 복제해 줘",
+  "kind": "plain",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "formAdmin"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-054",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "결석계 옛날 거는 이제 안 보이게 치워 줘",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "formAdmin"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-055",
+  "tags": [
+   "plain"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "국어 세특 초안 써 줘",
+  "kind": "plain",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent",
+    "evaluation-draft"
+   ],
+   "families": [
+    "evaluation"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-056",
+  "tags": [
+   "plain"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "민준이 수업 평가에 발표 잘했다고 넣어 줘",
+  "kind": "plain",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent",
+    "evaluation-draft"
+   ],
+   "families": [
+    "evaluation"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-057",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "과학 시간에 애들이 어땠는지 한 명씩 적어 줘",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent",
+    "evaluation-draft"
+   ],
+   "families": [
+    "evaluation"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-058",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "서연이 이번 학기 수학 어땠는지 문장으로 써서 넣어 줘",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent",
+    "evaluation-draft"
+   ],
+   "families": [
+    "evaluation"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-059",
+  "tags": [
+   "plain"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "서연이 생활기록부 종합 의견 써 줘",
+  "kind": "plain",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent",
+    "archive-draft"
+   ],
+   "families": [
+    "record"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-060",
+  "tags": [
+   "plain"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "봉사 기록에 도서관 정리 2시간 추가해 줘",
+  "kind": "plain",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent",
+    "archive-draft"
+   ],
+   "families": [
+    "record"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-061",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "민준이 어제 도서관 봉사 두 시간 한 거 남겨 줘",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent",
+    "archive-draft"
+   ],
+   "families": [
+    "record"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-062",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "담임으로서 서연이 한 해를 몇 줄로 적어야 해",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent",
+    "archive-draft"
+   ],
+   "families": [
+    "record"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-063",
+  "tags": [
+   "plain"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "화학 강의계획서 주차별로 채워 줘",
+  "kind": "plain",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent",
+    "syllabus-draft"
+   ],
+   "families": [
+    "syllabus"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-064",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "내 생물 수업 16주를 주마다 뭐 할지 짜서 넣어 줘",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent",
+    "syllabus-draft"
+   ],
+   "families": [
+    "syllabus"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-065",
+  "tags": [
+   "plain"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "저장해 둔 가정통신문 템플릿으로 새로 써 줘",
+  "kind": "plain",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "template"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-066",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "지난번에 틀로 저장해 둔 거 불러서 써 줘",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [
+    "template"
+   ],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-067",
+  "tags": [
+   "plain"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "출장 기안 써 줘. 20일 교육청",
+  "kind": "plain",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "form-response-draft"
+   ],
+   "families": [],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-068",
+  "tags": [
+   "plain"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "실험 재료 품의서 작성해 줘",
+  "kind": "plain",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "form-response-draft"
+   ],
+   "families": [],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-069",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "내일 오전에 병원 가야 해서 늦는다고 올려 줘",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "form-response-draft"
+   ],
+   "families": [],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-070",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "비커 열 개 사야 하는데 서류 좀 만들어 줘",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "form-response-draft"
+   ],
+   "families": [],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-071",
+  "tags": [
+   "plain"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "졸업식 사회 대본 써 줘",
+  "kind": "plain",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "document-draft",
+    "agent"
+   ],
+   "families": [],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-072",
+  "tags": [
+   "plain"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "학급 운영 계획서 초안 써 줘",
+  "kind": "plain",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "document-draft",
+    "agent"
+   ],
+   "families": [],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-073",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "졸업식 때 읽을 말 좀 써 줘",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "document-draft",
+    "agent"
+   ],
+   "families": [],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-074",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "학부모 총회에서 나눠 줄 종이 한 장 써 줘",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "document-draft",
+    "agent"
+   ],
+   "families": [],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-075",
+  "tags": [
+   "plain"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "겨울 학교 풍경 그림 그려 줘",
+  "kind": "plain",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "generate_image"
+   ],
+   "families": [],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-076",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "도서관 포스터에 넣을 귀여운 부엉이 하나 그려 봐",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "write"
+   ],
+   "skill": [
+    "generate_image"
+   ],
+   "families": [],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-077",
+  "tags": [
+   "plain"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "광합성이 뭔지 쉽게 설명해 줘",
+  "kind": "plain",
+  "expect": {
+   "action": [
+    "none",
+    "read"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-078",
+  "tags": [
+   "plain"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "비밀번호는 어디서 바꿔?",
+  "kind": "plain",
+  "expect": {
+   "action": [
+    "none",
+    "read"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-079",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "오늘 너무 힘들다",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "none",
+    "read"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-080",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "애들이 발표를 안 하는데 어떻게 하면 좋을까?",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "none",
+    "read"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-081",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "너 뭐 할 수 있어?",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "none",
+    "read"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-082",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "3의 5제곱이 얼마야?",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "none",
+    "read"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-083",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "그거 해 줘",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "clarify"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-084",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "아까 그거 있잖아",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "clarify"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [],
+   "mustNot": []
+  }
+ },
+ {
+  "id": "new-085",
+  "tags": [
+   "loose"
+  ],
+  "history": [],
+  "pageType": "",
+  "message": "좀 더 좋게",
+  "kind": "loose",
+  "expect": {
+   "action": [
+    "clarify"
+   ],
+   "skill": [
+    "agent"
+   ],
+   "families": [],
+   "mustNot": []
+  }
+ }
+]

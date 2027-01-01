@@ -1,0 +1,12 @@
+import fs from "node:fs";
+const B="/home/claude/altsis/backend/src/alter/eval/routing/";
+const {rulesRouter}=await import(B+"rulesRouter.js"); const {scoreCases}=await import(B+"score.js");
+const dev=JSON.parse(fs.readFileSync(B+"golden.dev.json")).cases, nw=JSON.parse(fs.readFileSync("new.json"));
+const pred={};
+for (const c of [...dev,...nw]) pred[c.id]=rulesRouter(c);
+fs.writeFileSync("rules.json",JSON.stringify(pred));
+fs.writeFileSync("dev.json",JSON.stringify(dev,null,1));
+const show=(n,cs)=>{const s=scoreCases(cs,rulesRouter);const ex=cs.reduce((a,c)=>a+pred[c.id].families.filter(f=>!c.expect.families.includes(f)).length,0)/cs.length;
+console.log(n,cs.length,"skill",s.skillAccuracy,"miss",s.familyMissRate,"wrongWrite",s.wrongWrite,"extra",ex.toFixed(2));return s};
+show("dev",dev);show("new",nw);show("plain",nw.filter(c=>c.kind=="plain"));const s=show("loose",nw.filter(c=>c.kind=="loose"));
+for(const r of s.results) if(r.missingFamilies.length||r.wrongWrite) console.log(" ",nw.find(c=>c.id==r.id).message,"→",r.predicted.skill,r.predicted.families.join(),"빠짐",r.missingFamilies.join());
