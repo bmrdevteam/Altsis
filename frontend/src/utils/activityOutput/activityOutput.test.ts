@@ -1,4 +1,4 @@
-/** 출력 양식: 답이 문서에 안전하게 들어가는지, 표의 합계와 한글 금액, 자동 문서와 자리의 왕복. */
+/** 「출력」: 답이 문서에 안전하게 들어가는지, 표의 합계와 한글 금액, 자동 문서와 자리의 왕복. */
 import { Editor } from "@tiptap/core";
 import { createMarkdownExtensions } from "components/markdown/createMarkdownExtensions";
 import { OutputApproval, OutputField } from "components/markdown/extensions/outputNodes";

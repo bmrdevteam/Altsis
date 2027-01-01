@@ -55,7 +55,7 @@ describe("기본 템플릿의 문서", () => {
 
   test.each(all)("%s: 낸 사람이 답하는 칸이 문서에 모두 있다", (_name, payload) => {
     const placed = payload.output.content;
-    const missing = payload.fields.filter(({ _id, type, permission }) => type !== "content" && permission !== "owner" && !placed.includes(`:${_id}"`) && !placed.includes(`approval="${_id}"`));
+    const missing = payload.fields.filter(({ _id, type, permission }) => type !== "content" && permission !== "owner" && ![`:${_id}"`, `:${_id}:`].some((mark) => placed.includes(mark)) && !placed.includes(`approval="${_id}"`));
     expect(missing.map(({ label }) => label)).toEqual([]);
   });
 });

@@ -1,7 +1,8 @@
-/** 활동 만들기의 「출력 양식」 탭: 문서를 쓰고, 문항·결재란·학교 이름을 자리로 꽂는다. */
+/** 활동 만들기의 「출력」 탭: 문서를 쓰고, 문항·결재란·학교 이름을 자리로 꽂는다. */
 import { useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
+import i18next from "i18n";
 import type { Editor } from "@tiptap/react";
 import Button from "components/button/Button";
 import Svg from "assets/svg/Svg";
@@ -18,8 +19,17 @@ import {
   markedFieldIds,
   markKey,
   readMark,
+  TAutoKind,
   TOutputMark,
 } from "utils/activityOutput/marks";
+import { getApprovalLineSteps } from "utils/approvalLine";
+import { shownStepLabel } from "utils/approvalStepLabel";
+import { isDatePart } from "utils/mergeValue";
+import {
+  approvalPartsOf,
+  isStudentField,
+  markOfMerge,
+} from "utils/activityOutput/merge";
 import { tableColumns } from "utils/activityOutput/tables";
 import ActivityOutputView from "./ActivityOutputView";
 import OutputViewSwitch, { TOutputView } from "./OutputViewSwitch";
@@ -36,10 +46,25 @@ type Props = {
   paletteHost?: HTMLElement | null;
 };
 
-const isStudentField = (field: TAltFormField) =>
-  field.type === "userSelect" && field.validation?.people === "student";
 const NOT_PLACED = ["aiChat"];
 const WITH_BOXES = ["radio", "select", "checkbox", "multiSelect"];
+
+/** 「결재.교장」 자리에는 「교장」이라고 적는다 */
+const mergeLabel = (field: TAltFormField, column: string): string | null => {
+  const [part] = column.split("|");
+  if (field.type !== "approval")
+    return [field.label, part].filter(Boolean).join(" ");
+  if (isDatePart(part) && !part.includes(".")) {
+    return i18next.t("forms:output.approvedAt");
+  }
+  // 결재선에서 뺀 단계는 「없어진 문항」으로 보인다
+  const step = [...getApprovalLineSteps(field)]
+    .sort((a, b) => b.label.length - a.label.length)
+    .find(({ label }) => part === label || part.startsWith(`${label}.`));
+  if (!step) return null;
+  const rest = part.slice(step.label.length + 1);
+  return [shownStepLabel(step.label), rest].filter(Boolean).join(" ");
+};
 
 const OutputEditor = ({
   title,
@@ -60,10 +85,13 @@ const OutputEditor = ({
 
   const labelOfMark = (mark: TOutputMark): string | null => {
     if (!("fieldId" in mark)) return t(`output.${mark.kind}`);
-    const label = fieldsRef.current.find(
-      (field) => field._id === mark.fieldId,
-    )?.label;
-    if (label === undefined) return null;
+    if (mark.fieldId.startsWith("@")) {
+      return t(`output.${mark.fieldId.slice(1) as TAutoKind}`);
+    }
+    const field = fieldsRef.current.find((one) => one._id === mark.fieldId);
+    if (!field) return null;
+    const { label } = field;
+    if (mark.kind === "merge") return mergeLabel(field, mark.column || "");
     if (mark.kind === "boxes") return t("output.boxes", { label });
     if (mark.kind === "sum") return t("output.sum", { column: mark.column });
     if (mark.kind === "class") return t("output.classOf", { label });
@@ -77,6 +105,10 @@ const OutputEditor = ({
         missing: t("output.missing"),
         onReady: (editor) => {
           editorRef.current = editor;
+        },
+        keyOf: (text) => {
+          const mark = markOfMerge(text, fieldsRef.current);
+          return mark && markKey(mark);
         },
         labelOf: (key) => {
           const mark = readMark(key);
@@ -162,55 +194,61 @@ const OutputEditor = ({
           (field) => !NOT_PLACED.includes(field.type) && field.label?.trim(),
         )
         .map((field) =>
-          field.type === "approval" ? (
-            <button
-              key={field._id}
-              type="button"
-              className={style.item}
-              data-placed={placed.has(field._id) ? "" : undefined}
-              disabled={placed.has(field._id)}
-              onClick={() => placeApproval(field._id)}
-            >
-              {field.label}
-              <Svg type="list_check" width="16px" height="16px" />
-            </button>
-          ) : (
-            [
-              item({ kind: "field", fieldId: field._id }),
-              korean &&
-                field.type === "number" &&
-                item({ kind: "won", fieldId: field._id }, style.sub),
-              isStudentField(field) &&
-                item({ kind: "class", fieldId: field._id }, style.sub),
-              WITH_BOXES.includes(field.type) &&
-                item({ kind: "boxes", fieldId: field._id }, style.sub),
-              field.type === "docResponse" &&
-                tableColumns(field.content || "").length > 0 && (
-                  <select
-                    key={`sum:${field._id}`}
-                    className={`${style.item} ${style.sub}`}
-                    value=""
-                    aria-label={t("output.sumOf", { label: field.label })}
-                    onChange={(event) => placeKey(event.target.value)}
-                  >
-                    <option value="">{t("output.addSum")}</option>
-                    {tableColumns(field.content || "").flatMap((column) =>
-                      (korean
-                        ? (["sum", "won"] as const)
-                        : (["sum"] as const)
-                      ).map((kind) => {
-                        const mark = { kind, fieldId: field._id, column };
-                        return (
-                          <option key={markKey(mark)} value={markKey(mark)}>
-                            {labelOfMark(mark)}
-                          </option>
-                        );
-                      }),
-                    )}
-                  </select>
+          field.type === "approval"
+            ? [
+                <button
+                  key={field._id}
+                  type="button"
+                  className={style.item}
+                  data-placed={placed.has(field._id) ? "" : undefined}
+                  disabled={placed.has(field._id)}
+                  onClick={() => placeApproval(field._id)}
+                >
+                  {field.label}
+                  <Svg type="list_check" width="16px" height="16px" />
+                </button>,
+                ...approvalPartsOf(field, korean ? "ko" : "en").map((column) =>
+                  item(
+                    { kind: "merge", fieldId: field._id, column },
+                    style.sub,
+                  ),
                 ),
-            ]
-          ),
+              ]
+            : [
+                item({ kind: "field", fieldId: field._id }),
+                korean &&
+                  field.type === "number" &&
+                  item({ kind: "won", fieldId: field._id }, style.sub),
+                isStudentField(field) &&
+                  item({ kind: "class", fieldId: field._id }, style.sub),
+                WITH_BOXES.includes(field.type) &&
+                  item({ kind: "boxes", fieldId: field._id }, style.sub),
+                field.type === "docResponse" &&
+                  tableColumns(field.content || "").length > 0 && (
+                    <select
+                      key={`sum:${field._id}`}
+                      className={`${style.item} ${style.sub}`}
+                      value=""
+                      aria-label={t("output.sumOf", { label: field.label })}
+                      onChange={(event) => placeKey(event.target.value)}
+                    >
+                      <option value="">{t("output.addSum")}</option>
+                      {tableColumns(field.content || "").flatMap((column) =>
+                        (korean
+                          ? (["sum", "won"] as const)
+                          : (["sum"] as const)
+                        ).map((kind) => {
+                          const mark = { kind, fieldId: field._id, column };
+                          return (
+                            <option key={markKey(mark)} value={markKey(mark)}>
+                              {labelOfMark(mark)}
+                            </option>
+                          );
+                        }),
+                      )}
+                    </select>
+                  ),
+              ],
         )}
       <h4>{t("output.automatic")}</h4>
       {AUTO_KINDS.map((kind) => item({ kind }))}

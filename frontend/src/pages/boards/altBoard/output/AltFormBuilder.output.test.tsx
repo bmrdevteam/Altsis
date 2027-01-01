@@ -1,6 +1,6 @@
 /**
  * 새 디자인은 넓은 화면에서 탭 줄을 숨기고 왼쪽 목차를 쓴다.
- * 그 목차에서도 「출력 양식」을 열 수 있고, 꽂을 것 목록이 목차 안에 나와야 한다.
+ * 그 목차에서도 「출력」을 열 수 있고, 꽂을 것 목록이 목차 안에 나와야 한다.
  */
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
@@ -60,7 +60,7 @@ test("새 디자인의 목차에서 출력 양식을 열면 꽂을 것이 목차
   render(<RouterProvider router={router} />);
   await waitFor(() => expect(document.querySelector(".builderOutline")).not.toBeNull());
   const outline = within(document.querySelector(".builderOutline") as HTMLElement);
-  fireEvent.click(outline.getByRole("button", { name: "출력 양식" }));
+  fireEvent.click(outline.getByRole("button", { name: "출력" }));
   await waitFor(() =>
     expect(outline.getByRole("button", { name: "구매처" })).toHaveAttribute("data-placed")
   );
@@ -74,12 +74,12 @@ test("설정에서 켜야 출력 양식이 보인다. 끄면 사라지고, 다�
   ]);
   render(<RouterProvider router={router} />);
   fireEvent.click(await screen.findByRole("tab", { name: "설정" }));
-  const toggle = () => screen.getByRole("switch", { name: "출력 양식" });
+  const toggle = () => screen.getByRole("switch", { name: "출력" });
   expect(toggle()).toBeChecked();
   fireEvent.click(toggle());
   expect(confirm).toHaveBeenCalled();
-  expect(screen.queryByRole("tab", { name: "출력 양식" })).toBeNull();
+  expect(screen.queryByRole("tab", { name: "출력" })).toBeNull();
   fireEvent.click(toggle());
-  fireEvent.click(screen.getByRole("tab", { name: "출력 양식" }));
+  fireEvent.click(screen.getByRole("tab", { name: "출력" }));
   expect(screen.getByRole("button", { name: "자동 만들기" })).toBeInTheDocument();
 });

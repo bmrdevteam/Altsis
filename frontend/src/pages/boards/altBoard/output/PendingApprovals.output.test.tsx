@@ -1,4 +1,4 @@
-/** 결재 창: 출력 양식이 있는 활동은 문서가 먼저 보이고 단추가 문서 위에 있다. 없는 활동은 전과 같다. */
+/** 결재 창: 「출력」이 있는 활동은 문서가 먼저 보이고 단추가 문서 위에 있다. 없는 활동은 전과 같다. */
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import PendingApprovalsPanel from "../PendingApprovalsPanel";
@@ -57,7 +57,7 @@ test("문서가 먼저 보이고, 「답」으로 바꿔 볼 수 있다. 승인 
   await waitFor(() => expect(mockUpdate).toHaveBeenCalledWith({ params: { _id: "row-with" }, data: { data: { a: { status: "approved", reason: "" } } } }));
 });
 
-test("출력 양식이 없으면 답이 보이고, 단추는 창 아래에 그대로 있다", async () => {
+test("「출력」이 없으면 답이 보이고, 단추는 창 아래에 그대로 있다", async () => {
   const popup = within(await open("옛 활동"));
   expect(popup.queryByTestId("paper")).toBeNull();
   expect(popup.queryByRole("button", { name: "문서" })).toBeNull();

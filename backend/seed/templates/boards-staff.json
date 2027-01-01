@@ -97,12 +97,21 @@
               "users": []
             },
             "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "문서 번호",
+            "type": "text",
+            "required": false,
+            "permission": "owner",
+            "visibleToRespondent": true,
+            "order": 5
           }
         ],
         "rubrics": [],
         "approvalGroups": [],
         "output": {
-          "content": "<div data-output-approval=\"f4\"></div>\n\n<h1 style=\"text-align: center\">기안문</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>수신</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p>내부 결재</p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>기안자</p></th><td colwidth=\"228\"><p><span data-output=\"submitter\">낸 사람</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>기안한 날</p></th><td colwidth=\"228\"><p><span data-output=\"submittedAt\">낸 날</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>제목</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f1\">제목</span></p></td></tr></tbody></table>\n\n<span data-output=\"field:f2\">기안문</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>붙임</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f3\">첨부 파일</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>회람</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f5\">회람</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span></h2>"
+          "content": "<h1 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span></h1>\n\n<p></p>\n\n<table><tbody><tr><td colwidth=\"72\" style=\"border-style: none\"><p>수신</p></td><td colwidth=\"584\" style=\"border-style: none\"><p>내부 결재</p></td></tr><tr><td colwidth=\"72\" style=\"border-style: none\"><p>제목</p></td><td colwidth=\"584\" style=\"border-style: none\"><p><span data-output=\"field:f1\">제목</span></p></td></tr></tbody></table>\n\n---\n\n<span data-output=\"field:f2\">기안문</span>\n\n<p></p>\n\n<table><tbody><tr><td colwidth=\"72\" style=\"border-style: none\"><p>붙임</p></td><td colwidth=\"584\" style=\"border-style: none\"><p><span data-output=\"field:f3\">첨부 파일</span></p></td></tr><tr><td colwidth=\"72\" style=\"border-style: none\"><p>회람</p></td><td colwidth=\"584\" style=\"border-style: none\"><p><span data-output=\"field:f5\">회람</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장</h2>\n\n---\n\n<table><tbody><tr><td colwidth=\"72\" style=\"border-style: none\"><p>기안자</p></td><td colwidth=\"92\" style=\"border-style: none\"><p><span data-output=\"submitter\">낸 사람</span></p></td><td colwidth=\"72\" style=\"border-style: none\"><p>부장</p></td><td colwidth=\"92\" style=\"border-style: none\"><p><span data-output=\"merge:f4:%EB%B6%80%EC%9E%A5\">부장</span></p></td><td colwidth=\"72\" style=\"border-style: none\"><p>교감</p></td><td colwidth=\"92\" style=\"border-style: none\"><p><span data-output=\"merge:f4:%EA%B5%90%EA%B0%90\">교감</span></p></td><td colwidth=\"72\" style=\"border-style: none\"><p>교장</p></td><td colwidth=\"92\" style=\"border-style: none\"><p><span data-output=\"merge:f4:%EA%B5%90%EC%9E%A5\">교장</span></p></td></tr></tbody></table>\n\n<table><tbody><tr><td colwidth=\"72\" style=\"border-style: none\"><p>시행</p></td><td colwidth=\"256\" style=\"border-style: none\"><p><span data-output=\"field:f6\">문서 번호</span></p></td><td colwidth=\"72\" style=\"border-style: none\"><p>결재한 날</p></td><td colwidth=\"256\" style=\"border-style: none\"><p><span data-output=\"merge:f4:%EB%82%A0%EC%A7%9C\">날짜</span></p></td></tr></tbody></table>"
         },
         "settings": {
           "allowResubmit": true,
