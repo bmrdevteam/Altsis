@@ -1,5 +1,6 @@
 import i18n from "i18n";
 import { rowForHandler } from "./rowForHandler";
+import StatusPill from "./StatusPill";
 import React, {
   DragEvent,
   useCallback,
@@ -159,6 +160,9 @@ type Props = {
 };
 
 const Table = (props: Props) => {
+  /** 줄을 가리키는 이름: 카드의 제목 칸, 없으면 첫 글 칸 */
+  const nameColumn = props.header.find(({ card }) => card === "title") ?? props.header.find(({ type, key }) => type === "text" && key && key !== "tableRowIndex");
+  const nameOfRow = (row: any) => String(row[`${nameColumn?.key}`] ?? row.tableRowIndex);
   const [tableSettings, setTableSettings] = useState<{
     pageBy: number;
     pageIndex: number;
@@ -536,7 +540,13 @@ const Table = (props: Props) => {
                       key={index}
                       onClick={toggleAllRows}
                     >
-                      <span className={style.icon}>
+                      <button
+                        type="button"
+                        role="checkbox"
+                        aria-checked={allChecked && filteredData().length !== 0 ? true : allEmpty ? false : "mixed"}
+                        aria-label={i18n.t("common:ui.table.checkAll")}
+                        className={`${style.icon} ${style.cell_button}`}
+                      >
                         {allChecked && filteredData().length !== 0 ? (
                           <Svg
                             type="checkboxChecked"
@@ -552,7 +562,7 @@ const Table = (props: Props) => {
                             height="20px"
                           />
                         )}
-                      </span>
+                      </button>
                     </th>
                   );
                 default:
@@ -768,8 +778,9 @@ const Table = (props: Props) => {
                           callOnChangeFunc(data);
                         }}
                       >
-                        <span
-                          className={style.cell_pill}
+                        <button
+                          type="button"
+                          className={`${style.cell_pill} ${style.cell_button}`}
                           style={{
                             ...cellInkStyle("blue"),
                             border: "1px solid",
@@ -778,7 +789,7 @@ const Table = (props: Props) => {
                           }}
                         >
                           {i18n.t("common:ui.table.add")}
-                        </span>
+                        </button>
                       </td>
                     );
                   default:
@@ -853,7 +864,7 @@ const Table = (props: Props) => {
                             key={index}
                             onClick={() => toggleRow(row)}
                           >
-                            <span className={style.icon}>
+                            <button type="button" role="checkbox" aria-checked={!!row.tableRowChecked} aria-label={nameOfRow(row)} className={`${style.icon} ${style.cell_button}`}>
                               {!row.tableRowChecked ? (
                                 <Svg
                                   type="checkbox"
@@ -867,7 +878,7 @@ const Table = (props: Props) => {
                                   height="20px"
                                 />
                               )}
-                            </span>
+                            </button>
                           </td>
                         );
                       case "toggle":
@@ -909,8 +920,9 @@ const Table = (props: Props) => {
                               val.onClick && val.onClick(rowForHandler(row));
                             }}
                           >
-                            <span
-                              className={style.cell_pill}
+                            <button
+                              type="button"
+                              className={`${style.cell_pill} ${style.cell_button}`}
                               style={{
                                 ...cellInkStyle(val.btnStyle?.color),
                                 background: val.btnStyle?.background,
@@ -920,7 +932,7 @@ const Table = (props: Props) => {
                               }}
                             >
                               {val.text}
-                            </span>
+                            </button>
                           </td>
                         );
                       case "status":
@@ -933,38 +945,11 @@ const Table = (props: Props) => {
                             {val.status &&
                               val.key !== undefined &&
                               (val.status[`${row[val.key]}`] ? (
-                                <span
-                                  className={style.cell_pill}
-                                  style={{
-                                    ...cellInkStyle(val.status[`${row[val.key]}`].color),
-                                    border: "1px solid",
-                                    padding: "4px",
-                                    fontSize: val.fontSize,
-                                    fontWeight: val.fontWeight,
-                                    borderRadius: "4px",
-                                    cursor: "pointer",
-                                    background:
-                                      val.status[`${row[val.key]}`].background,
-                                  }}
-                                  onClick={() => {
-                                    if (
-                                      val.status &&
-                                      val.key !== undefined &&
-                                      val.status[`${row[val.key]}`].onClick
-                                    ) {
-                                      val.status[`${row[val.key]}`].onClick?.(
-                                        rowForHandler(row)
-                                      );
-                                    }
-
-                                    // val.status?.[row[`${val.key}`]].onClick &&
-                                    //   val.status[row[`${val.key}`]].onClick?.(
-                                    //     row
-                                    //   );
-                                  }}
-                                >
-                                  {val.status[`${row[val.key]}`].text}
-                                </span>
+                                <StatusPill
+                                  status={val.status[`${row[val.key]}`]}
+                                  font={{ fontSize: val.fontSize, fontWeight: val.fontWeight }}
+                                  row={row}
+                                />
                               ) : (
                                 `${row[val.key]}`
                               ))}
@@ -1116,8 +1101,9 @@ const Table = (props: Props) => {
                               });
                             }}
                           >
-                            <span
-                              className={style.cell_pill}
+                            <button
+                              type="button"
+                              className={`${style.cell_pill} ${style.cell_button}`}
                               style={{
                                 ...cellInkStyle("red"),
                                 border: "1px solid",
@@ -1126,7 +1112,7 @@ const Table = (props: Props) => {
                               }}
                             >
                               {i18n.t("common:ui.table.delete")}
-                            </span>
+                            </button>
                           </td>
                         );
                       case "date":

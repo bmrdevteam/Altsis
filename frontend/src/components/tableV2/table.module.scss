@@ -467,6 +467,20 @@
   white-space: nowrap;
 }
 
+/* 칸 안의 단추. 누르는 자리는 칸 전체이고, 키보드 초점은 단추가 받는다 */
+.cell_button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+
+  .checkbox > & {
+    width: 100%;
+  }
+}
+
 /* ─── 새 디자인 스타일(베타): 둥근 카드 표, 옅은 머리 줄, 알약 모양 상태 ─── */
 :global(:root[data-style="modern"]) {
   .table_box:not(.as_cards) {
