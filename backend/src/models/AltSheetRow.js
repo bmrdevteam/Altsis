@@ -11,6 +11,8 @@
  * | sheet_1_createdAt_-1           | COMPOUND          |
  * | form_1                         |                   |
  * | _respondent_1_createdAt_-1     | COMPOUND          |
+ * | _guest.keyHash_1               | SPARSE            |
+ * | _guest.eraseAt_1               | SPARSE            |
  */
 import mongoose from "mongoose";
 import { conn } from "../_database/mongodb/index.js";
@@ -54,6 +56,23 @@ const altSheetRowSchema = mongoose.Schema(
     /** 요일마다 회차 출제일 (KST YYYY-MM-DD) */
     _weekdayOccurrenceKey: { type: String },
 
+    /** 계정 없이 낸 응답(services/guest). 응답자 칸은 비어 있고 이름 자리에 접수번호가 있다 */
+    _guest: {
+      type: mongoose.Schema(
+        {
+          no: Number,
+          /** 접수증 글자의 해시. 부르는 쪽이 고르지 않으면 읽히지 않는다 */
+          keyHash: { type: String, select: false },
+          agreedAt: Date,
+          purpose: String,
+          /** 이 시각에 지운다. 낼 때 본 날이라 나중에 늘리지 않는다 */
+          eraseAt: Date,
+        },
+        { _id: false }
+      ),
+      default: undefined,
+    },
+
     /** 미제출 저장본. 양식 AltForm.isDraft와 다른 개념 */
     isDraft: { type: Boolean, default: false },
     isActive: { type: Boolean, default: true },
@@ -64,6 +83,8 @@ const altSheetRowSchema = mongoose.Schema(
 altSheetRowSchema.index({ sheet: 1, _respondent: 1 });
 altSheetRowSchema.index({ sheet: 1, createdAt: -1 });
 altSheetRowSchema.index({ form: 1 });
+altSheetRowSchema.index({ "_guest.keyHash": 1 }, { sparse: true });
+altSheetRowSchema.index({ "_guest.eraseAt": 1 }, { sparse: true });
 altSheetRowSchema.index({ form: 1, createdAt: 1 });
 altSheetRowSchema.index({ form: 1, _respondent: 1, isDraft: 1 });
 // 자료 모아보기(#2386): 내가 낸 응답을 최근 순으로 읽는다.

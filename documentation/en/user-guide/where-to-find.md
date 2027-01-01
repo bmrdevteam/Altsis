@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-ac74a57c2dc19b7b -->
+<!-- guide-source-ko: sha256-f61c9effc8afadca -->
 # Quick guide to menus (where do I find it?)
 
 When the name of a menu will not come to mind, look here for what you want to do. Follow the way there, and read how to use it in the document on the right. On a computer, you can also press Ctrl and K together to find a menu straight away.
@@ -62,6 +62,7 @@ Counseling notes are in “Records”, report cards are in “Documents”, and 
 | Give an exam | Activity settings › Quiz mode › Exam | [Activities](forms.md) |
 | See the responses so far | Board name › Activities › Records | [Activities](forms.md) |
 | Remind those who have not handed it in | Edit form of the activity › Submissions | [Activities](forms.md) |
+| Take sign-ups from people without an account | Activity card › More › Accept without an account | [Activities](forms.md) |
 | Write a letter home | Board name › Docs › New document | [Writing posts and documents](writing.md) |
 | Send a link to parents | “Share outside” on a document or file | [Drive and sharing outside](drive.md) |
 | Get back a deleted file | Drive › Trash | [Drive and sharing outside](drive.md) |
