@@ -1,3 +1,5 @@
+import { hasAnySchoolManagerRole, TSchoolManagerUser } from "utils/schoolManager";
+
 export type GuideTocItem = {
   title: string;
   key: string;
@@ -11,10 +13,10 @@ export type GuideTocSection = {
 
 const MD_LINK = /\[([^\]]+)\]\(([^)]+)\)/;
 
-export function defaultGuidePath(auth?: string | null): string {
-  if (!auth) return "INDEX.md";
-  if (auth === "owner") return "getting-started/README.md";
-  if (auth === "admin" || auth === "manager") return "admin-guide/README.md";
+export function defaultGuidePath(user?: TSchoolManagerUser): string {
+  if (!user?.auth) return "INDEX.md";
+  if (user.auth === "owner") return "getting-started/README.md";
+  if (hasAnySchoolManagerRole(user)) return "admin-guide/README.md";
   return "user-guide/README.md";
 }
 

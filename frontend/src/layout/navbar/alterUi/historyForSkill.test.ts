@@ -242,3 +242,17 @@ it("쓰다가 멈춘 답은 쓴 데까지 기록에 남기고, 실패한 답과 
   const rows = buildHistoryForSkill([ask("u1", "활동 추천"), cut("u1", true), ask("u2", "실패한 말"), cut("u2", false)], "chat");
   expect(rows.map((row) => row.content)).toEqual(["활동 추천", "첫째는 줄 세우기예요.\n[사용자가 여기서 멈춤]"]);
 });
+
+it("다시 연 대화에서도 쓰다가 멈춘 답은 멈춘 답으로 적는다", () => {
+  const rows = buildHistoryForSkill(
+    [
+      { role: "user", content: "활동 추천", skill: "chat" },
+      { role: "assistant", content: "첫째는 줄 세우기예요.", skill: "chat", outcome: { state: "stopped" } },
+      { role: "user", content: "둘째도", skill: "chat" },
+      { role: "assistant", content: "둘째는 짝 찾기예요.", skill: "chat", outcome: { state: "read" } },
+    ],
+    "chat"
+  );
+  expect(rows[1].content).toBe("첫째는 줄 세우기예요.\n[사용자가 여기서 멈춤]");
+  expect(rows[3].content).toBe("둘째는 짝 찾기예요.");
+});

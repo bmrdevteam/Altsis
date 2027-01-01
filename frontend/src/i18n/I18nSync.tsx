@@ -29,7 +29,7 @@ const I18nSync = ({ children }: { children?: ReactNode }) => {
   const alterWorking = useAlterOptional()?.isWorking === true;
   const locale = resolveScreenLocale({
     user: auth?.currentUser,
-    academy: auth?.currentSchool?.academyFeatures,
+    academy: auth?.currentSchool?.academyFeatures ?? auth?.schoollessAcademy,
     guestAcademy,
   });
   const applied = useSyncExternalStore(subscribe, appliedLocale);

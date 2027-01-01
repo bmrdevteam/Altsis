@@ -47,6 +47,22 @@ export function useBoardChatScroll({
     [endRef]
   );
 
+  const measureBottom = useCallback(() => {
+    const area = areaRef.current;
+    if (area) nearBottomRef.current = area.scrollHeight - area.scrollTop - area.clientHeight < NEAR_BOTTOM_PX;
+  }, [areaRef]);
+
+  // 공지 띠·찾기 칸·수정 줄·휴대폰 자판이 생겨 보이는 높이가 줄면 맨 아래 글이 입력 칸 밑으로 들어간다. 맨 아래를 보던 중이면 맨 아래를 지킨다.
+  useEffect(() => {
+    const area = areaRef.current;
+    if (!area) return undefined;
+    const observer = new ResizeObserver(() => {
+      if (nearBottomRef.current) area.scrollTop = area.scrollHeight;
+    });
+    observer.observe(area);
+    return () => observer.disconnect();
+  }, [areaRef, resetKey]);
+
   const last = messages[messages.length - 1];
   const lastId = last?._id ?? null;
   useEffect(() => {
@@ -57,8 +73,10 @@ export function useBoardChatScroll({
       const unreadEl = firstUnreadId
         ? document.getElementById(boardChatMessageDomId(firstUnreadId))
         : null;
-      if (unreadEl) unreadEl.scrollIntoView({ block: "center" });
-      else scrollToEnd("auto");
+      if (unreadEl) {
+        unreadEl.scrollIntoView({ block: "center" });
+        measureBottom(); // 움직일 것이 없으면 스크롤 이벤트가 오지 않는다
+      } else scrollToEnd("auto");
       return;
     }
     if (last?.sender === myObjectId || nearBottomRef.current) {
@@ -74,8 +92,7 @@ export function useBoardChatScroll({
   const handleScroll = () => {
     const area = areaRef.current;
     if (!area) return false;
-    nearBottomRef.current =
-      area.scrollHeight - area.scrollTop - area.clientHeight < NEAR_BOTTOM_PX;
+    measureBottom();
     if (nearBottomRef.current) setNewBelow(0);
     return area.scrollTop === 0;
   };

@@ -27,7 +27,7 @@ beforeEach(() => {
 test("학부모를 열고 인쇄를 끄면 저장할 때 함께 간다", async () => {
   const close = await open();
   fireEvent.click(screen.getByRole("button", { name: "학부모" }));
-  fireEvent.click(screen.getByRole("checkbox", { name: "학생·학부모 인쇄" }));
+  fireEvent.click(screen.getByRole("switch", { name: "학생·학부모 인쇄" }));
   expect(mockPermission).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "저장" }));
   await waitFor(() => expect(close).toHaveBeenCalledWith(false));

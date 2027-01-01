@@ -77,7 +77,7 @@ AI 기능(OpenAI / Anthropic / Google Gemini)은 별도 SDK 없이 Node.js 내�
 ```
 1. 클라이언트: POST /api/seasons { school, year, term, period }
 2. Route:      router.post("/", isAdManager, seasons.create)
-3. Middleware:  isAdManager → admin 또는 manager 권한 확인
+3. Middleware:  isAdManager → 아카데미 관리자 또는 학교 관리자 확인
 4. Controller:  seasons.create → 요청 검증, School 조회, Season 생성
 5. Service:     SeasonService → 추가 비즈니스 로직
 6. Model:       Season(dbName).create({...}) → MongoDB 저장
@@ -469,8 +469,7 @@ export const initializeScheduler = () => {
 | `forceNotLoggedIn` | 로그인 상태면 강제 로그아웃 | 특수 상황 |
 | `isOwner` | owner 권한 확인 | 시스템 관리 API |
 | `isAdmin` | admin 권한 확인 | 아카데미 관리 API |
-| `isAdManager` | admin 또는 manager 권한 확인 | 학교/학기 관리 API |
-| `isOwAdManager` | owner, admin, manager 중 하나 | 고급 관리 API |
+| `isAdManager` | 아카데미 관리자이거나 어느 학교든 학교 관리자인지 확인(`utils/schoolManager.js`의 `hasAnySchoolManagerRole`) | 학교/학기 관리 API |
 | `isOwAdmin` | owner 또는 admin | 아카데미 + 시스템 관리 |
 | `ownerToAdmin` | owner가 특정 아카데미에 접근 | 아카데미 위임 관리 |
 

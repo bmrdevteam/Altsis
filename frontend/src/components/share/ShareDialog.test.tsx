@@ -65,7 +65,7 @@ test("기한과 다운로드를 바로 저장한다", async () => {
   });
   expect(mockApi.UShare).toHaveBeenLastCalledWith(target, { until: null });
   await act(async () => {
-    fireEvent.click(screen.getByRole("checkbox", { name: "다운로드" }));
+    fireEvent.click(screen.getByRole("switch", { name: "다운로드" }));
   });
   expect(mockApi.UShare).toHaveBeenLastCalledWith(target, { download: true });
 });
@@ -85,7 +85,7 @@ test("날짜를 직접 고른다", async () => {
 
 test("화면에서 볼 수 없는 파일은 다운로드를 끄는 칸이 없다", async () => {
   await open({ link, needsDownload: true });
-  expect(screen.queryByRole("checkbox", { name: "다운로드" })).toBeNull();
+  expect(screen.queryByRole("switch", { name: "다운로드" })).toBeNull();
 });
 
 test("학교가 꺼 두었으면 링크를 읽지 않고, 창에서 켜면 이어서 만든다", async () => {
@@ -98,7 +98,7 @@ test("학교가 꺼 두었으면 링크를 읽지 않고, 창에서 켜면 이�
   const { rerender } = render(dialog);
   expect(mockApi.RShare).not.toHaveBeenCalled();
   await act(async () => {
-    fireEvent.click(screen.getByRole("checkbox", { name: "달빛고등학교에서 사용" }));
+    fireEvent.click(screen.getByRole("switch", { name: "달빛고등학교에서 사용" }));
   });
   expect(mockFlags).toHaveBeenCalledWith({ params: { _id: "s1" }, data: { shareEnabled: true } });
   expect(patchCurrentSchool).toHaveBeenCalledWith({ shareEnabled: true });

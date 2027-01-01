@@ -20,6 +20,7 @@ import SeatBadge from "./SeatBadge";
 import SeatNotice from "./SeatNotice";
 import SignupChoice from "./SignupChoice";
 import useSignupSeats from "./useSignupSeats";
+import useBoardPeople from "../useBoardPeople";
 import { TChatUser } from "types/chat";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import useRegisterAlterFormResponse from "hooks/useRegisterAlterFormResponse";
@@ -219,7 +220,8 @@ const AltFormRenderer = ({
   initialReuseNotice,
 }: Props) => {
   const { t } = useTranslation("forms");
-  const { AltFormAPI, AltSheetRowAPI, ChatAPI, FileAPI, PostAPI } = useAPIv2();
+  const { AltFormAPI, AltSheetRowAPI, FileAPI, PostAPI } = useAPIv2();
+  const { searchPeople } = useBoardPeople();
   const { currentSchool, currentRegistration, currentUser, currentSeason } =
     useAuth();
   const isModernStyle = useTheme().designStyle === "modern";
@@ -403,18 +405,13 @@ const AltFormRenderer = ({
         return;
       }
       try {
-        const { users } = await ChatAPI.RChatUsers({
-          query: {
-            q: query,
-            sid: currentSchool?.school || undefined,
-          },
-        });
+        const users = await searchPeople(board, query);
         setUserSearchResults((prev) => ({ ...prev, [fieldId]: users }));
       } catch {
         /* ignore */
       }
     },
-    [currentSchool?.school]
+    [currentSchool?.school, board] // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   useEffect(() => {
@@ -2871,7 +2868,7 @@ const AltFormRenderer = ({
       {!isModernStyle && (
         <div className={style.builderHeader}>
           <div className={style.builderHeaderLeft}>
-            <button className={style.backBtn} onClick={() => responseGuard.confirmLeave() && onBack()}>
+            <button type="button" className={style.backBtn} title={t("builder.header.back")} aria-label={t("builder.header.back")} onClick={() => responseGuard.confirmLeave() && onBack()}>
               <Svg type="chevronLeft" width="20px" height="20px" />
             </button>
             <span className={style.rendererHeaderTitle}>{form.title}</span>

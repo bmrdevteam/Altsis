@@ -35,7 +35,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useParams } from "react-router-dom";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import { useAuth } from "contexts/authContext";
-import { isSchoolManager } from "utils/schoolManager";
+import { seasonStatus } from "utils/seasonStatus";
 import { printPage } from "utils/printArea";
 // tab pages
 import style from "style/pages/courses/course.module.scss";
@@ -79,8 +79,9 @@ const CourseEnrollment = (props: Props) => {
   const navigate = useAppNavigate();
   const location = useLocation();
   const { EnrollmentAPI, SyllabusAPI } = useAPIv2();
+  const seasonState = seasonStatus(currentRegistration, currentSeason);
 
-  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isLoadingEvaluation, setIsLoadingEvaluation] =
     useState<boolean>(false);
 
@@ -203,132 +204,104 @@ const CourseEnrollment = (props: Props) => {
   };
 
   useEffect(() => {
-    if (
-      currentUser?._id &&
-      currentRegistration?._id &&
-      currentSeason?.formEvaluation
-    ) {
-      setIsLoading(true);
-    }
-    return () => {};
-  }, [currentUser, currentRegistration, currentSeason]);
+    if (!currentUser?._id || !pid || seasonState === "loading") return;
+    let cancelled = false;
+    setIsLoading(true);
+    EnrollmentAPI.REnrollment({ params: { _id: pid } })
+      .then(({ enrollment }) => {
+        if (cancelled) return;
+        const toMentoring = () =>
+          navigate(`/courses/mentoring/${enrollment.syllabus}${location.search}${location.hash}`, { replace: true });
+        // 담당 교사와 학교 관리자가 학생의 수강 링크를 열었다(서버가 어느 수업인지만 준다)
+        if (enrollment.student !== currentUser._id) return toMentoring();
+        if (enrollment.season !== currentSeason?._id) {
+          return navigate(courseListPath(COURSE_LIST_TAB.enrolled), { replace: true });
+        }
+        if (_.find(enrollment.teachers, { _id: currentUser._id }) && window.confirm(i18n.t("courses:enrolled.goMentoring"))) {
+          return toMentoring();
+        }
 
-  useEffect(() => {
-    if (isLoading && pid) {
-      EnrollmentAPI.REnrollment({ params: { _id: pid } })
-        .then(({ enrollment }) => {
-          if (enrollment.season !== currentSeason._id) {
-            navigate(courseListPath(COURSE_LIST_TAB.enrolled), { replace: true });
-          }
+        setCourseData(enrollment);
+        setEnrollmentData(enrollment);
 
-          if (
-            enrollment.student !== currentUser._id &&
-            isSchoolManager(
-              currentUser,
-              enrollment.school || currentSchool?._id
-            )
-          ) {
-            navigate(`../mentoring/${enrollment.syllabus}`, { replace: true });
-            return;
-          }
+        // 최신 강의계획서 데이터 조회 (커버 이미지, info 등 동기화)
+        SyllabusAPI.RSyllabus({ params: { _id: enrollment.syllabus } })
+          .then(({ syllabus }) => {
+            setSyllabusData(syllabus);
+          })
+          .catch(() => {});
 
-          if (_.find(enrollment.teachers, { _id: currentUser._id })) {
-            if (
-              window.confirm(
-                i18n.t("courses:enrolled.goMentoring")
-              )
-            ) {
-              navigate(`../mentoring/${enrollment.syllabus}`, {
-                replace: true,
+        const _formEvaluationHeader: any[] = [];
+        const _fieldEvaluationList: any[] = [];
+        if (currentRegistration?.permissionEvaluationV2) {
+          currentSeason.formEvaluation.forEach((val: any) => {
+            const text = val.label;
+            const key = "evaluation." + text;
+
+            if (val.type === "file") {
+              if (val.auth.edit.student || val.auth.view.student) {
+                _formEvaluationHeader.push({ text, key, type: "file", editable: val.auth.edit.student });
+              }
+            } else if (val.auth.edit.student) {
+              _fieldEvaluationList.push({ text, key });
+              _formEvaluationHeader.push({
+                text,
+                key,
+                type: val.type ?? "input",
+              });
+            } else if (val.auth.view.student) {
+              _formEvaluationHeader.push({
+                text,
+                key,
+                type: "text",
+                whiteSpace: "pre-wrap",
               });
             }
-          }
-
-          if (enrollment.student !== currentUser._id) {
-            navigate("/courses", { replace: true });
-          }
-
-          setCourseData(enrollment);
-          setEnrollmentData(enrollment);
-
-          // 최신 강의계획서 데이터 조회 (커버 이미지, info 등 동기화)
-          SyllabusAPI.RSyllabus({ params: { _id: enrollment.syllabus } })
-            .then(({ syllabus }) => {
-              setSyllabusData(syllabus);
-            })
-            .catch(() => {});
-
-          let _formEvaluationHeader: any[] = [];
-          if (currentRegistration?.permissionEvaluationV2) {
-            currentSeason.formEvaluation.forEach((val: any) => {
-              const text = val.label;
-              const key = "evaluation." + text;
-
-              if (val.type === "file") {
-                if (val.auth.edit.student || val.auth.view.student) {
-                  _formEvaluationHeader.push({ text, key, type: "file", editable: val.auth.edit.student });
-                }
-              } else if (val.auth.edit.student) {
-                fieldEvaluationList.push({
-                  text,
-                  key,
-                });
-                _formEvaluationHeader.push({
-                  text,
-                  key,
-                  type: val.type ?? "input",
-                });
-              } else if (val.auth.view.student) {
-                _formEvaluationHeader.push({
-                  text,
-                  key,
-                  type: "text",
-                  whiteSpace: "pre-wrap",
-                });
-              }
-            });
-          } else {
-            currentSeason.formEvaluation.forEach((val: any) => {
-              if (val.auth.edit.student || val.auth.view.student)
-                _formEvaluationHeader.push({
-                  text: val.label,
-                  key: "evaluation." + val.label,
-                  type: val.type === "file" ? "file" : "text",
-                  whiteSpace: "pre-wrap",
-                });
-            });
-          }
-          setFieldEvaluationList([...fieldEvaluationList]);
-          setFormEvaluationHeader(_formEvaluationHeader);
-          setIsLoading(false);
-
-          // is this syllabus fully confirmed?
-          let confirmedCnt = 0;
-          for (let teacher of enrollment.teachers) {
-            if (teacher.confirmed) {
-              confirmedCnt++;
-            }
-          }
-          setConfirmedStatus(
-            confirmedCnt === 0
-              ? "notConfirmed"
-              : confirmedCnt === enrollment.teachers.length
-              ? "fullyConfirmed"
-              : "semiConfirmed"
-          );
-          EnrollmentAPI.REnrollments({
-            query: { syllabus: enrollment.syllabus },
-          }).then(({ enrollments }) => {
-            setEnrollments(enrollments);
           });
-        })
-        .catch((err) => {
-          ALERT_ERROR(err);
-          navigate("/courses");
+        } else {
+          currentSeason.formEvaluation.forEach((val: any) => {
+            if (val.auth.edit.student || val.auth.view.student)
+              _formEvaluationHeader.push({
+                text: val.label,
+                key: "evaluation." + val.label,
+                type: val.type === "file" ? "file" : "text",
+                whiteSpace: "pre-wrap",
+              });
+          });
+        }
+        setFieldEvaluationList(_fieldEvaluationList);
+        setFormEvaluationHeader(_formEvaluationHeader);
+        setIsLoading(false);
+
+        // is this syllabus fully confirmed?
+        let confirmedCnt = 0;
+        for (let teacher of enrollment.teachers) {
+          if (teacher.confirmed) {
+            confirmedCnt++;
+          }
+        }
+        setConfirmedStatus(
+          confirmedCnt === 0
+            ? "notConfirmed"
+            : confirmedCnt === enrollment.teachers.length
+            ? "fullyConfirmed"
+            : "semiConfirmed"
+        );
+        EnrollmentAPI.REnrollments({
+          query: { syllabus: enrollment.syllabus },
+        }).then(({ enrollments }) => {
+          setEnrollments(enrollments);
         });
-    }
-    return () => {};
-  }, [isLoading]);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        ALERT_ERROR(err);
+        navigate("/courses");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [pid, currentUser, currentRegistration, currentSeason]);
 
   useEffect(() => {
     if (isLoadingEvaluation && pid) {

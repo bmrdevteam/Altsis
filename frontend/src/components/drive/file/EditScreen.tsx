@@ -5,6 +5,7 @@ import { formatTimeWith } from "i18n/format";
 import { useAuth } from "contexts/authContext";
 import { ALERT_ERROR } from "hooks/useAPIv2";
 import { DriveAPI } from "hooks/useDriveAPI";
+import useFocusAfterLock from "hooks/useFocusAfterLock";
 import useLeaveGuard, { leavesPage } from "hooks/useLeaveGuard";
 import useSaveKey from "hooks/useSaveKey";
 import { TDriveItem } from "types/drive";
@@ -72,10 +73,13 @@ const EditScreen = ({ item, mode, start, onSaved, onRename, onChanged, onGo }: P
     return leavesPage(to, from) || readPlace(search).open !== item.id;
   });
 
-  useSaveKey(() => {
+  const save = () => {
     title.current?.commit();
     file.save();
-  });
+  };
+  useSaveKey(save);
+  // 저장하고도 치던 자리에서 이어 쓴다
+  useFocusAfterLock(file.state === "saving");
 
   const download = async () => {
     try {
@@ -126,7 +130,7 @@ const EditScreen = ({ item, mode, start, onSaved, onRename, onChanged, onGo }: P
           <AlterButton />
           <HeadButton icon="history" label={i18n.t("boards:drive.file.versions")} onClick={() => leave(() => onGo(item.id, "versions"))} />
           <HeadButton icon="download" label={i18n.t("boards:drive.menu.download")} onClick={download} />
-          <HeadButton main icon="save" label={i18n.t("boards:drive.name.save")} disabled={file.state !== "dirty"} onClick={() => file.save()} />
+          <HeadButton main icon="save" label={i18n.t("boards:drive.name.save")} disabled={file.state !== "dirty"} keepsFocus onClick={save} />
         </>
       }
     >
