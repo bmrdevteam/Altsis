@@ -27,6 +27,7 @@
  */
 import { CSSProperties, KeyboardEvent, ReactNode, useId } from "react";
 import { useTheme } from "contexts/themeContext";
+import moveTabFocus from "./moveTabFocus";
 import style from "./tab.module.scss";
 import { TabItemsInput, normalizeTabItems } from "./tabItems";
 import useTabHash from "./useTabHash";
@@ -92,19 +93,14 @@ const Tab = (props: {
   const shown = items.find((item) => item.key === shownKey);
   const choose = (key: string) => (shownKey === key && props.onTabReselect ? props.onTabReselect(key) : select(key));
 
-  /** 화살표·Home·End는 초점만 옮기고, 고르는 것은 Enter·스페이스다(주소와 화면이 지나칠 때마다 바뀌지 않게). */
+  /** 고르는 것은 Enter·스페이스, 화살표·Home·End는 초점만 옮긴다. */
   const onTabKeyDown = (event: KeyboardEvent<HTMLDivElement>, key: string) => {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       choose(key);
       return;
     }
-    const tabs = Array.from(event.currentTarget.parentElement?.querySelectorAll<HTMLElement>('[role="tab"]') ?? []);
-    const at = tabs.indexOf(event.currentTarget);
-    const next = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: -1 }[event.key];
-    if (next === undefined) return;
-    event.preventDefault();
-    tabs.at(next % tabs.length)?.focus();
+    moveTabFocus(event);
   };
 
   // 머리를 안쪽 컴포넌트로 두지 않는다: 그릴 때마다 새 컴포넌트가 되어 통째로 다시 마운트되고 초점이 사라진다.

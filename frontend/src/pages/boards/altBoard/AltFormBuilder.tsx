@@ -88,6 +88,7 @@ import FilePreviewModal from "./FilePreviewModal";
 import MemberInvitePicker from "./MemberInvitePicker";
 import EditorFieldSettings from "./editorField/EditorFieldSettings";
 import OutputEditor from "./output/OutputEditor";
+import BuilderTabBar, { TBuilderTab } from "./BuilderTabBar";
 import useWideScreen from "./output/useWideScreen";
 import useSchoolApprovers from "./useSchoolApprovers";
 import { editorOf, extraFilesOf, shownTypeOf, withoutEditor } from "./editorField/fieldEditor";
@@ -366,7 +367,7 @@ const AltFormBuilder = ({
   // Google Forms style: active field (expanded) + builder tab
   const [activeFieldId, setActiveFieldId] = useState<string | null>(null);
   const [expandedField, setExpandedField] = useState<string | null>(null);
-  const [builderTab, setBuilderTab] = useState<"form" | "output" | "settings">("form");
+  const [builderTab, setBuilderTab] = useState<TBuilderTab>("form");
   const builderBodyRef = useRef<HTMLDivElement>(null);
   const isModernStyle = useTheme().designStyle === "modern";
   /** 새 디자인 목차에서 고른 곳 — 탭이 바뀌어 그려진 뒤 그리로 스크롤 */
@@ -3020,34 +3021,7 @@ const AltFormBuilder = ({
           )}
         </div>
 
-        {/* 양식 / 설정 탭 — 보드 Tab과 동일한 밑줄형 */}
-        <div className={style.builderTabBar}>
-          <button
-            type="button"
-            className={`${style.builderTabItem} ${
-              builderTab === "form" ? style.builderTabItemActive : ""
-            }`}
-            onClick={() => setBuilderTab("form")}
-          >
-            {t("builder.tab.form")}
-          </button>
-          <button
-            type="button"
-            className={`${style.builderTabItem} ${builderTab === "output" ? style.builderTabItemActive : ""}`}
-            onClick={() => setBuilderTab("output")}
-          >
-            {t("output.tab")}
-          </button>
-          <button
-            type="button"
-            className={`${style.builderTabItem} ${
-              builderTab === "settings" ? style.builderTabItemActive : ""
-            }`}
-            onClick={() => setBuilderTab("settings")}
-          >
-            {t("builder.tab.settings")}
-          </button>
-        </div>
+        <BuilderTabBar value={builderTab} onChange={setBuilderTab} />
 
         {builderTab === "output" && (
           <OutputEditor paletteHost={isModernStyle && outlineShown ? paletteHost : undefined} title={title} fields={fields} value={output} onChange={setOutput} onImageUpload={source ? undefined : handleEditorImageUpload} />

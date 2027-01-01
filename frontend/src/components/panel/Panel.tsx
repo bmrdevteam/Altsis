@@ -104,7 +104,7 @@ export const PanelButton = ({ kind, className = "", ...button }: PanelButtonProp
 type SegmentedProps<T extends string> = {
   label: string;
   value: T;
-  options: readonly { value: T; label: string }[];
+  options: readonly { value: T; label: string; disabled?: boolean }[];
   onChange: (next: T) => void;
 };
 
@@ -115,6 +115,7 @@ export const Segmented = <T extends string>({ label, value, options, onChange }:
         key={option.value}
         type="button"
         aria-pressed={option.value === value}
+        disabled={option.disabled}
         onClick={() => option.value !== value && onChange(option.value)}
       >
         {option.label}
