@@ -11,7 +11,7 @@ import style from "./guide.module.scss";
 const FOLDED = "(max-width: 800px)";
 
 type Props = {
-  /** 앱 안에서 읽는 중. 그러면 Altsis 페이지를 새 창으로 연다 */
+  /** 앱 안에서 읽는 중. 그러면 Altsis 페이지를 새 창으로 여는 단추를 둔다. Altsis 페이지 안에는 위쪽 메뉴가 있어 두지 않는다 */
   inApp: boolean;
   toc: GuideTocSection[];
   /** 지금 읽는 문서 */
@@ -59,10 +59,12 @@ const GuideToc = ({ inApp, toc, docKey, onPick }: Props) => {
     <nav className={style.toc} aria-label={i18n.t("pages:guide.tocLabel")} onKeyDown={onKeyDown}>
       <div className={style.toc_bar}>
         {/* 소개·기능·따라 하기·새 소식은 앱과 따로 열리는 Altsis 페이지에 있다 */}
-        <Link className={style.toc_title} to={ALTSIS_BASE} target={inApp ? "_blank" : undefined}>
-          {i18n.t("pages:guide.site")}
-          {inApp && <Svg type="openInNew" width="15px" height="15px" />}
-        </Link>
+        {inApp && (
+          <Link className={style.toc_title} to={ALTSIS_BASE} target="_blank">
+            {i18n.t("pages:guide.site")}
+            <Svg type="openInNew" width="15px" height="15px" />
+          </Link>
+        )}
         {folded && (
           <button
             ref={toggleRef}

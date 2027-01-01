@@ -10,7 +10,7 @@ import {
   clipText,
   finalizeChatSnapshot,
 } from "utils/alterChatSnapshot";
-import { isAltsisPageUrl } from "pages/altsis/altsisPath";
+import { isAltsisPageUrl, isSiteDocs, SITE_DOCS_BASE } from "pages/altsis/altsisPath";
 import GuideToc from "./GuideToc";
 import { GUIDE_DOCS, GUIDE_DOCS_BY_LOCALE } from "./guideDocs.generated";
 import { guideDocsFor } from "./guideLocale";
@@ -34,6 +34,10 @@ const BODY_FONT = "https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@4
 
 const ALLOWED = allowedGuideSet(GUIDE_DOCS);
 
+/**
+ * 안내 문서의 차례와 본문. 앱 안(/guide?doc=)과 Altsis 페이지 안(/guide/docs?doc=)에서 함께 쓴다.
+ * 문서 사이의 링크는 연 자리에서 이어지고, 앱에서 Altsis 페이지로 갈 때만 새 창을 연다.
+ */
 const Guide = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -46,8 +50,9 @@ const Guide = () => {
     []
   );
 
-  const guideBase = guideBaseFromPathname(location.pathname);
-  const fallbackKey = defaultGuidePath(currentUser);
+  const inApp = !isSiteDocs(location.pathname);
+  const guideBase = inApp ? guideBaseFromPathname(location.pathname) : SITE_DOCS_BASE;
+  const fallbackKey = defaultGuidePath(inApp && currentUser ? currentUser : undefined);
   const queried = docKeyFromSearch(location.search, ALLOWED);
   const requestedKey = queried.present ? queried.key : fallbackKey;
   const docKey =
@@ -77,7 +82,7 @@ const Guide = () => {
   );
 
   useRegisterAlterSnapshot({
-    enabled: !!currentUser && !!docKey,
+    enabled: inApp && !!docKey,
     pageType: "guide",
     label: pageTitle,
     getChatSnapshot: () => {
@@ -146,7 +151,7 @@ const Guide = () => {
     try {
       const url = new URL(href, window.location.origin);
       // 앱 안에서 읽던 문서는 두고, 앱과 따로인 Altsis 페이지는 새 창으로 연다
-      if (currentUser && isAltsisPageUrl(url.pathname, url.search)) {
+      if (inApp && isAltsisPageUrl(url.pathname, url.search)) {
         window.open(url.href, "_blank", "noopener");
         return;
       }
@@ -158,11 +163,9 @@ const Guide = () => {
 
   return (
     <div
-      className={`${style.guide_page} ${
-        currentUser ? "" : style.guide_page_full
-      }`}
+      className={`${style.guide_page} ${inApp ? "" : style.guide_page_full}`}
     >
-      <GuideToc inApp={!!currentUser} toc={toc} docKey={docKey} onPick={goTo} />
+      <GuideToc inApp={inApp} toc={toc} docKey={docKey} onPick={goTo} />
       <div ref={bodyRef} className={style.body} onClick={onBodyClick}>
         {docKey ? (
           <MarkdownViewer content={shown} className={style.doc} />

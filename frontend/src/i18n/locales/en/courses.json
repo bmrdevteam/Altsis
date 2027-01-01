@@ -73,8 +73,8 @@
     "waitCount": "{{ahead}} ahead of you and {{behind}} behind you.",
     "waitNote": "Reconnecting will make your wait longer.",
     "canceled": "Canceled.",
-    "cancelMany": "Cancel enrollment for the {{n}} selected students?\nAny evaluations written will be deleted too.",
-    "cancelOne": "Cancel enrollment in '{{title}}'?\nAny evaluations written will be deleted too."
+    "cancelMany": "Cancel enrollment for the {{n}} selected students?\nAny evaluations written are kept and come back if the student enrolls in this course again.",
+    "cancelOne": "Cancel enrollment in '{{title}}'?\nAny evaluations written are kept and come back if the student enrolls in this course again."
   },
   "filter": {
     "all": "All {{n}}",

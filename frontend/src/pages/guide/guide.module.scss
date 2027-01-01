@@ -18,9 +18,9 @@
   background-color: var(--background-color);
 }
 
+// Altsis 페이지 안: 위쪽 메뉴를 뺀 나머지를 채운다
 .guide_page_full {
-  height: 100vh;
-  height: 100dvh;
+  height: 100%;
 }
 
 .toc {
@@ -317,6 +317,7 @@
     flex-shrink: 0;
     gap: 6px;
     width: auto;
+    margin-left: auto;
     height: 40px;
     padding: 0 10px 0 14px;
     border: 1px solid #3c6e6a;
