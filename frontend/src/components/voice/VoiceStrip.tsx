@@ -37,7 +37,7 @@ const VoiceStrip = ({ voice, written, minutes, onClose, partial }: Props) => {
     </button>
   );
   const row = (calm: boolean, children: ReactNode) => (
-    <div className={style.strip} data-calm={calm || undefined} role="status" aria-live="off">
+    <div className={style.strip} data-calm={calm || undefined} data-partial={!!partial || undefined} role="status" aria-live="off">
       {children}
     </div>
   );
@@ -74,7 +74,11 @@ const VoiceStrip = ({ voice, written, minutes, onClose, partial }: Props) => {
     phase === "loading",
     <>
       <VoiceState voice={voice} />
-      {partial && <span className={style.partial}>{partial.slice(-PARTIAL_CHARS)}</span>}
+      {partial && (
+        <span className={style.partial}>
+          <span>{partial.slice(-PARTIAL_CHARS)}</span>
+        </span>
+      )}
       {phase === "live" && button("pause", () => void pause())}
       {phase === "paused" && button("resume", resume)}
       {phase !== "ending" && button(phase === "loading" ? "cancel" : "end", () => void finish(), phase === "loading" ? undefined : "dark")}
