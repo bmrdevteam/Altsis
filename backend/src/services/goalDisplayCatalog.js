@@ -79,16 +79,19 @@ export const readItemPref = (raw) => {
   return { enabled: true, target: null };
 };
 
-/** goalItemOrder.ts syncItemOrder와 같음: 저장된 순서를 지키고 새로 켠 항목은 뒤에 붙인다. */
+const groupOf = (id) => id?.split(":")[0];
+
+/** goalItemOrder.ts syncItemOrder와 같음: 저장된 순서를 지키고 새로 켠 항목은 같은 묶음 곁에 둔다. */
 export const syncItemOrder = (stored, enabledIds) => {
   const enabled = new Set(enabledIds);
-  const seen = new Set();
-  const kept = [];
-  for (const id of [...(stored || []), ...enabledIds]) {
-    if (!enabled.has(id) || seen.has(id)) continue;
-    seen.add(id);
-    kept.push(id);
-  }
+  const kept = [...new Set(stored || [])].filter((id) => enabled.has(id));
+  enabledIds.forEach((id, index) => {
+    if (kept.includes(id)) return;
+    const before = enabledIds[index - 1];
+    const next = kept.findIndex((one) => groupOf(one) === groupOf(id));
+    const at = groupOf(before) === groupOf(id) ? kept.indexOf(before) + 1 : next;
+    kept.splice(at < 0 ? kept.length : at, 0, id);
+  });
   return kept;
 };
 

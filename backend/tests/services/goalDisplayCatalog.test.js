@@ -41,6 +41,10 @@ describe("goalDisplayCatalog", () => {
     expect(on.items["archive:출결"]).toEqual({ enabled: true, target: 30 });
     expect(on.items).not.toHaveProperty("archive:봉사");
     expect(on.itemOrder).toContain("archive:봉사");
+    // 꺼 두었다 다시 켠 기록은 맨 뒤에 흩어지지 않고 기록끼리 모인다(화면의 goalItemOrder.ts와 같다)
+    const one = setItemEnabled(setItemEnabled(on, sections, "archive", "archive:출결", false), sections, "archive", "archive:출결", true);
+    const order = one.itemOrder.filter((id) => id.startsWith("archive:")).map((id) => one.itemOrder.indexOf(id));
+    expect(order[1] - order[0]).toBe(1);
   });
 
   test("항목 하나를 켜면 섹션이 켜지고, 섹션 마지막 항목을 끄면 섹션이 꺼진다", () => {
