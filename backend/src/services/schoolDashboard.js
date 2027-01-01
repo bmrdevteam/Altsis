@@ -183,8 +183,9 @@ export const buildFieldDeltas = (current, previous) => {
  * Aggregate period AI logs into top users and feature breakdown (Alt units).
  * @param {Array<{ userId?: string, userName?: string, feature?: string, totalTokens?: number, altTokens?: number }>} logs
  * @param {number} [topN=10]
+ * @param {Set<string>|null} [nameable] 사용자 순위에 이름을 적을 사람의 _id. null이면 모두. 합계·기능별은 늘 모든 기록으로 센다.
  */
-export const aggregateAiPeriodDetails = (logs = [], topN = 10) => {
+export const aggregateAiPeriodDetails = (logs = [], topN = 10, nameable = null) => {
   const byUser = new Map();
   const byFeature = new Map();
   let altTokens = 0;
@@ -194,19 +195,21 @@ export const aggregateAiPeriodDetails = (logs = [], topN = 10) => {
     const alt = loggedAltTokens(log);
     altTokens += alt;
 
-    const uid = log.userId || String(log.user || "unknown");
-    const existingUser = byUser.get(uid) || {
-      userId: uid,
-      userName: log.userName || uid,
-      requests: 0,
-      totalTokens: 0,
-      altTokens: 0,
-    };
-    existingUser.requests += 1;
-    existingUser.totalTokens += tokens;
-    existingUser.altTokens += alt;
-    if (log.userName) existingUser.userName = log.userName;
-    byUser.set(uid, existingUser);
+    if (!nameable || nameable.has(String(log.user))) {
+      const uid = log.userId || String(log.user || "unknown");
+      const existingUser = byUser.get(uid) || {
+        userId: uid,
+        userName: log.userName || uid,
+        requests: 0,
+        totalTokens: 0,
+        altTokens: 0,
+      };
+      existingUser.requests += 1;
+      existingUser.totalTokens += tokens;
+      existingUser.altTokens += alt;
+      if (log.userName) existingUser.userName = log.userName;
+      byUser.set(uid, existingUser);
+    }
 
     const feature = log.feature || "unknown";
     const existingFeature = byFeature.get(feature) || {

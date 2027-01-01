@@ -5,6 +5,7 @@ import {
   isSchoolManagerOf,
   hasAnySchoolManagerRole,
   matchesManagerGroup,
+  schoolLevelOf,
 } from "./schoolManager";
 
 const schoolA = "school-a-oid";
@@ -14,6 +15,15 @@ const user = (
   auth: string,
   schools: Array<{ school?: string; schoolId?: string; schoolAuth?: "manager" | "member" }>
 ) => ({ auth, schools });
+
+test("그 학교에서의 등급: 계정 등급이 먼저고, 아니면 소속으로 정한다", () => {
+  const manager = user("member", [{ school: schoolA, schoolAuth: "manager" }, { school: schoolB, schoolAuth: "member" }]);
+  expect(schoolLevelOf(manager, schoolA)).toBe("manager");
+  expect(schoolLevelOf(manager, schoolB)).toBe("member");
+  expect(schoolLevelOf(user("admin", []), schoolA)).toBe("admin");
+  expect(schoolLevelOf(user("owner", []), schoolA)).toBe("owner");
+  expect(schoolLevelOf(user("member", []), undefined)).toBe("member");
+});
 
 describe("isSchoolManager", () => {
   test("admin은 모든 학교", () => {

@@ -142,6 +142,10 @@ const MAX_WEB_LINKS = 5;
 
 const httpsSource = (path) => /^https:\/\/\S+$/i.test(path) && path.length <= 500;
 
+/** 아카데미 관리자에게만 열리는 관리 화면. 화면 길(frontend/src/routes/RouterPage.tsx의 RequireAuth)과 같은 목록이고, 어긋나면 alterGuideLinks.test.js가 떨어진다. */
+const ACADEMY_ADMIN_PAGES = ["/admin/backup", "/admin/email", "/admin/users", "/admin/plans"];
+const isAcademyAdminPage = (pagePath) => ACADEMY_ADMIN_PAGES.some((page) => pagePath === page || pagePath.startsWith(`${page}/`));
+
 export const canSeePage = (pagePath, { user, school, registration } = {}) => {
   const auth = user?.auth;
   const role = registration?.role;
@@ -179,9 +183,20 @@ export const canSeePage = (pagePath, { user, school, registration } = {}) => {
     pagePath === "/forms" ||
     pagePath.startsWith("/admin/")
   ) {
-    if (auth !== "admin" && !schoolMgr) return false;
+    if (auth !== "admin" && (!schoolMgr || isAcademyAdminPage(pagePath))) return false;
   }
   return true;
+};
+
+/** 학교 관리자에게는 닫힌 화면 대신, 같은 일을 하는 학교 관리의 탭 */
+const SCHOOL_TAB_INSTEAD = { "/admin/users": "사용자" };
+
+/** 이 사람이 열 수 있는 그 화면의 길. 열 수 없으면 null */
+export const openPagePath = (pagePath, who = {}) => {
+  if (canSeePage(pagePath, who)) return pagePath;
+  const tab = SCHOOL_TAB_INSTEAD[pagePath];
+  const schoolId = who.school?._id;
+  return tab && schoolId && isSchoolManager(who.user, schoolId) ? `/admin/schools/${schoolId}#${tab}` : null;
 };
 
 const pagePathForKey = (key, message) => {
@@ -254,9 +269,8 @@ export const buildAlterGuideLinks = (hits, ctx = {}) => {
         pageTitle = "목표 설정";
       }
     }
-    if (pagePath && canSeePage(pagePath, ctx) && !(ctx.closest && key !== nearest)) {
-      push("page", pageTitle || "화면", pagePath);
-    }
+    const openPath = pagePath && !(ctx.closest && key !== nearest) ? openPagePath(pagePath, ctx) : null;
+    if (openPath) push("page", pageTitle || "화면", openPath);
     push("guide", spec.guideTitle || "안내", guideDocPath(key));
   }
 

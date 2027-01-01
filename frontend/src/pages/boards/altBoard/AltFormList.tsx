@@ -249,6 +249,8 @@ const AltFormList = ({
   }, [board._id, currentSchool?._id, currentSeasonId, todosVersion]);
 
   const schoolRole = currentRegistration?.role || null;
+  /** 보드 구성원이 아닌 학교 관리자도 관리하러 연다. 응답할 사람인지는 여전히 myRole로 본다(서버 services/altForms.js isFormStaff). */
+  const canOpen = !!myRole || canManage;
 
   const listedForms = useMemo(
     () =>
@@ -267,9 +269,9 @@ const AltFormList = ({
 
   /** 제출형 활동 (통계·정렬용) */
   const submitForms = useMemo(() => {
-    if (!myRole) return [];
+    if (!canOpen) return [];
     return listedForms.filter((f) => !f.settings.directInputMode);
-  }, [listedForms, myRole]);
+  }, [listedForms, canOpen]);
 
   /** 할 일: 필수·진행 중·미제출 (요일마다면 회차 창·당일 미제출) */
   const todoUnsubmitted = useMemo(() => {
@@ -284,7 +286,7 @@ const AltFormList = ({
 
   /** 활동 목록: 할 일(미제출) 제외. 제출 권한만 있으면 마감도 제외(열람 가능한 기록은 유지) */
   const activityForms = useMemo(() => {
-    if (!myRole) return [];
+    if (!canOpen) return [];
     return (canManage ? listedForms : submitForms).filter((f) => {
       if (todoUnsubmittedIds.has(f._id)) return false;
       if (!canManage && getActivityPeriodKind(f) === "closed") {
@@ -294,7 +296,7 @@ const AltFormList = ({
       }
       return true;
     });
-  }, [listedForms, myRole, canManage, submitForms, todoUnsubmittedIds]);
+  }, [listedForms, canOpen, canManage, submitForms, todoUnsubmittedIds]);
 
   const keywordTodoUnsubmitted = useMemo(
     () =>
@@ -465,7 +467,7 @@ const AltFormList = ({
 
   if (isLoading) return null;
 
-  if (!myRole) {
+  if (!canOpen) {
     return (
       <div className={style.emptyState}>
         {t("activity.noAccess")}

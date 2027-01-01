@@ -20,15 +20,16 @@ export const useImportResponse = (
   setData: Dispatch<SetStateAction<FormData>>,
   setDirty: (dirty: boolean) => void,
 ): {
-  /** 넓은 화면의 작업 레일에 넣을 단추 */
+  /** 넓은 화면의 단추 줄에 넣을 단추 */
   action: {
     key: string;
     icon: FormIconName;
     label: string;
     shortLabel: string;
     onClick: () => void;
+    wideOnly: boolean;
   };
-  /** 레일이 없는 좁은 화면에서 제목 카드에 둘 단추(show일 때만) */
+  /** 좁은 화면에서 제목 카드에 둘 단추(show일 때만) */
   button: (show: boolean) => ReactNode;
   /** 고르기 창. 카드 밖에 그려 카드의 겹침 순서에 갇히지 않게 한다. */
   popup: ReactNode;
@@ -53,6 +54,7 @@ export const useImportResponse = (
       label: LABEL,
       shortLabel: i18n.t("forms:importResponse.short"),
       onClick: open,
+      wideOnly: true,
     },
     button: (show) =>
       show ? (

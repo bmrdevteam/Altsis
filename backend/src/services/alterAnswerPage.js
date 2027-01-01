@@ -5,7 +5,7 @@
  * 「수업 › 담당 수업」이라 답하면서 시간표 탭을 열었다(2026-12-31 피클 118묶음). 답에 처음 나온 길이 아는 화면이면 그 화면으로 바꾼다.
  * 모르는 길이면 안내가 정한 바로가기를 그대로 둔다. 이름은 안내 문서가 쓰는 메뉴·탭 이름이다.
  */
-import { canSeePage, DRIVE_PATH, guideDocPath, GUIDE_LINK_MAP } from "./alterGuideLinks.js";
+import { canSeePage, DRIVE_PATH, guideDocPath, GUIDE_LINK_MAP, openPagePath } from "./alterGuideLinks.js";
 
 const STEP = "›";
 /**
@@ -100,7 +100,8 @@ export const pageNamed = (name, who = {}, { tab = false } = {}) => {
   const places = placesOf(wanted, tab);
   if (places.length) return places.map((said) => linkTo(said, who)).find(Boolean) || null;
   const menu = Object.values(GUIDE_LINK_MAP).find((page) => page.pagePath && squash(page.pageTitle) === wanted);
-  return menu && canSeePage(menu.pagePath, who) ? { kind: "page", title: menu.pageTitle, path: menu.pagePath } : null;
+  const path = menu && openPagePath(menu.pagePath, who);
+  return path ? { kind: "page", title: menu.pageTitle, path } : null;
 };
 
 /** 안내의 전체 목차. 메뉴에 없는 화면이라 안내 스킬도 에이전트도 찾지 못했다(#3223 137묶음). */

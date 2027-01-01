@@ -215,9 +215,9 @@ export const screenHeading = (root: Element, hash = "") => {
   }
   // 탭 이름이 있으면 카드 제목(h3)은 화면 이름으로 쓰지 않는다.
   const head = shown("h1") || shown("h2") || (tab ? null : shown("h3"));
-  return [head ? visibleText(head).slice(0, 40) : "", tab.slice(0, 20)]
-    .filter(Boolean)
-    .join(" · ");
+  const title = head ? visibleText(head).slice(0, 40) : "";
+  // 탭 이름이 곧 제목인 화면(학교 관리)은 한 번만 적는다
+  return [title, title === tab ? "" : tab.slice(0, 20)].filter(Boolean).join(" · ");
 };
 
 /**

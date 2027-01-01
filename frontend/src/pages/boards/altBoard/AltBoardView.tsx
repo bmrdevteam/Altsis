@@ -693,7 +693,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
         />
       );
     } else if (activeSheetFormId) {
-      content = !myRole ? (
+      content = !myRole && !canManage ? (
         <div className={style.emptyState}>
           {t("view.noSheetAccess")}
         </div>

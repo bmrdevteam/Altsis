@@ -3,7 +3,7 @@ import { ChangeEvent, useRef } from "react";
 import Button from "components/button/Button";
 import { useAuth } from "contexts/authContext";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
-import { TUser } from "types/users";
+import { schoolLevelOf } from "utils/schoolManager";
 import { profileSrc } from "utils/avatarFallback";
 import accountStyle from "./account.module.scss";
 
@@ -11,7 +11,7 @@ const PHOTO_TYPE = /(jpeg|jpg|webp|png)$/;
 const PHOTO_MAX_BYTES = 2 * 1024 * 1024;
 
 const ProfileCard = () => {
-  const { currentUser, setCurrentUser } = useAuth();
+  const { currentUser, setCurrentUser, currentSchool } = useAuth();
   const { UserAPI } = useAPIv2();
   const fileInput = useRef<HTMLInputElement | null>(null);
 
@@ -59,7 +59,7 @@ const ProfileCard = () => {
           <span>{currentUser?.userId}</span>
           {currentUser?.auth && (
             <span className={accountStyle.profile_auth}>
-              {i18n.t(`settings:user.auth.${currentUser.auth as TUser["auth"]}`)}
+              {i18n.t(`settings:user.auth.${schoolLevelOf(currentUser, currentSchool?._id)}`)}
             </span>
           )}
         </div>
