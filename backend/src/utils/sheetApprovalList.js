@@ -366,8 +366,7 @@ export function buildApprovalListPage(rows, fields, opts) {
   const approvalFields = fields.filter((f) => f.type === "approval");
 
   // 계정 없이 낸 응답(_guest)은 응답 하나가 한 사람이다
-  const uniqueRespondents = (list) =>
-    new Set(list.map((r) => (r._respondent ? String(r._respondent) : r._guest && `guest:${r._guest.no}`)).filter(Boolean)).size;
+  const uniqueRespondents = (list) => new Set(list.map((r) => (r._respondent ? String(r._respondent) : r._guest && `guest:${r._guest.no}`)).filter(Boolean)).size;
 
   const totalRowCount = rows.length;
   const totalRespondentCount = uniqueRespondents(rows);

@@ -121,7 +121,7 @@ const GuestReceipt = () => {
             {t("guest.edit")}
           </Button>
         )}
-        <Button type="ghost" disabled={busy} style={{ color: "var(--status-error)" }} onClick={cancel}>
+        <Button type="ghost" disabled={busy} style={{ color: "var(--status-error-text)" }} onClick={cancel}>
           {t("guest.cancel")}
         </Button>
       </div>
