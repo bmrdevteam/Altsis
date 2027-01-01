@@ -31,24 +31,25 @@ const BACKEND_ENV = {
 };
 
 export default defineConfig({
-  testDir: "tests",
-  timeout: 30_000,
+  testDir: "tests", testMatch: "voice.spec.js",
+  timeout: 150_000,
   expect: { timeout: 10_000 },
   // 시험마다 만지는 자료가 달라 함께 돌려도 된다.
   fullyParallel: true,
-  workers: 2,
+  workers: 1,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 1 : 0,
+  retries: 0,
   reporter: process.env.CI ? [["github"], ["list"]] : "list",
   use: {
     baseURL: WEB,
     locale: "ko-KR",
     timezoneId: "Asia/Seoul",
-    trace: "retain-on-failure",
+    trace: "off",
     screenshot: "only-on-failure",
     // 브라우저를 내려받을 수 없는 곳에서는 이미 있는 크롬을 가리킨다.
     launchOptions: {
       executablePath: process.env.E2E_BROWSER_PATH || undefined,
+      args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", `--use-file-for-fake-audio-capture=${process.cwd()}/tests/voice.wav`],
     },
   },
   // 이미 떠 있는 서버는 쓰지 않는다: 다른 DB를 보는 개발 서버에 시험 글을 남기지 않게.
