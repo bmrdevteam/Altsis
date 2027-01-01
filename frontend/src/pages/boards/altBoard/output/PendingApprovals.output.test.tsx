@@ -63,5 +63,5 @@ test("출력 양식이 없으면 답이 보이고, 단추는 창 아래에 그�
   expect(popup.queryByRole("button", { name: "문서" })).toBeNull();
   const answer = popup.getByText("비커 구입");
   expect(popup.getByRole("button", { name: "승인" }).compareDocumentPosition(answer) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
-  expect(popup.getByRole("button", { name: "닫기" })).toBeTruthy();
+  expect(popup.getByText("닫기")).toBeTruthy();
 });

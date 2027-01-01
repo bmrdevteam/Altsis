@@ -1,15 +1,25 @@
 /** 활동 만들기의 「출력 양식」 탭: 문서를 쓰고, 문항·결재란·학교 이름을 자리로 꽂는다. */
 import { useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { Editor } from "@tiptap/react";
 import Button from "components/button/Button";
 import Svg from "assets/svg/Svg";
 import { MarkdownEditor } from "components/markdown";
-import { OutputApproval, OutputField } from "components/markdown/extensions/outputNodes";
+import {
+  OutputApproval,
+  OutputField,
+} from "components/markdown/extensions/outputNodes";
 import type { TActivityOutput, TAltFormField } from "types/altForm";
 import { autoOutput } from "utils/activityOutput/autoOutput";
 import { approvalMarks } from "utils/activityOutput/fill";
-import { AUTO_KINDS, markedFieldIds, markKey, readMark, TOutputMark } from "utils/activityOutput/marks";
+import {
+  AUTO_KINDS,
+  markedFieldIds,
+  markKey,
+  readMark,
+  TOutputMark,
+} from "utils/activityOutput/marks";
 import { tableColumns } from "utils/activityOutput/tables";
 import ActivityOutputView from "./ActivityOutputView";
 import OutputViewSwitch, { TOutputView } from "./OutputViewSwitch";
@@ -22,12 +32,21 @@ type Props = {
   value: TActivityOutput | undefined;
   onChange: (output: TActivityOutput | undefined) => void;
   onImageUpload?: (file: File) => Promise<string | null>;
+  /** 꽂을 것 목록을 그릴 다른 자리(새 디자인의 왼쪽 목차) */
+  paletteHost?: HTMLElement | null;
 };
 
 const NOT_PLACED = ["aiChat"];
 const WITH_BOXES = ["radio", "select", "checkbox", "multiSelect"];
 
-const OutputEditor = ({ title, fields, value, onChange, onImageUpload }: Props) => {
+const OutputEditor = ({
+  title,
+  fields,
+  value,
+  onChange,
+  onImageUpload,
+  paletteHost,
+}: Props) => {
   const { t, i18n } = useTranslation("forms");
   const korean = i18n.language === "ko";
   const [view, setView] = useState<TOutputView>("answers");
@@ -39,11 +58,15 @@ const OutputEditor = ({ title, fields, value, onChange, onImageUpload }: Props) 
 
   const labelOfMark = (mark: TOutputMark): string | null => {
     if (!("fieldId" in mark)) return t(`output.${mark.kind}`);
-    const label = fieldsRef.current.find((field) => field._id === mark.fieldId)?.label;
+    const label = fieldsRef.current.find(
+      (field) => field._id === mark.fieldId,
+    )?.label;
     if (label === undefined) return null;
     if (mark.kind === "boxes") return t("output.boxes", { label });
     if (mark.kind === "sum") return t("output.sum", { column: mark.column });
-    return mark.kind === "won" ? t("output.won", { column: mark.column || label }) : label;
+    return mark.kind === "won"
+      ? t("output.won", { column: mark.column || label })
+      : label;
   };
   const extensions = useMemo(
     () => [
@@ -76,7 +99,8 @@ const OutputEditor = ({ title, fields, value, onChange, onImageUpload }: Props) 
     setRound((now) => now + 1);
     setView("answers");
   };
-  const remove = () => window.confirm(t("output.removeConfirm")) && onChange(undefined);
+  const remove = () =>
+    window.confirm(t("output.removeConfirm")) && onChange(undefined);
 
   if (!value) {
     return (
@@ -93,17 +117,99 @@ const OutputEditor = ({ title, fields, value, onChange, onImageUpload }: Props) 
   const place = (mark: TOutputMark) => {
     const editor = editorRef.current;
     if (!editor || editor.isDestroyed) return;
-    editor.chain().focus().insertContent({ type: "outputField", attrs: { key: markKey(mark), label: labelOfMark(mark) || "" } }).run();
+    editor
+      .chain()
+      .focus()
+      .insertContent({
+        type: "outputField",
+        attrs: { key: markKey(mark), label: labelOfMark(mark) || "" },
+      })
+      .run();
   };
   const placeKey = (key: string) => {
     const mark = readMark(key);
     if (mark) place(mark);
   };
-  const placeApproval = (fieldId: string) => editorRef.current?.chain().insertContentAt(0, { type: "outputApproval", attrs: { fieldId } }).focus().run();
+  const placeApproval = (fieldId: string) =>
+    editorRef.current
+      ?.chain()
+      .insertContentAt(0, { type: "outputApproval", attrs: { fieldId } })
+      .focus()
+      .run();
   const item = (mark: TOutputMark, extra = "") => (
-    <button key={markKey(mark)} type="button" className={`${style.item} ${extra}`} data-placed={value.content.includes(`"${markKey(mark)}"`) ? "" : undefined} onMouseDown={(event) => event.preventDefault()} onClick={() => place(mark)}>
+    <button
+      key={markKey(mark)}
+      type="button"
+      className={`${style.item} ${extra}`}
+      data-placed={
+        value.content.includes(`"${markKey(mark)}"`) ? "" : undefined
+      }
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={() => place(mark)}
+    >
       {labelOfMark(mark)}
     </button>
+  );
+
+  const palette = (
+    <div className={`${style.palette} ${paletteHost ? style.inOutline : ""}`}>
+      <h4>{t("output.questions")}</h4>
+      {fields
+        .filter(
+          (field) => !NOT_PLACED.includes(field.type) && field.label?.trim(),
+        )
+        .map((field) =>
+          field.type === "approval" ? (
+            <button
+              key={field._id}
+              type="button"
+              className={style.item}
+              data-placed={placed.has(field._id) ? "" : undefined}
+              disabled={placed.has(field._id)}
+              onClick={() => placeApproval(field._id)}
+            >
+              {field.label}
+              <Svg type="list_check" width="16px" height="16px" />
+            </button>
+          ) : (
+            [
+              item({ kind: "field", fieldId: field._id }),
+              korean &&
+                field.type === "number" &&
+                item({ kind: "won", fieldId: field._id }, style.sub),
+              WITH_BOXES.includes(field.type) &&
+                item({ kind: "boxes", fieldId: field._id }, style.sub),
+              field.type === "docResponse" &&
+                tableColumns(field.content || "").length > 0 && (
+                  <select
+                    key={`sum:${field._id}`}
+                    className={`${style.item} ${style.sub}`}
+                    value=""
+                    aria-label={t("output.sumOf", { label: field.label })}
+                    onChange={(event) => placeKey(event.target.value)}
+                  >
+                    <option value="">{t("output.addSum")}</option>
+                    {tableColumns(field.content || "").flatMap((column) =>
+                      (korean
+                        ? (["sum", "won"] as const)
+                        : (["sum"] as const)
+                      ).map((kind) => {
+                        const mark = { kind, fieldId: field._id, column };
+                        return (
+                          <option key={markKey(mark)} value={markKey(mark)}>
+                            {labelOfMark(mark)}
+                          </option>
+                        );
+                      }),
+                    )}
+                  </select>
+                ),
+            ]
+          ),
+        )}
+      <h4>{t("output.automatic")}</h4>
+      {AUTO_KINDS.map((kind) => item({ kind }))}
+    </div>
   );
 
   return (
@@ -120,49 +226,25 @@ const OutputEditor = ({ title, fields, value, onChange, onImageUpload }: Props) 
       </div>
       {view === "document" ? (
         <div className={style.desk}>
-          <ActivityOutputView output={value} fields={fields} {...sampleAnswers(fields)} />
+          <ActivityOutputView
+            output={value}
+            fields={fields}
+            {...sampleAnswers(fields)}
+          />
         </div>
       ) : (
-        <div className={style.builder}>
+        <div className={`${style.builder} ${paletteHost ? style.alone : ""}`}>
           <div className={style.canvas}>
-            <MarkdownEditor key={round} value={value.content} onChange={(content) => onChange({ content })} pageViewDefault onImageUpload={onImageUpload} extraExtensions={extensions} />
+            <MarkdownEditor
+              key={round}
+              value={value.content}
+              onChange={(content) => onChange({ content })}
+              pageViewDefault
+              onImageUpload={onImageUpload}
+              extraExtensions={extensions}
+            />
           </div>
-          <div className={style.palette}>
-            <h4>{t("output.questions")}</h4>
-            {fields
-              .filter((field) => !NOT_PLACED.includes(field.type) && field.label?.trim())
-              .map((field) =>
-                field.type === "approval" ? (
-                  <button key={field._id} type="button" className={style.item} data-placed={placed.has(field._id) ? "" : undefined} disabled={placed.has(field._id)} onClick={() => placeApproval(field._id)}>
-                    {field.label}
-                    <Svg type="list_check" width="16px" height="16px" />
-                  </button>
-                ) : (
-                  [
-                    item({ kind: "field", fieldId: field._id }),
-                    korean && field.type === "number" && item({ kind: "won", fieldId: field._id }, style.sub),
-                    WITH_BOXES.includes(field.type) && item({ kind: "boxes", fieldId: field._id }, style.sub),
-                    field.type === "docResponse" && tableColumns(field.content || "").length > 0 && (
-                      <select key={`sum:${field._id}`} className={`${style.item} ${style.sub}`} value="" aria-label={t("output.sumOf", { label: field.label })} onChange={(event) => placeKey(event.target.value)}>
-                        <option value="">{t("output.addSum")}</option>
-                        {tableColumns(field.content || "").flatMap((column) =>
-                          (korean ? (["sum", "won"] as const) : (["sum"] as const)).map((kind) => {
-                            const mark = { kind, fieldId: field._id, column };
-                            return (
-                              <option key={markKey(mark)} value={markKey(mark)}>
-                                {labelOfMark(mark)}
-                              </option>
-                            );
-                          }),
-                        )}
-                      </select>
-                    ),
-                  ]
-                ),
-              )}
-            <h4>{t("output.automatic")}</h4>
-            {AUTO_KINDS.map((kind) => item({ kind }))}
-          </div>
+          {paletteHost ? createPortal(palette, paletteHost) : palette}
         </div>
       )}
     </div>

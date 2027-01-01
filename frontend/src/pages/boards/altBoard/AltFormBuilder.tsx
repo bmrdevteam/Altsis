@@ -88,6 +88,7 @@ import FilePreviewModal from "./FilePreviewModal";
 import MemberInvitePicker from "./MemberInvitePicker";
 import EditorFieldSettings from "./editorField/EditorFieldSettings";
 import OutputEditor from "./output/OutputEditor";
+import useWideScreen from "./output/useWideScreen";
 import { editorOf, extraFilesOf, shownTypeOf, withoutEditor } from "./editorField/fieldEditor";
 import DepositSettings from "./deposit/DepositSettings";
 import { DEPOSIT_ICON, depositPatch, fieldKindIcon, fieldKindLabel, isDepositField } from "./deposit/depositAccount";
@@ -311,6 +312,9 @@ const AltFormBuilder = ({
   const [approvalGroups, setApprovalGroups] = useState<TApprovalPersonGroup[]>(
     []
   );
+  /** 새 디자인의 넓은 화면: 왼쪽 목차 안에 꽂을 것 목록을 그린다 */
+  const [paletteHost, setPaletteHost] = useState<HTMLDivElement | null>(null);
+  const outlineShown = useWideScreen(901);
   const [output, setOutput] = useState<TActivityOutput | undefined>();
   const [expandedRubricIds, setExpandedRubricIds] = useState<Set<string>>(
     () => new Set()
@@ -2869,7 +2873,7 @@ const AltFormBuilder = ({
       >
         {t("builder.outline.form", { n: fields.length })}
       </button>
-      {fields.map((field, index) => (
+      {builderTab !== "output" && fields.map((field, index) => (
         <button
           type="button"
           key={field._id}
@@ -2899,6 +2903,19 @@ const AltFormBuilder = ({
       ))}
       <button
         type="button"
+        className={`${style.builderOutlineHeading} ${style.builderOutlineHeadingBtn} ${style.builderOutlineDivider} ${builderTab === "output" ? style.builderOutlineHeadingActive : ""}`}
+        aria-pressed={builderTab === "output"}
+        onClick={() => {
+          setBuilderTab("output");
+          setOutlineTarget(null);
+          builderBodyRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }}
+      >
+        {t("output.tab")}
+      </button>
+      {builderTab === "output" && <div ref={setPaletteHost} />}
+      <button
+        type="button"
         className={`${style.builderOutlineHeading} ${
           style.builderOutlineHeadingBtn
         } ${style.builderOutlineDivider} ${
@@ -2916,7 +2933,7 @@ const AltFormBuilder = ({
       >
         {t("builder.tab.settings")}
       </button>
-      {sections.map((name) => (
+      {builderTab !== "output" && sections.map((name) => (
         <button
           type="button"
           key={name}
@@ -2955,7 +2972,7 @@ const AltFormBuilder = ({
         </div>
       )}
 
-      <div className={style.builderBody} ref={builderBodyRef} style={builderTab === "output" ? { maxWidth: 1130 } : undefined}>
+      <div className={style.builderBody} ref={builderBodyRef} style={builderTab === "output" ? { maxWidth: isModernStyle ? 1200 : 1130 } : undefined}>
         {isModernStyle && renderOutline()}
 
         {/* Title Card — 새 디자인: 뒤로·상태·작업 단추를 카드 안에 */}
@@ -3025,7 +3042,7 @@ const AltFormBuilder = ({
         </div>
 
         {builderTab === "output" && (
-          <OutputEditor title={title} fields={fields} value={output} onChange={setOutput} onImageUpload={source ? undefined : handleEditorImageUpload} />
+          <OutputEditor paletteHost={isModernStyle && outlineShown ? paletteHost : undefined} title={title} fields={fields} value={output} onChange={setOutput} onImageUpload={source ? undefined : handleEditorImageUpload} />
         )}
 
         {builderTab === "settings" && (

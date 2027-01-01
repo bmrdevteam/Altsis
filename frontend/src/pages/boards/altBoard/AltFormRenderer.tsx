@@ -89,7 +89,7 @@ import ActivityOutputView from "./output/ActivityOutputView";
 import OutputBar from "./output/OutputBar";
 import OutputPreview from "./output/OutputPreview";
 import OutputViewSwitch, { TOutputView } from "./output/OutputViewSwitch";
-import useSidePreview from "./output/useSidePreview";
+import useWideScreen from "./output/useWideScreen";
 import outputStyle from "./output/output.module.scss";
 import TimePicker from "components/timePicker/TimePicker";
 import FieldDocResources from "./FieldDocResources";
@@ -263,7 +263,8 @@ const AltFormRenderer = ({
   /** 고르지 않으면: 낸 응답은 문서로, 쓰는 응답은 문항으로 */
   const [pickedView, setPickedView] = useState<TOutputView | null>(null);
   const outputRef = useRef<HTMLDivElement>(null);
-  const wideEnough = useSidePreview();
+  // 새 디자인은 왼쪽에 목차가 있어 더 넓어야 셋이 나란히 선다
+  const wideEnough = useWideScreen(isModernStyle ? 1440 : 1200);
   const [data, setData] = useState<Record<string, any>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [activeQuestionId, setActiveQuestionId] = useState<string | null>(null);
@@ -608,7 +609,7 @@ const AltFormRenderer = ({
   /** 「이전 응답」을 보일 응답. 새로 쓰는 중이면 없다. */
   const output = form?.output;
   const reading = isReviewMode && !editingSubmitted;
-  const beside = !!output && !reading && wideEnough && !isModernStyle;
+  const beside = !!output && !reading && wideEnough;
   const showsOutput = !!output && !beside && (pickedView ?? (reading ? "document" : "answers")) === "document";
   useEffect(() => setPickedView(null), [reading]);
   const orphanRow = isReviewMode || isServerDraftSlot ? activeRow : isSubmitted ? myRow : null;

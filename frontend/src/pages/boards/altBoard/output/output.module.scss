@@ -1,4 +1,5 @@
 // 출력 양식: 문서 보기(종이 한 장)와 편집 화면
+@use "../../style/paperSurface" as paper;
 
 .view {
   container-type: inline-size;
@@ -44,8 +45,12 @@
     }
 
     td[data-status="pending"] {
-      background: var(--primary-background-color);
-      color: var(--primary-text-color);
+      background: color-mix(
+        in srgb,
+        var(--primary-color) 16%,
+        var(--background-color)
+      );
+      color: var(--accent-1);
       font-weight: 700;
     }
 
@@ -85,6 +90,9 @@
 }
 
 .paper {
+  // 어두운 테마에서도 종이는 희다(인쇄한 것과 같은 모습)
+  @include paper.paper-surface-light;
+  color: var(--accent-1);
   // 종이 위의 표 줄은 화면의 옅은 줄보다 또렷해야 서류로 읽힌다
   --border-default: 1px solid var(--accent-4);
   box-sizing: border-box;
@@ -125,7 +133,6 @@
       font-size: 27px;
       letter-spacing: 0.1em;
     }
-
   }
 
   :global([data-output-image]) {
@@ -266,8 +273,12 @@
     padding: 0 7px;
     border: 1px solid var(--primary-color);
     border-radius: 6px;
-    background: var(--primary-background-color);
-    color: var(--primary-text-color);
+    background: color-mix(
+      in srgb,
+      var(--primary-color) 16%,
+      var(--background-color)
+    );
+    color: var(--accent-1);
     font-size: 0.92em;
     line-height: 1.5;
   }
@@ -298,6 +309,18 @@
       margin-top: 0;
     }
   }
+}
+
+// 새 디자인: 목차가 이미 틀이라 목록은 테두리 없이 그 안에 선다
+.palette.inOutline {
+  position: static;
+  max-height: none;
+  padding: 4px 0 8px;
+  border: 0;
+}
+
+.builder.alone {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .item {
@@ -396,6 +419,14 @@
 .beside {
   grid-template-columns: minmax(0, 1fr) max-content minmax(0, 50%) !important;
   max-width: 1500px !important;
+}
+
+// 새 디자인: 목차, 문항, 문서 순서
+:global(:root[data-style="modern"]) {
+  .beside {
+    grid-template-columns: 220px minmax(0, 1fr) minmax(0, 44%) !important;
+    max-width: 1700px !important;
+  }
 }
 
 .side {
