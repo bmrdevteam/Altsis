@@ -1,17 +1,17 @@
-<!-- guide-source-ko: sha256-44a7587cb1038228 -->
+<!-- guide-source-ko: sha256-ece84719fc157e5c -->
 # Alter direct messages, web search, and image generation
 
 Alter can send a message for you, read the messages you received, look things up outside the school, and draw a picture. All four are off at first, and each academy turns them on one by one.
 
 - **Who**: Teachers and school admins. Students do not use them
-- **Where**: The star button at the top of the screen › Agent. For pictures, “Image” under “Skills”
+- **Where**: The star button at the top of the screen › Agent. You can also send a message from Chatbot. For pictures, “Image” under “Skills”
 - **First**: An academy admin turns on “Direct messages”, “Read direct messages”, “Web search”, and “Image generation” under “Alter features”, in “Plan” ([AI and usage](../admin-guide/ai-settings.md))
 
 ## Send a direct message with Alter
 
 The meeting time has changed, and someone needs to know. Leave that one line to Alter. The message goes out in your name, to your direct chat with that person.
 
-1. Write to the agent, “Send Eunho Lee a message that tomorrow's meeting has moved to 10”.
+1. Write to Alter, “Send Eunho Lee a message that tomorrow's meeting has moved to 10”.
 2. On the card, check who will receive it and read the message to the end.
 3. If it is right, press “Send”. Press “Cancel”, and nothing is sent.
 
@@ -37,6 +37,8 @@ Messages piled up while you were away for a few days. Ask Alter instead of openi
 - “Read Eunho Lee's message and write a reply”
 
 Alter reads only your own one-to-one chats. It does not read group chats or board chats. For attached files it sees only the name. It reads up to the latest 40 messages at a time and tells you how many are left. The other person does not see the message as read when Alter reads it. Alter writes the reply as text, and if you ask it to send, it checks with you on a card.
+
+If you ask for a reason, such as “See why these students have not turned in the report”, Alter also looks for that assignment in the messages those students sent you and includes what it finds.
 
 > [!WARNING]
 > **What the other person wrote also goes to the AI company**

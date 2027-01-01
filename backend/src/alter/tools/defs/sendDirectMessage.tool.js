@@ -45,6 +45,9 @@ const VERB_RE = /(보내|전해|전달|남겨|알려)/;
 const REFERENT_RE =
   /((그|이|저|위|앞|해당|방금|그런)\s*(학생|아이|애|친구|분|사람|선생님|사람)(들|분들)?|걔(네|들)?|그들|이들|(그|이|위)\s*(두|세|네|다섯|여섯|[2-9])\s*(명|분))/;
 
+/** 1:1 메시지를 보내 달라고 한 말인가(쓸 글만 부탁한 말, 받은 메시지를 묻는 말과 가른다). */
+export const saysSend = (text) => SEND_RE.test(text) && VERB_RE.test(text);
+
 /** 쉼표·"와/과/랑"으로 나눈 받는 사람 목록. 같은 이름은 한 번만. */
 export const splitRecipients = (to) => {
   const seen = new Set();
@@ -68,7 +71,7 @@ export const askedToSend = (userMessage, to, { priorAnswer = "" } = {}) => {
   const text = String(userMessage || "").trim();
   const who = String(to || "").trim();
   if (!text || !who) return false;
-  const asked = SEND_RE.test(text) && VERB_RE.test(text);
+  const asked = saysSend(text);
   if (text.toLowerCase().includes(who.toLowerCase())) {
     if (asked) return true;
     // 여럿이 맞아 아이디로 다시 고르는 답("dmStu1", "dmStu1이요").

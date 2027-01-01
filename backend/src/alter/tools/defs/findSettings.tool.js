@@ -111,6 +111,7 @@ export default defineTool({
       };
     }
     const rows = [];
+    const ofActivity = []; // 말한 활동이 정해진 설정의 줄
     let candidates = null;
     let pickRows = null;
     let seasonId = "";
@@ -121,6 +122,7 @@ export default defineTool({
       const resolved = await resolveTarget(setting, ctx, args.target);
       if (resolved.target) {
         row.target = resolved.target.label;
+        if (setting.target === "activity") ofActivity.push(row);
         if (setting.target === "season" && resolved.target.season?._id) seasonId ||= String(resolved.target.season._id);
         if (resolved.target.note) row.note = resolved.target.note;
         const blocked = typeof setting.check === "function" ? setting.check(ctx, resolved.target) : "";
@@ -140,8 +142,9 @@ export default defineTool({
     }
     // 되묻기 카드가 이 값을 함께 보이게 남긴다. 지금 열렸는지 닫혔는지 모른 채 고르게 했다
     // (2026-12-11 4차 측정: 수강신청 열기 되묻기에서 현재 상태가 빠짐).
+    // 활동이 정해졌으면 그 활동의 값만 보인다. 「활동 기간」의 「기간」이 학기 기간과도 맞아, 활동 마감을 묻는 카드에 학기 시작일·종료일이 실렸다(179묶음 B1).
     if (ctx.turnFacts) {
-      ctx.turnFacts.decisionFacts = rows
+      ctx.turnFacts.decisionFacts = (ofActivity.length ? ofActivity : rows)
         .filter((r) => r.current !== undefined && r.current !== "읽지 못함")
         .map((r) => ({ text: `${r.label}${r.target ? ` (${r.target})` : ""} ${r.current}`, value: String(r.current) }));
     }

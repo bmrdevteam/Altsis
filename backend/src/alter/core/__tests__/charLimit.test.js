@@ -1,4 +1,4 @@
-import { countedAnswer, keepWithin, charLimit, limitOf, overLimitNote, pastedLength, statedLimit } from "../charLimit.js";
+import { countedAnswer, fitAnswer, keepWithin, charLimit, limitOf, overLimitNote, pastedLength, statedLimit } from "../charLimit.js";
 
 const ASK = "학부모 안내문이랑, 문자로 보낼 건 공백 포함 80자 이내로 하나 써 줘.";
 const text = (size) => "가나 ".repeat(size).slice(0, size - 1) + "다";
@@ -92,5 +92,41 @@ describe("답 안에 쓴 글의 글자 수는 프로그램이 센 수로 적는�
 
   test("한도를 말하지 않았으면 그대로 둔다", () => {
     expect(countedAnswer("### 소개\n285자", "소개 써 줘")).toEqual({ text: "### 소개\n285자", over: [], sizes: [] });
+  });
+
+  test("칸 안에 인용으로 쓴 글이 하나면 그 글만 센다", () => {
+    const { text: out, over } = countedAnswer(`**신청 사유** (공백 포함 약 136자)\n\n> ${text(94)}\n\n사용 목적을 다르게 쓰셨다면 알려 주세요. 그에 맞게 고쳐 드리겠습니다.\n\n**예산표**\n책 285자루`, "신청 사유(공백 포함 120자 이내)랑 예산표.");
+    expect(out).toContain("약 94자");
+    expect(over).toEqual([]);
+  });
+
+  test("답이 한 문단이면 그 문단을 센다", () => {
+    expect(countedAnswer(text(74), "70자 안으로 안내 문구 써 줘").over).toEqual([{ name: "", max: 70, real: 74 }]);
+    expect(countedAnswer(`안내 문구입니다.\n\n${text(74)}`, "70자 안으로 안내 문구 써 줘").over).toEqual([]);
+    expect(countedAnswer(`${text(74)}?`, "70자 안으로 안내 문구 써 줘").over).toEqual([]);
+  });
+});
+
+describe("도구 없이 쓴 답", () => {
+  const message = "70자 안으로 안내 문구 써 줘";
+
+  test("한도를 넘으면 한 번 줄여 쓰게 하고 줄인 답을 준다", async () => {
+    const asked = [];
+    const generate = async (turn) => { asked.push(turn); return { text: `<answer>\n${text(62)}\n</answer>` }; };
+    expect(await fitAnswer({ text: text(74), message, generate })).toBe(text(62));
+    expect(asked).toHaveLength(1);
+    expect(asked[0].systemInstruction).toContain("74자로 한도 70자");
+  });
+
+  test("줄이지 못하면 처음 답에 넘는다고 밝힌다", async () => {
+    for (const generate of [async () => ({ text: text(80) }), async () => ({ text: "" }), async () => { throw new Error("busy"); }]) {
+      const out = await fitAnswer({ text: text(74), message, generate });
+      expect(out.startsWith(text(74))).toBe(true);
+      expect(out).toContain("74자로, 말씀하신 70자를 넘습니다");
+    }
+  });
+
+  test("한도 안이면 다시 부르지 않는다", async () => {
+    expect(await fitAnswer({ text: text(60), message, generate: () => { throw new Error("no"); } })).toBe(text(60));
   });
 });

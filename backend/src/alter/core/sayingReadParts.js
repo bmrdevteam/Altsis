@@ -49,6 +49,7 @@ export const READ_PART_SAYINGS = {
   "read.users.scope.manager": { ko: "학교 관리자", en: "School admins" },
   "read.users.scope.member": { ko: "구성원", en: "Members" },
   "read.users.noneMatch": { ko: "조건에 맞는 학교 사용자가 없습니다", en: "No school users match" },
+  "read.users.noManager": { ko: "따로 지정한 학교 관리자는 없습니다", en: "No one is set as a school manager" },
   "read.users.noneAtAll": { ko: "이 학교에 소속된 사용자가 없습니다", en: "No users belong to this school" },
   // 수업 평가 훑어보기의 남은 입력, 학생 기록의 이름 조건·일부만
   "read.eval.mine": { ko: "내 수업 {{n}}개 ·", en: "My courses: {{n}}." },

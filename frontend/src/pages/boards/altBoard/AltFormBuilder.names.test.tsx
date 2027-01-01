@@ -8,6 +8,7 @@ let made = 0;
 Object.defineProperty(globalThis, "crypto", { value: { randomUUID: () => `id-${(made += 1)}` }, configurable: true });
 
 const mockCreate = jest.fn();
+const mockSave = jest.fn();
 jest.mock("contexts/authContext", () => ({
   useAuthMaybe: () => null,
   useAuth: () => ({ currentUser: { _id: "u1", userId: "me", userName: "나" }, currentSchool: { _id: "s", school: "s" }, currentSeason: null, currentRegistration: null }),
@@ -16,7 +17,7 @@ jest.mock("contexts/themeContext", () => ({ useTheme: () => ({ designStyle: "mod
 jest.mock("hooks/useRegisterAlterActivity", () => ({ __esModule: true, default: () => undefined }));
 jest.mock("components/markdown", () => ({ __esModule: true, MarkdownEditor: () => null }));
 jest.mock("hooks/useAPIv2", () => {
-  const domain = new Proxy({}, { get: (_t, name) => (name === "CAltForm" ? (props: unknown) => mockCreate(props) : async () => ({ users: [], forms: [] })) });
+  const domain = new Proxy({}, { get: (_t, name) => (name === "CAltForm" ? (props: unknown) => mockCreate(props) : name === "UAltForm" ? (props: unknown) => mockSave(props) : async () => ({ users: [], forms: [], total: 0, submitted: [], unsubmitted: [] })) });
   const api = new Proxy({}, { get: () => domain });
   return { __esModule: true, ALERT_ERROR: jest.fn(), default: () => api };
 });
@@ -89,4 +90,16 @@ test("퀴즈 모드면 배점과 정답이 고급 설정을 열지 않아도 보
   fireEvent.change(points(), { target: { value: "5" } });
   fireEvent.click(screen.getByTitle(/접/));
   expect(screen.getByText("5점")).toBeInTheDocument();
+});
+
+test("공개한 활동에서 「제출현황」을 누르면 창이 열린다(설정을 넘기지 않아 화면 전체가 멈췄다)", async () => {
+  const form = { _id: "f1", title: "새 활동", fields: [], settings: { quizMode: true }, isDraft: false };
+  mockCreate.mockReset().mockResolvedValue({ form });
+  mockSave.mockReset().mockResolvedValue({ form });
+  jest.spyOn(window, "alert").mockImplementation(() => undefined);
+  open();
+  fireEvent.change(screen.getAllByRole("textbox")[0], { target: { value: "새 활동" } });
+  fireEvent.click(within(screen.getByRole("toolbar", { name: "저장" })).getByText("공개"));
+  fireEvent.click(await screen.findByTitle("제출현황"));
+  expect(await screen.findByText(/^미제출/)).toBeInTheDocument();
 });

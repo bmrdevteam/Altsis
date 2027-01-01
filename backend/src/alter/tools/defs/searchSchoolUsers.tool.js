@@ -27,6 +27,7 @@ import {
   scopeLabel,
   schoolUserRows,
   studentCounts,
+  academyAdminFact,
   levelLeftFact,
   levelSaid,
   LEVEL_LABEL,
@@ -114,16 +115,17 @@ export default defineTool({
       // 나머지 수는 꼭 말할 것이 아니다(묻지 않은 쪽). 말하면 맞아야 한다(optional 「나머지」). 꼭 말하게 하면 맞는 답도 한 번 다시 썼다(기준선 7회차).
       const missedCount = missed.length ? count({ what: `${scope} 중 이 이름 조건에 맞지 않는 나머지`, n: missed.length, names: missed.length <= 12 ? missed.map((row) => row.name) : [], optional: "나머지" }) : null;
       const levelFact = levelLeftFact(users, registrations || [], { pick, level: scopeArgs.level, role: scopeArgs.role, query: args.query, exclude: args.exclude, season: season.label, cond });
+      const adminFact = named ? "" : academyAdminFact(users, registrations || [], { pick, level: scopeArgs.level, role: scopeArgs.role });
       const allNote = scope !== "학교 사용자" ? `학교에 속한 계정 전체(모든 역할)는 ${all}명으로, ${scope} 수와 다릅니다` : "";
       if (!rows.length) {
         const empty = named
           ? `${scope} ${pool.length}명 중 ${cond}${particle(cond, "은/는")} 없습니다(${where})`
           : filtered
-            ? `조건에 맞는 학교 사용자가 없습니다(${where})`
+            ? `${adminFact ? "따로 지정한 학교 관리자는" : "조건에 맞는 학교 사용자가"} 없습니다(${where})`
             : "이 학교에 소속된 사용자가 없습니다";
-        const facts = [empty, ...(missedFact ? [missedFact] : []), ...(levelFact ? [levelFact] : [])];
-        const mustSay = [named ? count({ what: cond, n: 0, of: { what: scope, n: pool.length }, basis: where }) : null, missedCount, levelFact ? stated(levelFact) : null];
-        const emptyPieces = named ? [null] : filtered ? [["read.users.noneMatch"], userSeasonPiece(season.label, season.id)] : [["read.users.noneAtAll"]];
+        const facts = [empty, missedFact, levelFact, adminFact].filter(Boolean);
+        const mustSay = [named ? count({ what: cond, n: 0, of: { what: scope, n: pool.length }, basis: where }) : null, missedCount, levelFact ? stated(levelFact) : null, adminFact ? stated(adminFact) : null];
+        const emptyPieces = named ? [null] : filtered ? [[adminFact ? "read.users.noManager" : "read.users.noneMatch"], userSeasonPiece(season.label, season.id)] : [["read.users.noneAtAll"]];
         return { summary: readParts(`${[...facts, ...(allNote ? [allNote] : [])].join(". ")}.${levelTail}`, empty, emptyPieces), season: season.label || null, total: 0, users: [], ...withMustSay(mustSay) };
       }
       const limit = Math.min(args.limit || SCHOOL_USERS_DEFAULT, SCHOOL_USERS_LIMIT);
@@ -142,6 +144,7 @@ export default defineTool({
         ...(students.group.length > 1 ? [`학생 반별: ${partText(students.group)}`] : []),
         ...(missedFact ? [missedFact] : []),
         ...(levelFact ? [levelFact] : []),
+        ...(adminFact ? [adminFact] : []),
         ...(twins.length ? [`같은 이름이 여럿: ${twins.join("; ")}. 아이디로 구분하세요.`] : []),
       ];
       // 답이 지킬 수(core/counts): 범위 중 조건에 맞는 수. 등급별·역할별·학년별·반별 수는 답이 말하면 맞아야 할 나눈 수다.

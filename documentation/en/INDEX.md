@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-8347b1a130a222c9 -->
+<!-- guide-source-ko: sha256-ef01e968ee4d07c6 -->
 <p align="center">
   <img width="100px" src="https://github.com/user-attachments/assets/5ca2ed76-8aca-400c-900e-97d065690102" alt="Altsis Logo" />
   <h1 align="center">Altsis Documentation</h1>
@@ -87,7 +87,7 @@ How to bring Altsis to your school. To use our server, start with the first docu
 
 | Document | What it covers |
 |------|------|
-| [Bringing Altsis to your school](getting-started/adoption.md) | How to apply, cost, what the tokens can do, admin training |
+| [Bringing Altsis to your school](getting-started/adoption.md) | How to apply, cost, what you can do with your Alt, admin training |
 | [Download the guide books](getting-started/books.md) | PDF files to read and print |
 | [System requirements](getting-started/requirements.md) | What the server and the client need to run |
 | [Installation guide](getting-started/installation.md) | Step by step, from cloning the project to running it |

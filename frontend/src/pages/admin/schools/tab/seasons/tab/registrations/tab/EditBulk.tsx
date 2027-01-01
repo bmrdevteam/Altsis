@@ -218,7 +218,10 @@ function Basic(props: Props) {
           {role === "student" && (
             <div className={style.row} style={{ marginTop: "24px" }}>
               <ParentPicker
-                options={parentOptions(props.registrationList)}
+                options={parentOptions(
+                  props.registrationList,
+                  props.selectedRegistrationList.map((reg) => reg.user)
+                )}
                 value={parents ?? []}
                 onChange={setParents}
               />
