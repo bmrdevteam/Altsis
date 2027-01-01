@@ -175,13 +175,7 @@ const CommandPalette = ({ onClose }: Props) => {
                       )}
                     </div>
                     <span className={style.categoryBadge}>
-                      {recent.category === "page"
-                        ? i18n.t("common:ui.palette.page")
-                        : recent.category === "user"
-                          ? i18n.t("common:ui.palette.user")
-                          : recent.category === "post"
-                            ? i18n.t("common:ui.palette.post")
-                            : i18n.t("common:ui.palette.course")}
+                      {i18n.t(`common:ui.palette.${recent.category}` as const)}
                     </span>
                   </div>
                 );

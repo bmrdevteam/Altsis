@@ -1,4 +1,4 @@
-export type CommandCategory = "page" | "user" | "course" | "post";
+export type CommandCategory = "page" | "user" | "course" | "board" | "post";
 
 export interface CommandItem {
   id: string;

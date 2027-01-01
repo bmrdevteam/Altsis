@@ -6,6 +6,7 @@ import useAPIv2 from "hooks/useAPIv2";
 import { SidebarData, INavLink } from "layout/sidebar/SidebarData";
 import { TSyllabus } from "types/syllabuses";
 import { TPost } from "types/post";
+import { TBoard } from "types/board";
 import { isAlterStudent } from "pages/boards/altBoard/formAiPermission";
 import { goalsSidebarMode } from "pages/goals/goalSidebarVisibility";
 import { roleName } from "utils/roleName";
@@ -25,13 +26,16 @@ type Found<T> = { query: string; list: T[] };
 const useCommandPaletteSearch = (rawQuery: string) => {
   const query = rawQuery.trim();
   const { currentUser, currentRegistration, currentSchool, currentSeason } = useAuth();
-  const { SyllabusAPI, PostAPI } = useAPIv2();
+  const { SyllabusAPI, PostAPI, BoardAPI } = useAPIv2();
   const navigate = useAppNavigate();
 
   const [courses, setCourses] = useState<Found<TSyllabus>>({ query: "", list: [] });
   const [posts, setPosts] = useState<Found<TPost & { boardName: string }>>({ query: "", list: [] });
   const searching = query.length >= 2;
-  const isLoading = searching && (courses.query !== query || posts.query !== query);
+  // 내가 볼 수 있는 보드(보드 화면과 같은 목록). 처음 찾을 때 한 번 읽는다
+  const [boards, setBoards] = useState<TBoard[] | null>(null);
+  const boardSchool = currentSchool?.boardEnabled === false || currentSchool?.academyFeatures?.boardEnabled === false ? undefined : currentSchool?._id;
+  const isLoading = searching && (courses.query !== query || posts.query !== query || (!!boardSchool && !boards));
   const syllabusCache = useRef<TSyllabus[] | null>(null);
 
   // Page items from SidebarData (flattened)
@@ -152,6 +156,19 @@ const useCommandPaletteSearch = (rawQuery: string) => {
     };
   }, [query, searching, currentRegistration]);
 
+  useEffect(() => {
+    if (!searching || !boardSchool || boards) return;
+    let stale = false;
+    BoardAPI.RBoards({ query: { school: boardSchool, season: currentRegistration?.season } })
+      .then((found) => found.boards)
+      .catch(() => []) // 보드를 읽지 못해도 나머지 결과는 보인다
+      .then((list) => !stale && setBoards(list));
+    return () => {
+      stale = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- BoardAPI는 그릴 때마다 새로 만들어진다
+  }, [searching, boardSchool, boards, currentRegistration?.season]);
+
   // Post search (debounced API call)
   useEffect(() => {
     if (!searching) return;
@@ -201,6 +218,19 @@ const useCommandPaletteSearch = (rawQuery: string) => {
       };
     });
   }, [courses, query, navigate]);
+
+  const boardItems = useMemo((): CommandItem[] => {
+    if (!searching) return [];
+    return (boards ?? [])
+      .filter((board) => matches(board.name, query))
+      .map((board) => ({
+        id: `board-${board._id}`,
+        category: "board" as const,
+        label: board.name,
+        icon: "dashboard",
+        action: () => navigate(`/boards/${board._id}`),
+      }));
+  }, [boards, searching, query, navigate]);
 
   // Build post CommandItems
   const postItems = useMemo((): CommandItem[] => {
@@ -278,6 +308,14 @@ const useCommandPaletteSearch = (rawQuery: string) => {
       });
     }
 
+    if (boardItems.length > 0) {
+      groups.push({
+        category: "board",
+        label: i18n.t("common:ui.palette.board"),
+        items: boardItems.slice(0, MAX_RESULTS_PER_CATEGORY),
+      });
+    }
+
     // Posts (already filtered via API)
     const limitedPosts = postItems.slice(0, MAX_RESULTS_PER_CATEGORY);
     if (limitedPosts.length > 0) {
@@ -289,7 +327,7 @@ const useCommandPaletteSearch = (rawQuery: string) => {
     }
 
     return groups;
-  }, [query, pageItems, personalItems, userItems, courseItems, postItems]);
+  }, [query, pageItems, personalItems, userItems, courseItems, boardItems, postItems]);
 
   const flatResults = useMemo(
     () => results.flatMap((group) => group.items),

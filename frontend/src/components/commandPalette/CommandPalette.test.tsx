@@ -4,6 +4,7 @@ import CommandPalette from "./CommandPalette";
 
 const mockNavigate = jest.fn();
 const mockSearchPosts = jest.fn();
+const mockBoards = jest.fn();
 const mockAuth: any = {
   currentUser: { _id: "me", userId: "s1", academyId: "a", auth: "member" },
   currentSchool: { _id: "school", goalsEnabled: true },
@@ -19,6 +20,7 @@ jest.mock("hooks/useAPIv2", () => ({
       RSyllabuses: async () => ({ syllabuses: [{ _id: "c1", classTitle: "English 회화", userName: "김선생", time: [] }] }),
     },
     PostAPI: { SearchPosts: mockSearchPosts },
+    BoardAPI: { RBoards: mockBoards },
   }),
 }));
 
@@ -32,6 +34,7 @@ beforeEach(() => {
   jest.useFakeTimers();
   mockNavigate.mockReset();
   mockSearchPosts.mockReset().mockResolvedValue({ posts: [] });
+  mockBoards.mockReset().mockResolvedValue({ boards: [{ _id: "b1", name: "교무 행정" }, { _id: "b2", name: "과학반" }] });
   mockAuth.currentRegistration = { ...mockAuth.currentRegistration, role: "student" };
   render(<CommandPalette onClose={jest.fn()} />);
 });
@@ -69,4 +72,16 @@ test("늦게 온 앞 검색어의 게시물은 버린다", async () => {
   await act(async () => answerFirst({ posts: [{ _id: "p1", title: "첫째 글", board: "b" }] }));
   expect(screen.queryByText("첫째 글")).toBeNull();
   expect(screen.getByText("검색 결과가 없습니다")).toBeTruthy();
+});
+
+test("내가 볼 수 있는 보드를 이름으로 찾아 연다. 목록은 한 번만 읽는다", async () => {
+  type("교무");
+  await settle();
+  expect(mockBoards).toHaveBeenCalledWith({ query: { school: "school", season: "season" } });
+  expect(screen.queryByText("과학반")).toBeNull();
+  type("교무 행");
+  await settle();
+  expect(mockBoards).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByText("교무 행정"));
+  expect(mockNavigate).toHaveBeenCalledWith("/boards/b1");
 });
