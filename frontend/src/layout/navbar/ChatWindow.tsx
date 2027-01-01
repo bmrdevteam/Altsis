@@ -548,7 +548,7 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
       onCancelEdit={edit.editing ? edit.cancel : undefined}
       attach={attach}
       focusNonce={inputFocusNonce}
-      autoFocus={!showStorage}
+      autoFocus={!showStorage && "idle"}
       onReply={handleReply}
       onEdit={edit.start}
       onDelete={handleDeleteMessage}

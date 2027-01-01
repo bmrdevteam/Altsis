@@ -51,6 +51,18 @@ describe("ChatInputBar focus", () => {
     expect(field()).toBe(document.activeElement);
   });
 
+  test("idle이면 다른 칸에서 쓰던 커서를 빼앗지 않는다", () => {
+    const other = document.createElement("input");
+    document.body.appendChild(other);
+    other.focus();
+    view = mount(<ChatInputBar value="" onChange={() => {}} onSend={() => {}} autoFocus="idle" />);
+    expect(document.activeElement).toBe(other);
+    view.unmount();
+    other.remove();
+    view = mount(<ChatInputBar value="" onChange={() => {}} onSend={() => {}} autoFocus="idle" />);
+    expect(field()).toBe(document.activeElement);
+  });
+
   test("autoFocus leaves a touch device's keyboard closed", () => {
     const original = window.matchMedia;
     window.matchMedia = ((query: string) => ({

@@ -38,7 +38,7 @@ type Props = {
   onCancelEdit?: () => void;
   attach: ReturnType<typeof useBoardChatFileAttach>;
   focusNonce: number;
-  autoFocus: boolean;
+  autoFocus: boolean | "idle";
   onReply: (msg: TChatMessage) => void;
   onEdit: (msg: TChatMessage) => void;
   onDelete: (messageId: string) => void;

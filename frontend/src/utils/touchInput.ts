@@ -4,6 +4,12 @@ export const isTouchDevice = (): boolean =>
   typeof window.matchMedia === "function" &&
   window.matchMedia("(pointer: coarse)").matches;
 
+/** 지금 글을 쓰는 칸에 커서가 있는가 */
+export const isTyping = (): boolean => {
+  const at = document.activeElement as HTMLElement | null;
+  return !!at && (at.isContentEditable || at.matches("input, textarea, select"));
+};
+
 /**
  * 입력칸에 저절로 커서를 둘지 정한다.
  * 휴대폰·태블릿처럼 손가락으로 쓰는 기기에서는 커서가 들어가는 순간 화면 키보드가 올라와
