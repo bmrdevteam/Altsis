@@ -59,6 +59,7 @@ import {
 } from "../utils/sheetRowQuery.js";
 import { loadWorkflowCandidateMaps } from "../services/workflowCandidates.js";
 import { boardAccess } from "../services/boardAccess.js";
+import { respondentOf } from "../services/respondent.js";
 import { getSchoolTodosForUser } from "../services/schoolTodos.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import { sendAutoNotification, isBoardNotificationEnabled } from "../services/notifications.js";
@@ -209,6 +210,7 @@ export const saveDraft = async (req, res) => {
       return res.status(403).send(bodyOf(respondCheck));
     }
     if (isExamForm(form)) return fail(res, 409, "examUseScreen"); // 시험은 services/quizExam.js 한 길로만 풀고 낸다
+    const respondent = await respondentOf({ academyId: req.user.academyId, board, user: req.user });
 
     const myRows = await AltSheetRow(req.user.academyId)
       .find({
@@ -299,9 +301,7 @@ export const saveDraft = async (req, res) => {
       sheet: form.sheet,
       form: form._id,
       board: form.board,
-      _respondent: req.user._id,
-      _respondentId: req.user.userId,
-      _respondentName: req.user.userName,
+      ...respondent,
       data,
       isDraft: true,
       _updatedAt: now,
@@ -362,6 +362,7 @@ export const create = async (req, res) => {
       return res.status(403).send(bodyOf(respondCheck));
     }
     if (isExamForm(form)) return fail(res, 409, "examUseScreen"); // 시험은 services/quizExam.js 한 길로만 풀고 낸다
+    const respondent = await respondentOf({ academyId: req.user.academyId, board, user: req.user });
     const hasWorkflowFields = form.fields.some(
       (field) => field.type === "approval" || field.type === "circulation"
     );
@@ -679,9 +680,7 @@ export const create = async (req, res) => {
               slotQuery,
               {
                 $set: {
-                  _respondent: req.user._id,
-                  _respondentId: req.user.userId,
-                  _respondentName: req.user.userName,
+                  ...respondent,
                   _submittedAt: now,
                   _updatedAt: now,
                   ...Object.fromEntries(
@@ -731,9 +730,7 @@ export const create = async (req, res) => {
           { ...dupQuery, _respondent: null },
           {
             $set: {
-              _respondent: req.user._id,
-              _respondentId: req.user.userId,
-              _respondentName: req.user.userName,
+              ...respondent,
               _submittedAt: now,
               _updatedAt: now,
               ...Object.fromEntries(
@@ -845,6 +842,7 @@ export const create = async (req, res) => {
           existing.data.set(key, value);
         }
         existing.isDraft = false;
+        existing._respondentClass = respondent._respondentClass;
         existing._submittedAt = now;
         existing._updatedAt = now;
         if (occurrenceKeyToStamp) {
@@ -858,9 +856,7 @@ export const create = async (req, res) => {
           sheet: form.sheet,
           form: form._id,
           board: form.board,
-          _respondent: req.user._id,
-          _respondentId: req.user.userId,
-          _respondentName: req.user.userName,
+          ...respondent,
           data: rowData,
           isDraft: false,
           _submittedAt: now,
@@ -2073,6 +2069,7 @@ export const findPendingApprovals = async (req, res) => {
           fieldLabel: field.label,
           stepLabel: normalized?.steps?.[normalized.currentStep]?.label,
           respondentName: row._respondentName,
+          respondentClass: row._respondentClass,
           respondentId: row._respondentId,
           submittedAt: row._submittedAt || row.createdAt,
           approval: normalized,

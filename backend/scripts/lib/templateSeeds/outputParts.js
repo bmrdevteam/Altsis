@@ -5,9 +5,9 @@
 const HEAD = "background-color: #f1f2f4";
 const WIDTHS = [100, 228, 100, 228];
 const escaped = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const AUTO = { ko: { school: "학교 이름", submitter: "낸 사람", submittedAt: "낸 날" }, en: { school: "School name", submitter: "Submitted by", submittedAt: "Date submitted" } };
+const AUTO = { ko: { school: "학교 이름", submitter: "낸 사람", submitterClass: "학년·반", submittedAt: "낸 날" }, en: { school: "School name", submitter: "Submitted by", submitterClass: "Grade and class", submittedAt: "Date submitted" } };
 
-/** 글 속의 자리: `{칸}` 답 · `{칸[]}` 보기를 모두 적고 고른 것에 표시 · `{칸=한글}` 금액을 한글로 · `{@school}` `{@submitter}` `{@submittedAt}` */
+/** 글 속의 자리: `{칸}` 답 · `{칸[]}` 보기를 모두 적고 고른 것에 표시 · `{칸=한글}` 금액을 한글로 · `{@school}` `{@submitter}` `{@submitterClass}` `{@submittedAt}` */
 const fill = (text, { idOf, locale }) =>
   text.split(/(\{[^{}]+\})/).map((piece) => {
     if (!piece.startsWith("{") || !piece.endsWith("}")) return escaped(piece);

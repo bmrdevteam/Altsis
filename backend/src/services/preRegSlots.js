@@ -20,7 +20,7 @@ export const releaseSlots = async (Rows, slots, respondentFields) => {
   await Rows.updateMany(
     { _id: { $in: slots.map((slot) => slot._id) } },
     {
-      $set: { _respondent: null, _respondentId: null, _respondentName: null, _submittedAt: null, _updatedAt: new Date() },
+      $set: { _respondent: null, _respondentId: null, _respondentName: null, _respondentClass: null, _submittedAt: null, _updatedAt: new Date() },
       ...(Object.keys(unset).length ? { $unset: unset } : {}),
     }
   );

@@ -156,6 +156,7 @@ export const assembleSchoolTodos = ({
               fieldLabel: field.label,
               stepLabel: normalized?.steps?.[normalized.currentStep]?.label,
               respondentName: row._respondentName,
+              respondentClass: row._respondentClass,
               respondentId: row._respondentId,
               submittedAt: row._submittedAt || row.createdAt,
             });

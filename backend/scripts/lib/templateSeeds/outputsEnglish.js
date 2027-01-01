@@ -38,20 +38,24 @@ export const ENGLISH_OUTPUTS = Object.freeze({
   "activity-en-medication.json": [
     ...school("Medication Authorization"),
     rows(["Student", "{Student name and grade}"], "Medication", ["Dose", "{Dose and how it is given}"], ["When", "{When to give it[]}"], ["Signs", "{Signs that it is needed}"], ["Dates", "{First and last day}"], ["Side effects", "{Side effects and allergies}"], ["Attached", "{Prescription label or doctor's order}"]),
-    ...FAMILY,
     heading("Health office"),
     rows(["Review", "{Nurse review[]}"], "Log"),
+    ...FAMILY,
   ],
   "activity-en-incident.json": [
     stamps("Review"),
     titled("Incident Report"),
     rows(["School", "{@school}", "Reported by", "{@submitter}"], ["Date", undefined, "Time"], ["Location", undefined, "Witnesses"], ["Type", "{Type[]}"], ["People", "{People involved}"], ["What happened", "{What happened, in order}"], ["Injury", "{Injury and body part}"], ["First response", "{First response[]}"], ["Family", "{Family contacted[]}"], ["Attached", "{Photos}"], "Follow-up"),
+    gap,
+    sign("Reported by: {@submitter}"),
+    sign("Date: {@submittedAt}"),
   ],
   "activity-en-reimbursement.json": [
     stamps("Approval"),
     titled("Expense Reimbursement"),
     rows(["School", "{@school}", "Requested by", "{@submitter}"], "Purpose", ["Purchased", "{Purchase date}", "Vendor"], ["Category", undefined, "Total", "${Total ($)}"], ["Pre-approved", "{Approved before purchase[]}"], ["Reason", "{Why it could not wait}"], ["Attached", "{Receipts}"], ["Payment", "{Payment[]}"]),
     gap,
+    sign("Signed: {@submitter}"),
     sign("Date: {@submittedAt}"),
   ],
   "activity-en-staff-leave.json": [
@@ -59,6 +63,7 @@ export const ENGLISH_OUTPUTS = Object.freeze({
     titled("Staff Leave Request"),
     rows(["School", "{@school}", "Requested by", "{@submitter}"], ["Leave type", "{Leave type[]}"], "Dates", ["Length", undefined, "Substitute", "{Substitute needed}"], ["Classes", "{Classes to cover and where plans are}"], "Notes", ["Attached", "{Documents}"], ["Covered by", "{Substitute}"]),
     gap,
+    sign("Signed: {@submitter}"),
     sign("Date: {@submittedAt}"),
   ],
   "activity-en-support-referral.json": [
@@ -66,6 +71,7 @@ export const ENGLISH_OUTPUTS = Object.freeze({
     titled("Student Support Referral"),
     rows(["Student", "{Student name and grade}", "Referred by", "{@submitter}"], ["Concern", "{Area of concern[]}"], ["Observed", "{What you have seen, with dates}"], ["Strengths", "{Student strengths}"], ["Tried so far", "{What you have tried and what happened}"], ["Family", "{Family contacted[]}"], ["Status", "{Status[]}"], "Next steps"),
     gap,
+    sign("Signed: {@submitter}"),
     sign("Date: {@submittedAt}"),
   ],
 });

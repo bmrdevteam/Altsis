@@ -166,7 +166,7 @@ export const loadAccessibleAltBoardFormsContext = async (
       ...submittedSheetRowFilter(),
     })
     .select(
-      "form createdAt data _submittedAt _respondentName _respondentId"
+      "form createdAt data _submittedAt _respondentName _respondentClass _respondentId"
     )
     .lean();
 
