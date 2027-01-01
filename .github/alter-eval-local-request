@@ -1,4 +1,4 @@
-/alter-eval set=teacher model=claude-sonnet-5-6 only=vs-w04
+/alter-eval set=teacher model=claude-sonnet-5-6 only=vs-w01,vs-w02,vs-w03,vs-w04,vs-w05,vs-w06,vs-w07,vs-w08,vs-w09,vs-w10,vs-w11,vs-w12
 code=e7de02c7fb95175b8e2aaa717af01687eeea4b1c
 at=2026-12-31T14:00+09:00
-# 중간 모델 비교 (2027-01-01T09:20:54Z)
+# 중간 모델 비교 (2027-01-01T09:24:07Z)
