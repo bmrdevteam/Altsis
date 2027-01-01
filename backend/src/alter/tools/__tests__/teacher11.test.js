@@ -1,4 +1,4 @@
-import { officialBody, withApprovalEnd, withoutUnknownColumns } from "../../../services/docForm/official.js";
+import { officialBody, withApprovalEnd, withLetterEnd, withoutUnknownColumns } from "../../../services/docForm/official.js";
 import { slotQuestionNote } from "../lib/activitySlots.js";
 import { noteActionLines, noteActions } from "../../core/noteActions.js";
 import { wrongTableCounts } from "../../core/tableCounts.js";
@@ -61,4 +61,11 @@ describe("모르는 값뿐인 열", () => {
     expect(dropped).toEqual(["비고"]);
     expect(withoutUnknownColumns(table)).toContain("| 문항 | 난이도 |\n");
   });
+});
+
+test("바깥 기관에 보내는 공문은 기관장 줄 앞에서 「끝.」으로 맺는다", () => {
+  const letter = "수신 솔내도서관장\n\n제목 로비 사용 협조 요청\n\n1. 협조하여 주시기 바랍니다.\n\n2. 회신해 주시기 바랍니다.\n\n**한들중학교장**\n\n전화: (선생님이 채움)";
+  expect(withLetterEnd(letter)).toContain("2. 회신해 주시기 바랍니다.  끝.\n\n**한들중학교장**\n\n전화");
+  const kept = [withLetterEnd(letter), "# 가정통신문\n\n안내드립니다.\n\n한들중학교장", "수신: 내부결재\n제목: 구입\n\n1. 구입합니다."];
+  for (const one of kept) expect(withLetterEnd(one)).toBe(one);
 });

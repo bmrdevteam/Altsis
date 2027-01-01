@@ -22,6 +22,7 @@ export { say, saidOf } from "../alter/core/say.js";
 // 남이 쓴 글 속 AI에게 시키는 문장(없으면 null)
 export { directiveIn } from "../alter/core/pastedInstructions.js";
 export { KNOWLEDGE_RULE } from "../alter/core/knowledgeRule.js";
+export { LETTER_VOICE } from "../alter/core/letterVoice.js"; // 교사가 보낼 글의 말투
 // 같은 종류의 잘 쓴 견본 한 편과 본받는 법(없으면 "")
 export { activityExemplarNote } from "../alter/core/activityExemplars.js";
 export { syllabusExemplarNote } from "../alter/core/syllabusExemplar.js";

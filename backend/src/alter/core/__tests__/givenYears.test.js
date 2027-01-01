@@ -59,3 +59,20 @@ test("앞 대화에서 해와 함께 정한 날짜는 이번 말에 해가 없�
   expect(restateGivenYears("2027년 7월 14일 방학식", said, now, undefined, { heard: "2027학년도 학사 일정표 써 줘" }).text).toBe("2027년 7월 14일 방학식");
   expect(restateGivenYears("2027년 7월 14일 방학식", said, now).text).toBe("2026년 7월 14일 방학식");
 });
+
+describe("요일은 지난해에만 맞고 다가올 그날이 더 가까운 날짜(#2847 154·155묶음)", () => {
+  const now = new Date("2027-01-01T01:00:00Z");
+  const ask = "날짜는 4월 10일 금요일이야. 장소는 강당이야.";
+
+  test("두 날을 함께 알리고 해를 코드가 정하지 않는다", () => {
+    const note = yearsNote(ask, now);
+    expect(note).toContain("2026년 4월 10일(금)");
+    expect(note).toContain("2027년 4월 10일(토)");
+    expect(restateGivenYears("일시: 2026년 4월 10일(금)", ask, now).changed).toBe(0);
+  });
+
+  test("지난해 날이 더 가깝거나 요일이 다가올 해와 맞으면 하나로 정한다", () => {
+    expect(yearsNote("10월 12일 월요일에 다친 일", now)).toContain("해는 2026년 10월 12일(월)");
+    expect(yearsNote("4월 10일 토요일", now)).toBe("");
+  });
+});
