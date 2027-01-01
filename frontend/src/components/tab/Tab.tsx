@@ -78,6 +78,8 @@ const Tab = (props: {
   /** 배지가 무엇을 세는지(마우스를 올리면 보이고 화면 읽기 프로그램이 읽는다). 탭 이름과 다른 것을 셀 때 씀(#783). */
   badgeTitles?: Record<string, string>;
   onTabChange?: (tabKey: string) => void;
+  /** 이미 켜진 탭을 다시 눌렀을 때(그 탭의 첫 화면으로 돌아갈 때 쓴다) */
+  onTabReselect?: (tabKey: string) => void;
   /** 탭 헤더 왼쪽에 붙는 콘텐츠 (예: 프로필) */
   headerStart?: ReactNode;
 }) => {
@@ -128,7 +130,7 @@ const Tab = (props: {
                   className={`${style.tab_menu_item} ${
                     shownKey === value && style.active
                   }`}
-                  onClick={() => select(value)}
+                  onClick={() => (shownKey === value && props.onTabReselect ? props.onTabReselect(value) : select(value))}
                 >
                   {label}
                   {props.badges?.[value] != null && props.badges[value] > 0 && (

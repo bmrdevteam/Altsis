@@ -31,6 +31,9 @@ jest.mock("hooks/useRegisterAlterSnapshot", () => ({
   default: () => undefined,
 }));
 
+const mockSubmitted = { _id: "r1", form: "form1", data: { f1: "낸 글" }, _submittedAt: "2026-12-30T00:00:00.000Z" };
+let mockMyRows: any[] = [];
+
 jest.mock("hooks/useAPIv2", () => {
   const form = {
     _id: "form1",
@@ -46,7 +49,8 @@ jest.mock("hooks/useAPIv2", () => {
     // 활동에 안 보이는 앱 양식이 있는 보드 (실제 전자문서시스템 보드와 같은 조건)
     RAltForms: { forms: [form, { ...form, _id: "app1", kind: "app" }] },
     RAltForm: { form },
-    RAltSheetRowMy: { rows: [] },
+    RAltSheetRowMy: () => ({ rows: mockMyRows }),
+    CAltSheetRow: () => ({ row: mockSubmitted }),
     RPostUnreadCount: { count: 0 },
     RAltSheetRowPendingApprovals: { rows: [], count: 0 },
     RBoardChatRooms: { rooms: [] },
@@ -59,7 +63,10 @@ jest.mock("hooks/useAPIv2", () => {
           // 목록 응답은 늦게 도착시켜, 뒤로 간 다음에 처리되게 한다
           new Promise((resolve) =>
             setTimeout(
-              () => resolve(known[name] ?? { rows: [], forms: [], count: 0 }),
+              () => {
+                const value = known[name] ?? { rows: [], forms: [], count: 0 };
+                resolve(typeof value === "function" ? value() : value);
+              },
               name === "RAltForms" ? 30 : 0
             )
           ),
@@ -114,6 +121,7 @@ let root: Root;
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
 beforeEach(() => {
+  mockMyRows = [];
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -240,5 +248,57 @@ describe("실제 양식 화면에서 뒤로 가기", () => {
     clickTab("문서");
     await flush();
     expect(where(router)).toBe("/a/s/boards/b1#docs");
+  });
+});
+
+// 한 번만 내는 활동은 더 쓸 것이 없어 낸 응답만 보인다. 그 화면에서도 목록으로 나갈 수 있어야 한다.
+describe("한 번만 내는 활동을 낸 뒤", () => {
+  const openSubmitted = async () => {
+    const router = setup(["/a/s/boards", "/a/s/boards/b1"]);
+    await flush();
+    clickText("양식 열기");
+    await flush();
+    mockMyRows = [mockSubmitted];
+    clickText("제출");
+    await flush();
+    expect(where(router)).toContain("mode=responses");
+    return router;
+  };
+  const expectList = (router: any) => {
+    expect(where(router)).toBe("/a/s/boards/b1#activities");
+    expect(has("활동 목록")).toBe(true);
+  };
+
+  it("「활동 목록으로」를 누르면 목록이다", async () => {
+    const router = await openSubmitted();
+    clickSel('button[aria-label="활동 목록으로"]');
+    await flush();
+    expectList(router);
+  });
+
+  it("뒤로 가면 목록이다", async () => {
+    const router = await openSubmitted();
+    await act(async () => {
+      await router.navigate(-1);
+    });
+    await flush();
+    expectList(router);
+  });
+
+  it("「활동」 탭을 누르면 목록이다", async () => {
+    const router = await openSubmitted();
+    clickTab("활동");
+    await flush();
+    expectList(router);
+  });
+
+  it("이미 낸 활동을 쓰는 주소로 열었다가 나와도 목록이다", async () => {
+    mockMyRows = [mockSubmitted];
+    const router = setup(["/a/s/boards", "/a/s/boards/b1?form=form1&mode=respond#activities"]);
+    await flush();
+    expect(where(router)).toContain("mode=responses");
+    clickSel('button[aria-label="활동 목록으로"]');
+    await flush();
+    expectList(router);
   });
 });
