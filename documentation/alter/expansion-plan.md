@@ -152,7 +152,8 @@ PR을 준비하며 고친 것: 예약 실행이 알림·리마인더 틱을 붙�
 | 개인 대화방 | `AlterConversation`, `AlterMessage` | 있음(399) |
 | AIUserProfile, AIMemory | 없음. 가장 가까운 것은 라이브러리의 개인 지침 | 신규(2단계) |
 | AIConnection, OAuth, MCP Client, Google 도구 | 없음. 웹 검색과 이미지 생성만 학원 키로 있다 | 신규(5단계). 선결 조건이 있다 |
-| Browser Agent, 음성 | 없음 | 하지 않는다 |
+| Browser Agent | 없음 | 하지 않는다 |
+| 음성 | 말로 쓰기(`frontend/src/components/voice`). 기기 안에서 글로 바꾼다(2027-01-01) | 입력만. 말로 답하지는 않는다 |
 | `pages/ai/*`, `aiContext`, `aiStore`, `hooks/ai/*` | Alter 패널, `alterContext`, `useAPIv2` | 만들지 않는다. 기존 패널을 확장 |
 
 ---
@@ -281,7 +282,7 @@ PR을 준비하며 고친 것: 예약 실행이 알림·리마인더 틱을 붙�
 3. 드라이브는 사용자가 고른 파일만 다룬다.
 4. 외부 MCP 서버 연결. 소유자가 허용한 서버만, 읽기 전용, 결과는 untrusted, 학생 데이터는 내보내지 않는다.
 
-하지 않는 것: Gmail, 서버 브라우저 자동화, 음성. 필요가 확인되면 따로 계획한다.
+하지 않는 것: Gmail, 서버 브라우저 자동화, 음성 대화(말로 쓰기는 2027-01-01에 넣었다). 필요가 확인되면 따로 계획한다.
 
 ### 상시 — 운영 화면
 
