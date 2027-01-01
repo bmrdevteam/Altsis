@@ -36,6 +36,11 @@ test("답을 표지마다 읽는다. 모르는 도구나 깨진 값이면 읽지
   for (const text of [card({ tool: "send_message", args: {} }), "<<<CARD>>>\n[{깨짐", "그냥 쓴 글", '<<<ASK>>>\n{"question":"?","options":["하나"]}']) expect(readQuick(text).act).toBe("unread");
 });
 
+test("활동 이름에 든 「계획」은 문서를 쓰라는 말이 아니다. 활동 기간을 바꾸는 말은 설정 카드로 끝난다(174묶음)", () => {
+  expect(names(turn("2학년 보드의 「겨울 방학 학습 계획 설문」 활동 기간을 1월 4일 9시부터 1월 15일 18시까지로 바꿔 줘"))).toEqual(["change_setting"]);
+  expect(names(turn("학습 계획서 만들어 줘. 기간은 1월 4일부터야"))).toBeNull();
+});
+
 test("일정을 넣는 말은 한 번 불러 바로 카드를 낸다. 말하지 않은 끝 시각을 밝힌다", async () => {
   const fake = tools();
   const reply = says(card({ tool: "create_calendar_event", args: { title: "3학년 진로 상담", date: "2027-01-08", startTime: "15:00" } }));
