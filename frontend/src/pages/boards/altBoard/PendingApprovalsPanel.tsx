@@ -65,6 +65,10 @@ type Props = {
   onOpenHandled?: () => void;
   /** 할 일·승인 카드 키워드 필터 (제목·응답자) */
   keyword?: string;
+  /** 결재 창만 띄운다. 보드에 들어갈 수 없는 결재자가 할 일이나 알림에서 열 때 쓴다 */
+  onlyPopup?: boolean;
+  /** onlyPopup의 창이 닫힘. 그 응답이 내 차례가 아니면 found는 false */
+  onPopupClosed?: (found: boolean) => void;
   /** 상태 칩 선택 시 할 일 UI만 숨김 (데이터·뱃지 로드는 유지) */
   hidden?: boolean;
   /** 키워드 적용 후 결재/승인진행 건수 (할 일 칩용) */
@@ -109,6 +113,8 @@ const PendingApprovalsPanel = ({
   onOpenHandled,
   keyword = "",
   hidden = false,
+  onlyPopup = false,
+  onPopupClosed,
   onVisibleTodoCounts,
   gradeCards,
   gradeCount = 0,
@@ -222,6 +228,20 @@ const PendingApprovalsPanel = ({
     }
   };
 
+  // 결재 창만 띄운 때: 창이 닫히거나 열 것이 없으면 부른 쪽에 알린다
+  const popupOpened = !!active;
+  const popupWasOpen = useRef(false);
+  useEffect(() => {
+    if (!onlyPopup || loading) return;
+    if (popupOpened) {
+      popupWasOpen.current = true;
+      return;
+    }
+    const waiting = !popupWasOpen.current && [...items, ...outgoing].some((item) => String(item.rowId) === String(openRowId));
+    if (!waiting) onPopupClosed?.(popupWasOpen.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 창이 열리고 닫힐 때만 본다
+  }, [onlyPopup, loading, popupOpened]);
+
   const visibleItems = useMemo(
     () => items.filter((item) => pendingMatchesKeyword(item, keyword)),
     [items, keyword]
@@ -257,7 +277,7 @@ const PendingApprovalsPanel = ({
     visibleOutgoing.length +
     gradeCount +
     unsubmittedCount;
-  const showTodoSection = todoCount > 0;
+  const showTodoSection = todoCount > 0 && !onlyPopup;
   const isReadonly = activeKind === "outgoing";
 
   const visibleFields = (active?.fields || []).filter(
@@ -282,7 +302,7 @@ const PendingApprovalsPanel = ({
     activeApprovalField
   );
   const canEditActive =
-    !!active && (canDeleteAnyRow || isActiveCurrentApprover);
+    !!active && !onlyPopup && (canDeleteAnyRow || isActiveCurrentApprover);
 
   const handleEdit = () => {
     if (!active) return;

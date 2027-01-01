@@ -29,6 +29,7 @@ router.get("/:_id/ai-chat/sessions", isLoggedIn, requireAcademyAlter, formAiChat
 
 // Alt Form CRUD
 router.post("/", isLoggedIn, altForms.create);
+router.get("/school-approvers", isLoggedIn, altForms.findSchoolApprovers);
 router.get("/:_id?", isLoggedIn, altForms.find);
 router.put("/:_id", isLoggedIn, altForms.update);
 router.delete("/:_id", isLoggedIn, altForms.remove);

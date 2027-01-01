@@ -85,6 +85,7 @@ import SheetSummaryView from "./SheetSummaryView";
 import { isOpenSlot } from "./preRegOptions";
 import SheetApprovalListView from "./SheetApprovalListView";
 import ActivityOutputView from "./output/ActivityOutputView";
+import { pickedApproverIds } from "./pickedApproverIds";
 import RecordButton from "./record/RecordButton";
 import OutputBar from "./output/OutputBar";
 import type { TOutputView } from "./output/OutputViewSwitch";
@@ -1230,6 +1231,8 @@ const AltSheetView = ({
         board.circulationCandidates ?? []
       )
         .map((user) => user.userId)
+        // 목록에는 학교 후보가 없다. 낼 때 서버가 다시 보므로 먼저 고른 사람을 그대로 둔다
+        .concat(selectedForm.settings?.approverRange === "school" ? pickedApproverIds(row.data, selectedForm.fields) : [])
         .filter(Boolean),
       circulationCandidateIds: circulationCandidates
         .map((user) => user.userId)

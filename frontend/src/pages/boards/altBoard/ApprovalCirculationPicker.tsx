@@ -49,9 +49,9 @@ const memberMatchesFormWriterGroup = (
   return !!(member.role && groups[member.role]);
 };
 
-type TApprovalFormWriters = { writers?: TBoardMembers | null };
+type TApprovalFormWriters = { writers?: TBoardMembers | null; schoolApprovers?: TApprovalApprover[] };
 
-/** 양식 작성 권한이 지정되면 그 명단. 아니면 보드 작성자 + 보드 관리자. */
+/** 양식 작성 권한이 지정되면 그 명단. 아니면 보드 작성자 + 보드 관리자. 결재자 범위가 「학교」면 학교의 교사와 관리자를 잇는다. */
 export function approvalCandidatesForForm(
   form: TApprovalFormWriters | null | undefined,
   board: TBoard,
@@ -69,7 +69,7 @@ export function approvalCandidatesForForm(
             )
           )
         : [];
-    return uniqueApprovalCandidates(form?.writers?.users, fromGroups);
+    return uniqueApprovalCandidates(form?.writers?.users, fromGroups, form?.schoolApprovers);
   }
 
   const roleBased = resolvedMembers.filter((member) => {
@@ -79,7 +79,8 @@ export function approvalCandidatesForForm(
   return uniqueApprovalCandidates(
     board.writers?.users,
     roleBased,
-    boardCreator(board)
+    boardCreator(board),
+    form?.schoolApprovers
   );
 }
 

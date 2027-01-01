@@ -27,6 +27,7 @@ import { TBoard } from "types/board";
 import { isSchoolManager } from "utils/schoolManager";
 import { resolveBoardCoverColor } from "utils/boardCoverColor";
 import { getBoardCourseSurfacePath } from "utils/boardCoursePath";
+import { approvalInsteadOfBoard } from "./outsideApprovalPath";
 import { boardSchoolRedirectPath } from "./boardSchoolRedirectPath";
 
 import BoardManagePopup from "./popup/BoardManage";
@@ -111,6 +112,11 @@ const BoardPid = () => {
         setIsLoading(false);
       })
       .catch((err) => {
+        const approval = approvalInsteadOfBoard(err?.response?.status, boardId, location.search);
+        if (approval) {
+          navigate(approval, { replace: true });
+          return;
+        }
         ALERT_ERROR(err);
         navigate("/boards", { replace: true });
       });
