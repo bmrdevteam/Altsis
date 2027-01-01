@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-6b66b3638b74bbfe -->
+<!-- guide-source-ko: sha256-e81b33d9c3b2fcc8 -->
 # Work together on boards
 
 Sign-ups, exams, approvals, documents, and chat, all on one board.
@@ -50,6 +50,7 @@ Set how people sign up, publish it, and see the results in tables and charts.
 - There are four sign-up methods: no limit, first come, seat booking, and set slots.
 - If there is a fee, add a bank account to show the amount and account together.
 - Send a reminder to people who have not submitted.
+- To take sign-ups from people without an account, make a link with “Accept without an account” under “More” on the activity card. They get a receipt. A school admin has to turn it on first.
 
 See also: [Activities and sign-ups](../features/shift.md#activity), [Boards guide](../user-guide/boards.md)
 
@@ -118,6 +119,8 @@ Approve absence notes and field trip requests in order.
 
 - Once anyone approves it, the person who submitted cannot edit it.
 - Add people who only need to read it under “Circulation”.
+- Press “Auto-create” in the activity's “Print form” tab, and each response shows as a one-page document with its approval box.
+- If an approver is not on the board, turn on “Choose approvers from the whole school” in “Settings”.
 - Notifications arrive only if the school, the board, and your own settings are all on.
 
 See also: [Approvals](../features/shift.md#approval), [Approval guide](../user-guide/approval.md)
@@ -185,8 +188,8 @@ Share notices and talk without leaving the board.
 
 **Good to know**
 
-- Everyone on the board sees the general chat. There are also team rooms for invited people and 1:1 chats.
-- For 1:1 chats outside a board, use the chat icon at the top.
+- Everyone on the board sees the general chat. There are also team rooms for invited people.
+- See 1:1 chats in the window under the chat icon at the top. Pressing a member's name on a board opens it too.
 - Press and hold a message to reply or add an emoji.
 
 See also: [Chat](../features/shift.md#chat), [Chat guide](../user-guide/chat.md)

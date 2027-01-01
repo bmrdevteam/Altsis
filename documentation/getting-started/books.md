@@ -6,28 +6,28 @@
 
 처음부터 다 읽지 않아도 됩니다. 필요한 장을 펴고, 그림을 보며 따라 합니다.
 
-| 책 | 내용 | 쪽수 | 받기 |
+| 책 | 내용 | 쪽수 | 보기 |
 |---|---|---|---|
-| 1권 학교생활 | 수업과 평가에서 보드, 결재, Alter까지 | 240쪽 | [PDF 받기](/guide-books/guide-1.pdf) |
-| 2권 학교 만들기 | 학교를 열고 첫 학기를 시작하기까지 | 197쪽 | [PDF 받기](/guide-books/guide-2.pdf) |
+| 1권 학교생활 | 수업과 평가에서 보드, 결재, Alter까지 | 246쪽 | [펼쳐 보기](/guide-books/guide-1.pdf) |
+| 2권 학교 만들기 | 학교를 열고 첫 학기를 시작하기까지 | 201쪽 | [펼쳐 보기](/guide-books/guide-2.pdf) |
 
 ## 사람마다 한 권, 소책자
 
-「읽기용」은 화면에서 한 쪽씩 봅니다. 「A4 인쇄용」은 학교 복사기로 뽑아 접는 파일입니다.
+「읽기용」은 화면에서 한 쪽씩 봅니다. 「A4 인쇄용」은 학교 복사기로 뽑아 접는 파일입니다. 누르면 그 자리에서 펼쳐지고, 위쪽의 「받기」를 누르면 PDF로 내려받습니다.
 
 | 소책자 | 쪽수 | 읽기용 | A4 인쇄용 |
 |---|---|---|---|
-| 교사용, 선생님의 첫 주 | 20쪽 | [받기](/guide-books/teacher.pdf) | [A4 5장](/guide-books/teacher-a4.pdf) |
-| 학생용, 내가 만드는 한 학기 | 16쪽 | [받기](/guide-books/student.pdf) | [A4 4장](/guide-books/student-a4.pdf) |
-| 학부모용, 집에서 보는 학교 | 16쪽 | [받기](/guide-books/parent.pdf) | [A4 4장](/guide-books/parent-a4.pdf) |
-| 관리자용, 학교를 여는 여섯 걸음 | 20쪽 | [받기](/guide-books/admin.pdf) | [A4 5장](/guide-books/admin-a4.pdf) |
-| 교사와 관리자를 묶은 책 | 40쪽 | [받기](/guide-books/teacher-admin.pdf) | [A4 10장](/guide-books/teacher-admin-a4.pdf) |
+| 교사용, 선생님의 첫 주 | 20쪽 | [펼쳐 보기](/guide-books/teacher.pdf) | [A4 5장](/guide-books/teacher-a4.pdf) |
+| 학생용, 내가 만드는 한 학기 | 16쪽 | [펼쳐 보기](/guide-books/student.pdf) | [A4 4장](/guide-books/student-a4.pdf) |
+| 학부모용, 집에서 보는 학교 | 16쪽 | [펼쳐 보기](/guide-books/parent.pdf) | [A4 4장](/guide-books/parent-a4.pdf) |
+| 관리자용, 학교를 여는 여섯 걸음 | 20쪽 | [펼쳐 보기](/guide-books/admin.pdf) | [A4 5장](/guide-books/admin-a4.pdf) |
+| 교사와 관리자를 묶은 책 | 40쪽 | [펼쳐 보기](/guide-books/teacher-admin.pdf) | [A4 10장](/guide-books/teacher-admin-a4.pdf) |
 
 학교를 소개하는 자리라면 세 번 접는 [소개 리플릿](/guide-books/leaflet-a4.pdf)도 있습니다.
 
 ## A4로 뽑아 접기
 
-1. 「A4 인쇄용」 파일을 엽니다.
+1. 컴퓨터에서 「A4 인쇄용」을 펼치고 위쪽의 「새 창」을 눌러 인쇄합니다. 「받기」로 내려받은 파일을 열어 뽑아도 됩니다.
 2. 인쇄 창에서 **양면**, **짧은 쪽으로 넘기기**, **실제 크기**(100%)를 고릅니다.
 3. 뽑힌 차례 그대로 반으로 접습니다.
 4. 첫 장의 접는 선에 표시된 두 자리에 스테이플러를 찍습니다.

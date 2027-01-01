@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-6db050a55326a6a6 -->
+<!-- guide-source-ko: sha256-7e19bbaadf43960c -->
 # Set up your school
 
 Fill an empty academy with a school, people, and a season.
@@ -84,7 +84,7 @@ Give school admin rights to the person who will look after seasons and forms.
 
 1. In the user list, press “Details” for that person
 2. Open the “Schools” tab
-3. Check “Admin of this school” in the row for your school
+3. Turn on “Admin of this school” in the row for your school and press “OK”
 4. When they sign in again, “Manage” shows on the left
 
 <!-- screen usr-6: Start from “Details” in the user list -->

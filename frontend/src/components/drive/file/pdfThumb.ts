@@ -1,39 +1,9 @@
-/** PDF의 첫 쪽을 그린다. 라이브러리는 처음 쓸 때 public/pdf-lib(scripts/syncPdfLib.js)에서 받는다. */
-import pdfjs from "pdfjs-dist/package.json";
+/** PDF의 첫 쪽을 그린다 */
+import { openPdf } from "components/pdf/pdfLib";
 import { blank, HEIGHT, WIDTH } from "./imageThumb";
 
-type TPdfPage = {
-  getViewport: (options: { scale: number }) => { width: number; height: number };
-  render: (options: object) => { promise: Promise<void> };
-};
-type TPdfDocument = { getPage: (at: number) => Promise<TPdfPage> };
-type TPdfLib = {
-  GlobalWorkerOptions: { workerSrc: string };
-  getDocument: (options: object) => { promise: Promise<TPdfDocument>; destroy: () => Promise<void> };
-};
-
-const BASE = `${process.env.PUBLIC_URL || ""}/pdf-lib/${pdfjs.version}/`;
-let library: Promise<TPdfLib> | undefined;
-const load = () => {
-  library ??= import(/* webpackIgnore: true */ `${window.location.origin}${BASE}pdf.js`).then((lib: TPdfLib) => {
-    lib.GlobalWorkerOptions.workerSrc = `${BASE}pdf.worker.js`;
-    return lib;
-  });
-  library.catch(() => {
-    library = undefined;
-  });
-  return library;
-};
-
 export const drawPdf = async (bytes: ArrayBuffer): Promise<HTMLCanvasElement> => {
-  const lib = await load();
-  const task = lib.getDocument({
-    data: new Uint8Array(bytes),
-    cMapUrl: `${BASE}cmaps/`,
-    cMapPacked: true,
-    standardFontDataUrl: `${BASE}standard_fonts/`,
-    isEvalSupported: false,
-  });
+  const task = await openPdf(bytes);
   try {
     const page = await (await task.promise).getPage(1);
     const { canvas, context, ratio } = blank();

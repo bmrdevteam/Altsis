@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-89446c7f19d37b4a -->
+<!-- guide-source-ko: sha256-69e5e56ceee993c8 -->
 # Activities
 
 With an activity, you write questions, publish them, and read the responses in a table. Club sign-ups, meeting times, field trip fees, short quizzes, and reflection papers are all activities. An activity closes by itself when the seats run out, and it shows you the names of those who have not submitted.
@@ -32,7 +32,7 @@ Each activity you create becomes a card in the list. The buttons on the right of
 
 Press the funnel button to search by title, show only activities that are open or closed, or sort by “Due soon”.
 
-If you only press “Save”, the activity stays unpublished. No one but you sees it, so take a few days to work on it if you like.
+If you only press “Save”, the activity stays unpublished. No one but you sees it, so take a few days to work on it if you like. “Save” and “Publish” are at the top of the edit screen. If you go back to the list without saving, you are asked once.
 
 > [!NOTE]
 > **Publishing does not send a notification**
@@ -100,7 +100,7 @@ The activity's “Settings” tab decides who submits, until when, and how many 
 
 | Setting | At first | If you change it |
 |---|---|---|
-| Start, Due | None | No one can submit before the start or after the due time. |
+| Start, Due | None | No one can submit before the start or after the due time. If the start is later than the due time, the activity is not saved. |
 | AI use | Not set | Tells students how far they may use AI in this activity. |
 | Multiple responses | Not allowed | One person can submit several times. |
 | Edit responses | Not allowed | People can edit or delete what they submitted until it is due. |
@@ -124,11 +124,11 @@ For each activity, set how far students may use AI under “AI use” on the “
 
 ### Activities that repeat every week
 
-For something that comes around each week, such as a reading log, use “Weekly schedule”. You can turn it on once “Required”, “Multiple responses”, “Start”, and “Due” are all set. A new round opens at the start time on each day you choose, and people submit once before the end time on the day you set. The end can be the same day or up to 14 days later. The target number of submissions fills itself in from the dates and days.
+For something that comes around each week, such as a reading log, use “Weekly schedule”. You can turn it on once “Required”, “Multiple responses”, “Start”, and “Due” are all set. A new round opens at the start time on each day you choose, and people submit once before the end time on the day you set. The end can be the same day or up to 14 days later. The target number of submissions fills itself in from the dates and days. In the records, a “Round” column shows which round each response belongs to, and the funnel button filters by round.
 
 ### Write the rows yourself
 
-Sometimes it is not students who submit, but a teacher keeping observation notes or a lending log. Turn on “Direct entry mode”. The response screen goes away, and you add one line at a time by pressing “Add row” in the sheet in the records.
+Sometimes it is not students who submit, but a teacher keeping observation notes or a lending log. Turn on “Direct entry mode”. The response screen goes away, and you add one line at a time by pressing “Add row” in the sheet in the records. A row with nothing in it is not counted as a response.
 
 ## First come and booking
 
@@ -149,6 +149,8 @@ If the workshop has eight workbenches, take only eight people from the start. Yo
 | Set slots | Meeting times, seats | People choose only from slots you made beforehand. |
 
 Respondents see how many seats are left before they choose. A full option is marked “Full” and cannot be pressed. A seat is yours only once you press “Submit”. If someone else fills it while you are writing, you see “Just filled up”, and the answers you wrote stay where they are. Choose another seat and carry on. When a submitted response is deleted, its seat opens again. The same person cannot sign up for the same seat twice.
+
+When fields such as a date and a period are grouped, people have to choose all of them to hold a seat. If they choose only some, they see “Your slot is not complete” with the fields that are left. If they leave all of them empty, they submit without a seat. To make them choose, turn on “Required” for those questions.
 
 ### Make meeting times and seats beforehand
 
@@ -343,7 +345,7 @@ For work with no single right answer, such as a reading report, turn on “Asses
 
 A rubric is a table of grading criteria. For each level, you write a name, a description, and a score. Instead of a rubric you can choose “Manual score”, where you enter only a number, or “Self-declared”, which gives the points for submitting. If you link several rubrics to one question, their scores add up. Download a rubric you made with “Export”, and use it again in another activity with “Import”.
 
-“Save grading” and “Confirm” are different. Saving keeps a draft that only teachers see. Students see the score and comments only after you confirm. If a student edits the work and submits again, the confirmation is undone. Read it again and confirm. If you confirmed by mistake, press “Cancel confirmation”, and the result is hidden from the student again.
+The total changes as you choose levels or enter points. “Save grading” and “Confirm” are different. Saving keeps a draft that only teachers see. Students see the score and comments only after you confirm. If a student edits the work and submits again, the confirmation is undone. Read it again and confirm. If you confirmed by mistake, press “Cancel confirmation”, and the result is hidden from the student again.
 
 If you put an AI chatbot in an activity in assessment mode, students can press “Feedback” to get comments on the answer they are writing. It only comments, based on the rubric, and shows no level or score. The teacher decides the score.
 

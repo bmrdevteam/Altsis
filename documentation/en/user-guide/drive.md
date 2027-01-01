@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-9ad0fb952f39e4b5 -->
+<!-- guide-source-ko: sha256-2035a9149f004c69 -->
 # Drive and sharing outside
 
 Drive is where files stay beside the work, not with a person. Camp files go on the camp board, and your own preparation goes in your own drive. When something has to leave the school, you send a link instead of the file.
@@ -42,7 +42,7 @@ Only you see My drive. Even a school admin can see only how much space you use a
 
 ![What each person can do in each place](/guide-images/en/1-13-2.webp)
 
-In a board drive, the person who uploaded a file can edit it, move it, and put it in the trash. Board managers can do the same with files that others uploaded. Parent accounts have no My drive. Parents only view and download files on the boards they can see.
+In a board drive, the person who uploaded a file can edit it, move it, and put it in the trash. Board managers can do the same with files that others uploaded. Parent accounts have no My drive. Parents only view and download files on the boards they can see and in “Received files”.
 
 > [!WARNING]
 > **You cannot choose who sees each file**
@@ -144,7 +144,7 @@ When you put a file from a board drive in the trash, it does not disappear only 
 
 ![The path of a deleted file](/guide-images/en/1-13-4.webp)
 
-If you deleted it just now, press “Undo”, which appears for a moment at the bottom of the screen. If some time has passed, press “Restore” in “Trash”. A board file can be restored by the person who put it in the trash and by board managers. Only board managers can delete it for good before its time. If its folder is gone, the file comes back at the top level.
+If you deleted it just now, press “Undo”, which appears for a moment at the bottom of the screen. If some time has passed, press “Restore” in “Trash”. The folder each file was in is shown under its name. A board file can be restored by the person who put it in the trash and by board managers. Only board managers can delete it for good before its time. If its folder is gone, the file comes back at the top level.
 
 Files in the trash still use storage. The limit for My drive starts at 5GB for teachers and 1GB for students, and a school admin can change it. You see how much you have used at the bottom left. When it is full, you cannot upload anything new, but you can still view, download, and delete the files you have.
 
