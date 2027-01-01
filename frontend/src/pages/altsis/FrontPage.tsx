@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import SiteView from "components/sitePage/SiteView";
 import { innerHref } from "./altsisPath";
 import { readFrontSite, TFrontSlot } from "./frontSite";
+import { downloadGuideBook } from "./guideBooks";
 import { NEWS } from "./news.generated";
 import { latestNews, newsIn } from "./newsList";
 import { fillNews } from "./siteNews";
@@ -35,6 +36,7 @@ const FrontPage = ({ base, slot }: { base: string; slot: TFrontSlot }) => {
 
   const go = useCallback(
     (href: string) => {
+      if (downloadGuideBook(href)) return;
       const to = innerHref(base, href);
       if (to) navigate(to);
     },

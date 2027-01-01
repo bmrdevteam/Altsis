@@ -1,6 +1,6 @@
 /**
- * 첫 페이지와 도입 문서의 모양: 안내서(책)의 표지와 본문처럼. 짙은 쪽은 표지, 흰 쪽은 본문이고 설명 글은 본문 글꼴로 쓴다. 만든 문서(public/altsis/*.html)에 함께 담긴다(build.js).
- * 앱의 Altsis 페이지(src/pages/altsis/altsis.module.scss)와 같은 색을 쓴다.
+ * 첫 페이지와 도입 문서의 모양: 안내서(책)의 표지와 본문처럼. 하늘색 쪽은 표지, 흰 쪽은 본문이고 설명 글은 본문 글꼴로 쓴다. 만든 문서(public/altsis/*.html)에 함께 담긴다(build.js).
+ * 앱의 Altsis 페이지와 같은 색을 쓴다(src/style/_altsisColors.scss).
  */
 :root {
   --font: "Pretendard Variable", Pretendard, system-ui, "Malgun Gothic", sans-serif;
@@ -10,28 +10,33 @@
   --t-md: 1.3125rem;
   --t-lg: clamp(1.75rem, 1.2rem + 2vw, 2.75rem);
   --t-xl: clamp(2.75rem, 1.4rem + 6vw, 6.25rem);
-  --brand: #0f766e;
-  --brand-deep: #10302f;
-  --brand-night: #10302f;
-  --ink: #1a1c1c;
+  --brand: #1f56b0;
+  --brand-deep: #d3e2fa;
+  --ink: #1a1c20;
   --muted: #4f5655;
-  --amber: #ffb020;
+  --press: #1f56b0;
   --paper: #fff;
-  --line: #c9cfce;
-  --band: #eef5f3;
+  --line: #c8cfd9;
+  --band: #edf3fd;
   --body: "Noto Serif KR", serif;
-  --alt-bg: #ffb020;
-  --shift-bg: #8fc4bd;
-  --ctrl-bg: #d9efeb;
-  --alt: #0f766e;
-  --shift: #0f766e;
-  --ctrl: #0f766e;
+  --alt-bg: #1f56b0;
+  --shift-bg: #7799d1;
+  --ctrl-bg: #afcaf3;
+  --alt: #1f56b0;
+  --shift: #1f56b0;
+  --ctrl: #1f56b0;
   --wrap: min(1080px, calc(100vw - 48px));
-  --dim: #174846;
-  --edge: #0a2322;
-  --pale: #8fc4bd;
-  --amber-edge: #c98a12;
+  --dim: #afcaf3;
+  --edge: #7799d1;
+  --pale: #1e488c;
+  --press-edge: #163c7b;
+  --on-press: #fff;
   --side: max(24px, 50vw - 540px);
+  --on: #1a1c20;
+  --on-soft: #1b2b44;
+  --spark: #1f56b0;
+  --rule: #9db8e4;
+  --dim-hover: #c7daf7;
 }
 
 *,
@@ -120,18 +125,18 @@ p {
   transform: translateY(1px) scale(0.99);
 }
 
-.btn-amber {
-  background: var(--amber);
-  border-bottom: 5px solid var(--amber-edge);
-  color: var(--ink);
+.btn-press {
+  background: var(--press);
+  border-bottom: 5px solid var(--press-edge);
+  color: var(--on-press);
 }
 
-.btn-amber:hover {
-  background: #ffc04d;
+.btn-press:hover {
+  background: color-mix(in srgb, var(--press) 86%, #fff);
 }
 
 .btn-ghost {
-  color: #fff;
+  color: var(--on);
   background: var(--dim);
   border-bottom: 5px solid var(--edge);
   box-shadow: none;
@@ -139,7 +144,7 @@ p {
 
 .btn-ghost:hover {
   box-shadow: none;
-  background: #1f5653;
+  background: var(--dim-hover);
 }
 
 .btn-large {
@@ -149,24 +154,14 @@ p {
 }
 
 .mark {
-  width: 30px;
-  height: 30px;
-  background: var(--amber);
-  color: var(--brand-night);
   display: block;
   flex: none;
-  text-align: center;
-  font-weight: 850;
-  font-size: 15px;
-  letter-spacing: -0.04em;
-  border-radius: 7px;
-  border-bottom: 3px solid var(--amber-edge);
-  line-height: 28px;
+  width: 44px;
 }
 
 .hero {
   background: var(--brand-deep);
-  color: #fff;
+  color: var(--on);
   isolation: isolate;
   position: relative;
   overflow: clip;
@@ -202,7 +197,7 @@ p {
   font-weight: 720;
   flex: none;
   background: none;
-  color: var(--amber);
+  color: var(--spark);
   padding: 0;
 }
 
@@ -247,7 +242,7 @@ p {
 .hero-lede {
   max-width: 29em;
   margin-top: 26px;
-  color: #d3e6e3;
+  color: var(--on-soft);
   font-size: 1.1875rem;
   line-height: 1.8;
 }
@@ -328,7 +323,7 @@ p {
   width: 100%;
   transform-origin: 0;
   transform: scaleX(0);
-  background: var(--amber);
+  background: var(--press);
 }
 
 .caption {
@@ -363,25 +358,63 @@ section:not(.hero) {
   line-height: 1.85;
 }
 
-.shot {
+/* 시연과 그 설명. 넓은 화면에서는 나란히 놓고, 시연은 창 높이 안에 다 들어오는 크기로 둔다 */
+.show {
   margin-top: 48px;
+}
+
+@media (min-width: 861px) {
+  .show {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 280px;
+    gap: 36px;
+    align-items: start;
+  }
+
+  .show .window,
+  .show .pair {
+    width: min(100%, (100svh - 88px) * 1.6);
+  }
+
+  .showcase {
+    display: grid;
+    width: auto;
+    margin: 52px var(--side) 0;
+    grid-template-columns: 250px minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    column-gap: 24px;
+  }
+
+  .showcase > * {
+    grid-column: 1;
+  }
+
+  .showcase #keys {
+    grid-template-columns: minmax(0, 1fr);
+    margin-bottom: 0;
+  }
+
+  .stagebox {
+    grid-row: 1 / 4;
+    grid-column: 2;
+    width: min(100%, (100svh - 88px) * 1.6);
+  }
 }
 
 .facts {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   border-top: 2px solid var(--ink);
   border-bottom: 1px solid var(--ink);
-  margin: 40px 0 0;
+  margin: 0;
 }
 
 .facts div {
-  padding: 18px 24px 18px 0;
+  padding: 18px 0 20px;
 }
 
 .facts div + div {
-  border-left: 0;
-  padding-left: 0;
+  border-top: 1px solid var(--line);
 }
 
 .facts dt {
@@ -421,12 +454,12 @@ section:not(.hero) {
   font-size: 0.8125rem;
   font-weight: 700;
   border-radius: 5px;
-  background: #eef5f3;
+  background: var(--band);
 }
 
 .badge.def {
-  background: #fdf3dc;
-  color: #8a5a00;
+  background: var(--brand-deep);
+  color: var(--press-edge);
 }
 
 .card h3 {
@@ -448,6 +481,10 @@ section:not(.hero) {
 .foot-note {
   color: var(--muted);
   margin-top: 26px;
+}
+
+.foot-note + .foot-note {
+  margin-top: 10px;
 }
 
 .two {
@@ -537,7 +574,7 @@ section:not(.hero) {
 }
 
 .cta {
-  color: #fff;
+  color: var(--on);
   isolation: isolate;
   display: grid;
   justify-items: start;
@@ -731,7 +768,7 @@ section:not(.hero) {
   display: none;
   place-items: center;
   cursor: pointer;
-  background: #10302fcc;
+  background: #163c7bcc;
 }
 
 .js .stop {
@@ -746,7 +783,7 @@ section:not(.hero) {
 
 button:focus-visible,
 a:focus-visible {
-  outline: 3px solid var(--amber);
+  outline: 3px solid var(--press);
   outline-offset: 3px;
 }
 
@@ -758,7 +795,7 @@ a:focus-visible {
 
 .facts .pg {
   position: absolute;
-  right: 24px;
+  right: 0;
   top: -2px;
   transform: scaleX(0);
   transform-origin: 0;
@@ -766,7 +803,6 @@ a:focus-visible {
 
 .pair {
   position: relative;
-  margin-top: 48px;
   padding: 0 13% 5% 0;
 }
 
@@ -784,9 +820,34 @@ a:focus-visible {
   display: block;
 }
 
+.layers g:nth-child(1) rect {
+  fill: var(--brand-deep);
+}
+
+.layers g:nth-child(2) rect {
+  fill: var(--dim);
+}
+
+.layers g:nth-child(3) rect {
+  fill: var(--edge);
+}
+
+.layers g:nth-child(4) rect {
+  fill: var(--press);
+}
+
 .layers text {
+  fill: var(--ink);
   font-family: var(--font);
   font-weight: 720;
+}
+
+.layers g:nth-child(-n + 2) text {
+  fill: var(--on);
+}
+
+.layers g:nth-child(4) text {
+  fill: var(--on-press);
 }
 
 .js .layers g {
@@ -840,7 +901,7 @@ a:focus-visible {
   top: -7px;
   width: 12px;
   height: 12px;
-  background: var(--amber);
+  background: var(--press);
   transform: scale(0);
   transition: transform 0.5s cubic-bezier(0.34, 1.8, 0.64, 1);
   border-radius: 50%;
@@ -913,7 +974,6 @@ a:focus-visible {
   justify-self: start;
   padding: 6px 9px 7px;
   font-size: 0.75rem;
-  color: var(--brand-night);
 }
 
 .news-list a {
@@ -950,8 +1010,8 @@ a:focus-visible {
   border-radius: 6px;
   border-bottom: 3px solid #00000030;
   padding: 6px 9px 5px;
-  background: var(--amber);
-  color: var(--ink);
+  background: var(--press);
+  color: var(--on-press);
 }
 
 .k.big {
@@ -965,10 +1025,8 @@ a:focus-visible {
 #keys {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin: 0 auto 26px;
+  margin: 0 0 18px;
   gap: 10px;
-  max-width: none;
-  margin-bottom: 18px;
 }
 
 #keys button {
@@ -976,7 +1034,7 @@ a:focus-visible {
   text-align: left;
   border: 0;
   cursor: pointer;
-  color: #fff;
+  color: var(--on);
   transition:
     transform 0.18s var(--ease),
     background-color 0.25s,
@@ -1005,13 +1063,13 @@ a:focus-visible {
 }
 
 #keys button:hover {
-  background: #1f5653;
+  background: var(--dim-hover);
 }
 
 #keys [aria-pressed="true"] {
-  background: var(--amber);
-  border-bottom-color: var(--amber-edge);
-  color: var(--ink);
+  background: var(--press);
+  border-bottom-color: var(--press-edge);
+  color: var(--on-press);
   transform: none;
   box-shadow: none;
 }
@@ -1031,7 +1089,7 @@ a:focus-visible {
 }
 
 .night {
-  color: #fff;
+  color: var(--on);
   padding-bottom: clamp(72px, 10vw, 120px) !important;
   margin-top: clamp(72px, 10vw, 120px) !important;
   background: var(--brand-deep) !important;
@@ -1039,11 +1097,11 @@ a:focus-visible {
 
 .night .split-head > p,
 .night .facts dd {
-  color: #ffffffb8;
+  color: var(--on-soft);
 }
 
 .night .eyebrow.key {
-  color: #fff;
+  color: var(--on);
 }
 
 .night .facts {
@@ -1052,10 +1110,6 @@ a:focus-visible {
 
 .night .window {
   border-color: var(--edge);
-}
-
-.facts.three {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .skills {
@@ -1091,7 +1145,7 @@ a:focus-visible {
 }
 
 .vow p {
-  color: #ffffffb8;
+  color: var(--on-soft);
   margin-top: 6px;
 }
 
@@ -1115,7 +1169,7 @@ a:focus-visible {
 }
 
 .night .to {
-  color: var(--amber);
+  color: var(--spark);
 }
 
 .year {
@@ -1244,10 +1298,74 @@ a:focus-visible {
   line-height: 1.6;
 }
 
+.books {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 32px 22px;
+  margin-top: 48px;
+}
+
+.books article {
+  display: flex;
+  flex-direction: column;
+}
+
+.books img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  object-position: 50% 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.books small {
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: var(--t-sm);
+  font-weight: 640;
+}
+
+.books h3 {
+  margin: 4px 0 6px;
+  font-size: 1.125rem;
+  font-weight: 760;
+}
+
+.books p {
+  margin-bottom: 12px;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
+.gets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.gets a {
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--brand);
+  font-size: var(--t-sm);
+  font-weight: 660;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+.gets a:hover {
+  border-color: var(--brand);
+}
+
 .head {
   padding: clamp(56px, 7vw, 88px) var(--side) 56px !important;
   background: var(--brand-deep);
-  color: #fff;
+  color: var(--on);
 }
 
 .head h1 {
@@ -1260,7 +1378,7 @@ a:focus-visible {
 .head > p:not(.eyebrow) {
   max-width: 34em;
   margin-top: 18px;
-  color: #d3e6e3;
+  color: var(--on-soft);
   font-size: 1.125rem;
   line-height: 1.85;
 }
@@ -1303,7 +1421,7 @@ a:focus-visible {
 
 .flow li {
   counter-increment: f;
-  border-top: 1px solid #3b6461;
+  border-top: 1px solid var(--rule);
   padding: 22px 0 0;
 }
 
@@ -1314,9 +1432,9 @@ a:focus-visible {
   height: 38px;
   margin-bottom: 16px;
   border-radius: 8px;
-  border-bottom: 4px solid var(--amber-edge);
-  background: var(--amber);
-  color: var(--ink);
+  border-bottom: 4px solid var(--press-edge);
+  background: var(--press);
+  color: var(--on-press);
   font-size: 1.0625rem;
   font-weight: 800;
   line-height: 34px;
@@ -1330,10 +1448,15 @@ a:focus-visible {
   display: block;
 }
 
+.head .btn {
+  margin-top: 28px;
+}
+
 .flow p {
   margin-top: 6px;
+  overflow-wrap: anywhere;
   line-height: 1.6;
-  color: #b9d6d1;
+  color: var(--on-soft);
 }
 
 .calc {
@@ -1418,7 +1541,7 @@ a:focus-visible {
 
 .sum {
   background: var(--brand-deep);
-  color: #fff;
+  color: var(--on);
   padding: 32px;
   display: grid;
   align-content: center;
@@ -1431,16 +1554,16 @@ a:focus-visible {
   font-weight: 820;
   letter-spacing: -0.05em;
   line-height: 1.1;
-  color: var(--amber);
+  color: var(--spark);
 }
 
 .sum p {
-  color: #ffffffc7;
+  color: var(--on-soft);
 }
 
 .sum .yr {
   font-size: var(--t-md);
-  color: #fff;
+  color: var(--on);
   font-weight: 680;
   margin-top: 10px;
 }
@@ -1483,7 +1606,13 @@ a:focus-visible {
 }
 
 .price td small {
+  display: block;
   color: var(--muted);
+}
+
+.price .use {
+  color: var(--ink);
+  font-weight: 640;
 }
 
 .price .on {
@@ -1597,6 +1726,7 @@ a:focus-visible {
 .chap p,
 .card .what,
 .list li small,
+.books p,
 .timeline p,
 .news-list p span,
 .vow p,
@@ -1679,23 +1809,23 @@ a:focus-visible {
 [data-key="alt"] > .art .cap[data-key="alt"],
 [data-key="shift"] > .art .cap[data-key="shift"],
 [data-key="ctrl"] > .art .cap[data-key="ctrl"] {
-  background: var(--amber-edge);
+  background: var(--press-edge);
   transform: translateY(5px);
 }
 [data-key="alt"] > .art .cap[data-key="alt"]:before,
 [data-key="shift"] > .art .cap[data-key="shift"]:before,
 [data-key="ctrl"] > .art .cap[data-key="ctrl"]:before {
-  background: var(--amber);
+  background: var(--press);
 }
 [data-key="alt"] > .art .cap[data-key="alt"] i,
 [data-key="shift"] > .art .cap[data-key="shift"] i,
 [data-key="ctrl"] > .art .cap[data-key="ctrl"] i {
-  color: var(--ink);
+  color: var(--on-press);
 }
 [data-key="alt"] > .art .cap[data-key="alt"]:after,
 [data-key="shift"] > .art .cap[data-key="shift"]:after,
 [data-key="ctrl"] > .art .cap[data-key="ctrl"]:after {
-  border-color: var(--amber-edge);
+  border-color: var(--press-edge);
 }
 .hero .art {
   top: 88px;
@@ -1713,20 +1843,20 @@ a:focus-visible {
   box-shadow: none;
 }
 .k[data-key="shift"] {
-  background: var(--brand);
-  color: #fff;
+  background: var(--press-edge);
+  color: var(--on-press);
 }
 .k[data-key="ctrl"] {
   background: var(--dim);
-  color: #fff;
+  color: var(--on);
 }
 .k.big,
 .k.big[data-key] {
   position: relative;
-  background: var(--amber);
-  color: var(--ink);
+  background: var(--press);
+  color: var(--on-press);
   border-radius: 11px;
-  border-bottom: 5px solid var(--amber-edge);
+  border-bottom: 5px solid var(--press-edge);
   box-shadow: none;
   padding: 15px 20px 13px;
   font-weight: 800;
@@ -1734,16 +1864,16 @@ a:focus-visible {
 .facts .pg,
 .facts div + div .pg {
   left: 0;
-  background: var(--amber);
+  background: var(--press);
   height: 4px;
 }
 .night .split-head > p,
 .night .facts dd,
 .night .vow p {
-  color: #b9d6d1;
+  color: var(--on-soft);
 }
 .night .facts dt {
-  color: #fff;
+  color: var(--on);
 }
 .year:before,
 .year:after {
@@ -1764,11 +1894,10 @@ a:focus-visible {
   font-size: 25px;
 }
 .head .eyebrow {
-  color: var(--amber);
+  color: var(--spark);
 }
 @media (max-width: 860px) {
   .split-head,
-  .facts,
   .two,
   .cards,
   .timeline {
@@ -1839,7 +1968,6 @@ a:focus-visible {
     font-size: 0.75rem;
     line-height: 1.35;
   }
-  .facts.three,
   .vow,
   .chaps,
   .flow,
@@ -1960,7 +2088,7 @@ a:focus-visible {
     border-top: 1px solid var(--line);
   }
   .night .facts div + div {
-    border-top-color: #3b6461;
+    border-top-color: var(--rule);
   }
   .facts dt {
     font-size: 1.0625rem;
