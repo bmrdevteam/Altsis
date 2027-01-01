@@ -1271,11 +1271,11 @@ const AltFormRenderer = ({
     const isDraft = isDraftSheetRow(row);
     if (!isDraft && !form.settings.allowResubmit) return;
     if (!isDraft && isApprovalLocked(row, form.fields)) return;
-    if (!window.confirm(isDraft ? t("renderer.confirm.deleteDraft") : t("renderer.confirm.deleteResponse")))
-      return;
+    if (!window.confirm(isDraft ? t("renderer.confirm.deleteDraft") : t("renderer.confirm.deleteResponse"))) return;
 
     try {
       await AltSheetRowAPI.DAltSheetRow({ params: { _id: row._id } });
+      seats.refresh(); // 지운 예약의 자리가 다시 비었다
       const nextRows = myRows.filter((r) => r._id !== row._id);
       setMyRows(nextRows);
       setMyRow(null);

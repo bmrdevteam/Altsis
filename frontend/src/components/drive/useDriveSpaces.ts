@@ -13,22 +13,26 @@ import { MY_SPACE } from "./driveView";
 const useDriveSpaces = (opened: string) => {
   const { currentSchool, currentSeason } = useAuth();
   const [listed, setSpaces] = useState<TDriveSpace[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [tries, setTries] = useState(0);
   const [extra, setExtra] = useState<TDriveSpace | null>(null);
   const school = currentSchool?._id;
   const season = currentSeason?._id;
   useEffect(() => {
     let live = true;
+    setFailed(false);
     DriveAPI.RSpaces({ school, season })
       .then(({ me, boards }) => live && setSpaces([...(me ? [me] : []), ...boards]))
       .catch((err) => {
         if (!live) return;
         setSpaces([]);
+        setFailed(true);
         ALERT_ERROR(err);
       });
     return () => {
       live = false;
     };
-  }, [school, season]);
+  }, [school, season, tries]);
 
   const missing = listed && opened && opened !== MY_SPACE && !listed.some(({ id }) => id === opened) ? opened : "";
   useEffect(() => {
@@ -44,7 +48,12 @@ const useDriveSpaces = (opened: string) => {
   }, [missing]);
 
   const spaces = useMemo(() => (listed && missing && extra?.id === missing ? [...listed, extra] : listed), [listed, missing, extra]);
-  return { spaces, scope: { school, season } };
+  /** 자리를 다시 읽는다. 읽는 동안은 「불러오는 중」이다. */
+  const reload = () => {
+    setSpaces(null);
+    setTries((n) => n + 1);
+  };
+  return { spaces, failed, reload, scope: { school, season } };
 };
 
 export default useDriveSpaces;

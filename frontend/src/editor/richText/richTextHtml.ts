@@ -117,3 +117,7 @@ export const pastedTablesToLines = (html: string): string => {
   });
   return body.innerHTML;
 };
+
+/** 붙여넣은 글자의 줄. 가운데 빈 줄은 남기고, 복사할 때 따라온 맨 끝 줄바꿈만 뺀다. */
+export const pastedTextLines = (text: string): string[] =>
+  text.replace(/(\r\n?|\n)+$/, "").split(/\r\n?|\n/);

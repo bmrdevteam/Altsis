@@ -33,6 +33,7 @@ import { useSheetRows } from "./useSheetRows";
 import { useDocViewRow } from "./useDocViewRow";
 import { TAltSheetRow, TApprovalListStats } from "types/altSheet";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import { messageFromResponse } from "hooks/_message";
 import useSheetCellsAPI from "hooks/useSheetCellsAPI";
 import { useAuth } from "contexts/authContext";
 import useOutsideClick from "hooks/useOutsideClick";
@@ -134,7 +135,7 @@ import { isDraftSheetRow } from "./sheetRowDraft";
 import SheetCellInput, { isNumberField, sheetCellSaveValue } from "./SheetCellInput";
 import { firstOutOfRangeField, maxScoreOf, scoreInputId } from "./gradeScore";
 import { docEditDirty, gradeDraftDirty, gradeDraftFromAssessment, gradePatchFromDraft } from "./sheetUnsavedWork";
-import useLeaveGuard, { leaveMessage, leavesTab } from "hooks/useLeaveGuard";
+import { leaveMessage } from "hooks/useLeaveGuard"; import useActivityLeave from "./useActivityLeave";
 import { getMyAltBoardRole, isFormRespondent } from "./formAccess";
 
 type Props = {
@@ -1165,7 +1166,7 @@ const AltSheetView = ({
   const quizGrading = useQuizGrading({ form: selectedForm, row: docShown ? currentDocRow : null, canGrade: !!canManageSelected, onSaved: applyRowData });
   const docDirty = () => docShown && (quizGrading.dirty || docEditDirty(editingRowId, docEditData, currentDocRow) || (isAssessment && !!currentDocRow && gradeDraftDirty(gradeDraft, currentDocRow.data?._assessment as TAssessmentData)));
   const confirmLeaveDoc = () => !docDirty() || window.confirm(leaveMessage());
-  useLeaveGuard(() => docDirty() || sheetUnsaved.current() !== "none", true, undefined, leavesTab);
+  const { exit } = useActivityLeave(() => docDirty() || sheetUnsaved.current() !== "none", () => onFormDeselect?.());
   /** 보기를 바꿀 때: 기다리는 칸은 저장되지만, 넣을 수 없는 값은 사라지므로 묻는다 */
   const confirmLeaveView = () =>
     sheetUnsaved.current() === "invalid" ? window.confirm(leaveMessage()) : confirmLeaveDoc();
@@ -1328,15 +1329,11 @@ const AltSheetView = ({
         },
       });
       setRows((prev) => prev.map((r) => (r._id === row._id ? row : r)));
-      if (opts?.finalize) {
-        alert(t("sheet.assess.finalizedAlert"));
-      } else if (opts?.unfinalize) {
-        alert(t("sheet.assess.unfinalizedAlert"));
-      } else {
-        alert(t("sheet.assess.savedAlert"));
-      }
+      if (opts?.finalize) alert(t("sheet.assess.finalizedAlert"));
+      else if (opts?.unfinalize) alert(t("sheet.assess.unfinalizedAlert"));
+      else alert(t("sheet.assess.savedAlert"));
     } catch (err) {
-      ALERT_ERROR(err);
+      alert(messageFromResponse(err)); // 채점하지 않은 항목 등 까닭만
     } finally {
       setIsSavingGrade(false);
     }
@@ -3043,14 +3040,14 @@ const AltSheetView = ({
           className={`${style.backBtn} ${style.sheetBackBtn} ${style.noPrint} ${NO_PRINT_CLASS}`}
           title={t("sheet.header.list")}
           onClick={() => {
-            setSelectedFormId("");
-            setRows([]);
+            if (!confirmLeaveView()) return;
+            setSelectedFormId(""); setRows([]);
             setHiddenColumns(new Set());
             setSortConfig(null);
             setDocKeyword("");
             setTextFilters({});
             setDateFilters({});
-            onFormDeselect?.();
+            exit();
           }}
         >
           <Svg type="chevronLeft" width="20px" height="20px" />
