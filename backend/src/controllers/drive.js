@@ -88,10 +88,7 @@ export const findSpaces = answer((ctx, req) => readSpaces(ctx, texts(req.query))
  * @function RDriveSpace API
  * @description 자리 하나(`me` 또는 보드 id)의 사용량·한도와 보는 사람 수
  */
-export const findSpace = answer((ctx, req) => {
-  const { season } = texts(req.query);
-  return readSpace(ctx, req.params.space, { season: isId(season) ? season : undefined });
-});
+export const findSpace = answer((ctx, req) => readSpace(ctx, req.params.space));
 
 /**
  * @memberof APIs.DriveAPI

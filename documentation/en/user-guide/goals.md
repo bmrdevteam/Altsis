@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-cecb87e0e72d527a -->
+<!-- guide-source-ko: sha256-fb41b3f70647ffad -->
 # Goals
 
 Goals shows, in numbers and bars, how far along you are with credits, evaluations, and to-dos on your boards. It does not compare you with anyone. It shows only what is yours. Your school decides what can appear, and you choose which of those stay in your menu.
@@ -39,7 +39,7 @@ The items in “Goals” depend on your role. Only teachers have “Courses open
 | Courses opened | Courses opened, Total credits, Total students, Total capacity, Approved | Counts the courses you opened. |
 | Courses taught | Courses taught, Total credits, Total students, Total capacity, Approved, Evaluation | Evaluation is the number of students you have filled in, out of all your students. |
 | Records | The record items your school has opened to students | Records that collect rows show a count. Single-page records show “Entered” or “Not entered”. |
-| Board | All to-dos, one row for each activity | “All to-dos” is how many you have submitted of the required activities open now. |
+| Board | Required activities, one row for each activity | “Required activities” is how many you have submitted of the required activities open now. What you need to grade or approve is in **Boards › To-dos**. |
 
 For an activity you answer several times, it counts the times you submitted. For an activity with two or more check cells, it counts the cells checked in your responses, out of all of them. Cells in quizzes, payment accounts, and sign-ups where you choose a spot are not counted.
 

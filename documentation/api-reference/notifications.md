@@ -402,7 +402,7 @@ PUT /api/notifications/settings
 | `classApproval` | `boolean` | X | 수업 승인 알림 수신 여부 |
 | `classApprovalCancel` | `boolean` | X | 수업 승인 취소 알림 수신 여부 |
 | `scheduleStart` | `boolean` | X | 일정 시작 알림 수신 여부 |
-| `newPost` | `boolean` | X | 새 게시글 알림 수신 여부 |
+| `newPost` | `boolean` | X | 새 글 알림 수신 여부 |
 | `directMessage` | `boolean` | X | 직접 메시지 알림 수신 여부 |
 
 ### 요청 예시
@@ -478,7 +478,7 @@ PUT /api/notifications/settings
 | `classApproval` | 수업 승인 알림 |
 | `classApprovalCancel` | 수업 승인 취소 알림 |
 | `scheduleStart` | 일정 시작 알림 |
-| `newPost` | 새 게시글 알림 |
+| `newPost` | 새 글 알림 |
 | `reminder` | 리마인더 알림 |
 | `formDeadline` | 활동 마감 전 미제출 알림, 제출 요청의 결과 |
 
@@ -514,7 +514,7 @@ PUT /api/notifications/settings
 | `classApproval` | `boolean` | `true` | 수업 승인 알림 |
 | `classApprovalCancel` | `boolean` | `true` | 수업 승인 취소 알림 |
 | `scheduleStart` | `boolean` | `true` | 일정 시작 알림 |
-| `newPost` | `boolean` | `true` | 새 게시글 알림 |
+| `newPost` | `boolean` | `true` | 새 글 알림 |
 | `directMessage` | `boolean` | `true` | 직접 메시지 알림 |
 | `soundEnabled` | `boolean` | `true` | 알림음 활성화 |
 | `reminder` | `boolean` | `true` | 리마인더 알림 |
