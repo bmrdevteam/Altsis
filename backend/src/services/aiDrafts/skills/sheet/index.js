@@ -99,7 +99,7 @@ ${hasImageAttachments(context) ? `\n${IMAGE_HINT}\n` : ""}${topicAskRule(context
     const content = await buildMultimodalUserContent(prompt, attachments);
     const first = await generate(content);
     const base = { skill: SKILL_IDS.SHEET_DRAFT, provider, modelName };
-    const asked = topicAsk(context, askTurn, { text: first, ...base, tokenUsage });
+    const asked = topicAsk(context, askTurn, { record: () => record(true), text: first, ...base, tokenUsage });
     if (asked) return asked;
     const written = await readableAnswer(first, () => generate(content), context.aiTaskHandoff, holdsSheet);
 

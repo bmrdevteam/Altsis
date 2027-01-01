@@ -23,7 +23,7 @@ const CHUNK_DAYS = 7;
 const DAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
 /** 양력 고정 공휴일(MM-DD). 설·추석 같은 음력 휴일은 학교 일정에 없으면 세지 못한다고 적는다. */
-const FIXED_HOLIDAYS = new Map([
+export const FIXED_HOLIDAYS = new Map([
   ["01-01", "신정"],
   ["03-01", "삼일절"],
   ["05-05", "어린이날"],
@@ -199,9 +199,23 @@ export const loadSeasonEnd = async (ctx) => {
   return String(season?.period?.end || "");
 };
 
+/** 두 날 사이의 학교 행사. 학교 일정 도구는 한 번에 40건까지라 되풀이 일과에 잘리지 않게 한 주씩 읽는다. */
+export const readSchoolEvents = async (ctx, from, last) => {
+  const load = ctx.listSchoolEvents || listSchoolCalendarEvents;
+  const events = new Map();
+  for (let t = from; t <= last; t += CHUNK_DAYS * DAY_MS) {
+    const end = new Date(wallDateTime(stampOf(t + CHUNK_DAYS * DAY_MS), "00:00", ctx).getTime() - 1);
+    const rows = (await load(ctx.academyId, ctx.school._id, wallDateTime(stampOf(t), "00:00", ctx), end, zoneOpt(ctx))) || [];
+    for (const e of rows) {
+      const key = `${e?._id || ""}|${titleOf(e)}|${eventStartDay(e, ctx)}`;
+      if (!events.has(key)) events.set(key, e);
+    }
+  }
+  return [...events.values()];
+};
+
 /**
  * 오늘부터 학기 끝까지 학교 행사를 읽어 남은 수업 줄을 만든다. 요청이 남은 수업을 묻지 않으면 "".
- * 학교 일정 도구는 한 번에 40건까지라 되풀이 일과에 잘리지 않게 한 주씩 읽는다.
  */
 export const loadRemainingClassesLine = async (ctx, courses, message, now = new Date(), season = null) => {
   if (!asksRemaining(message)) return "";
@@ -212,18 +226,7 @@ export const loadRemainingClassesLine = async (ctx, courses, message, now = new 
     const seasonEnd = season?.period?.end ? String(season.period.end) : await loadSeasonEnd(ctx);
     const today = kstToday(now, zoneFrom(ctx));
     const last = Math.min(tOf(seasonEnd) ?? today + 92 * DAY_MS, today + MAX_DAYS * DAY_MS);
-    const load = ctx.listSchoolEvents || listSchoolCalendarEvents;
-    const events = [];
-    const seen = new Set();
-    for (let t = today; t <= last; t += CHUNK_DAYS * DAY_MS) {
-      const rows = (await load(ctx.academyId, schoolId, wallDateTime(stampOf(t), "00:00", ctx), new Date(wallDateTime(stampOf(t + CHUNK_DAYS * DAY_MS), "00:00", ctx).getTime() - 1), zoneOpt(ctx))) || [];
-      for (const e of rows) {
-        const key = `${e?._id || ""}|${titleOf(e)}|${eventStartDay(e, ctx)}`;
-        if (seen.has(key)) continue;
-        seen.add(key);
-        events.push(e);
-      }
-    }
+    const events = await readSchoolEvents(ctx, today, last);
     return remainingClassesLine(courses, { message, today, events, seasonEnd, at: ctx });
   } catch (err) {
     logger.error(`alter remaining classes: ${err.message}`);
