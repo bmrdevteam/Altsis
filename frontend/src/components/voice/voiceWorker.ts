@@ -40,7 +40,7 @@ const restLater = () => {
 
 const broke = (error: TVoiceError) => {
   letGo();
-  const left = [...open.values()];
+  const left = Array.from(open.values());
   open.clear();
   left.forEach(({ stopped, onError }) => {
     stopped?.();
