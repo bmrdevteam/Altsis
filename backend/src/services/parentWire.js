@@ -25,7 +25,10 @@ const PAIRS = [
   ["creator", "creatorId"],
   ["author", "authorId"],
   ["sender", "senderId"],
+  ["_respondent", "_respondentId"],
   ["_respondent", "respondentId"],
+  // 할 일 목록의 현재 승인자. 번호 칸이 없어 늘 빈칸이 된다(이름은 따로 온다)
+  ["currentApprover", "currentApproverId"],
 ];
 /** 번호 칸 없이 아이디만 적는 칸. 같은 자료 안의 사람과 맞춘다. */
 const LONE_ID = "currentApproverUserId";
