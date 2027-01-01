@@ -120,8 +120,10 @@
         display: none;
     }
 
+    /* 메뉴가 길면 아래 목표 칸이 먼저 줄고(goals_widget_flexible), 그래도 모자라면 메뉴를 내려 읽는다 */
     .nav_links {
-        flex: 1 1 0;
+        flex: 1 1 auto;
+        min-height: 0;
         overflow-y: auto;
         -ms-overflow-style: none;
         scrollbar-width: none;
@@ -418,8 +420,24 @@
         flex-shrink: 0;
     }
 
+    .goals_widget_flexible {
+        display: flex;
+        flex-direction: column;
+        flex-shrink: 1000;
+        min-height: 128px;
+
+        .goals_list {
+            min-height: 0;
+        }
+
+        .goals_row {
+            flex-shrink: 0;
+        }
+    }
+
     .goals_widget_header {
         display: flex;
+        flex: none;
         align-items: stretch;
         border-bottom: var(--border-default);
         background: var(--component-color);

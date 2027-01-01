@@ -44,6 +44,9 @@ type Props = {
   onNavigate?: () => void;
 };
 
+/** 줄이 이보다 많으면, 메뉴가 길 때 목표 칸이 줄어들어 자리를 내준다 */
+const ROWS_ALWAYS_SHOWN = 2;
+
 const COLLAPSE_KEY = "goals.sidebarCollapsed";
 
 const ratioPct = (item: Pick<TSummaryItem, "current" | "total">) => {
@@ -400,7 +403,7 @@ const GoalsSidebarWidget = ({ open, onNavigate }: Props) => {
   }
 
   return (
-    <div className={style.goals_widget}>
+    <div className={`${style.goals_widget} ${!collapsed && chips.length > ROWS_ALWAYS_SHOWN ? style.goals_widget_flexible : ""}`}>
       <div className={style.goals_widget_header}>
         <button
           type="button"
