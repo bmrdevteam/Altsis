@@ -30,8 +30,24 @@ const LIVE_CSP = [
   "sandbox allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox",
 ].join("; ");
 
-/** 스크립트가 있는 문서인가(화면의 isLiveSite와 같다). 못 알아본 스크립트는 STILL_CSP가 막는다. */
-const isLive = (html) => /<script[\s>]|<[a-z][^>]*\s(?:on[a-z]+\s*=|[a-z:]+\s*=\s*["']?\s*javascript:)/i.test(html);
+const SCRIPT_TAG = /<script[\s>]/i;
+const ACTION = /\s(?:on[a-z]+\s*=|[a-z:]+\s*=\s*(?:["']\s*)?javascript:)/i;
+
+/**
+ * 스크립트가 있는 문서인가(화면의 isLiveSite와 같다). 못 알아본 스크립트는 STILL_CSP가 막는다.
+ * 태그 하나(첫 ">"까지)씩 본다. 문서 전체를 정규식 하나로 보면 닫히지 않은 태그가 많은 문서에서 서버가 멈춘다.
+ */
+const isLive = (html) => {
+  if (SCRIPT_TAG.test(html)) return true;
+  const tag = /<[a-z]/gi;
+  for (let open = tag.exec(html); open; open = tag.exec(html)) {
+    const close = html.indexOf(">", open.index);
+    const end = close < 0 ? html.length : close;
+    if (ACTION.test(html.slice(open.index, end))) return true;
+    tag.lastIndex = end;
+  }
+  return false;
+};
 
 export const siteDocCsp = (html) => (isLive(html) ? LIVE_CSP : STILL_CSP);
 

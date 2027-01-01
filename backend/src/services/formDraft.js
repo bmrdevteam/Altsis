@@ -180,7 +180,7 @@ const blockText = (block) => {
   }
   return cells.join(" ");
 };
-const squashText = (text) => String(text || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, "").toLowerCase();
+const squashText = (text) => String(text || "").replace(/<[^<>]*>/g, " ").replace(/\s+/g, "").toLowerCase();
 /** 요청 말의 낱말(조사 떼고 2자 이상)과 블록 글이 겹치는 정도. */
 const requestTerms = (request) => {
   const words = String(request || "")
@@ -197,7 +197,7 @@ const outlineBlock = (block, index) => {
     compact.rows = table.length;
     compact.cols = table[0]?.length || 0;
   }
-  const head = blockText(block).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  const head = blockText(block).replace(/<[^<>]*>/g, " ").replace(/\s+/g, " ").trim();
   if (head) compact.head = clip(head, 80);
   compact.detail = "생략";
   return compact;

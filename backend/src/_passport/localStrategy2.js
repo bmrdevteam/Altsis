@@ -3,6 +3,7 @@ import { Strategy as CustomStrategy } from "passport-custom";
 import { Academy, User } from "../models/index.js";
 import { hasAcademyConnection } from "../_database/mongodb/index.js";
 import { createLocalLogin } from "../services/localLogin.js";
+import { loginAttempts } from "../services/loginAttemptStore.js";
 import { logger } from "../log/logger.js";
 
 const loginLocal = createLocalLogin({
@@ -10,6 +11,7 @@ const loginLocal = createLocalLogin({
   hasAcademyDb: hasAcademyConnection,
   findUserWithPassword: (academyId, userId) =>
     User(academyId).findOne({ userId }).select("+password"),
+  attempts: loginAttempts,
 });
 
 const local2 = () => {
@@ -17,7 +19,7 @@ const local2 = () => {
     "local2",
     new CustomStrategy(async function (req, done) {
       try {
-        const { user, academyId } = await loginLocal(req.body);
+        const { user, academyId } = await loginLocal(req.body, { device: req.loginDevice });
         return done(null, user, academyId);
       } catch (err) {
         if (!err?.isLoginFailure) {

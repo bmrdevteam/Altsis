@@ -5,7 +5,7 @@
  * 이름은 줄 머리와 열 머리가 함께 정하므로 합친 칸(colspan·rowspan)까지 펼친 격자가 먼저 있어야 한다.
  */
 
-const TAG_RE = /<(\/?)(table|tr|td|th)\b([^>]*)>/gi;
+const TAG_RE = /<(\/?)(table|tr|td|th)\b([^<>]*)>/gi;
 const IMAGE_RE = /data:image|<img\b|!\[[\s\S]*\]\(|<<KEEP_IMAGE_/i;
 const MD_RULE_RE = /^[\s|:-]*-{3,}[\s|:-]*$/;
 
@@ -14,7 +14,7 @@ export const plainText = (html) =>
   String(html || "")
     .replace(/<br\s*\/?>/gi, " ")
     .replace(/<\/(?:p|div|li)>/gi, " ")
-    .replace(/<[^>]+>/g, "")
+    .replace(/<[^<>]+>/g, "")
     .replace(/&nbsp;|&#160;|\u00a0|\u3000/gi, " ")
     .replace(/&lt;/gi, "<")
     .replace(/&gt;/gi, ">")
