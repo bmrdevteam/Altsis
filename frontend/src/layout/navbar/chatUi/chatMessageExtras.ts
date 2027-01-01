@@ -167,10 +167,11 @@ export function countUnreadForMessage(
 export function applyParticipantReadAt(
   participants: TChatParticipant[],
   userId: string,
-  lastReadAt: string
+  lastReadAt: string,
+  user?: string // 학부모 화면의 참여자에는 아이디가 없어 번호로 찾는다
 ): TChatParticipant[] {
   return participants.map((participant) =>
-    participant.userId === userId
+    participant.userId === userId || (!!user && participant.user === user)
       ? { ...participant, lastReadAt }
       : participant
   );

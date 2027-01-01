@@ -9,6 +9,7 @@ import { outputOf, outputTooLong } from "../utils/activityOutput.js";
 import { answerKeyBefore, syncAnswersAfterEdit } from "../services/quizRegrade.js";
 import { settleOptions } from "../services/optionIds.js";
 import { formForViewer, hasSubmittedForReveal } from "../services/quizReveal.js";
+import { boardRoster } from "../services/parentRoster.js";
 import { hasStartedExam, settleExpiredAttempts } from "../services/quizExam.js";
 import { settleExamSettings } from "../services/quizExamRules.js";
 import { fullCounterFormIds } from "../services/formCounterFull.js";
@@ -427,7 +428,8 @@ export const find = async (req, res) => {
       const submitted = !canSeeFull && (!isFormMember(form, board, req.user, viewer) || (await hasSubmittedForReveal(req.user.academyId, req.user._id, form)));
       const examOpen = submitted || canSeeFull || (await hasStartedExam(req.user.academyId, req.user._id, form));
       const schoolApprovers = picksFromSchool(form) ? await listSchoolApprovers(req.user.academyId, board) : undefined;
-      return res.status(200).send({ form: formForViewer(form, { canSeeFull, submitted, examOpen }), schoolApprovers });
+      const roster = await boardRoster(req.user.academyId, board, req.user);
+      return res.status(200).send({ form: roster.form(formForViewer(form, { canSeeFull, submitted, examOpen })), schoolApprovers });
     }
 
     /* RAltForms */
@@ -442,6 +444,7 @@ export const find = async (req, res) => {
 
     const viewer = await boardAccess(req.user.academyId, board, req.user);
     const role = getAltBoardRole(board, req.user, viewer);
+    const roster = await boardRoster(req.user.academyId, board, req.user);
 
     const forms = await AltForm(req.user.academyId)
       .find({
@@ -480,7 +483,7 @@ export const find = async (req, res) => {
         req.user._id,
         { includeResponseCount: false, isResponder: () => false, zone: await requestTimeZone(req) }
       );
-      return res.status(200).send({ forms: enrichedApprover });
+      return res.status(200).send({ forms: enrichedApprover.map(roster.form) });
     }
 
     const canSeeAnyCounts = visibleForms.some((form) =>
@@ -498,7 +501,7 @@ export const find = async (req, res) => {
         canSeeAnswers: (form) => canViewAllRows(form, board, req.user, viewer),
       }
     );
-    return res.status(200).send({ forms: enriched });
+    return res.status(200).send({ forms: enriched.map(roster.form) });
   } catch (err) {
     logger.error(err.message);
     return fail(res, 500, "serverError");

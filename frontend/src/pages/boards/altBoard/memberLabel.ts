@@ -1,5 +1,7 @@
 import i18n from "i18n";
+import { nameWithLoginId } from "utils/personId";
 export type TMemberIdentity = {
+  user?: string;
   userName: string;
   userId: string;
   role?: string;
@@ -17,7 +19,7 @@ export const formatMemberIdentity = (m: TMemberIdentity): string => {
   const grade = String(m.grade || "").trim();
   const group = String(m.group || "").trim();
   const bracket = [role, grade, group].filter(Boolean).join("/");
-  const name = `${m.userName}(${m.userId})`;
+  const name = nameWithLoginId(m);
   return bracket ? `${name}[${bracket}]` : name;
 };
 

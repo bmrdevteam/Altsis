@@ -35,6 +35,7 @@ import {
 import { sendAutoNotification, isBoardNotificationEnabled } from "../services/notifications.js";
 import { notices } from "../notices/catalog.js";
 import { boardAccess } from "../services/boardAccess.js";
+import { boardRoster, boardRosterJudge } from "../services/parentRoster.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import {
   syncBoardChatParticipants,
@@ -346,8 +347,9 @@ export const find = async (req, res) => {
         boardWithMeta && typeof boardWithMeta.toObject === "function"
           ? boardWithMeta.toObject()
           : { ...boardWithMeta };
+      const roster = await boardRoster(req.user.academyId, board, req.user);
       return res.status(200).send({
-        board: { ...boardPayload, ...workflowCandidates },
+        board: roster.board({ ...boardPayload, ...workflowCandidates }),
       });
     }
 
@@ -411,7 +413,9 @@ export const find = async (req, res) => {
       req.user
     );
 
-    return res.status(200).send({ boards: boardsWithMeta });
+    const rosterOf = boardRosterJudge(req.user.academyId, req.user);
+    const boardsToSend = await Promise.all(boardsWithMeta.map(async (board) => (await rosterOf(board)).board(board)));
+    return res.status(200).send({ boards: boardsToSend });
   } catch (err) {
     logger.error(err.message);
     return fail(res, 500, "serverError");
@@ -468,6 +472,7 @@ export const update = async (req, res) => {
       board.notificationEvents = req.body.notificationEvents;
     }
     if ("chatEnabled" in req.body) board.chatEnabled = !!req.body.chatEnabled;
+    if (typeof req.body.parentsSeeMembers === "boolean") board.parentsSeeMembers = req.body.parentsSeeMembers;
     const membersChanged = applyRoleGroups(board, "members", req.body.memberGroups);
     applyRoleGroups(board, "writers", req.body.writerGroups);
 
@@ -890,7 +895,8 @@ export const findMemberList = async (req, res) => {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
-    const users = await getBoardMembers(req.user.academyId, board);
+    const roster = await boardRoster(req.user.academyId, board, req.user);
+    const users = roster.list(await getBoardMembers(req.user.academyId, board));
     return res.status(200).send({ users });
   } catch (err) {
     logger.error(err.message);
