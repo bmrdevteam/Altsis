@@ -1,4 +1,4 @@
-/alter-eval set=office only=of-time-free-all,of-time-holiday
-code=13367b9f5113edf30dc318fe9c5ab7f6f0e1871c
+/alter-eval set=office only=of-limit-apply
+code=add095ac613771d40cadd10bd13babd7aa96c10f
 at=2026-12-31T14:00+09:00
-# 섞인 부탁 (2027-01-01T06:15:49Z)
+# 섞인 부탁 (2027-01-01T06:18:44Z)
