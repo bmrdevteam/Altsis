@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-624b6b9230c19fa2 -->
+<!-- guide-source-ko: sha256-2967ddd560b6df76 -->
 # User guide
 
 This guide covers the screens that teachers, students, and parents use every day. If you are new, start with “A look around the screen” below. If you have something to do, choose it from the contents. If all you need is the name of a menu, the [Quick guide to menus](where-to-find.md) is faster.
@@ -153,7 +153,7 @@ When you cannot remember where a menu is, press “Search” at the top. On a co
 | Menus and settings | classrooms, notifications | Type nothing, and you see every menu you can go to. |
 | Users | A name, an ID, or a grade | Only people registered in this season appear. |
 | Courses | A course name or a teacher's name | Search starts at two letters. |
-| Posts | The title of a post on a board | Words inside the post are not searched. |
+| Docs | The title of a doc on a board | Words inside the doc are not searched. |
 
 Choose with the arrow keys and press Enter to go straight there. You see at most five results of each kind, so if yours is missing, type more of the word. Your last five searches are there the next time you open it.
 
