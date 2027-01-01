@@ -36,11 +36,13 @@ const DATES_MAX = 6;
 /**
  * 글에 적힌 날짜(「1월 5일」·「2027-01-05」) 가운데 오늘부터의 것(UTC 0시 ms). 제안을 보일지와 턴 앞 사실이 같은 셈을 쓴다.
  * 「오늘」·「내일」 같은 말은 세지 않는다: 인사말에도 나오고, 언제 쓴 글인지에 따라 날이 달라진다.
+ * 글을 쓴 날(writtenAt)도 세지 않는다: 「2026-12-18 01:28 결과」처럼 쓴 때를 적은 것이지 일정이 아니다.
  */
-export const upcomingDates = (text, now, zone) => {
+export const upcomingDates = (text, now, zone, writtenAt) => {
   const today = kstToday(now, zone);
+  const written = writtenAt ? kstToday(writtenAt, zone) : null;
   const found = MENTION_RES.flatMap(({ re, parts }) => [...String(text || "").matchAll(re)].map((m) => resolveDate(parts(m), today)));
-  return [...new Set(found)].filter((t) => t != null && t >= today && t <= today + AHEAD_DAYS * DAY_MS).sort((a, b) => a - b).slice(0, DATES_MAX);
+  return [...new Set(found)].filter((t) => t != null && t !== written && t >= today && t <= today + AHEAD_DAYS * DAY_MS).sort((a, b) => a - b).slice(0, DATES_MAX);
 };
 
 /** 이 사람이 캘린더에서 보는 일정: 내 일정이거나, 지금 학교의 학교 일정. */
@@ -53,7 +55,7 @@ const postFacts = async (ctx, id, now) => {
   const { post, board } = await (ctx.deps?.loadReadablePost || loadReadablePost)(ctx.academyId, id, ctx.user, { lean: true });
   if (!post) return NONE;
   const body = `${post.title || ""}\n${post.content || ""}`;
-  const dates = upcomingDates(body, now, zoneOf(ctx)).map(koDateLabel);
+  const dates = upcomingDates(body, now, zoneOf(ctx), post.createdAt).map(koDateLabel);
   noteToolRead({ name: "read_board_posts", untrustedOutput: true }, ctx, null);
   return {
     facts: `사용자가 새 글 알림에서 이 요청을 눌렀습니다. 글은 자료 칸 notice_post에 있으니 다시 찾지 마세요. 글에 나온 앞으로의 날짜(코드로 찾음): ${dates.join(", ") || "없음"}.`,

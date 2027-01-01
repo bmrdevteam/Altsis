@@ -63,6 +63,7 @@
     "tab": "알림",
     "confirmAll": "일괄 확인",
     "none": "새 알림이 없습니다",
+    "gone": "지워졌거나 볼 수 없는 것입니다.",
     "system": "시스템",
     "suggest": {
       "remindOne": "미제출 {{n}}명에게 알림",

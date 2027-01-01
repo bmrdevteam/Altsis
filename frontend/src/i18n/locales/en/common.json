@@ -63,6 +63,7 @@
     "tab": "Notifications",
     "confirmAll": "Mark all read",
     "none": "No new notifications",
+    "gone": "It was deleted or you can no longer see it.",
     "system": "System",
     "suggest": {
       "remindOne": "Remind {{n}} person yet to submit",
