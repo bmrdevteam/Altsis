@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-803f97ff1a3e1e30 -->
+<!-- guide-source-ko: sha256-ec46eff64130a528 -->
 # Activities
 
 With an activity, you write questions, publish them, and read the responses in a table. Club sign-ups, meeting times, field trip fees, short quizzes, and reflection papers are all activities. An activity closes by itself when the seats run out, and it shows you the names of those who have not submitted.
@@ -84,7 +84,7 @@ Under an “Info document” or a “Response document”, you can attach files 
 
 In a “User picker” question, change “Who can be picked” to “Students”, and a few letters of a name are enough. When the field opens, homeroom teachers see their own class first and parents see their children. Type a name to find a student from another class, anywhere in the school. Parent accounts find only their own children, plus the students on the board if the board shows its members to parents.
 
-The student's grade and class are kept with the answer. Place them in a print form and the document shows them too.
+The student's grade and class are kept with the answer. Place them in the “Output” document and they show there too.
 
 ### Calculate amounts and totals
 
@@ -196,13 +196,13 @@ The amount a respondent chooses appears above the account. Turn on “Allow seve
 > **Check the payment in your bank account**
 > Altsis does not take the money, and it cannot tell whether anyone has sent it. Check your school's accounting rules first to see which account to use.
 
-## Make a print form
+## See responses as a document
 
-If an activity needs approval or goes into a paper file, it helps to see each response as a one-page document. With a print form, the approver reads the request as it would look on paper instead of going through the answers one by one. Each approval adds a name and a date to the approval box.
+If an activity needs approval or goes into a paper file, it helps to see each response as a one-page document. With “Output” turned on, the approver reads the request as it would look on paper instead of going through the answers one by one. Each approval adds a name and a date to the approval box.
 
-1. Press “Edit form” on the activity, and turn on “Print form” under “Submissions” in “Settings”. You get a document with the approval box, the title, and a table of questions and answers.
-2. Open the “Print form” tab that appears.
-3. Edit the text and tables as you would in a board document. To place an answer, press the question in the list on the right.
+1. Press “Edit form” on the activity, and turn on “Output” under “Submissions” in “Settings”. You get a document with the approval box, the title, and a table of questions and answers.
+2. Open the “Output” tab that appears.
+3. Edit the text and tables as you would in a board document. To place an answer, press the question in the list on the right, or type it, as in `{{Title}}`.
 4. Press “Document” at the top to see it with sample answers.
 5. Press “Save”.
 
@@ -212,15 +212,29 @@ If an activity needs approval or goes into a paper file, it helps to see each re
 | All options | Every option, with the chosen ones checked. |
 | Add total | The sum of a column you choose from a table in a “Response document”. |
 | Approval | The approval box, at the top of the document. |
+| A step under Approval | The name of the person who approved that step. It stays blank until they approve. |
+| Date approved | The day the last person approved. |
 | School name, Submitted by, Date submitted | Filled in for you. |
 | A student question's grade and class | The grade and class of the student who was picked. |
 | Grade and class | The student's grade and class at the time of submitting. The document stays the same when the student moves up a grade. |
+
+To place something in the middle of a sentence, type it as below. When you finish typing, it turns into the same placeholder you get from the list. [Mail merge](writing.md) in board documents works the same way.
+
+| What you type | What the document shows |
+|---|---|
+| `{{Approval.Principal}}` | The person who approved the Principal step |
+| `{{Approval.Principal.date}}` | The day the Principal step was approved |
+| `{{Student.grade and class}}` | The grade and class of the student who was picked. You can also use name, grade, and class. |
+| `{{Items.Amount\|sum\|number:,}}` | The sum of the “Amount” column in the “Items” table |
+| `{{Date submitted\|date:YYYY.MM.DD}}` | A date written like 2026.12.30 |
+
+You can make other kinds of documents in this editor too, such as official letters, certificates, and awards. To line up text such as the recipient and the subject, put it in a table and set the border to “None”. Add a logo or a seal as a picture. If you need a document number, add a question that only staff fill in, and place it.
 
 A submitted document leaves out the cells no one answered. For a blank to fill in by hand, keep a cell without a question in it. Empty lines take up the space left on the page. Dates and the approval box follow the language the document is written in.
 
 On a wide screen, people see the document fill in beside the questions as they write. On a phone, they switch between “Write” and “Document”. After they submit, “Document” shows first, and “Answers” shows the answer to each question.
 
-If you add or change a print form later, responses you already received also take the new look. Turn it off in “Settings” if you no longer need it. Once you save, the document is deleted and the tab goes away. The responses stay.
+If you add or change the “Output” document later, responses you already received also take the new look. Turn it off in “Settings” if you no longer need it. Once you save, the document is deleted and the tab goes away. The responses stay.
 
 ## Respond to an activity
 

@@ -1,5 +1,5 @@
 /**
- * 활동의 출력 양식(낸 응답을 보이는 문서 한 장)을 짧게 적는 도구. outputs.js·outputsEnglish.js가 쓴다.
+ * 활동의 「출력」(낸 응답을 보이는 문서 한 장)을 짧게 적는 도구. outputs.js·outputsEnglish.js가 쓴다.
  * 자리 표식의 모양은 src/utils/activityOutput.js와 같다. 칸은 이름으로 가리키고, 번호는 만들 때(renderOutput) 채운다.
  */
 const HEAD = "background-color: #f1f2f4";
@@ -9,7 +9,7 @@ const AUTO = { ko: { school: "학교 이름", submitter: "낸 사람", submitter
 
 const CLASS = { ko: "학년·반", en: "grade" };
 
-/** 글 속의 자리: `{칸}` 답 · `{칸[]}` 보기를 모두 적고 고른 것에 표시 · `{칸=한글}` 금액을 한글로 · `{칸@class}` 고른 학생의 학년과 반 · `{@school}` `{@submitter}` `{@submitterClass}` `{@submittedAt}` */
+/** 글 속의 자리: `{칸}` 답 · `{칸[]}` 보기를 모두 적고 고른 것에 표시 · `{칸=한글}` 금액을 한글로 · `{결재.부장}` 메일 머지로 꺼낸 값(src/utils/mergeValue.js) · `{칸@class}` 고른 학생의 학년과 반 · `{@school}` `{@submitter}` `{@submitterClass}` `{@submittedAt}` */
 const fill = (text, { idOf, locale }) =>
   text.split(/(\{[^{}]+\})/).map((piece) => {
     if (!piece.startsWith("{") || !piece.endsWith("}")) return escaped(piece);
@@ -19,6 +19,7 @@ const fill = (text, { idOf, locale }) =>
       const label = name.slice(0, -6);
       return `<span data-output="class:${idOf(label)}">${escaped(label)} ${CLASS[locale]}</span>`;
     }
+    if (name.startsWith("결재.")) return `<span data-output="merge:${idOf("결재")}:${encodeURIComponent(name.slice(3))}">${escaped(name.slice(3))}</span>`;
     const [kind, label] = name.endsWith("[]") ? ["boxes", name.slice(0, -2)] : name.endsWith("=한글") ? ["won", name.slice(0, -3)] : ["field", name];
     return `<span data-output="${kind}:${idOf(label)}">${escaped(label)}</span>`;
   }).join("");
@@ -34,7 +35,7 @@ export const whole = (label) => (to) => fill(`{${label}}`, to);
 export const gap = () => "<p></p>";
 /** 결재란 */
 export const stamps = (label) => ({ idOf }) => `<div data-output-approval="${idOf(label)}"></div>`;
-export const titled = (text) => () => `<h1 style="text-align: center">${text}</h1>`;
+export const titled = (text) => (at) => `<h1 style="text-align: center">${fill(text, at)}</h1>`;
 /** 받는 곳. 문서의 마지막 줄 */
 export const to = (text) => (at) => `<h2 style="text-align: center">${fill(text, at)}</h2>`;
 
@@ -50,6 +51,18 @@ export const rows = (...lines) => (at) => {
   });
   return `<table><tbody>${body.join("")}</tbody></table>`;
 };
+
+/** 테두리 없는 줄(공문의 수신·제목, 맨 아래의 결재한 사람). 너비의 합은 656 */
+export const lines = (widths, ...cells) => (at) => {
+  const cell = (text, order) => `<td colwidth="${widths[order]}" style="border-style: none"><p>${fill(text, at)}</p></td>`;
+  return `<table><tbody>${cells.map((line) => `<tr>${line.map(cell).join("")}</tr>`).join("")}</tbody></table>`;
+};
+/** 답이 없으면 빠지는 테두리 없는 줄(붙임, 회람) */
+export const optionalLines = (widths, ...cells) => (at) => {
+  const body = cells.map(([name, value]) => `<tr><th colwidth="${widths[0]}" style="background-color: transparent; border-style: none"><p style="text-align: left">${escaped(name)}</p></th><td colwidth="${widths[1]}" style="border-style: none"><p>${fill(value, at)}</p></td></tr>`);
+  return `<table><tbody>${body.join("")}</tbody></table>`;
+};
+export const rule = () => "---";
 
 /** @param {((to: object) => string)[]} parts @param {(label: string) => string} idOf */
 export const renderOutput = (parts, idOf, locale = "ko") => ({ content: parts.map((part) => part({ idOf, locale })).join("\n\n") });
