@@ -747,7 +747,7 @@
     "lookLabel": "Style",
     "start": "Use this sample",
     "preview": "Sample preview",
-    "failed": "Couldn't draw this sample. Try another one.",
+    "failed": "Could not draw this sample. Try another one.",
     "mode": {
       "document": "Document",
       "sheet": "Sheet",
@@ -1115,12 +1115,12 @@
     "attach": {
       "title": "Attach from Drive",
       "search": "Search",
-      "note": "A copy of the current content is attached. Editing the file in Drive later doesn't change the attached file.",
+      "note": "A copy of the current content is attached. Editing the file in Drive later does not change the attached file.",
       "goNone": "Attach",
       "goOne": "Attach {{n}} file",
       "goMany": "Attach {{n}} files",
       "reading": "Attaching...",
-      "tooBig": "Over 20 MB",
+      "tooBig": "Over 20MB",
       "pathAria": "Folder path",
       "noReceived": "No received files"
     },
@@ -1137,8 +1137,8 @@
       "dirty": "You have unsaved changes",
       "saving": "Saving...",
       "savedAt": "Saved at {{time}}",
-      "noView": "This format can't be viewed here. Download the file to open it.",
-      "unreadable": "This file can't be read. It may be password-protected or damaged."
+      "noView": "This format cannot be viewed here. Download the file to open it.",
+      "unreadable": "This file cannot be read. It may be password-protected or damaged."
     },
     "coEdit": {
       "name": "Shared editing",
@@ -1146,7 +1146,7 @@
     },
     "loss": {
       "title": "Editing will remove some content",
-      "desc": "This file has things the editor can't save. Saving will drop the items below.",
+      "desc": "This file has things the editor cannot save. Saving will drop the items below.",
       "copy": "Make a copy and edit it",
       "copyDesc": "Keeps the original as is and makes a copy in the same folder.",
       "here": "Edit this file",
@@ -1176,7 +1176,7 @@
       "style": "Some cell formatting",
       "outside": "Links to other files",
       "control": "Buttons and form controls",
-      "other": "Content we couldn't check",
+      "other": "Content we could not check",
       "header": "Document header data",
       "comment": "Hidden comments",
       "tracked": "Tracked changes",
@@ -1198,8 +1198,8 @@
     },
     "leave": {
       "title": "Save your changes?",
-      "desc": "If you don't save, your changes will be lost.",
-      "discard": "Don't save",
+      "desc": "If you do not save, your changes will be lost.",
+      "discard": "Do not save",
       "stay": "Keep editing"
     },
     "draft": {
@@ -1209,7 +1209,7 @@
       "discard": "Discard"
     },
     "failed": {
-      "title": "Couldn't save",
+      "title": "Could not save",
       "desc": "Your changes are still on this screen. You can also download them to your computer."
     },
     "versions": {
