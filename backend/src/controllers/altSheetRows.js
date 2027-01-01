@@ -51,7 +51,7 @@ import {
 import { answerError, respondentFieldsOf, visibleAnswers } from "../services/responseAnswers.js";
 import { requestTimeZone } from "../services/academyTimeZone.js";
 import { freeSeats, isSeatFieldType } from "../services/dupSeats.js";
-import { keepSlotOpen, preRegResubmit, releaseSlots, responseRowFilter } from "../services/preRegSlots.js";
+import { keepSlotOpen, preRegResubmit, releaseSlots, responseRowFilter, SLOT_MOVE_ERRORS, slotPickOf } from "../services/preRegSlots.js";
 import {
   submittedSheetRowFilter,
   isDraftSheetRow,
@@ -520,7 +520,7 @@ export const create = async (req, res) => {
         }
 
         const slotMove = await preRegResubmit({ Rows: AltSheetRow(req.user.academyId), form, existing, previousData, nextData: readSheetData(existing.data) }); // 「사전 등록」은 빈 자리로 옮긴다(#2684)
-        if (slotMove?.error) return fail(res, 409, slotMove.error === "MULTI" ? "multiDateBookingNoEdit" : "combinationTaken");
+        if (slotMove?.error) return fail(res, 409, SLOT_MOVE_ERRORS[slotMove.error], slotMove.params);
         for (const [fieldId, value] of Object.entries(slotMove?.slotInfo || {})) existing.data.set(fieldId, value);
         const moved = await claimMovedDupKeys(dupModels(req.user.academyId), form, previousData, readSheetData(existing.data), { respondentId: req.user._id, rowId: existing._id });
         if (!moved.ok) return fail(res, 409, dupKind(moved.mine));
@@ -615,7 +615,10 @@ export const create = async (req, res) => {
     };
     const releaseClaimed = () =>
       releaseCounterKeys(dupModels(req.user.academyId), form._id, claimedCounterKeys);
-    const dupFields = getDuplicateCheckFields(form);
+    const getDupValue = (fieldId) => data[fieldId] ?? req.body.data?.[fieldId]; // 중복 검사에 쓸 값
+    const slotPick = slotPickOf(form, getDupValue);
+    if (slotPick?.missing.length) return fail(res, 409, "combinationIncomplete", { fields: slotPick.missing.join(", ") });
+    const dupFields = slotPick?.none ? [] : getDuplicateCheckFields(form); // 예약 칸을 모두 비웠으면 자리를 잡지 않는다
     if (dupFields.length > 0) {
       const dupMode = dupFields[0].duplicateCheck?.mode || "free";
       const allowedCount = dupFields[0].duplicateCheck?.allowedCount || 1;
@@ -630,10 +633,6 @@ export const create = async (req, res) => {
       const multiDateDupField = dupFields.find(
         (df) => fieldTypeMap.get(df._id.toString()) === "multiDate"
       );
-
-      // 중복 검사 쿼리에 사용할 값 가져오기
-      const getDupValue = (fieldId) =>
-        data[fieldId] ?? req.body.data?.[fieldId];
 
       // 기본 쿼리 빌더 (multiDate 필드 제외, 배열은 $in으로 요소별 매칭)
       const buildBaseQuery = () => {
