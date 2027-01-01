@@ -723,6 +723,7 @@ const SheetApprovalView = ({
                       fields={form.fields}
                       data={activeItem.row.data}
                       submitter={activeItem.respondentName}
+                      submitterClass={activeItem.respondentClass}
                       submittedAt={activeItem.submittedAt}
                       onPreview={setPreviewFile}
                     />

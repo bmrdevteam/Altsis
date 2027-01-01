@@ -28,6 +28,7 @@ export type TApprovalListItem = {
   approval: TApprovalValueV2 | null;
   title: string;
   respondentName: string;
+  respondentClass?: TAltSheetRow["_respondentClass"];
   respondentId?: string;
   status: "pending" | "approved" | "rejected" | "";
   stepLabel?: string;
@@ -192,6 +193,7 @@ export function buildApprovalListItem(
     approval,
     title: approvalRowTitle(row, fields),
     respondentName: row._respondentName || "",
+    respondentClass: row._respondentClass,
     respondentId: row._respondentId,
     status,
     stepLabel: step?.label,
