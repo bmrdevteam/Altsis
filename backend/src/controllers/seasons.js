@@ -30,6 +30,7 @@ import {
 } from "../services/seasonPermissions.js";
 import { isObjectIdString } from "../services/enrollmentAccess.js";
 import { listSeasonRegistrationsFor } from "../services/registrationAccess.js";
+import { syncParentAccountFlags } from "../services/parentAccounts.js";
 import { keepSchoolAiOn } from "../services/schoolAi.js";
 import { periodBackwards, setSeasonActivated, setSeasonPeriod } from "../services/seasonLifecycle.js";
 import {
@@ -263,6 +264,7 @@ export const create = async (req, res) => {
         };
       });
       const copied = await Registration(admin.academyId).insertMany(registrations);
+      await syncParentAccountFlags(admin.academyId, registrationsToCopy.map((reg) => reg.user));
       /* 권한 예외가 앞 학기 등록이 아니라 방금 만든 등록을 가리키게 한다 */
       relinkPermissionExceptions(season, copied);
       await season.save();
@@ -1241,7 +1243,7 @@ export const remove = async (req, res) => {
         .select("_id time"),
       Registration(admin.academyId)
         .find({ season: season._id })
-        .select("_id memos"),
+        .select("_id user memos"),
     ]);
 
     // sourceId 배열 생성
@@ -1279,6 +1281,7 @@ export const remove = async (req, res) => {
       Syllabus(admin.academyId).deleteMany({ season: season._id }),
       Registration(admin.academyId).deleteMany({ season: season._id }),
     ]);
+    await syncParentAccountFlags(admin.academyId, registrations.map((reg) => reg.user));
 
     await season.delete();
     return res.status(200).send();

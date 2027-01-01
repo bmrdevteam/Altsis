@@ -45,6 +45,7 @@ beforeAll(async () => {
   await register(changed, "changed", now, "teacher");
   await addUser("office"); // 학교 소속이지만 학기 등록이 없다
   await register(await addUser("mother", { isParent: true }), "mother", now, "parent");
+  await register(await addUser("father"), "father", past, "parent"); // 전용 표시가 없고 지금 학기 등록도 없는 학부모
 });
 afterAll(stopEvalMongo);
 

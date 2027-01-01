@@ -7,9 +7,11 @@
 import mongoose from "mongoose";
 import { Registration, Season, User } from "../models/index.js";
 import { USER_VIEW, userForViewer, userListScope, userViewLevel } from "../utils/userVisibility.js";
-import { NOT_PARENT_ACCOUNT, isParentAccount } from "./parentAccess.js";
+import { findParentAccountIds } from "./parentAccounts.js";
 
 const FOUND_LIMIT = 20;
+/** 학부모를 빼고 찾을 때 한 번에 읽는 계정 수. 모자라면 이어 읽는다. */
+const DIRECT_PAGE = 100;
 const PERSON_FIELDS = "_id userId userName profile isActive auth isParent schools";
 
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -19,6 +21,18 @@ const textQuery = (q) => {
   if (typeof q !== "string" || !q) return null;
   const match = { $regex: escapeRegex(q), $options: "i" };
   return { $or: [{ userId: match }, { userName: match }] };
+};
+
+/** 1:1 메시지 상대가 될 계정: 학부모 전용 계정을 빼고 FOUND_LIMIT명까지. */
+const findDirectPartners = async (academyId, query) => {
+  const found = [];
+  for (let skip = 0; found.length < FOUND_LIMIT; skip += DIRECT_PAGE) {
+    const page = await User(academyId).find(query).select(PERSON_FIELDS).sort({ _id: 1 }).skip(skip).limit(DIRECT_PAGE).lean();
+    const parents = await findParentAccountIds(academyId, page);
+    found.push(...page.filter((user) => !parents.has(String(user._id))));
+    if (page.length < DIRECT_PAGE) break;
+  }
+  return found.slice(0, FOUND_LIMIT);
 };
 
 /**
@@ -45,13 +59,10 @@ export const findChatPeople = async ({ viewer, q, sid, seasonId, direct = false 
     registered = { _id: { $in: rows.map((row) => row.user) } };
   }
 
-  const users = await User(academyId)
-    .find({
-      $and: [scope.query, { _id: { $ne: viewer._id } }, registered, textQuery(q), direct ? NOT_PARENT_ACCOUNT : null].filter(Boolean),
-    })
-    .select(PERSON_FIELDS)
-    .limit(FOUND_LIMIT)
-    .lean();
+  const query = { $and: [scope.query, { _id: { $ne: viewer._id } }, registered, textQuery(q)].filter(Boolean) };
+  const users = direct
+    ? await findDirectPartners(academyId, query)
+    : await User(academyId).find(query).select(PERSON_FIELDS).limit(FOUND_LIMIT).lean();
   return { users: users.map((user) => userForViewer(viewer, user, USER_VIEW.DIRECTORY)) };
 };
 
@@ -64,6 +75,7 @@ export const loadChatPartners = async ({ viewer, userIds }) => {
   const ids = [...new Set(userIds.map((id) => String(id ?? "")))];
   if (!ids.every((id) => mongoose.isValidObjectId(id))) return null;
   const users = await User(viewer.academyId).find({ _id: { $in: ids } }).select(PERSON_FIELDS).lean();
-  const allowed = users.filter((user) => userViewLevel(viewer, user) && !isParentAccount(user));
+  const parents = await findParentAccountIds(viewer.academyId, users);
+  const allowed = users.filter((user) => userViewLevel(viewer, user) && !parents.has(String(user._id)));
   return allowed.length === ids.length ? allowed : null;
 };

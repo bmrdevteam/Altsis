@@ -8,6 +8,7 @@
  * @typedef {import('../models/User.js').TUserSchool} TUserSchool
  */
 import { parentAccountOnCreate } from "../services/parentAccess.js";
+import { syncParentAccountFlags } from "../services/parentAccounts.js";
 import { logger } from "../log/logger.js";
 import passport from "passport";
 import _ from "lodash";
@@ -890,6 +891,7 @@ export const updateAuth = async (req, res) => {
 
   user.auth = req.body.auth;
   await user.save();
+  if (user.auth === "member") await syncParentAccountFlags(admin.academyId, [user._id]);
 
   return res.status(200).send({ auth: user.auth });
 };
@@ -1102,10 +1104,9 @@ export const updateSchool = async (req, res) => {
     );
     if (!user) {
       const exists = await UserModel.exists({ _id: req.params._id });
-      return res
-        .status(404)
-        .send({ message: __NOT_FOUND(exists ? "school" : "user") });
+      return res.status(404).send({ message: __NOT_FOUND(exists ? "school" : "user") });
     }
+    if (req.body.schoolAuth === "member") await syncParentAccountFlags(req.user.academyId, [user._id]);
 
     return res.status(200).send({ schools: user.schools });
   } catch (err) {
@@ -1153,11 +1154,7 @@ export const deregisterSchool = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("user") });
     }
 
-    const idx = _.findIndex(
-      user.schools,
-      (_school) => _school.school.toString() === req.query.sid
-    );
-
+    const idx = _.findIndex(user.schools, (_school) => _school.school.toString() === req.query.sid);
     if (idx === -1) {
       return res.status(409).send({ message: DISCONNECTED_ALREADY("school") });
     }
@@ -1166,6 +1163,7 @@ export const deregisterSchool = async (req, res) => {
     user.markModified("schools");
 
     await user.save();
+    await syncParentAccountFlags(admin.academyId, [user._id]);
 
     return res.status(200).send({ schools: user.schools });
   } catch (err) {

@@ -9,9 +9,9 @@ const mockRows = (rows) => {
   return query;
 };
 jest.mock("../../src/models/index.js", () => ({
-  User: () => ({ find: (query) => mockRows(mockUsers.filter((u) => !query._id || query._id.$in.includes(u._id)).filter((u) => !query.isParent || !u.isParent).filter(() => !query.$or)) }),
+  User: () => ({ find: (query) => mockRows(mockUsers.filter((u) => !query._id || query._id.$in.includes(u._id)).filter(() => !query.$or)) }),
   Registration: () => ({
-    find: (query) => mockRows(mockRegistrations.filter((r) => ["season", "user"].every((key) => !query[key] || r[key] === query[key]))),
+    find: (query) => mockRows(mockRegistrations.filter((r) => ["season", "user"].every((key) => !query[key] || (query[key].$in ? query[key].$in.includes(r[key]) : r[key] === query[key])))),
   }),
 }));
 jest.mock("../../src/services/academyTimeZone.js", () => ({ loadSchoolTimeZone: async () => "Asia/Seoul" }));
