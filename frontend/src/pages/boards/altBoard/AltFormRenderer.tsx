@@ -140,7 +140,10 @@ import {
   canCreateAdditionalDraft,
   canSubmitReviewDraft,
   isDraftSheetRow,
-  firstWriteIndex,
+  firstWriteItem,
+  LOCAL_DRAFT_ITEM,
+  splitMyRows,
+  TInProgressDraftItem,
   sortDraftRows,
   sortMyRowsForReview,
   sortSubmittedRows,
@@ -370,11 +373,9 @@ const AltFormRenderer = ({
           setIsSubmitted(false);
           setData(applyFieldDefaults(loadedForm.fields, row?.data || {}));
         } else {
-          const writeItems = buildInProgressDraftList(loadedRows);
-          const writeIdx = firstWriteIndex(drafts, initialReviewRowId, hasLocalComposeDraft(currentUser?._id, loadedForm._id));
-          const item = writeItems[writeIdx] || writeItems[0];
+          const item = firstWriteItem(drafts, initialReviewRowId, hasLocalComposeDraft(currentUser?._id, loadedForm._id));
           setViewMode("compose");
-          setReviewIndex(writeIdx);
+          setReviewIndex(0);
           setIsSubmitted(false);
           if (item.kind === "local") {
             const local = currentUser?._id
@@ -475,16 +476,23 @@ const AltFormRenderer = ({
     !!currentUser?._id &&
     !!form &&
     hasLocalComposeDraft(currentUser._id, form._id);
-  const inProgressItems = useMemo(
-    () => buildInProgressDraftList(myRows),
-    [myRows]
-  );
   const isComposeMode = viewMode === "compose";
+  /** 지금 쓰는 칸은 순번이 아니라 쓰는 응답(myRow)으로 찾는다: 새 응답 칸이 생기고 없어져도 다른 초안으로 밀리지 않는다 */
+  const activeDraftRow = isComposeMode ? draftRows.find((row) => row._id === myRow?._id) : undefined;
+  // 더 쓸 수 없으면(한 번만 내는 활동에 초안이 있을 때) 빈 「새 응답」을 보이지 않는다. 쓰던 글이 남아 있으면 보인다.
+  const withLocalSlot =
+    (isComposeMode && !activeDraftRow) || hasLocalNew || canCreateAdditionalDraft(form, submittedRows.length, draftRows.length);
+  const inProgressItems = useMemo(
+    () => buildInProgressDraftList(myRows, withLocalSlot),
+    [myRows, withLocalSlot]
+  );
   const isReviewMode = viewMode === "review";
   const listRows = isReviewMode ? submittedRows : [];
-  const activeInProgress = isComposeMode
-    ? inProgressItems[reviewIndex] ?? inProgressItems[0] ?? null
-    : null;
+  const activeInProgress: TInProgressDraftItem | null = !isComposeMode
+    ? null
+    : activeDraftRow
+      ? { kind: "row", row: activeDraftRow }
+      : LOCAL_DRAFT_ITEM;
   const isLocalDraftItem = activeInProgress?.kind === "local";
   const isServerDraftSlot = activeInProgress?.kind === "row";
   const showLocalBanner = isComposeMode && isLocalDraftItem;
@@ -522,14 +530,11 @@ const AltFormRenderer = ({
     );
   };
 
-  const openWriteSlot = (index: number, rows = myRows, asked = false) => {
-    if (!form || (!asked && !responseGuard.confirmLeave())) return; // 다른 응답을 열기 전에 고친 것을 묻는다(#2622). rows: 방금 저장한 목록
-    const items = buildInProgressDraftList(rows);
-    const idx = Math.min(Math.max(0, index), items.length - 1);
-    const item = items[idx] || { kind: "local" as const };
+  const openWriteSlot = (item: TInProgressDraftItem, asked = false) => {
+    if (!form || (!asked && !responseGuard.confirmLeave())) return; // 다른 응답을 열기 전에 고친 것을 묻는다(#2622)
     skipNextExternalViewMode.current = true;
     setEditingSubmitted(false);
-    setReviewIndex(idx);
+    setReviewIndex(0);
     setIsSubmitted(false);
     setErrors({});
     setReuseDroppedNotice(null);
@@ -545,7 +550,13 @@ const AltFormRenderer = ({
     onViewModeChange?.("compose");
   };
 
-  const startCompose = () => openWriteSlot(0);
+  /** 작성을 열 칸: 새 응답을 쓸 수 있거나 쓰던 글이 있으면 새 응답, 아니면 가장 최근 초안 */
+  const firstWriteSlot = (rows: TAltSheetRow[]) => {
+    const { submittedRows: done, draftRows: drafts } = splitMyRows(rows);
+    const withLocal = hasLocalComposeDraft(currentUser?._id, form?._id) || canCreateAdditionalDraft(form, done.length, drafts.length);
+    return buildInProgressDraftList(rows, withLocal)[0];
+  };
+  const startCompose = () => openWriteSlot(firstWriteSlot(myRows));
 
   const openReview = (index: number) => {
     if (!form || !canShowSubmitted || !submittedRows.length || !responseGuard.confirmLeave()) return;
@@ -589,10 +600,13 @@ const AltFormRenderer = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialViewMode, viewMode]);
 
+  /** ‹ › 로 넘기는 목록에서 지금 자리 */
+  const navIndex = isComposeMode
+    ? inProgressItems.findIndex((item) => (item.kind === "row" ? item.row === activeDraftRow : !activeDraftRow))
+    : reviewIndex;
   const goListRow = (nextIndex: number) => {
     if (isComposeMode) {
-      if (nextIndex < 0 || nextIndex >= inProgressItems.length) return;
-      openWriteSlot(nextIndex);
+      if (inProgressItems[nextIndex]) openWriteSlot(inProgressItems[nextIndex]);
       return;
     }
     if (!form || nextIndex < 0 || nextIndex >= listRows.length) return;
@@ -1232,7 +1246,7 @@ const AltFormRenderer = ({
         : [row, ...myRows];
       setMyRows(merged);
       editorAnswers.moveTo(writeSlotOf("compose", false, row));
-      openWriteSlot(Math.max(0, buildInProgressDraftList(merged).findIndex((it) => it.kind === "row" && it.row._id === row._id)), merged, true); // 방금 저장한 응답을 그대로 연다(#2622)
+      openWriteSlot({ kind: "row", row }, true); // 방금 저장한 응답을 그대로 연다(#2622)
     } catch (err) {
       ALERT_ERROR(err);
     } finally {
@@ -1256,10 +1270,7 @@ const AltFormRenderer = ({
       setResetArmed(false);
       clearSavedLocalDrafts(currentUser?._id, form._id, []);
       editorAnswers.clear();
-      setComposeDirty(false);
-      setMyRow(null);
-      setReviewIndex(0);
-      setData(applyFieldDefaults(form.fields));
+      openWriteSlot(firstWriteSlot(myRows), true);
       return;
     }
     const row = isServerDraftSlot
@@ -1283,12 +1294,8 @@ const AltFormRenderer = ({
       setEditingSubmitted(false);
       const nextSubmitted = sortSubmittedRows(nextRows);
       if (isDraft) {
-        setReviewIndex(0);
-        setData(applyFieldDefaults(form.fields, readLocalNewData()));
-        skipNextExternalViewMode.current = true;
-        setViewMode("compose");
-        onViewModeChange?.("compose");
-      } else if (!isDraft && nextSubmitted.length > 0) {
+        openWriteSlot(firstWriteSlot(nextRows), true);
+      } else if (nextSubmitted.length > 0) {
         const nextIdx = Math.min(reviewIndex, nextSubmitted.length - 1);
         setReviewIndex(nextIdx);
         setData(
@@ -2752,7 +2759,7 @@ const AltFormRenderer = ({
     });
   }
   inProgressItems.forEach((item, i) => {
-    const active = isComposeMode && reviewIndex === i;
+    const active = isComposeMode && navIndex === i;
     if (item.kind === "local" && nothingLeftToWrite && !active) return;
     outlineWriting.push({
       key: item.kind === "local" ? "local" : `draft-${item.row._id ?? i}`,
@@ -2763,7 +2770,7 @@ const AltFormRenderer = ({
       tag: active ? t("renderer.outline.writing") : item.kind === "row" ? t("renderer.outline.draft") : undefined,
       tagKind: active ? "writing" : "draft",
       active,
-      onClick: () => openWriteSlot(i),
+      onClick: () => openWriteSlot(item),
     });
   });
 
@@ -3046,15 +3053,15 @@ const AltFormRenderer = ({
           <button
             type="button"
             className={style.reviewNavBtn}
-            disabled={reviewIndex <= 0}
-            onClick={() => goListRow(reviewIndex - 1)}
+            disabled={navIndex <= 0}
+            onClick={() => goListRow(navIndex - 1)}
             title={isComposeMode ? t("renderer.nav.prevDraft") : t("renderer.nav.prevResponse")}
           >
             <Svg type="chevronLeft" width="18px" height="18px" />
           </button>
           <span className={style.reviewNavCount}>
             {t(isComposeMode ? "renderer.nav.draftCount" : "renderer.nav.responseCount", {
-              n: reviewIndex + 1,
+              n: navIndex + 1,
               total: (isComposeMode ? inProgressItems : listRows).length,
             })}
           </span>
@@ -3062,10 +3069,10 @@ const AltFormRenderer = ({
             type="button"
             className={style.reviewNavBtn}
             disabled={
-              reviewIndex >=
+              navIndex >=
               (isComposeMode ? inProgressItems : listRows).length - 1
             }
-            onClick={() => goListRow(reviewIndex + 1)}
+            onClick={() => goListRow(navIndex + 1)}
             title={isComposeMode ? t("renderer.nav.nextDraft") : t("renderer.nav.nextResponse")}
           >
             <Svg type="chevronRight" width="18px" height="18px" />
