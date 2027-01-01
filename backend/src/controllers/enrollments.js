@@ -14,6 +14,7 @@ import { notices } from "../notices/catalog.js";
 import { isCourseStaff, isObjectIdString } from "../services/enrollmentAccess.js";
 import { editableEvaluationItems } from "../services/evaluationAccess.js";
 import { cleanEvaluationFiles } from "../services/evaluationFiles.js";
+import { deleteEnrollmentAndRelease, reserveSeat, saveEnrollmentInSeat } from "../services/enrollmentSeats.js";
 import { listEnrollmentsFor, loadOpenEnrollmentSeason, readEnrollmentFor } from "../services/enrollmentQueries.js";
 import { syncBoardChatParticipants } from "../services/boardChat.js";
 import PQueue from "p-queue";
@@ -232,10 +233,14 @@ const exec = async (req) => {
       }
     }
     await restoreEvaluation(req.user.academyId, enrollment);
-    await enrollment.save();
+    // 4단계 뒤로 자리가 찼을 수 있어, 저장 직전에 정원 확인과 인원 더하기를 한 번에 한다
+    if (!(await reserveSeat(req.user.academyId, syllabus._id))) {
+      const err = new Error(STUDENTS_FULL);
+      err.status = 409;
+      throw err;
+    }
+    await saveEnrollmentInSeat(req.user.academyId, enrollment);
     await dropKeptEvaluation(req.user.academyId, enrollment);
-    syllabus.count = syllabus.count + 1;
-    await syllabus.save();
 
     // 10. 수업 보드(altBoard) 멤버 동기화
     if (syllabus.altBoard) {
@@ -739,10 +744,9 @@ export const remove = async (req, res) => {
     };
 
     await keepEvaluation(req.user.academyId, enrollment); // 다시 신청하면 되살린다(#2552)
-    await enrollment.remove();
-    await Syllabus(req.user.academyId).findByIdAndUpdate(enrollment.syllabus, {
-      $inc: { count: -1 },
-    });
+    if (!(await deleteEnrollmentAndRelease(req.user.academyId, enrollment))) {
+      return res.status(404).send({ message: __NOT_FOUND("enrollment") });
+    }
 
     // 관련 캘린더 이벤트 삭제
     await CalendarEvent(req.user.academyId).deleteMany({

@@ -73,7 +73,7 @@ POST /api/enrollments
 7. 권한 검사 (`permissionEnrollmentV2`)
    - 학생 본인이 직접 신청하는 경우: 본인의 registration 권한 확인
    - 멘토가 학생을 초대하는 경우: 멘토의 registration 권한 확인
-8. Enrollment 생성 (syllabus 정보 복사)
+8. 자리를 잡고(정원을 다시 확인하며 `count` 1 증가) Enrollment 생성 (syllabus 정보 복사)
 9. 동일 과목 수강 이력이 있으면 evaluation 동기화 (`combineBy` 규칙에 따라 "term" 또는 "year" 단위)
 10. 멘토 초대인 경우 학생에게 알림 발송
 
@@ -513,7 +513,7 @@ DELETE /api/enrollments/:_id
 2. 권한 확인 (학생 본인 / 담당 교사 / 매니저)
 3. `permissionEnrollmentV2` 권한 확인
 4. 수강(enrollment) 삭제
-5. 수업(syllabus)의 `count` 1 감소
+5. 수업(syllabus)의 `count` 1 감소 (같은 취소가 겹치면 실제로 삭제한 요청만 줄이고, 나머지는 404)
 6. 관련 캘린더 이벤트 삭제 (`sourceType: "enrollment"`)
 7. 멘토가 취소한 경우 학생에게 수업 취소 알림 발송
 
