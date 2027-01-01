@@ -1618,9 +1618,47 @@
       "school": "School name",
       "submittedAt": "Date submitted",
       "title": "Title",
-      "addressee": "{{school}}"
+      "addressee": "{{school}}",
+      "receipt": "Receipt",
+      "receiptNo": "Receipt no.",
+      "receivedAt": "Received",
+      "receiptOf": "Title",
+      "issuer": "{{school}}"
     },
     "sumOf": "{{label}} total",
     "addSum": "Add total"
+  },
+  "guest": {
+    "title": "Accept without an account",
+    "keep": "Kept for",
+    "purpose": "Purpose",
+    "monthsOne": "{{n}} month after closing",
+    "monthsMany": "{{n}} months after closing",
+    "leftOut": "Not shown to outsiders: {{labels}}",
+    "choose": "Choose",
+    "full": "Full",
+    "left": "{{n}} left",
+    "required": "Required",
+    "removeDay": "Remove {{day}}",
+    "submit": "Submit",
+    "cannotOpen": "This link can't be opened.",
+    "before": "Not open yet.",
+    "closed": "This is closed.",
+    "missing": "Please answer “{{label}}”.",
+    "agreeFirst": "Please agree to the collection and use of your personal information.",
+    "consent": {
+      "title": "Collection and use of personal information",
+      "items": "Information collected",
+      "until": "Kept until {{day}}, then deleted.",
+      "refuse": "You may decline, but then you can't submit. If you are under 14, a parent or guardian must agree and submit.",
+      "agree": "I agree."
+    },
+    "copy": "Copy receipt link",
+    "copied": "Copied",
+    "edit": "Edit",
+    "cancel": "Withdraw",
+    "cancelConfirm": "Delete what you submitted? This can't be undone.",
+    "cancelled": "Your submission was withdrawn and deleted.",
+    "receiptNote": "Receipt no. {{n}} · You can come back to this link. Kept until {{day}}."
   }
 }

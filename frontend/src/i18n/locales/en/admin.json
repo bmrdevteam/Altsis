@@ -377,7 +377,8 @@
       "features": "Features",
       "usage": "Usage",
       "manage": "Manage"
-    }
+    },
+    "guest": "Accept without an account"
   },
   "dashboard": {
     "feature": {

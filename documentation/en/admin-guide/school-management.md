@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-dfe502ab1dce14a8 -->
+<!-- guide-source-ko: sha256-6554ad867ed2fbf2 -->
 # School management
 
 Here you create a school inside the academy, choose the people who will look after it with you, and turn the school's features on and off. You do not need every feature on the first day of a new school. Turning one off does not delete any data, so start light, with two or three.
@@ -31,7 +31,7 @@ If this is your first time, we suggest a template. Changing something that exist
 
 If you choose “Template”, the same window also has a choice of forms to include, and fields for the school year and name of the first season. The season it creates waits, switched off.
 
-In a new school, chat, boards, goals, and the course list for parents are on. Outside sharing and AI are off. Chat has to be on for the academy too before anyone can use it.
+In a new school, chat, boards, goals, and the course list for parents are on. Outside sharing, accepting without an account, and AI are off. Chat has to be on for the academy too before anyone can use it.
 
 ## Add people to a school and choose a school admin
 
@@ -101,7 +101,7 @@ A school cannot turn on what the academy has turned off. On the school's screen 
 
 ## Turn school features on and off
 
-In **Manage › On and off**, a school admin has six switches. Each one changes the moment you press it, and there is no save button. If you pressed the wrong one, press the “Undo” that pops up right away.
+In **Manage › On and off**, a school admin has seven switches. Each one changes the moment you press it, and there is no save button. If you pressed the wrong one, press the “Undo” that pops up right away.
 
 ![“On and off” as a school admin sees it](/guide-images/en/2-12-2.webp)
 
@@ -113,8 +113,9 @@ In **Manage › On and off**, a school admin has six switches. Each one changes 
 | ④ | Goals | Goals at the bottom left go away. |
 | ⑤ | Share outside | Shared addresses of board documents and drive files stop opening. |
 | ⑥ | Course list for parents | “Courses” goes away from the parents' left menu. |
+| ⑦ | Accept without an account | Links for answering an activity without signing in, and their receipts, stop opening. People can still withdraw what they submitted. |
 
-The three with an arrow at the end have a screen of their own for the details. In a new school, outside sharing and AI start off, and the rest start on. On a phone, the switches show right in the list of the Manage menu.
+The three with an arrow at the end have a screen of their own for the details. In a new school, outside sharing, accepting without an account, and AI start off, and the rest start on. On a phone, the switches show right in the list of the Manage menu.
 
 “Goals” shows numbers to reach, such as credits or the to-dos you have left, in the left menu. In **Manage › Goals** you decide what teachers and students see and what the targets are ([Goals](../user-guide/goals.md)). Left on with nothing decided, it only shows numbers no one understands, so turn it off if you do not use it.
 
@@ -126,7 +127,7 @@ Start with what everyone opens every day. Once people are used to it, add the ne
 
 1. Turn on **boards and notifications**. Make one staff board, and agree to post notices only there.
 2. When files start to pile up, turn on **the drive**. When quick talks become frequent, turn on **chat**. Tell people first that notices go on the board and talk goes in chat.
-3. When you have documents to send outside the school, turn on **outside sharing**. Decide who may use it.
+3. When you have documents to send outside the school, turn on **outside sharing**. Decide who may use it. To take sign-ups from people outside the school, turn on **accept without an account**, and first read the words of the consent box with your privacy officer.
 4. **AI** comes last of all. Turn it on after you have read [your school's AI agreement](ai-settings.md#write-down-our-schools-ai-agreement) together.
 
 Every school is different. If you already have a chat app that works well, you do not need to turn on chat. When two places do the same job, people end up trusting neither.

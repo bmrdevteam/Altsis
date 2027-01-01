@@ -1,0 +1,14 @@
+.purpose {
+  display: grid;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-color);
+  color: var(--text-color-1);
+  font-size: 15px;
+}
+
+.note {
+  margin: 4px 0 0;
+  color: var(--accent-3);
+  font-size: 13px;
+}

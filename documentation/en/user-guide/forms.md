@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-dbd0cbaf9741b97c -->
+<!-- guide-source-ko: sha256-89446c7f19d37b4a -->
 # Activities
 
 With an activity, you write questions, publish them, and read the responses in a table. Club sign-ups, meeting times, field trip fees, short quizzes, and reflection papers are all activities. An activity closes by itself when the seats run out, and it shows you the names of those who have not submitted.
@@ -296,6 +296,27 @@ When a response such as a volunteer work form is fully approved, you do not have
 Your choices stay in that browser, so next time you can add right away. A response you have already added shows “Added” and does not go in again. If the response is edited later, the record does not change with it, so edit the record itself.
 
 The button appears only for teachers and school admins who can edit a record that grows line by line. If the activity has an approval cell, it appears after every approval is done. File cells are not added.
+
+### Accept responses from people without an account
+
+You can also take responses from people who have no Altsis account, as when families sign up for an open house. People with the link answer without signing in, and get a receipt when they submit.
+
+1. On the edit screen of a public activity, or under “More” on its card, press “Accept without an account”.
+2. Press “Create link”, then “Copy” to take the address.
+3. Check the time limit, how long responses are kept, and the purpose. Responses are kept for 6 months after closing unless you change it, and for 36 months at most.
+
+People who answer always see a consent box with the purpose, the information collected, and the day it is deleted. You cannot remove this box, and no one can submit without agreeing. After that day the responses are deleted by themselves. Download anything you need to keep before then.
+
+Only the person who submitted knows the address of the receipt. There they can read it again, print it, or withdraw it. If the activity lets people edit their response, they can also edit it until it closes. Withdrawing deletes the response and frees the seat. If you made an output form, that document appears in place of the receipt.
+
+| Good to know | What happens |
+|---|---|
+| File, signature, approval, and AI chatbot questions | They are not shown to outsiders. If one is required, you cannot create the link. |
+| Quizzes, graded activities, direct entry, and reserved seats | You cannot create a link. |
+| Names in “Records” | Receipt numbers (#1, #2) appear. Ask for a name in a question if you need it. |
+| Turning the link off and on again | The address changes. Receipts people already have still open. |
+
+The button appears for teachers who can edit the activity once the school has turned this on. It starts off ([Managing a school](../admin-guide/school-management.md#turn-school-features-on-and-off)).
 
 ## Remind those who have not submitted
 
