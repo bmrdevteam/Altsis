@@ -5,7 +5,7 @@
 import type { Editor, JSONContent } from "@tiptap/core";
 import { EditorState, Plugin, PluginKey, TextSelection, Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
-import { minutesWord as t, TMinutes } from "components/voice/minutes";
+import { notesWord as t, todoRows, TTalkNotes } from "components/voice/talkNotes";
 import type { TVoiceTarget } from "components/voice/useVoiceDocument";
 
 type TWriting = {
@@ -13,8 +13,8 @@ type TWriting = {
   at: number;
   /** 받아쓴 글의 첫 자리. 아직 없으면 null */
   from: number | null;
-  /** 회의록을 넣은 자리 */
-  minutes: { from: number; to: number } | null;
+  /** 정리한 글을 넣은 자리 */
+  notes: { from: number; to: number } | null;
   hint: string;
 };
 
@@ -36,9 +36,9 @@ const plugin = () =>
           ...was,
           at: tr.mapping.map(was.at, 1),
           from: was.from === null ? null : tr.mapping.map(was.from, 1),
-          minutes: was.minutes && { from: tr.mapping.map(was.minutes.from, 1), to: tr.mapping.map(was.minutes.to, -1) },
+          notes: was.notes && { from: tr.mapping.map(was.notes.from, 1), to: tr.mapping.map(was.notes.to, -1) },
         };
-        return change ? { at: 0, from: null, minutes: null, hint: "", ...moved, ...change } : moved;
+        return change ? { at: 0, from: null, notes: null, hint: "", ...moved, ...change } : moved;
       },
     },
     props: {
@@ -75,21 +75,15 @@ const heading = (text: string): JSONContent => ({ type: "heading", attrs: { leve
 const paragraph = (text: string): JSONContent => ({ type: "paragraph", ...(text ? { content: [{ type: "text", text }] } : {}) });
 const list = (lines: string[]): JSONContent => ({ type: "bulletList", content: lines.map((line) => ({ type: "listItem", content: [paragraph(line)] })) });
 
-/** 회의록의 모양: 안건, 정한 것, 할 일, 그 아래 받아쓴 글 */
-export const minutesBlocks = ({ agenda, decisions, todos }: TMinutes): JSONContent[] => {
+/** 대화 정리의 모양: 나눈 이야기, 정한 것, 할 일, 그 아래 받아쓴 글 */
+export const notesBlocks = ({ talked, decisions, todos }: TTalkNotes): JSONContent[] => {
   const row = (type: "tableHeader" | "tableCell", cells: string[]) => ({ type: "tableRow", content: cells.map((cell) => ({ type, content: [paragraph(cell)] })) });
+  const rows = todoRows(todos);
+  const table = { type: "table", content: rows.map((cells, index) => row(index ? "tableCell" : "tableHeader", cells)) };
   return [
-    ...(agenda.length ? [heading(t("agenda")), list(agenda)] : []),
+    ...(talked.length ? [heading(t("talked")), list(talked)] : []),
     ...(decisions.length ? [heading(t("decisions")), list(decisions)] : []),
-    ...(todos.length
-      ? [
-          heading(t("todos")),
-          {
-            type: "table",
-            content: [row("tableHeader", [t("task"), t("who"), t("due")]), ...todos.map(({ task, who, due }) => row("tableCell", [task, who, due]))],
-          },
-        ]
-      : []),
+    ...(todos.length ? [heading(t("todos")), rows[0].length > 1 ? table : list(todos.map(({ task }) => task))] : []),
     heading(t("said")),
   ];
 };
@@ -105,7 +99,7 @@ export const voiceTarget = (editor: Editor): TVoiceTarget => {
       // 낱말 사이에 말을 넣으면 뒤 낱말과 붙지 않게 한다
       const { nodeAfter } = tr.doc.resolve(at);
       if (nodeAfter?.isText && !/^\s/.test(nodeAfter.text ?? "")) tr.insertText(" ", at).setSelection(TextSelection.create(tr.doc, at));
-      editor.view.dispatch(mark(tr, { at, from: null, minutes: null, hint: "" }));
+      editor.view.dispatch(mark(tr, { at, from: null, notes: null, hint: "" }));
     },
     write: (pieces) => {
       if (editor.isDestroyed) return;
@@ -131,7 +125,7 @@ export const voiceTarget = (editor: Editor): TVoiceTarget => {
       if (editor.isDestroyed || !now() || now()?.hint === hint) return;
       editor.view.dispatch(mark(editor.state.tr.setMeta("addToHistory", false), { hint }));
     },
-    addMinutes: (minutes) => {
+    addNotes: (notes) => {
       const writing = now();
       if (editor.isDestroyed || !writing || writing.from === null) return;
       const { tr } = editor.state;
@@ -142,17 +136,17 @@ export const voiceTarget = (editor: Editor): TVoiceTarget => {
         start = tr.doc.resolve(tr.mapping.map(writing.from, 1));
       }
       const place = start.before(1);
-      const blocks = minutesBlocks(minutes).map((block) => editor.schema.nodeFromJSON(block));
+      const blocks = notesBlocks(notes).map((block) => editor.schema.nodeFromJSON(block));
       tr.insert(place, blocks);
       const size = blocks.reduce((sum, block) => sum + block.nodeSize, 0);
       // 옛 자리들은 넣은 만큼 저절로 밀린다
-      editor.view.dispatch(mark(tr, { minutes: { from: place, to: place + size } }));
+      editor.view.dispatch(mark(tr, { notes: { from: place, to: place + size } }));
       (editor.view.nodeDOM(place) as HTMLElement | null)?.scrollIntoView?.({ block: "nearest" });
     },
-    removeMinutes: () => {
-      const made = now()?.minutes;
+    removeNotes: () => {
+      const made = now()?.notes;
       if (editor.isDestroyed || !made || made.to <= made.from) return;
-      editor.view.dispatch(mark(editor.state.tr.delete(made.from, made.to), { minutes: null }));
+      editor.view.dispatch(mark(editor.state.tr.delete(made.from, made.to), { notes: null }));
     },
   };
 };

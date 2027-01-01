@@ -10,20 +10,20 @@ type Props = {
   voice: TVoice;
   /** 받아쓴 글이 있는가 */
   written: boolean;
-  /** 회의록으로 정리하기. AI를 쓸 수 없는 사람에게는 없다 */
-  minutes?: { state: "none" | "making" | "made" | "kept" | "failed"; make: () => void; undo: () => void };
+  /** 대화 정리. AI를 쓸 수 없는 사람에게는 없다 */
+  notes?: { state: "none" | "making" | "made" | "kept" | "failed"; make: () => void; undo: () => void };
   onClose: () => void;
   /** 아직 바뀔 수 있는 말(문서 안에 보일 수 없는 편집기) */
   partial?: string;
 };
 
-type TButton = "pause" | "resume" | "end" | "cancel" | "again" | "undo" | "minutes" | "making";
+type TButton = "pause" | "resume" | "end" | "cancel" | "again" | "undo" | "notes" | "making";
 
 /** 한 줄에 보일 만큼, 방금 한 말 쪽을 남긴다 */
 const PARTIAL_CHARS = 40;
 
 /** 문서와 한글의 도구 줄 아래에 펼치는 한 줄 */
-const VoiceStrip = ({ voice, written, minutes, onClose, partial }: Props) => {
+const VoiceStrip = ({ voice, written, notes, onClose, partial }: Props) => {
   const { t } = useTranslation("common");
   const { phase, error, start, pause, finish } = voice;
   const button = (name: TButton, onClick: () => void, kind?: "main" | "dark", off = false) => (
@@ -55,17 +55,17 @@ const VoiceStrip = ({ voice, written, minutes, onClose, partial }: Props) => {
     );
   }
   if (phase === "done") {
-    const state = minutes?.state ?? "none";
+    const state = notes?.state ?? "none";
     const made = state === "made" || state === "kept";
     return row(
       true,
       <>
         <span className={style.say} role={state === "failed" ? "alert" : undefined}>
-          {made ? t("voice.made") : state === "failed" ? t("voice.error.minutes") : t("voice.written", { time: clock(voice.seconds) })}
+          {made ? t("voice.made") : state === "failed" ? t("voice.error.notes") : t("voice.written", { time: clock(voice.seconds) })}
         </span>
-        {state === "made" && minutes && button("undo", minutes.undo)}
+        {state === "made" && notes && button("undo", notes.undo)}
         {!made && button("resume", resume, undefined, state === "making")}
-        {minutes && written && !made && button(state === "making" ? "making" : "minutes", minutes.make, "main", state === "making")}
+        {notes && written && !made && button(state === "making" ? "making" : "notes", notes.make, "main", state === "making")}
         {close}
       </>,
     );

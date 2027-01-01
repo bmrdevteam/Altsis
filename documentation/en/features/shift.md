@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-4d38032bee6f53f0 -->
+<!-- guide-source-ko: sha256-bedff413a6a79655 -->
 # Work together
 
 ## Activities and sign-ups <!-- activity board -->
@@ -81,7 +81,7 @@ Work on files on the screen without downloading them.
 - Sheets have formulas, charts, filters, and conditional colors, and download as Excel.
 - Slides have a presenter view with notes and download as PowerPoint. Alter can write what to say for each slide in the notes.
 - Hangul files open just as they look and save in the same format.
-- Write by voice in documents and Hangul, and turn what was said in a meeting into minutes.
+- Write by voice in documents and Hangul, and turn a meeting, a counseling talk, or a class into notes.
 - Web pages can have several pages and a short address.
 - Start from samples such as letters home, summary tables, and slides.
 
