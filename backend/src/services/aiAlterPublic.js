@@ -66,7 +66,7 @@ export {
 
 export { retrieveAlterGuide } from "./alterGuideRetrieve.js";
 export { answerWithGuides, chatGuideNote } from "./alterChatGuide.js";
-export { countedAnswer } from "../alter/core/charLimit.js";
+export { fitAnswer } from "../alter/core/charLimit.js";
 export { chatNowNote } from "./alterChatNow.js";
 export { linksForAnswer } from "./alterAnswerPage.js";
 export { buildAlterGuideLinks } from "./alterGuideLinks.js";
