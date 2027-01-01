@@ -5,6 +5,7 @@
 import { act } from "react";
 import { createRoot, Root } from "react-dom/client";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
+import { todosChanged } from "pages/boards/schoolTodosCache";
 import AltBoardView from "./AltBoardView";
 
 jest.mock("socket.io-client", () => ({
@@ -33,6 +34,8 @@ jest.mock("hooks/useRegisterAlterSnapshot", () => ({
 
 const mockSubmitted = { _id: "r1", form: "form1", data: { f1: "낸 글" }, _submittedAt: "2026-12-30T00:00:00.000Z" };
 let mockMyRows: any[] = [];
+/** 활동 목록이 주는 양식 가운데 시험마다 다른 값 */
+let mockFormState: any = {};
 
 jest.mock("hooks/useAPIv2", () => {
   const form = {
@@ -47,7 +50,7 @@ jest.mock("hooks/useAPIv2", () => {
   };
   const known: Record<string, any> = {
     // 활동에 안 보이는 앱 양식이 있는 보드 (실제 전자문서시스템 보드와 같은 조건)
-    RAltForms: { forms: [form, { ...form, _id: "app1", kind: "app" }] },
+    RAltForms: () => ({ forms: [{ ...form, ...mockFormState }, { ...form, _id: "app1", kind: "app" }] }),
     RAltForm: { form },
     RAltSheetRowMy: () => ({ rows: mockMyRows }),
     CAltSheetRow: () => ({ row: mockSubmitted }),
@@ -122,6 +125,7 @@ let root: Root;
 
 beforeEach(() => {
   mockMyRows = [];
+  mockFormState = {};
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -301,4 +305,16 @@ describe("한 번만 내는 활동을 낸 뒤", () => {
     await flush();
     expectList(router);
   });
+});
+
+it("응답을 내면 화면을 옮기지 않아도 「활동」 탭의 미제출 수가 줄어든다", async () => {
+  mockFormState = { settings: { requiredMode: true }, myResponseCount: 0 };
+  setup(["/a/s/boards", "/a/s/boards/b1?form=form1&mode=respond#activities"]);
+  await flush();
+  const badge = () => container.querySelector(".tab_badge")?.textContent;
+  expect(badge()).toBe("1");
+  mockFormState = { settings: { requiredMode: true }, myResponseCount: 1 };
+  act(() => todosChanged()); // useAPIv2가 응답을 저장한 뒤 부르는 신호
+  await flush();
+  expect(badge()).toBeUndefined();
 });

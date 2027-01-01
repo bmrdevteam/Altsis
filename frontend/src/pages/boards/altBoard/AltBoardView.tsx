@@ -69,6 +69,7 @@ import {
 } from "utils/boardTabs";
 import { useBoardActivityHash } from "./useBoardActivityHash";
 import { useBoardTodoCounts } from "./useBoardTodoCounts";
+import { useTodosVersion } from "pages/boards/schoolTodosCache";
 
 export type { TAltBoardSurface };
 
@@ -223,6 +224,13 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     loadDocsUnread();
   };
   useEffect(() => onAlterRefresh("boards", () => alterRefreshRef.current()), []);
+
+  // 응답을 내거나 지우면 「활동」 탭의 미제출 수도 바로 맞춘다.
+  const todosVersion = useTodosVersion();
+  useEffect(() => {
+    if (todosVersion > 0) loadForms(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 할 일 신호가 올 때만
+  }, [todosVersion]);
 
   // 채팅을 연 순간: 늦게 온 첫 로드가 뱃지를 되살리지 않게 하고, 모든 방을 읽음 처리한다.
   const openChat = () => {
