@@ -11,7 +11,7 @@
 import { z } from "zod";
 import { polishDraft } from "../../agent/outputCheck.js";
 import { isBriefRequest, requestLanguage, SCHOOL_LEFT_BLANK } from "../../core/docContracts.js";
-import { keepWithin, statedLimit } from "../../core/charLimit.js";
+import { keepWithin, statedLimit, tellsBoxes } from "../../core/charLimit.js";
 import { tellBlanks, tellsCells } from "../../core/docBlanks.js";
 import { docKindName, paperKindOf, readerNoteOf } from "../../core/docSkeletons.js";
 import { partNote, withEarlier } from "../../core/draftBundle.js";
@@ -111,7 +111,8 @@ const TRIP = "체험학습";
 /** 결석한 사람 수를 적은 「결과 보고서」는 결석계가 아니다. 보고서라고 말했으면 낼 양식이 아니라 문서다. */
 const filesPaper = (message) => {
   const kind = paperKindOf(message);
-  if (!isFilingRequest(message) || kind === "report") return false;
+  // 칸과 글자 수를 말로 준 공모 신청서는 학교 양식에 내는 일이 아니라 새로 쓸 글이다(2027-01-01 비교 측정: 셈 스킬이 메모처럼 썼다).
+  if (!isFilingRequest(message) || kind === "report" || (!FILED.includes(kind) && tellsBoxes(message))) return false;
   // 「현장체험학습 준비 회의록」의 체험학습은 신청이 아니라 행사 이름이다. 그 말을 빼고도 낼 양식을 말한 것인지 본다(#3223 136묶음).
   return !kind || FILED.includes(kind) || isFilingRequest(message.split(TRIP).join(""));
 };

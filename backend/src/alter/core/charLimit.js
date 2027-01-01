@@ -37,6 +37,9 @@ const limitsIn = (said) => {
     .map((one) => ({ ...one, boxed: one.clause.lastIndexOf("(") > one.clause.lastIndexOf(")") }));
 };
 
+/** 칸마다 글자 수를 적어 주었는가(「신청 사유(공백 포함 500자 이내)」). 양식의 꼴을 교사가 말로 준 것이다. */
+export const tellsBoxes = (said) => limitsIn(said).some((one) => one.boxed);
+
 /** 글 전체가 넘으면 안 되는 글자 수. 하나로 정해지지 않으면 null. */
 export const charLimit = (said) => {
   const whole = limitsIn(said).filter((one) => !one.boxed && !isPart(one.clause, one.after));
