@@ -90,6 +90,8 @@
       "google": "구글 로그인",
       "thisUser": "이 사용자",
       "gradeConfirm": "{{name}}의 등급을 「{{grade}}」(으)로 바꿀까요?",
+      "managerOnConfirm": "{{name}}에게 「{{school}}」 관리자 권한을 줄까요?",
+      "managerOffConfirm": "{{name}}의 「{{school}}」 관리자 권한을 뺄까요?",
       "nameRequired": "이름을 입력해주세요.",
       "nameInvalid": "이름 형식에 맞지 않습니다.",
       "emailInvalid": "이메일 형식에 맞지 않습니다.",

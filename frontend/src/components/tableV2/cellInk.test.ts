@@ -14,11 +14,12 @@ describe("cellInkStyle", () => {
   });
 
   it("maps named status colors to the readable theme variants", () => {
-    expect(["green", "blue", "orange", "Red"].map((name) => cellInkStyle(name).color)).toEqual([
+    expect(["green", "blue", "orange", "Red", "gray"].map((name) => cellInkStyle(name).color)).toEqual([
       "var(--status-success-text)",
       "var(--status-info-text)",
       "var(--status-warning-text)",
       "var(--status-error-text)",
+      "var(--accent-3)",
     ]);
   });
 

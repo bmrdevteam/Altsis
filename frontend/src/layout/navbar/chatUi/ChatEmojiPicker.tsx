@@ -1,6 +1,7 @@
 import i18n from "i18n";
 import { lazy, Suspense, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import useEscapeLayer from "components/popup/useEscapeLayer";
 import style from "./chatUi.module.scss";
 
 const PickerInner = lazy(() => import("./ChatEmojiPickerInner"));
@@ -17,21 +18,15 @@ const PICKER_HEIGHT = 420;
 const ChatEmojiPicker = ({ anchor, onSelect, onClose }: Props) => {
   const rootRef = useRef<HTMLDivElement | null>(null);
 
+  useEscapeLayer(onClose);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
     const onDown = (e: MouseEvent) => {
       if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
         onClose();
       }
     };
-    document.addEventListener("keydown", onKey);
     document.addEventListener("mousedown", onDown);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.removeEventListener("mousedown", onDown);
-    };
+    return () => document.removeEventListener("mousedown", onDown);
   }, [onClose]);
 
   const left = Math.min(

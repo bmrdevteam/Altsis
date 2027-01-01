@@ -8,6 +8,7 @@ const STATUS: Record<string, string> = {
   blue: "var(--status-info-text)",
   orange: "var(--status-warning-text)",
   red: "var(--status-error-text)",
+  gray: "var(--accent-3)",
 };
 
 /**

@@ -40,3 +40,14 @@ test("안 쓴 점수는 빈칸이고, 다른 칸은 그대로 그린다", () => 
   expect(input.value).toBe("");
   expect(screen.getByText("e1 파일")).toBeTruthy();
 });
+
+test("점수로 줄을 세워도 점수를 안 쓴 학생이 표에서 사라지지 않는다", () => {
+  const rows = [
+    { _id: "e1", studentName: "김하늘", evaluation: {} },
+    { _id: "e2", studentName: "이바다", evaluation: { 점수: 0 } },
+    { _id: "e3", studentName: "박노을", evaluation: { 점수: 9 } },
+  ];
+  render(<MentoringTable type="object-array" data={rows} header={header} />);
+  fireEvent.click(screen.getByRole("button", { name: "점수" }));
+  expect(screen.getAllByText(/김하늘|이바다|박노을/).map((one) => one.textContent)).toEqual(["이바다", "박노을", "김하늘"]);
+});

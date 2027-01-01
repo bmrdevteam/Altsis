@@ -303,6 +303,26 @@
   min-width: 0;
 }
 
+/* 줄을 여는 단추. 초점 테두리는 줄 전체에 두른다 */
+button.listTitle {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: none;
+  }
+}
+
+.listRow:has(button.listTitle:focus-visible) {
+  outline: 2px solid var(--primary-color);
+  outline-offset: -2px;
+}
+
 .listTitleInput {
   flex: 1;
   min-width: 0;
@@ -1180,6 +1200,17 @@
   left: 0;
   right: 0;
   width: 100vw;
+}
+
+/* Alter와 함께 열린 메시지는 Alter(오른쪽 8px, 너비 520px)의 왼쪽에 선다. 나란히 설 너비가 없으면 메시지가 닫힌다(Chat.tsx). */
+:global(:root) .panel.panelBesideAlter {
+  right: 536px;
+  max-width: calc(100vw - 536px);
+
+  &.panelFullscreen {
+    right: 536px;
+    width: auto;
+  }
 }
 
 /* 좁은 화면에서는 크게 보기가 이미 화면 전체라 전체 화면 버튼을 숨긴다 */

@@ -1,6 +1,7 @@
 import i18n from "i18n";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import useEscapeLayer from "components/popup/useEscapeLayer";
 import Svg from "assets/svg/Svg";
 import style from "./chatMessageSheet.module.scss";
 
@@ -41,13 +42,7 @@ const ChatMessageSheet = ({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const openedAt = useRef(Date.now());
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  useEscapeLayer(onClose);
 
   const run = (action?: () => void) => () => {
     onClose();

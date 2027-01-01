@@ -1,5 +1,6 @@
 import i18n from "i18n";
 import { Dispatch, KeyboardEvent, SetStateAction, useEffect, useRef, useState } from "react";
+import useEscapeLayer from "components/popup/useEscapeLayer";
 import useAPIv2 from "hooks/useAPIv2";
 import { TChatMessage, TChatRoomNotice } from "types/chat";
 
@@ -65,6 +66,9 @@ export function useBoardChatEdit({
     setInput(draftRef.current);
     draftRef.current = "";
   };
+
+  // 입력칸 밖에 초점이 있어도 Esc는 고치기부터 그만둔다(메시지 창이 먼저 닫히면 고치던 글이 사라진다)
+  useEscapeLayer(finish, editing !== null);
 
   /** @returns 끝났으면 true (실패하면 고치는 상태 그대로) */
   const submit = async () => {

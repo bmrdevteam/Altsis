@@ -1,6 +1,7 @@
 import i18n from "i18n";
 import { BOARD_TAB, boardTabNameAt } from "utils/boardTabs";
 import { MutableRefObject, useCallback, useEffect, useRef, useState } from "react";
+import useEscapeLayer from "components/popup/useEscapeLayer";
 import { Socket } from "socket.io-client";
 import { useAuth } from "contexts/authContext";
 import { useTheme } from "contexts/themeContext";
@@ -72,6 +73,8 @@ type Props = {
   beside?: boolean;
   /** 지금 목록과 대화를 나란히 둔 큰 창인가(창 밖에서 읽는다) */
   isWideRef?: MutableRefObject<boolean>;
+  /** Alter가 오른쪽에 함께 열려 있다. 그 왼쪽에 선다 */
+  besideAlter?: boolean;
   rooms: TChatRoom[];
   boardRooms?: TChatRoom[];
   archivedRooms?: TChatRoom[];
@@ -83,7 +86,7 @@ type Props = {
   onRoomLeft: () => void;
 };
 
-const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, initialFullscreen, beside, isWideRef, rooms, boardRooms = [], archivedRooms = [], socket, onClose, onRoomSelect, onRoomUpdated, onNewChatCreated, onRoomLeft }: Props) => {
+const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, initialFullscreen, beside, besideAlter, isWideRef, rooms, boardRooms = [], archivedRooms = [], socket, onClose, onRoomSelect, onRoomUpdated, onNewChatCreated, onRoomLeft }: Props) => {
   const { currentUser } = useAuth();
   // 새 디자인 스타일: 크게 보면 목록과 대화를 나란히 둔다
   const compact = useTheme().designStyle === "modern";
@@ -585,6 +588,8 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
     setIsFullscreen(false);
     onClose();
   };
+  // Esc는 한 번에 하나씩: 전체 화면을 먼저 줄이고, 그다음 창을 닫는다(쓰던 글은 방마다 남는다)
+  useEscapeLayer(() => (isFullscreen ? setIsFullscreen(false) : handleClose()));
 
   const listToggle = (
     <button
@@ -687,6 +692,7 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
         variant={isFullscreen ? "fullscreen" : isExpanded ? "expanded" : "default"}
         onOverlayClick={handleClose}
         showOverlay={!beside || isExpanded || isFullscreen}
+        className={besideAlter ? chatUiStyle.panelBesideAlter : undefined}
       >
         {split ? (
           <div className={`${style.chat_window} ${style.chat_split}`}>

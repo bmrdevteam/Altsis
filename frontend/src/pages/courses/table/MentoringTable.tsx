@@ -7,7 +7,7 @@ import React, {
   useState,
 } from "react";
 import style from "./table.module.scss";
-import _, { add, isArray, isBoolean, isNumber } from "lodash";
+import _, { add, isArray } from "lodash";
 import Svg from "assets/svg/Svg";
 import {
   dateFormat,
@@ -23,6 +23,7 @@ import NumberField from "components/numberField/NumberField";
 import useColumnWidths from "components/columnWidths/useColumnWidths";
 import { cellInkStyle } from "components/tableV2/cellInk";
 import { ariaSort, isSortable } from "components/tableV2/columnRole";
+import { searchRows } from "components/tableV2/tableSearch";
 import useStickyEnd from "components/stickyEnd/useStickyEnd";
 import TablePager from "components/tablePager/TablePager";
 import ClampTextCell from "./ClampTextCell";
@@ -156,41 +157,11 @@ const Table = (props: Props) => {
     });
   };
   const filteredData = useCallback(() => {
-    let result = [];
-
-    if (!tableData.orderBy) {
-      result = tableData.data.filter((val) => {
-        const text = Object.values(val).join("");
-        return text.includes(tableData.searchParam);
-      });
-    } else {
-      result = tableData.data.filter((val) => {
-        const param = val[tableData.orderBy];
-        if (isBoolean(param)) {
-          return `${param}`.includes(tableData.searchParam);
-        }
-        if (param) {
-          if (isNumber(param)) {
-            return (
-              tableData.searchParam === "" ||
-              param === parseFloat(tableData.searchParam)
-            );
-          }
-
-          return param
-            .toString()
-            .toLowerCase()
-            .includes(tableData.searchParam.toLowerCase());
-        }
-        return false;
-      });
-      result = _.sortBy(result, tableData.orderBy);
-    }
-
-    if (tableData.order === "asc") result.reverse();
-
-    return result;
-  }, [tableData]);
+    // 세운 칸이 빈 줄(점수를 안 쓴 학생)도 남는다. 줄을 거르는 것은 찾는 글뿐이다.
+    const found = searchRows(tableData.data, props.header, tableData.searchParam);
+    const result = tableData.orderBy ? _.sortBy(found, tableData.orderBy) : [...found];
+    return tableData.order === "asc" ? result.reverse() : result;
+  }, [tableData, props.header]);
 
   function slicedTableData() {
     if (tableSettings.pageBy !== 0) {

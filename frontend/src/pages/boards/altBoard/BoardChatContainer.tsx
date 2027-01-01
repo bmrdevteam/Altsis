@@ -6,6 +6,7 @@ import { io, Socket } from "socket.io-client";
 import { TBoard, TMemberUser } from "types/board";
 import { TChatRoom } from "types/chat";
 import { useAuth } from "contexts/authContext";
+import useEscapeLayer from "components/popup/useEscapeLayer";
 import useAPIv2 from "hooks/useAPIv2";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import BoardChatTab from "./BoardChatTab";
@@ -195,14 +196,7 @@ const BoardChatContainer = ({ board, onNewMessage, initialRoomId, inPanel, heade
 
   const closeNav = useCallback(() => setNavOpen(false), []);
 
-  useEffect(() => {
-    if (!navOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setNavOpen(false);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [navOpen]);
+  useEscapeLayer(closeNav, navOpen);
 
   const handleSelectRoom = (roomId: string) => {
     setSelectedRoomId(roomId);

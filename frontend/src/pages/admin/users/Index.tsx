@@ -29,6 +29,7 @@
 
 import i18n from "i18n";
 import { avatarFallback } from "utils/avatarFallback";
+import { hasAnySchoolManagerRole } from "utils/schoolManager";
 import AcademyMenu from "pages/admin/AcademyMenu";
 import { PanelButton } from "components/panel/Panel";
 import { PageActions } from "components/sideMenu/PageHead";
@@ -90,6 +91,12 @@ const Users = (props: Props) => {
 
   const addUserList = (users: any[]) => {
     setUserList([...userList, ...users]);
+  };
+
+  /** 창에서 고친 사람을 표에도 바로 보인다 */
+  const updateSelectedUser = (user: any) => {
+    setSelectedUser(user);
+    setUserList((prev) => prev.map((one) => (one._id === user._id ? { ...one, ...user } : one)));
   };
 
   const popUserList = (_ids: any[]) => {
@@ -154,6 +161,8 @@ const Users = (props: Props) => {
               withChecks(filterUsersByActive(userList, activeFilter)).map((user: any) => {
                 return {
                   ...withActiveStatus(user),
+                  // 계정 등급은 멤버여도 소속 학교의 관리자면 매니저로 보인다(학교 상세 「사용자」 탭과 같게)
+                  level: user.auth === "member" && hasAnySchoolManagerRole(user) ? "manager" : user.auth,
                   schoolsText:
                     user.schools.length > 0
                       ? _.join(
@@ -175,7 +184,7 @@ const Users = (props: Props) => {
               },
               {
                 text: i18n.t("admin:c.grade"),
-                key: "auth",
+                key: "level",
                 card: "sub",
                 textAlign: "center",
                 type: "status",
@@ -252,7 +261,7 @@ const Users = (props: Props) => {
       {editPopupActive && selectedUser?._id && (
         <EditPopup
           user={selectedUser}
-          setUser={setSelectedUser}
+          setUser={updateSelectedUser}
           setPopupAcitve={setEditPopupActive}
         />
       )}

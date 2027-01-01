@@ -1,5 +1,6 @@
 import i18n from "i18n";
 import { ReactNode, useEffect, useRef, useState } from "react";
+import useEscapeLayer from "components/popup/useEscapeLayer";
 import Svg from "assets/svg/Svg";
 import style from "./chatUi.module.scss";
 
@@ -57,6 +58,7 @@ const ChatListRow = ({
   const menuRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
+  useEscapeLayer(() => setMenuOpen(false), menuOpen);
   useEffect(() => {
     if (!menuOpen) return;
     const onPointerDown = (e: MouseEvent) => {
@@ -82,6 +84,7 @@ const ChatListRow = ({
     // 편집 모드 진입 시에만 전체 선택 — value 변경마다 select 하면 한 글자만 남음
   }, [isEditingTitle]);
 
+  const TitleTag = selectable ? "span" : "button";
   const handleRowClick = () => {
     if (titleEdit) return;
     if (selectable) {
@@ -138,12 +141,13 @@ const ChatListRow = ({
               aria-label={i18n.t("common:msgr.nameAria")}
             />
           ) : (
-            <span className={style.listTitle}>
+            // 누르면 줄(handleRowClick)이 받는다. 고르는 중에는 체크 칸이 키보드를 받는다.
+            <TitleTag type={selectable ? undefined : "button"} className={style.listTitle} aria-current={active || undefined}>
               {title}
               {count != null && count !== "" ? (
                 <span className={style.listCount}>({count})</span>
               ) : null}
-            </span>
+            </TitleTag>
           )}
           {!titleEdit && time ? (
             <span className={style.listTime}>{time}</span>

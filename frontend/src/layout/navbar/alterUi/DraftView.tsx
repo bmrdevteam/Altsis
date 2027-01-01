@@ -1,6 +1,7 @@
 import i18n from "i18n";
-import { useEffect, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import useEscapeLayer from "components/popup/useEscapeLayer";
 import AnswerIcon from "./answerIcons";
 import type { TCardLook } from "./cardTone";
 import { ToneIcon, toneClass } from "./ToneCard";
@@ -25,16 +26,7 @@ type Props = {
 
 /** 결과의 내용을 보는 곳. 전체 화면의 Alter에서는 대화 옆 칸에, 그 밖에서는 화면 전체에 열린다. 머리와 단추는 늘 위에 붙어 있다. */
 const DraftView = ({ host, look, title, info, ariaLabel, closeLabel, actions, onClose, children }: Props) => {
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      // 옆 칸만 닫는다. 그대로 두면 Alter 전체 화면까지 함께 꺼진다.
-      event.stopImmediatePropagation();
-      onClose();
-    };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [onClose]);
+  useEscapeLayer(onClose);
 
   const inside = (
     <>

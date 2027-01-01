@@ -2,6 +2,7 @@ import { intlLocale } from "i18n/format";
 import i18n from "i18n";
 import { useEffect, useRef, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
+import useEscapeLayer from "components/popup/useEscapeLayer";
 import AnswerIcon from "./answerIcons";
 import WebDocFrame from "./WebDocFrame";
 import { canRunWebDoc, codeLines, webDocKindLabel, type TWebDoc } from "./webDoc";
@@ -52,23 +53,17 @@ export const WebDocCode = ({ source }: { source: string }) => {
  */
 export const WebDocStage = ({ doc, variant, tab, onTab, runKey, onRerun, onCopyCode, onDownload, onLeave, onClose, onExpand, place }: Props) => {
   const closeRef = useRef<HTMLButtonElement>(null);
-  const closeFn = useRef(onClose);
-  closeFn.current = onClose;
   const runnable = canRunWebDoc(doc);
   const shown: TWebDocTab = runnable ? tab : "code";
 
+  useEscapeLayer(onClose, variant === "full");
   useEffect(() => {
     if (variant !== "full") return undefined;
     const back = typeof document !== "undefined" ? document.activeElement : null;
     closeRef.current?.focus();
     const { overflow } = document.body.style;
     document.body.style.overflow = "hidden";
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") closeFn.current();
-    };
-    window.addEventListener("keydown", onKey);
     return () => {
-      window.removeEventListener("keydown", onKey);
       document.body.style.overflow = overflow;
       if (back instanceof HTMLElement && back.isConnected) back.focus();
     };

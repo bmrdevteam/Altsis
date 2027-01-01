@@ -52,6 +52,13 @@
   font-size: 14px;
 }
 
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 24px 12px 0;
+}
+
 .views {
   display: flex;
   flex-wrap: wrap;

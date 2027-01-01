@@ -47,6 +47,7 @@ import Popup from "components/popup/Popup";
 import Progress from "components/progress/Progress";
 import Callout from "components/callout/Callout";
 import Button from "components/button/Button";
+import { PanelButton } from "components/panel/Panel";
 import pickerStyle from "./parentPicker.module.scss";
 import {
   REGISTRATION_VIEWS,
@@ -133,78 +134,15 @@ const Index = (props: Props) => {
 
   return (
     <div>
-      <div
-        className={style.table_header}
-        style={{
-          display: "flex",
-          marginTop: "24px",
-          marginLeft: "12px",
-          marginRight: "12px",
-        }}
-      >
-        <div
-          style={{
-            flex: "auto",
-            display: "flex",
-            gap: "12px",
-          }}
-        >
-          <div
-            className={style.icon}
-            onClick={() => {
-              setRegisterUserPopupActive(true);
-            }}
-            style={{ display: "flex", gap: "4px" }}
-          >
-            <Svg type="userPlus" width="20px" height="20px" />
-            {i18n.t("admin:seasons.reg.register")}
-          </div>
-          {registrationList?.length === 0 && (
-            <div
-              className={style.icon}
-              onClick={() => {
-                setRegisterCopyPopupActive(true);
-              }}
-              style={{ display: "flex", gap: "4px" }}
-            >
-              <Svg type="arrowToBottom" width="20px" height="20px" />
-              {i18n.t("admin:seasons.reg.loadPrev")}
-            </div>
-          )}
-        </div>
-        <div
-          style={{
-            flex: "auto",
-            marginRight: "12px",
-            display: "flex",
-            justifyContent: "flex-end",
-            gap: "12px",
-          }}
-        >
-          <div
-            className={style.icon}
-            onClick={() => {
-              if (picked.length === 0) {
-                alert(i18n.t("admin:users.noneSelected"));
-              } else {
-                setEditBulkPopupActive(true);
-              }
-            }}
-            style={{ display: "flex", gap: "4px" }}
-          >
-            <Svg type="edit" width="20px" height="20px" />
-            {i18n.t("admin:c.edit")}
-          </div>
-        </div>
-
-        <div
-          className={style.icon}
-          onClick={onClickRemoveHandler}
-          style={{ display: "flex", gap: "4px" }}
-        >
-          <Svg type="trash" width="20px" height="20px" />
-          {i18n.t("admin:c.delete")}
-        </div>
+      <div className={pickerStyle.actions}>
+        <PanelButton kind="primary" onClick={() => setRegisterUserPopupActive(true)}>{i18n.t("admin:seasons.reg.register")}</PanelButton>
+        {registrationList?.length === 0 && (
+          <PanelButton onClick={() => setRegisterCopyPopupActive(true)}>{i18n.t("admin:seasons.reg.loadPrev")}</PanelButton>
+        )}
+        <PanelButton onClick={() => (picked.length === 0 ? alert(i18n.t("admin:users.noneSelected")) : setEditBulkPopupActive(true))}>
+          {i18n.t("admin:c.edit")}
+        </PanelButton>
+        <PanelButton kind="danger" onClick={onClickRemoveHandler}>{i18n.t("admin:c.delete")}</PanelButton>
       </div>
 
       <div className={pickerStyle.views} role="group" aria-label={i18n.t("admin:seasons.reg.viewAria")}>
