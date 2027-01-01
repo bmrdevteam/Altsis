@@ -85,10 +85,11 @@ export type BulkEdits = {
   group?: string;
   teacher?: string | null;
   subTeacher?: string | null;
+  /** 더할 학부모. 이미 연결된 학부모는 그대로 둔다(일괄 수정 화면에는 원래 연결이 보이지 않는다). 끊기는 한 명씩 「수정」에서 한다 */
   parents?: string[];
 };
 
-type BulkRow = Pick<TSeasonRegistration, "grade" | "group" | "teacher" | "subTeacher">;
+type BulkRow = Pick<TSeasonRegistration, "grade" | "group" | "teacher" | "subTeacher" | "parents">;
 
 /** 한 줄의 수정 요청 본문 */
 export const bulkUpdateData = (row: BulkRow, edits: BulkEdits) => ({
@@ -97,5 +98,7 @@ export const bulkUpdateData = (row: BulkRow, edits: BulkEdits) => ({
   group: edits.group ?? row.group,
   teacher: edits.teacher === undefined ? row.teacher : edits.teacher ?? undefined,
   subTeacher: edits.subTeacher === undefined ? row.subTeacher : edits.subTeacher ?? undefined,
-  ...(edits.role === "student" && edits.parents ? { parents: edits.parents } : {}),
+  ...(edits.role === "student" && edits.parents?.length
+    ? { parents: Array.from(new Set([...(row.parents ?? []).map((parent) => parent.user), ...edits.parents])) }
+    : {}),
 });

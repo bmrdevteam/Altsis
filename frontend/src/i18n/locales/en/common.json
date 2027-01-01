@@ -130,7 +130,7 @@
     "signIn": "Sign in",
     "otherAcademy": "Choose another academy",
     "idRequiredDot": "Enter your ID.",
-    "mailSent": "Email sent.",
+    "mailSent": "If the account has an email address, a message is on its way. If nothing arrives, contact your school administrator.",
     "passwordMismatch": "The passwords do not match.",
     "saved": "Saved.",
     "newPassword": "New password",
