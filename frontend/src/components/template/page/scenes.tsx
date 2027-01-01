@@ -74,7 +74,7 @@ const Paper = ({ markdown }: { markdown: string }) => (
 export const scenesOf = ({ kind, title, locale, payload }: TTemplateDetail): TScene[] => {
   const examples = examplesOf(locale);
   const activity = (one: any) => () => <ActivityTemplateLook payload={one} examples={examples} />;
-  /** 활동의 출력 양식: 낸 응답이 되는 문서 */
+  /** 활동의 「출력」: 낸 응답이 되는 문서 */
   const document = (one: any): TScene => ({
     key: "document",
     label: i18n.t("forms:output.document"),

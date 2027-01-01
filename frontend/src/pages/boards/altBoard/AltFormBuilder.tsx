@@ -375,7 +375,7 @@ const AltFormBuilder = ({
   const [activeFieldId, setActiveFieldId] = useState<string | null>(null);
   const [expandedField, setExpandedField] = useState<string | null>(null);
   const [pickedTab, setBuilderTab] = useState<TBuilderTab>("form");
-  const builderTab = pickedTab === "output" && !output ? "settings" : pickedTab; // 출력 양식을 끄면 탭도 없다
+  const builderTab = pickedTab === "output" && !output ? "settings" : pickedTab; // 「출력」을 끄면 탭도 없다
   const builderBodyRef = useRef<HTMLDivElement>(null);
   const isModernStyle = useTheme().designStyle === "modern";
   /** 새 디자인 목차에서 고른 곳 — 탭이 바뀌어 그려진 뒤 그리로 스크롤 */

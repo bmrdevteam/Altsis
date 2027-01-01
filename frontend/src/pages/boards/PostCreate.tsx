@@ -65,6 +65,7 @@ import surveyStyle from "./survey/survey.module.scss";
 import splitStyle from "./altBoard/docsSplit.module.scss";
 import frame from "./postMode/composeFrame.module.scss";
 import DocsMenu from "./altBoard/DocsMenu";
+import { mergeTokensOf } from "utils/activityOutput/merge";
 import useDriveAttach from "components/drive/attach/useDriveAttach";
 
 /** 저장하며 공개 여부를 어떻게 할지: keep=그대로, private=비공개, public=공개 */
@@ -1116,11 +1117,11 @@ const PostCreate = ({
                         gap: "4px",
                       }}
                     >
-                      {mergeFields.map((f) => {
-                        const fieldToken = `{{${f.label}}}`;
+                      {mergeTokensOf(mergeFields).map((name) => {
+                        const fieldToken = `{{${name}}}`;
                         return (
                           <span
-                            key={f._id}
+                            key={name}
                             onClick={() => copyMergeToken(fieldToken)}
                             style={{
                               padding: "3px 10px",

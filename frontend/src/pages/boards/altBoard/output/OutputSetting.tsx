@@ -1,4 +1,4 @@
-/** 「설정」의 「출력 양식」: 켜면 문항으로 문서를 만들고 「출력 양식」 탭이 나온다. 끄면 탭과 문서가 없어진다. */
+/** 「설정」의 「출력」: 켜면 문항으로 문서를 만들고 「출력」 탭이 나온다. 끄면 탭과 문서가 없어진다. */
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";

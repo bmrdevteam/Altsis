@@ -503,7 +503,7 @@ const AltSheetView = ({
       return;
     }
     if (viewMode === "doc") {
-      // 출력 양식을 보고 있으면 종이만(제출자 줄·결재 카드는 화면용)
+      // 「출력」을 보고 있으면 종이만(제출자 줄·결재 카드는 화면용)
       const paper = docPrintRootRef.current?.querySelector<HTMLElement>("[data-output-paper]");
       printArea(paper ?? docPrintRootRef.current, paper ? { title: selectedForm?.title } : undefined);
       return;
@@ -2472,7 +2472,7 @@ const AltSheetView = ({
         return userLabel + filtered + rowExtra + (openSlots ? t("sheet.summary.openSlots", { n: openSlots }) : "");
       })();
 
-  /** 출력 양식이 있는 활동의 응답 한 장. 고치는 동안은 답으로 보인다 */
+  /** 「출력」이 있는 활동의 응답 한 장. 고치는 동안은 답으로 보인다 */
   const outputPaper = (row: TAltSheetRow, onPreview?: typeof setPreviewFile) =>
     selectedForm?.output && (
       <ActivityOutputView output={selectedForm.output} fields={selectedForm.fields} data={row.data} submitter={nameOrSlot(row)} submitterClass={row._respondentClass} submittedAt={row._submittedAt} onPreview={onPreview} />

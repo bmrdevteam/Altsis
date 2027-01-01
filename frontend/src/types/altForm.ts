@@ -331,7 +331,7 @@ export type TAltForm = {
   /** 양식 스코프 결재·회람 그룹 */
   approvalGroups?: TApprovalPersonGroup[];
   settings: TAltFormSettings;
-  /** 출력 양식: 낸 응답을 문서 한 장으로 보이는 글(utils/activityOutput) */
+  /** 「출력」: 낸 응답을 문서 한 장으로 보이는 글(utils/activityOutput) */
   output?: TActivityOutput;
   /** 결재자 범위가 「학교」일 때 서버가 함께 주는 후보. 저장하지 않는다 */
   schoolApprovers?: { user: string; userId: string; userName: string }[];

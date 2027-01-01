@@ -1,4 +1,4 @@
-/** 출력 양식의 「문서」 미리 보기와 템플릿 미리 보기에 채우는 예시 답. 템플릿 미리 보기와 같은 예시를 쓴다. */
+/** 「출력」의 「문서」 미리 보기와 템플릿 미리 보기에 채우는 예시 답. 템플릿 미리 보기와 같은 예시를 쓴다. */
 import i18n from "i18n";
 import { examplesOf, chosenOf, answerOf, namedExample } from "components/samples/examples/examples";
 import type { TExamples } from "components/samples/examples/types";
