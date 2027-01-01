@@ -1,13 +1,15 @@
+@use "../../../style/hoverReveal" as *;
+
 /* Shared chat chrome for Navbar Chat + Alter */
 
+/* 바깥 누름 받이. 상단바(56px)는 덮지 않는다: 창을 연 채 옆 단추를 눌러 바로 다른 창으로 바꿀 수 있게. */
 .overlay {
   position: fixed;
-  inset: 0;
+  inset: 56px 0 0 0;
   z-index: 1099;
 }
 
 .overlayExpanded {
-  inset: 56px 0 0 0;
   background: color-mix(in srgb, var(--accent-1) 18%, transparent);
   z-index: 1250;
 }
@@ -39,9 +41,9 @@
   }
 }
 
-/* 휴대폰의 메시지 창: 화면 끝까지 채운다. 700px에서 멈추면 뒤에 있는 보드 채팅의 입력 칸이 창 아래에 또 보인다. */
+/* 휴대폰: 화면 끝까지 채운다. 700px에서 멈추면 뒤에 있는 화면(보드 채팅의 입력 칸 등)이 창 아래에 또 보인다. */
 @media (max-width: 719px) {
-  .panel.panelMessages:not(.panelExpanded) {
+  .panel:not(.panelExpanded) {
     height: calc(100vh - 72px);
     height: calc(100dvh - 72px);
   }
@@ -55,6 +57,11 @@
 /* 그 바깥 누름 받이. 팝업 위에서 눌러도 Alter가 먼저 닫히게 창 바로 아래 층에 둔다. */
 .overlay.overlayAboveDialogs {
   z-index: 2029;
+}
+
+/* 팝업이 열려 있으면 그 배경이 상단바까지 덮고 있다. 거기를 눌러도 팝업이 아니라 Alter가 닫히게 함께 덮는다. */
+:global(body:has([aria-modal="true"])) .overlay.overlayAboveDialogs {
+  inset: 0;
 }
 
 .panelExpanded {
@@ -349,8 +356,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  opacity: 0;
   transition: opacity 0.15s, background-color 0.15s;
+  @include hover-reveal;
 
   &:hover {
     background-image: var(--hover-layer);

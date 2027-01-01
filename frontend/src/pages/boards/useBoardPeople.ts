@@ -19,16 +19,15 @@ const MAX_FOUND = 20;
  */
 export default function useBoardPeople() {
   const { BoardAPI, ChatAPI, UserAPI } = useAPIv2();
-  const { currentSchool, currentSeason, currentUser } = useAuth();
+  const { currentSchool, currentUser } = useAuth();
   const isParent = currentUser?.isParent === true;
   const members = useRef<{ key: string; list: Promise<TBoardPerson[]> } | null>(null);
 
   const boardMembers = (board: Board): Promise<TBoardPerson[]> => {
     if (board.isDefault) return Promise.resolve([]);
-    const season = currentSeason?._id;
-    const key = `${board._id}:${season || ""}`;
+    const key = board._id;
     if (members.current?.key !== key) {
-      const list = BoardAPI.RBoardMemberList({ params: { _id: board._id }, query: season ? { season } : undefined }).then(({ users }) =>
+      const list = BoardAPI.RBoardMemberList({ params: { _id: board._id } }).then(({ users }) =>
         users.map(({ user, userId, userName, profile }) => ({ _id: user, userId, userName, profile }))
       );
       list.catch(() => (members.current = null)); // 못 읽었으면 다음에 다시 읽는다

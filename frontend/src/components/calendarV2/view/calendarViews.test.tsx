@@ -3,7 +3,8 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { Calendar, DateItem } from "components/calendarV2/calendarData";
 import i18n from "i18n";
 import MonthlyView from "./MonthlyViewer/Index";
-import { hourLabel } from "./WeeklyViewer/Index";
+import WeeklyView, { hourLabel } from "./WeeklyViewer/Index";
+import { todayKey } from "components/calendarV2/calendarTime";
 
 test("앞뒤 달 칸의 하루짜리 일정도 보이고 눌러 연다", () => {
   const calendar = new Calendar({ startDate: "2026-12-01", endDate: "2027-02-28" });
@@ -18,9 +19,39 @@ test("앞뒤 달 칸의 하루짜리 일정도 보이고 눌러 연다", () => {
   expect(onClickEvent).toHaveBeenCalledWith(expect.objectContaining({ eventId: "2027-02-02" }));
 });
 
+test("일정 칸과 날짜는 키보드로도 누른다", () => {
+  const calendar = new Calendar({ startDate: "2026-12-01", endDate: "2027-02-28" });
+  const event = { _id: "e1", title: "회의", start: "2027-01-05T00:00:00Z", end: "2027-01-05T00:00:00Z", isAllDay: true, scope: "personal" };
+  const trip = { ...event, _id: "e2", title: "여행", end: "2027-01-07T00:00:00Z" };
+  calendar.addCustomEvents([event, trip], "personalCalendar");
+  const month = new DateItem({ fields: { yyyy: 2027, mm: 1, dd: 1 } });
+  const onClickEvent = jest.fn();
+  const onClickCreate = jest.fn();
+  render(<MonthlyView year={2027} month={1} eventMap={calendar.getFullMonthlyEventMap(month)} onClickEvent={onClickEvent} onClickCreate={onClickCreate} />);
+  fireEvent.keyDown(screen.getByRole("button", { name: "회의" }), { key: "Enter" });
+  expect(onClickEvent).toHaveBeenLastCalledWith(expect.objectContaining({ eventId: "e1" }));
+  fireEvent.keyDown(screen.getByRole("button", { name: "여행" }), { key: " " });
+  expect(onClickEvent).toHaveBeenLastCalledWith(expect.objectContaining({ eventId: "e2" }));
+  expect(onClickCreate).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "1월 5일 화요일 일정 추가" }));
+  expect(onClickCreate.mock.calls).toEqual([["2027-01-05"]]);
+});
+
 test("시간 축은 화면 언어를 따른다", async () => {
   expect([1, 12, 23].map(hourLabel)).toEqual(["오전 1시", "오후 12시", "오후 11시"]);
   await i18n.changeLanguage("en");
   expect([1, 12, 23].map(hourLabel)).toEqual(["1:00 AM", "12:00 PM", "11:00 PM"]);
   await i18n.changeLanguage("ko");
+});
+
+test("지금 시각의 선은 오늘 칸에만 있다", () => {
+  const today = todayKey();
+  const week = (days: string[]) =>
+    render(<WeeklyView isMounted dayList={days} eventMap={new Map(days.map((day) => [day, []]))} onClickEvent={jest.fn()} />);
+  const { container, unmount } = week(["2020-03-02", today, "2020-03-04"]);
+  const lines = container.querySelectorAll("[data-now]");
+  expect(lines).toHaveLength(1);
+  expect(lines[0].parentElement).toHaveClass("todayColumn");
+  unmount();
+  expect(week(["2020-03-02"]).container.querySelector("[data-now]")).toBeNull();
 });

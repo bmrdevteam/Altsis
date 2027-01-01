@@ -11,12 +11,12 @@ export type TDailyColumn = {
 };
 
 /** 날짜는 칸 너비와 관계없이 이만큼만 적는다. 30일을 다 적으면 휴대폰에서 글자가 꺾인다. */
-const MAX_LABELS = 5;
+const MAX_LABELS = 7;
 
-/** 날짜를 적을 자리: 첫날과 마지막 날, 그 사이는 고르게. */
+/** 날짜를 적을 자리: 마지막 날부터 거꾸로 같은 날수만큼 건너뛴다. 이레까지는 다 적는다. */
 export const labelledDays = (count: number, max = MAX_LABELS): number[] => {
-  if (count <= max) return Array.from({ length: count }, (_, i) => i);
-  return Array.from({ length: max }, (_, i) => Math.round((i * (count - 1)) / (max - 1)));
+  const step = Math.ceil(count / max);
+  return Array.from({ length: count }, (_, i) => i).filter((i) => (count - 1 - i) % step === 0);
 };
 
 /**

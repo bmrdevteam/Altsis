@@ -1,5 +1,5 @@
 /** 발표에만 있는 스타일: 어느 갈래의 쪽이든 엔진이 받는 만큼만 그리고, 글이 읽히고, 입은 것을 색으로 알아본다. */
-import { contrastRatio } from "utils/themeGenerator";
+import { contrastRatio } from "utils/colorMath";
 import { DECK_LOOK_IDS, DECK_LOOKS, isOwnDeckLook, TDeckLook } from "./deckLooks";
 import { wornDeckLook, wornLook } from "./docWorn";
 import { LOOK_IDS, LOOKS } from "./looks";

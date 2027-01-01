@@ -59,7 +59,7 @@ import useAltBoardBadges from "pages/boards/altBoard/useAltBoardBadges";
 import _ from "lodash";
 
 import Loading from "components/loading/Loading";
-import Svg from "assets/svg/Svg";
+import IconButton from "components/button/IconButton";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import CourseMetaInfo, { ConfirmedStatus } from "pages/courses/view/CourseMetaInfo";
 import CourseCoverImage, {
@@ -338,15 +338,7 @@ const CourseEnrollment = (props: Props) => {
           <div className={style.course_header_info}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
               <div className={style.title}>{enrollmentData?.classTitle}</div>
-              <div
-                className={`btn ${style.print_btn}`}
-                onClick={() => {
-                  printPage(enrollmentData?.classTitle);
-                }}
-                title={i18n.t("courses:c.print")}
-              >
-                <Svg type={"print"} />
-              </div>
+              <IconButton className={style.print_btn} icon="print" label={i18n.t("courses:c.print")} onClick={() => printPage(enrollmentData?.classTitle)} />
             </div>
             <div className={style.meta_section}>
               <CourseMetaInfo

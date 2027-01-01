@@ -11,7 +11,7 @@
 import { BOARD_TAB } from "utils/boardTabs";
 import { formatDateTime } from "i18n/format";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import { postReadAlterLabel, postReadAlterSnapshot } from "./altBoard/boardAlterContext";
 import { useParams } from "react-router-dom";
 import { useAppNavigate } from "hooks/useAppNavigate";
@@ -24,14 +24,13 @@ import style from "style/pages/enrollment.module.scss";
 
 import Button from "components/button/Button";
 import Svg from "assets/svg/Svg";
-import Textarea from "components/textarea/Textarea";
 import { DocumentView } from "components/markdown";
 import { AttachmentEmbedFrame } from "components/markdown/canvas/AttachmentEmbedFrame";
 
 import { TPost, TPostAttachment } from "types/post";
 import { TBoard } from "types/board";
 import { TComment } from "types/comment";
-import { replyParentId, threadComments } from "./commentThread";
+import PostComments from "./PostComments";
 import { DateRange } from "components/dateRangeFilter/DateRangeFilterDropdown";
 import MergeStyleFilterBar from "components/mergeFilter/MergeStyleFilterBar";
 import { getBoardDocsListPath } from "utils/boardCoursePath";
@@ -136,11 +135,6 @@ const PostPid = ({
   // 댓글 관련 상태
   const [comments, setComments] = useState<TComment[]>([]);
   const [isCommentsLoading, setIsCommentsLoading] = useState(false);
-  const [newComment, setNewComment] = useState("");
-  // 답글을 달 원 댓글(#799). null이면 글에 다는 댓글.
-  const [replyTarget, setReplyTarget] = useState<{ _id: string; authorName: string } | null>(null);
-  const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
-  const [editingCommentContent, setEditingCommentContent] = useState("");
   const [activeSurveyIndex, setActiveSurveyIndex] = useState<number | null>(null);
 
   // 머지 필터: 키워드 검색 + 세부 필드 필터
@@ -227,12 +221,6 @@ const PostPid = ({
     board?.school || board?.schoolId || currentSchool?._id
   );
   const canEdit = isAuthor || isManager;
-
-  // 댓글 작성 권한: 멤버는 댓글 가능
-  const canComment = () => {
-    // 보드 멤버이면 댓글 가능 (새 구조에서는 permissionComment 삭제)
-    return true;
-  };
 
   const buildMergeQuery = (
     keyword: string,
@@ -443,67 +431,6 @@ const PostPid = ({
   };
 
   const formatDate = formatDateTime;
-
-  // 댓글 작성
-  const handleSubmitComment = async () => {
-    if (!postId || !newComment.trim()) return;
-
-    try {
-      await CommentAPI.CComment({
-        data: {
-          post: postId,
-          content: newComment.trim(),
-          ...(replyTarget ? { parentComment: replyTarget._id } : {}),
-        },
-      });
-      setNewComment("");
-      setReplyTarget(null);
-      setIsCommentsLoading(true);
-    } catch (err) {
-      ALERT_ERROR(err);
-    }
-  };
-
-  // 댓글 수정
-  const handleUpdateComment = async (commentId: string) => {
-    if (!editingCommentContent.trim()) return;
-
-    try {
-      await CommentAPI.UComment({
-        params: { _id: commentId },
-        data: { content: editingCommentContent.trim() },
-      });
-      setEditingCommentId(null);
-      setEditingCommentContent("");
-      setIsCommentsLoading(true);
-    } catch (err) {
-      ALERT_ERROR(err);
-    }
-  };
-
-  // 댓글 삭제
-  const handleDeleteComment = async (commentId: string) => {
-    if (!window.confirm(t("postView.commentDeleteConfirm"))) return;
-
-    try {
-      await CommentAPI.DComment({ params: { _id: commentId } });
-      setIsCommentsLoading(true);
-    } catch (err) {
-      ALERT_ERROR(err);
-    }
-  };
-
-  // 댓글 수정 시작
-  const startEditingComment = (comment: TComment) => {
-    setEditingCommentId(comment._id);
-    setEditingCommentContent(comment.content);
-  };
-
-  // 댓글 수정 취소
-  const cancelEditingComment = () => {
-    setEditingCommentId(null);
-    setEditingCommentContent("");
-  };
 
   const { RPostSource } = useSourceFileAPI();
   const downloadSource = useSourceDownload();
@@ -959,210 +886,17 @@ const PostPid = ({
           </div>
         )}
 
-        {/* 댓글 섹션 */}
-        <div
-          style={{
-            marginTop: "32px",
-            paddingTop: "24px",
-            borderTop: "var(--border-default)",
-          }}
-        >
-          <h3 className={splitStyle.commentsTitle}>
-            <Trans t={t} i18nKey="postView.comments" values={{ n: comments.length }} components={{ s: <span className={splitStyle.docFaint} /> }} />
-          </h3>
-
-          {/* 댓글 목록 */}
-          <div style={{ marginBottom: "16px" }}>
-            {threadComments(comments).map((comment) => {
-              const isCommentAuthor = currentUser?._id === comment.author;
-              const canEditComment = isCommentAuthor || isManager;
-
-              return (
-                <div
-                  key={comment._id}
-                  style={{
-                    padding: "12px 0",
-                    borderBottom: "1px solid var(--border-color)",
-                    ...(comment.depth ? { marginLeft: "28px", paddingLeft: "12px", borderLeft: "2px solid var(--border-color)" } : {}),
-                  }}
-                >
-                  {comment.depth === 1 && (
-                    <div style={{ fontSize: "12px", color: "var(--text-color-2)", marginBottom: "4px" }}>
-                      ↳ {comment.replyTo ? t("postView.replyTo", { name: comment.replyTo }) : t("postView.replyToDeleted")}
-                    </div>
-                  )}
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "flex-start",
-                      marginBottom: "8px",
-                    }}
-                  >
-                    <div style={{ display: "flex", alignItems: "center" }}>
-                      <div
-                        style={{
-                          width: "32px",
-                          height: "32px",
-                          borderRadius: "50%",
-                          backgroundColor: "var(--background-color-2)",
-                          backgroundImage: comment.authorProfile
-                            ? `url(${comment.authorProfile})`
-                            : "none",
-                          backgroundSize: "cover",
-                          backgroundPosition: "center",
-                          marginRight: "8px",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          fontSize: "14px",
-                          color: "var(--text-color-2)",
-                        }}
-                      >
-                        {!comment.authorProfile && comment.authorName?.charAt(0)}
-                      </div>
-                      <div>
-                        <span style={{ fontWeight: 500, fontSize: "14px" }}>
-                          {comment.authorName}
-                        </span>
-                        <span
-                          style={{
-                            color: "var(--text-color-2)",
-                            fontSize: "12px",
-                            marginLeft: "4px",
-                          }}
-                        >
-                          ({comment.authorId})
-                        </span>
-                        <span
-                          style={{
-                            color: "var(--text-color-2)",
-                            fontSize: "12px",
-                            marginLeft: "8px",
-                          }}
-                        >
-                          {formatDate(comment.createdAt)}
-                        </span>
-                      </div>
-                    </div>
-                    {editingCommentId !== comment._id && (canEditComment || canComment()) && (
-                      <div style={{ display: "flex", gap: "4px" }}>
-                        {canComment() && (
-                          <span
-                            style={{
-                              fontSize: "12px",
-                              color: "var(--text-color-2)",
-                              cursor: "pointer",
-                            }}
-                            onClick={() => {
-                              const parentId = replyParentId(comment, comments);
-                              const parent = comments.find((row) => row._id === parentId);
-                              setReplyTarget({ _id: parentId, authorName: parent?.authorName || comment.authorName });
-                            }}
-                          >
-                            {t("postView.reply")}
-                          </span>
-                        )}
-                        {canEditComment && (
-                          <>
-                        <span
-                          style={{
-                            fontSize: "12px",
-                            color: "var(--text-color-2)",
-                            cursor: "pointer",
-                          }}
-                          onClick={() => startEditingComment(comment)}
-                        >
-                          {t("postView.edit")}
-                        </span>
-                        <span
-                          style={{
-                            fontSize: "12px",
-                            color: "var(--text-color-2)",
-                            cursor: "pointer",
-                          }}
-                          onClick={() => handleDeleteComment(comment._id)}
-                        >
-                          {t("postView.delete")}
-                        </span>
-                          </>
-                        )}
-                      </div>
-                    )}
-                  </div>
-
-                  {editingCommentId === comment._id ? (
-                    <div>
-                      <Textarea
-                        defaultValue={editingCommentContent}
-                        onChange={(e: any) =>
-                          setEditingCommentContent(e.target.value)
-                        }
-                        style={{ marginBottom: "8px" }}
-                      />
-                      <div style={{ display: "flex", gap: "8px" }}>
-                        <Button
-                          type="ghost"
-                          onClick={() => handleUpdateComment(comment._id)}
-                          style={{ padding: "4px 12px", fontSize: "13px" }}
-                        >
-                          {t("compose.save")}
-                        </Button>
-                        <Button
-                          type="hover"
-                          onClick={cancelEditingComment}
-                          style={{ padding: "4px 12px", fontSize: "13px" }}
-                        >
-                          {t("compose.cancel")}
-                        </Button>
-                      </div>
-                    </div>
-                  ) : (
-                    <p
-                      style={{
-                        fontSize: "14px",
-                        margin: 0,
-                        whiteSpace: "pre-wrap",
-                      }}
-                    >
-                      {comment.content}
-                    </p>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-
-          {/* 댓글 작성 */}
-          {canComment() && replyTarget && (
-            <div style={{ fontSize: "13px", color: "var(--text-color-2)", marginBottom: "6px" }}>
-              ↳ {t("postView.replying", { name: replyTarget.authorName })} ·{" "}
-              <span style={{ cursor: "pointer", textDecoration: "underline" }} onClick={() => setReplyTarget(null)}>
-                {t("compose.cancel")}
-              </span>
-            </div>
-          )}
-          {canComment() && (
-            <div className={splitStyle.commentForm}>
-              <textarea
-                className={splitStyle.commentInput}
-                placeholder={replyTarget ? t("postView.reply") : t("postView.comment")}
-                aria-label={replyTarget ? t("postView.reply") : t("postView.comment")}
-                rows={1}
-                value={newComment}
-                onChange={(e) => setNewComment(e.target.value)}
-              />
-              <button
-                type="button"
-                className={splitStyle.primaryBtnSm}
-                onClick={handleSubmitComment}
-                disabled={!newComment.trim()}
-              >
-                {t("postView.submit")}
-              </button>
-            </div>
-          )}
-        </div>
+        {postId && (
+          <PostComments
+            key={postId}
+            postId={postId}
+            comments={comments}
+            currentUserId={currentUser?._id}
+            isManager={isManager}
+            onComments={setComments}
+            onReload={() => setIsCommentsLoading(true)}
+          />
+        )}
       </div>
       </div>
 

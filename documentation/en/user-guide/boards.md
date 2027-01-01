@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-f1637a98fe2ebcff -->
+<!-- guide-source-ko: sha256-431ab434befc4ced -->
 # Boards
 
 A board is a place for people who work together. Sign-ups and notices, files and conversations all sit in one spot. A class, a department, or a camp that lasts a few days: one board is enough.
@@ -93,7 +93,7 @@ Under “Notifications” in “Manage board”, choose which notifications this
 | Board invitation | When a new member is added |
 | Approval & circulation | When something is submitted for approval or moves to the next step, to the people who approve it or are sent it to read |
 | Approval result | When it is approved or rejected, to the person who submitted it |
-| Form due dates on calendar | Puts the due dates of activities on members' calendars |
+| Activity due dates on calendar | Puts the due dates of activities on members' calendars |
 
 The school's own notifications also have to be on ([Notifications](notifications.md)).
 

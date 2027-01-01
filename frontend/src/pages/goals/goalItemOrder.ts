@@ -2,7 +2,14 @@
  * 학교 goalDisplay.itemOrder — ON 항목 표시 순서
  */
 
-/** 저장된 순서 + 현재 활성 id를 합쳐 최종 순서를 만든다. 신규 활성 항목은 맨 뒤. */
+/** 항목이 속한 묶음(수강 현황·기록·보드 …). id는 「묶음:이름」이다(goalItemCatalog) */
+const groupOf = (id?: string) => id?.split(":")[0];
+
+/**
+ * 저장된 순서에 없는 활성 항목을 더해 최종 순서를 만든다. 저장된 것끼리의 순서는 지킨다.
+ * 새 항목은 맨 뒤가 아니라 같은 묶음에서 바로 앞 항목(enabledIds의 차례) 뒤에 두어, 목표 화면처럼 묶음끼리 모이게 한다.
+ * 서버의 services/goalDisplayCatalog.js syncItemOrder와 같아야 한다.
+ */
 export function syncItemOrder(
   stored: string[] | undefined | null,
   enabledIds: string[]
@@ -15,21 +22,25 @@ export function syncItemOrder(
     seen.add(id);
     kept.push(id);
   }
-  for (const id of enabledIds) {
-    if (seen.has(id)) continue;
+  enabledIds.forEach((id, index) => {
+    if (seen.has(id)) return;
     seen.add(id);
-    kept.push(id);
-  }
+    const before = enabledIds[index - 1];
+    const next = kept.findIndex((one) => groupOf(one) === groupOf(id));
+    const at = groupOf(before) === groupOf(id) ? kept.indexOf(before) + 1 : next;
+    kept.splice(at < 0 ? kept.length : at, 0, id);
+  });
   return kept;
 }
 
-/** itemOrder 기준으로 정렬. 순서에 없는 항목은 원래 상대 순서를 유지하며 뒤로. */
+/** itemOrder 기준으로 정렬. 순서에 없는 항목은 같은 묶음 곁에(syncItemOrder), id가 없는 항목은 맨 뒤에 둔다. */
 export function sortByItemOrder<T extends { id?: string }>(
   items: T[],
   order?: string[] | null
 ): T[] {
   if (!order || order.length === 0) return items;
-  const rank = new Map(order.map((id, i) => [id, i]));
+  const ids = items.flatMap(({ id }) => (id ? [id] : []));
+  const rank = new Map(syncItemOrder(order, ids).map((id, i) => [id, i]));
   return items
     .map((item, index) => ({ item, index }))
     .sort((a, b) => {

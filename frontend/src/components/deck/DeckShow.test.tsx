@@ -82,6 +82,18 @@ test("발표자 화면의 이전과 다음은 한 쪽씩만 넘기고, 다른 �
   open.mockRestore();
 });
 
+test("발표자 화면은 스타일 파일을 다 받은 뒤에 그린다", async () => {
+  const sheet = document.head.appendChild(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/a.css" }));
+  const { page, open, number } = openWindow();
+  show();
+  await act(async () => void fireEvent.click(screen.getByRole("button", { name: "발표자 화면" })));
+  expect(page.body.childElementCount).toBe(0);
+  await act(async () => void page.querySelector("link")!.dispatchEvent(new Event("load")));
+  expect(number()).toBe("1 / 3");
+  sheet.remove();
+  open.mockRestore();
+});
+
 test("온 화면을 푼 뒤에 발표자 화면을 열고, 발표는 끝나지 않는다", async () => {
   const { open } = openWindow();
   let full: Element | null = document.body;

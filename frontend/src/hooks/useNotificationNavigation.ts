@@ -1,5 +1,6 @@
 import { useAppNavigate } from "hooks/useAppNavigate";
-import useAPIv2 from "hooks/useAPIv2";
+import i18n from "i18n";
+import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import useDocIssueAPI from "hooks/useDocIssueAPI";
 import { useAlter } from "contexts/alterContext";
 import { TNotificationReceived } from "types/notification";
@@ -27,6 +28,12 @@ export const isNavigableNotification = (
   !!notification.relatedEntity &&
   NAVIGABLE_TYPES.includes(notification.relatedEntity.type);
 
+/** 목록으로 보내기 전에 까닭을 알린다. 지워진 것과 볼 수 없게 된 것은 서버의 답이 여럿이라(보드·글·활동) 한 문장으로 적는다. */
+const alertMissing = (err: any) => {
+  if ([403, 404].includes(err?.response?.status)) alert(i18n.t("common:notif.gone"));
+  else ALERT_ERROR(err);
+};
+
 /** 알림의 관련 화면으로 이동한다 (종 메뉴·일정 패널 공용). */
 const useNotificationNavigation = () => {
   const navigate = useAppNavigate();
@@ -43,7 +50,8 @@ const useNotificationNavigation = () => {
           params: { _id: notification.relatedEntity.id },
         });
         navigate(`/boards/${post.board}/post/${post._id}`);
-      } catch {
+      } catch (err) {
+        alertMissing(err);
         navigate("/boards");
       }
     } else if (notification.relatedEntity?.type === "enrollment") {
@@ -52,7 +60,8 @@ const useNotificationNavigation = () => {
           params: { _id: notification.relatedEntity.id },
         });
         navigate(`/courses/enrolled/${enrollment._id}`);
-      } catch {
+      } catch (err) {
+        alertMissing(err);
         navigate("/courses");
       }
     } else if (notification.relatedEntity?.type === "syllabus") {
@@ -78,7 +87,8 @@ const useNotificationNavigation = () => {
       try {
         const { form } = await AltFormAPI.RAltForm({ params: { _id: notification.relatedEntity.id } });
         navigate(`/boards/${form.board}?sheet=${form._id}#${BOARD_TAB.activities}`);
-      } catch {
+      } catch (err) {
+        alertMissing(err);
         navigate("/boards");
       }
     } else if (notification.relatedEntity?.type === "altForm") {
@@ -117,7 +127,8 @@ const useNotificationNavigation = () => {
             rowId: String(rowId),
           })
         );
-      } catch {
+      } catch (err) {
+        alertMissing(err);
         navigate("/boards");
       }
     }

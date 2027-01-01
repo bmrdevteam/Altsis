@@ -87,6 +87,9 @@
 .upload_area {
   width: 96px;
   height: 96px;
+  padding: 0;
+  background: transparent;
+  font-family: inherit;
   border: 2px dashed var(--accent-4);
   border-radius: 8px;
   display: flex;
@@ -170,6 +173,7 @@
 .color_swatch {
   width: 24px;
   height: 24px;
+  padding: 0;
   border-radius: 50%;
   cursor: pointer;
   border: 2px solid transparent;
@@ -196,6 +200,11 @@
   height: 0;
   opacity: 0;
   pointer-events: none;
+}
+
+.custom_color_input:focus-visible + .custom_swatch {
+  outline: 2px solid var(--accent-1);
+  outline-offset: 2px;
 }
 
 .custom_swatch {

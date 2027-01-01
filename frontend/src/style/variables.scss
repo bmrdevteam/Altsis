@@ -79,6 +79,13 @@
     --status-error-bg: #fff2f0;
     --status-error-border: #ffccc7;
 
+    // 상태 색의 글자 판: 위의 색은 점·아이콘·막대의 것이라 연한 바탕(-bg)에 글자로 쓰면 흐리다.
+    // 글자는 이것을 쓴다(바탕 위 4.5:1 이상, style/statusText.test.ts가 지킨다).
+    --status-success-text: #347c10;
+    --status-info-text: #0062ec;
+    --status-warning-text: #966503;
+    --status-error-text: #dc0002;
+
     // 메뉴 아이콘 색(갈래 구분. 뜻이 있는 상태 색과 따로 둔다)
     --tone-teal: #0e9f9f;
     --tone-pink: #e0408e;
@@ -236,6 +243,11 @@
     --status-error-bg: rgba(255, 77, 79, 0.12);
     --status-error-border: rgba(255, 77, 79, 0.3);
 
+    --status-success-text: #73d13d;
+    --status-info-text: #4096ff;
+    --status-warning-text: #ffc53d;
+    --status-error-text: #ff7875;
+
     // 메뉴 아이콘 색(갈래 구분. 뜻이 있는 상태 색과 따로 둔다)
     --tone-teal: #36cfc9;
     --tone-pink: #ff85c0;
@@ -341,6 +353,11 @@
     --status-error-bg: #ffebee;
     --status-error-border: #c62828;
 
+    --status-success-text: #2c7800;
+    --status-info-text: #0050b3;
+    --status-warning-text: #b84100;
+    --status-error-text: #c62828;
+
     // 메뉴 아이콘 색(갈래 구분. 뜻이 있는 상태 색과 따로 둔다)
     --tone-teal: #00696b;
     --tone-pink: #ad1457;
@@ -439,6 +456,11 @@
     --status-error: #b33a3a;
     --status-error-bg: rgba(179, 58, 58, 0.1);
     --status-error-border: rgba(179, 58, 58, 0.3);
+
+    --status-success-text: #416416;
+    --status-info-text: #315d86;
+    --status-warning-text: #795807;
+    --status-error-text: #a03434;
 
     // 메뉴 아이콘 색(갈래 구분. 뜻이 있는 상태 색과 따로 둔다)
     --tone-teal: #2f7f79;
@@ -540,6 +562,11 @@
     --status-error: #c2410c;
     --status-error-bg: #fdeee4;
     --status-error-border: #f6c4a8;
+
+    --status-success-text: #2e794d;
+    --status-info-text: #2e3480;
+    --status-warning-text: #af5109;
+    --status-error-text: #bd3f0c;
 
     // 메뉴 아이콘 색(갈래 구분. 뜻이 있는 상태 색과 따로 둔다)
     --tone-teal: #0b7285;

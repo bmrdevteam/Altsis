@@ -14,6 +14,8 @@ type Input = {
   permissionRead: TBoardMembers;
   /** 새 문서의 시트·홈페이지에 쓴 것이 있는가 */
   hasUnsavedSource?: () => boolean;
+  /** 이 화면에서 만든 글의 고치기 주소. 처음 저장한 뒤 그리로 주소만 바꾸는 것은 떠나는 것이 아니다. */
+  ownPath?: (id: string) => string;
 };
 
 type UPost = (props: {
@@ -79,8 +81,12 @@ export default function usePostEditGuard(input: Input) {
       (baselineRef.current !== null && metaSnapshot() !== baselineRef.current)
     );
   };
+  const entersOwn = (to: any) => {
+    const own = adoptedRef.current && inputRef.current.ownPath?.(adoptedRef.current);
+    return !!own && String(typeof to === "string" ? to : to?.pathname ?? "").split(/[?#]/)[0].endsWith(own);
+  };
   // 문서 탭 안에서도 쓰므로 다른 탭(# 변경)으로 가는 것도 떠나는 것으로 본다(#2583)
-  useLeaveGuard(isDirty, !isLoading, undefined, leavesTab);
+  useLeaveGuard(isDirty, !isLoading, undefined, (to, from) => leavesTab(to, from) && !entersOwn(to));
 
   const snapshot = () => ({ edits: contentEditsRef.current, meta: metaSnapshot() });
   /** 보낸 내용을 새 기준으로 잡는다. 그사이 더 고치지 않았으면 true */

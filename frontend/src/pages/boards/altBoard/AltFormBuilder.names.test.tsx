@@ -1,0 +1,46 @@
+/** 활동 편집: 첫 저장 뒤에도 「저장」·「공개」의 자리가 그대로이고, 고르는 칸에 이름이 있다. */
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { createMemoryRouter, RouterProvider } from "react-router-dom";
+import AltFormBuilder from "./AltFormBuilder";
+
+// jsdom에는 randomUUID가 없다
+let made = 0;
+Object.defineProperty(globalThis, "crypto", { value: { randomUUID: () => `id-${(made += 1)}` }, configurable: true });
+
+const mockCreate = jest.fn();
+jest.mock("contexts/authContext", () => ({
+  useAuthMaybe: () => null,
+  useAuth: () => ({ currentUser: { _id: "u1", userId: "me", userName: "나" }, currentSchool: { _id: "s", school: "s" }, currentSeason: null, currentRegistration: null }),
+}));
+jest.mock("contexts/themeContext", () => ({ useTheme: () => ({ designStyle: "modern", theme: "light" }) }));
+jest.mock("hooks/useRegisterAlterActivity", () => ({ __esModule: true, default: () => undefined }));
+jest.mock("components/markdown", () => ({ __esModule: true, MarkdownEditor: () => null }));
+jest.mock("hooks/useAPIv2", () => {
+  const domain = new Proxy({}, { get: (_t, name) => (name === "CAltForm" ? (props: unknown) => mockCreate(props) : async () => ({ users: [], forms: [] })) });
+  const api = new Proxy({}, { get: () => domain });
+  return { __esModule: true, ALERT_ERROR: jest.fn(), default: () => api };
+});
+
+const board: any = { _id: "b1", name: "교무", circulationCandidates: [], school: "s" };
+const open = () => render(<RouterProvider router={createMemoryRouter([{ path: "*", element: <AltFormBuilder board={board} onBack={jest.fn()} /> }])} />);
+const saveRow = () => within(screen.getByRole("toolbar", { name: "저장" })).getAllByRole("button").map((button) => button.textContent);
+
+test("첫 저장 뒤 「삭제」가 생겨도 「저장」·「공개」는 오른쪽 끝 그 자리다", async () => {
+  mockCreate.mockResolvedValue({ form: { _id: "f1", title: "새 활동", fields: [], settings: {}, isPublished: false } });
+  jest.spyOn(window, "alert").mockImplementation(() => undefined);
+  open();
+  fireEvent.change(screen.getAllByRole("textbox")[0], { target: { value: "새 활동" } });
+  expect(saveRow()).toEqual(["저장", "공개"]);
+  fireEvent.click(within(screen.getByRole("toolbar", { name: "저장" })).getByText("저장"));
+  await waitFor(() => expect(saveRow()).toEqual(["삭제", "저장", "공개"]));
+});
+
+test("항목의 종류·입력자와 시작일·마감일 칸에 이름이 있다", () => {
+  open();
+  fireEvent.click(screen.getByRole("button", { name: "항목 추가" }));
+  expect(screen.getByRole("combobox", { name: "항목 종류" })).toBeInTheDocument();
+  expect(screen.getByRole("combobox", { name: "입력하는 사람" })).toBeInTheDocument();
+  fireEvent.click(screen.getAllByText("설정", { selector: "button" }).slice(-1)[0]);
+  expect(screen.getByLabelText("시작일")).toHaveAttribute("type", "datetime-local");
+  expect(screen.getByLabelText("마감일")).toHaveAttribute("type", "datetime-local");
+});

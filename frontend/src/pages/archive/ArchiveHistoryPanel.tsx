@@ -129,7 +129,7 @@ const ArchiveHistoryPanel = ({ label, fields, students, row, base, onAllRows, on
   };
 
   return (
-    <aside className={style.panel} aria-label={i18n.t("pages:archive.history.title")}>
+    <aside className={style.panel} data-archive-history="" aria-label={i18n.t("pages:archive.history.title")}>
       <header>
         <h3>{i18n.t("pages:archive.history.title")}</h3>
         {row && (

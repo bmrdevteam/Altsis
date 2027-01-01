@@ -8,6 +8,7 @@ import { drawDoc } from "components/samples/render/doc";
 import { dressDoc } from "components/samples/render/docDress";
 import type { TDocBlock } from "components/samples/types";
 import type { TExamples } from "components/samples/examples/types";
+import { shownStepLabel } from "utils/approvalStepLabel";
 
 /** 꾸밈이 든 글은 표나 줄로 다시 그리면 기호가 그대로 보인다 */
 const MARKED = /[*_`[\]<>\\]/;
@@ -65,11 +66,22 @@ const markdownOf = (block: TDocBlock): string => {
   }
 };
 
-/** 빈자리에 예시를 채운다 */
-const fill = (blocks: TDocBlock[], { columns, facts, texts }: TExamples): TDocBlock[] =>
+/** 표의 줄이 가리키는 활동의 결재선(「부장 → 교감」). 결재를 받지 않는 활동이면 빈 글, 가리키는 활동이 없으면 undefined */
+const approvalOf = (row: string[], activities: any[]): string | undefined => {
+  const activity = activities.find(({ title }) => title && row.includes(String(title).trim()));
+  const line = (activity?.fields ?? []).find((field: any) => field?.type === "approval")?.approvalLine;
+  return activity && (line?.steps ?? []).map((step: any, at: number) => shownStepLabel(step?.label) || at + 1).join(" → ");
+};
+
+/** 빈자리에 예시를 채운다. activities는 같은 템플릿에 든 활동 */
+const fill = (blocks: TDocBlock[], { columns, facts, texts, approvalColumn }: TExamples, activities: any[]): TDocBlock[] =>
   blocks.flatMap((block, i): TDocBlock[] => {
     if (block.kind === "facts") return [{ ...block, rows: block.rows.map(([label, value]): [string, string] => [label, value || facts[label] || ""]) }];
-    if (block.kind === "table") return [{ ...block, rows: block.rows.map((row, r) => row.map((cell, c) => cell || columns[block.head[c]]?.[r] || "")) }];
+    if (block.kind === "table") {
+      const example = (row: string[], r: number, name: string) =>
+        activities.length && name === approvalColumn ? approvalOf(row, activities) : columns[name]?.[r];
+      return [{ ...block, rows: block.rows.map((row, r) => row.map((cell, c) => cell || example(row, r, block.head[c]) || "")) }];
+    }
     const next = blocks[i + 1];
     const isEmpty = block.kind === "heading" && (!next || next.kind === "heading");
     return isEmpty && texts[block.text] ? [block, { kind: "text", text: texts[block.text] }] : [block];
@@ -85,8 +97,8 @@ export const styledDoc = (markdown: string, title: string, look: TLookId): strin
 };
 
 /** 예시를 채운 미리 보기. look이 없으면 템플릿 그대로의 모습 */
-export const previewDoc = (markdown: string, title: string, look: TLookId | null, examples: TExamples): string => {
+export const previewDoc = (markdown: string, title: string, look: TLookId | null, examples: TExamples, activities: any[] = []): string => {
   if (wornOf(markdown)) return look ? styledDoc(markdown, title, look) : markdown;
-  const blocks = fill(blocksOf(markdown), examples);
+  const blocks = fill(blocksOf(markdown), examples, activities);
   return look ? drawDoc({ kicker: "", title, meta: [], blocks }, LOOKS[look]) : blocks.map(markdownOf).join("\n\n");
 };

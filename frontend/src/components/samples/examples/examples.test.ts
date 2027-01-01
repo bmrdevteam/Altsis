@@ -46,3 +46,10 @@ test("생활기록부의 자료 이름은 학기와 셈하는 법을 떼고 찾�
   expect(namedExample(KO, "2학기/이수여부")).toBe("이수");
   expect(namedExample(KO, "시간[합산]")).toBe("12");
 });
+
+test("이름을 모르는 AI 챗봇·응답 문서 칸도 빈 상자로 두지 않는다", () => {
+  [KO, EN].forEach((examples) => {
+    expect(answerOf(examples, { type: "aiChat", label: "AI 학습 도우미" })).toBeTruthy();
+    expect(answerOf(examples, { type: "docResponse", label: "실습 결과" })).toBeTruthy();
+  });
+});

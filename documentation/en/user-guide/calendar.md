@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-a5eb9eb211bb2ce2 -->
+<!-- guide-source-ko: sha256-2861b3bdb485b753 -->
 # Schedule
 
 This is the first screen you see when you sign in. Your courses are already there without your writing them down, and school events and your own plans sit beside them. Things without a set time go into notes.

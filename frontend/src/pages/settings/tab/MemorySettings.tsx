@@ -185,7 +185,7 @@ const MemorySettings = () => {
             value={content}
             maxLength={MAX_CONTENT}
             onChange={(e) => setContent(e.target.value)}
-            placeholder={i18n.t("settings:memory.placeholder")}
+            placeholder={i18n.t(`settings:memory.placeholderOf.${kind}`)}
             rows={3}
           />
         </label>

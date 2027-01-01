@@ -44,6 +44,9 @@ type Props = {
   onNavigate?: () => void;
 };
 
+/** 줄이 이보다 많으면, 메뉴가 길 때 목표 칸이 줄어들어 자리를 내준다 */
+const ROWS_ALWAYS_SHOWN = 2;
+
 const COLLAPSE_KEY = "goals.sidebarCollapsed";
 
 const ratioPct = (item: Pick<TSummaryItem, "current" | "total">) => {
@@ -95,10 +98,9 @@ const GoalsSidebarWidget = ({ open, onNavigate }: Props) => {
   const { GoalAPI, SyllabusAPI, EnrollmentAPI } = useAPIv2();
   const { currentSchool, currentSeason, currentRegistration, currentUser } = useAuth();
   const navigate = useAppNavigate();
-  /** 로드된 전체 후보 (선택·순서 적용 전) */
-  const [allItems, setAllItems] = useState<TGoalSidebarChip[]>([]);
+  /** 로드된 전체 후보 (선택·순서 적용 전). 아직 읽지 않았으면 null */
+  const [allItems, setAllItems] = useState<TGoalSidebarChip[] | null>(null);
   const [itemOrder, setItemOrder] = useState<string[]>([]);
-  const [chips, setChips] = useState<TGoalSidebarChip[]>([]);
   const [prefsTick, setPrefsTick] = useState(0);
   const [dataTick, setDataTick] = useState(0);
   const [collapsed, setCollapsed] = useState(false);
@@ -132,6 +134,7 @@ const GoalsSidebarWidget = ({ open, onNavigate }: Props) => {
     }
 
     let cancelled = false;
+    setAllItems((prev) => (prev?.length ? prev : null)); // 읽는 동안에는 보이던 목록을 두고, 없으면 「없음」이라고 하지 않는다
     const key = goalsCacheKey(
       currentSchool._id,
       seasonId,
@@ -309,27 +312,15 @@ const GoalsSidebarWidget = ({ open, onNavigate }: Props) => {
   ]);
 
   // 사이드바 선택·학교 순서만 반영 (네트워크 재요청 없음)
-  useEffect(() => {
-    if (!currentSchool?._id || !currentUser?._id) {
-      setChips([]);
-      return;
-    }
-    const allIds = allItems
-      .map((i) => i.id)
-      .filter((id): id is string => !!id);
-    const selected = visibleGoalItemIds(allIds, readHiddenGoalItemIds(currentSchool._id, currentUser._id, allIds));
-    const selectedSet = new Set(selected);
-    const selectedItems = allItems.filter(
-      (i) => i.id && selectedSet.has(i.id)
+  const chips = useMemo(() => {
+    if (!allItems || !currentSchool?._id || !currentUser?._id) return [];
+    const allIds = allItems.map((i) => i.id).filter((id): id is string => !!id);
+    const selected = new Set(
+      visibleGoalItemIds(allIds, readHiddenGoalItemIds(currentSchool._id, currentUser._id, allIds))
     );
-    setChips(sortByItemOrder(selectedItems, itemOrder));
-  }, [
-    allItems,
-    itemOrder,
-    prefsTick,
-    currentSchool?._id,
-    currentUser?._id,
-  ]);
+    return sortByItemOrder(allItems.filter((i) => i.id && selected.has(i.id)), itemOrder);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- prefsTick: 고른 항목은 브라우저에 있어 바뀐 것을 이 수로 안다
+  }, [allItems, itemOrder, prefsTick, currentSchool?._id, currentUser?._id]);
 
   const totalRemaining = useMemo(
     () => chips.filter((c) => c.id !== BOARD_TOTAL_ITEM_ID || !chips.some((o) => o.kind === "board" && o.id !== BOARD_TOTAL_ITEM_ID)).reduce((sum, c) => sum + (c.remaining || 0), 0), // 합계 줄과 활동 줄을 두 번 세지 않는다(#2633)
@@ -344,6 +335,9 @@ const GoalsSidebarWidget = ({ open, onNavigate }: Props) => {
     auth: currentUser?.auth,
     user: currentUser,
   });
+
+  /** 목표를 켠 학교에서 아직 읽는 중. 이때 「표시할 항목이 없습니다」라고 하면 틀린 말이 된다 */
+  const isLoading = mode !== "disabled" && allItems === null;
 
   const goGoals = () => {
     navigate("/goals");
@@ -400,7 +394,7 @@ const GoalsSidebarWidget = ({ open, onNavigate }: Props) => {
   }
 
   return (
-    <div className={style.goals_widget}>
+    <div className={`${style.goals_widget} ${!collapsed && chips.length > ROWS_ALWAYS_SHOWN ? style.goals_widget_flexible : ""}`}>
       <div className={style.goals_widget_header}>
         <button
           type="button"
@@ -418,7 +412,7 @@ const GoalsSidebarWidget = ({ open, onNavigate }: Props) => {
           ) : totalRemaining > 0 ? (
             <span className={style.goals_widget_count}>{totalRemaining}</span>
           ) : (
-            <span className={style.goals_widget_count_muted}>{chips.length}</span>
+            !isLoading && <span className={style.goals_widget_count_muted}>{chips.length}</span>
           )}
         </button>
         <button
@@ -431,7 +425,7 @@ const GoalsSidebarWidget = ({ open, onNavigate }: Props) => {
           <Svg type="openInNew" />
         </button>
       </div>
-      {!collapsed && chips.length === 0 && (
+      {!collapsed && !isLoading && chips.length === 0 && (
         <div className={style.goals_empty}>
           <p className={style.goals_empty_text}>
             {mode === "disabled"

@@ -297,7 +297,6 @@
       "when": "Date & time",
       "eventName": "Event name",
       "saveTo": "Save to",
-      "allTodos": "All to-dos",
       "title": "Title",
       "type": "Type",
       "nowIn": "Currently in",
@@ -325,7 +324,7 @@
       "notifyInvitation": "Board invitation notifications",
       "notifyApprovalRequest": "Approval & circulation notifications",
       "notifyApprovalResult": "Approval result notifications",
-      "deadlineCalendar": "Form due dates on calendar",
+      "deadlineCalendar": "Activity due dates on calendar",
       "reminder": "Reminder",
       "form": "Form",
       "audience": "Audience",
@@ -348,7 +347,8 @@
       "imageBrief": "Picture description",
       "imageStyle": "Art style",
       "imageRatio": "Shape",
-      "imageUse": "Used for"
+      "imageUse": "Used for",
+      "requiredActivities": "Required activities"
     },
     "title": {
       "confirmCourse": "Approve course",

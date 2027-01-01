@@ -19,6 +19,22 @@
     }
   }
 
+  .scope {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    font-size: 14px;
+    color: var(--accent-1);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 4px;
+  }
+
   .svg:hover {
     cursor: pointer;
   }

@@ -76,7 +76,7 @@ function Basic(props: Props) {
         <Input
           appearence="flat"
           label={i18n.t("owner:col.auth")}
-          defaultValue={props.userData.auth}
+          defaultValue={i18n.t(`owner:auth.${props.userData.auth as "admin" | "manager" | "member"}`)}
           disabled
         />
       </div>

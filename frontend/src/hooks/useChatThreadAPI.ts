@@ -4,6 +4,7 @@
  */
 import useDatabase from "hooks/useDatabase";
 import { TChatMessage } from "types/chat";
+import { afterChatWrite } from "utils/chatRoomsReload";
 
 export type TThreadReplyResult = {
   message: TChatMessage;
@@ -47,5 +48,5 @@ export default function useChatThreadAPI() {
     return { message: message as TChatMessage };
   }
 
-  return { RBoardChatThread, CBoardChatThreadReply, UChatMessage };
+  return { RBoardChatThread, CBoardChatThreadReply, UChatMessage: afterChatWrite(UChatMessage) };
 }

@@ -9,24 +9,40 @@ const TICK_MS = 1000;
 const GAP = 16;
 const NOW_PART = 0.62;
 
+export type TPresenterWindow = {
+  view: Window;
+  /** 옮겨 적은 스타일 파일을 다 받는 일. 받을 것이 없으면 null */
+  styling: Promise<unknown> | null;
+};
+
+/** 받지 못해도 끝난 것이다. 꾸밈이 없어도 발표는 이어 간다 */
+const arrival = (file: HTMLLinkElement) =>
+  new Promise((resolve) => {
+    file.addEventListener("load", resolve);
+    file.addEventListener("error", resolve);
+  });
+
 /** 발표자 화면을 새 창으로 연다. 이 창은 청중이 보는 화면으로 남는다. 막혀 있으면 null */
-export const openPresenter = (title: string): Window | null => {
+export const openPresenter = (title: string): TPresenterWindow | null => {
   const opened = window.open("", "altsis-presenter", "popup,width=1000,height=640");
   if (!opened) return null;
   const { document: page } = opened;
   page.title = title;
   page.head.querySelectorAll("style, link").forEach((old) => old.remove());
-  document.head.querySelectorAll('style, link[rel="stylesheet"]').forEach((sheet) => page.head.appendChild(page.importNode(sheet, true)));
+  const sheets = Array.from(document.head.querySelectorAll<HTMLStyleElement | HTMLLinkElement>('style, link[rel="stylesheet"]')).map((sheet) => page.importNode(sheet, true));
+  const files = sheets.filter((sheet): sheet is HTMLLinkElement => sheet.localName === "link");
+  const styling = files.length ? Promise.all(files.map(arrival)) : null;
+  page.head.append(...sheets);
   Array.from(document.documentElement.attributes).forEach(({ name, value }) => page.documentElement.setAttribute(name, value));
   page.body.className = document.body.className;
   page.body.replaceChildren();
-  return opened;
+  return { view: opened, styling };
 };
 
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
 type Props = {
-  to: Window;
+  to: TPresenterWindow;
   engine: TDeckEngine;
   deck: Deck;
   page: number;
@@ -36,12 +52,13 @@ type Props = {
 };
 
 /** 발표자만 보는 창: 지금 쪽과 다음 쪽, 메모, 지난 시간 */
-const DeckPresenter = ({ to, engine, deck, page, onTurn, onKey, onClose }: Props) => {
+const DeckPresenter = ({ to: { view: to, styling }, engine, deck, page, onTurn, onKey, onClose }: Props) => {
   const { t } = useTranslation("editor");
   const { DeckThumb } = engine;
   const [since] = useState(() => Date.now());
   const [now, setNow] = useState(since);
   const [width, setWidth] = useState(to.innerWidth);
+  const [styled, setStyled] = useState(!styling);
   const latest = useRef(onClose);
   latest.current = onClose;
 
@@ -62,6 +79,16 @@ const DeckPresenter = ({ to, engine, deck, page, onTurn, onKey, onClose }: Props
     };
   }, [to, onKey]);
 
+  useEffect(() => {
+    let live = true;
+    void styling?.then(() => live && setStyled(true));
+    return () => {
+      live = false;
+    };
+  }, [styling]);
+
+  // 꾸밈 없는 화면이 잠깐 비치지 않게 스타일을 받은 뒤에 그린다
+  if (!styled) return null;
   const { slides } = deck;
   const next = slides[page + 1];
   const room = Math.max(200, width - GAP * 3);
