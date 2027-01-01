@@ -542,6 +542,11 @@
       }
     }
 
+    /* 오른쪽 끝은 카드(.table_box)의 테두리가 긋는다 */
+    > * > tr > :last-child {
+      border-right: none;
+    }
+
     tbody {
       .item {
         border-top: none;
