@@ -54,12 +54,7 @@ const AlterSettings = ({ active, onSelect, children }: Props) => {
         <span className={style.alter_mark} aria-hidden>
           <Svg type="sparkle" width="22px" height="22px" />
         </span>
-        <div>
-          <h1 className={style.alter_title}>Alter</h1>
-          <p className={style.alter_lead}>
-            {i18n.t("settings:alter.lead")}
-          </p>
-        </div>
+        <h1 className={style.alter_title}>Alter</h1>
       </header>
 
       <div
