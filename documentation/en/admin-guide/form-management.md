@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-1749b086230c7b00 -->
+<!-- guide-source-ko: sha256-85d17e1052a1dfab -->
 # Form management
 
 Your school decides what its timetable, syllabus, and evaluation items look like. An admin sets them up once, and from then on teachers only fill in the cells when they open a course or write evaluations. This document shows how to make timetable forms, syllabus forms, and evaluation forms, and what is hard to change once people start using them.
@@ -103,7 +103,7 @@ Leave out the subject, course name, teacher, classroom, time, credits, and capac
 | ⑦ | Cell type | Decides what the chosen cell is. |
 | ⑧ | Required | When it is on, a course cannot be created with this cell empty. |
 
-A block is a piece you lay on the paper. Use text for headings, and tables for questions and answers. A small toolbar floats beside the block you choose, and there you can move it up or down, duplicate it, or delete it. The buttons that add rows and columns, and the numbers that merge cells, are under “Rows & columns”.
+A block is a piece you lay on the paper. Use text for headings, and tables for questions and answers. A small toolbar floats beside the block you choose, and there you can move it up or down, duplicate it, or delete it. The buttons that add rows and columns, and the numbers that merge cells, are under “Rows & columns”. A photo over 1MB is made smaller as it goes in, to a size that still prints well.
 
 ### Cell types in a syllabus: input, select, and file cells
 
@@ -137,6 +137,8 @@ On the teacher's screen, a cell with “Required” on has a thick line on its l
 ## Save, preview, and shortcuts in the form editor
 
 The form editor does not save your changes by itself. When you see “Unsaved changes” at the top, press the save button and check that it turns to “Saved”. If you delete something by mistake, there is an undo button.
+
+If another admin saved the same form first, saving stops and you see who saved it and when. “Overwrite” replaces their version with yours, and “Save a copy” keeps your changes as a new form. “Cancel” saves nothing and takes you back to the editor.
 
 Then look at the preview. Read it from the top, not as an admin but as a busy teacher at the start of a season. If you come to a cell and do not know what to write, its name is too hard. Ask a colleague to fill it in, and you will see even more.
 

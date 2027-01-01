@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-e0b4a4b738f5e4a8 -->
+<!-- guide-source-ko: sha256-37bd567602f41d52 -->
 # Alter skills
 
 Sometimes you know what you want to say, but the first sentence will not come. A skill writes a first draft that fits the screen you have open: a notice, a syllabus, an evaluation, an activity, or slides. You do the choosing, the cutting, and the adding. If you keep asking for the same thing, save it as “My skill”.
@@ -13,7 +13,7 @@ A skill teaches Alter one job in advance: what to ask, what to read, and what sh
 
 | Skill | On this screen | What you get |
 |---|---|---|
-| Document | Writing a post on a board | Notices, guides, minutes, learning material |
+| Document | Writing a post on a board | Notices, guides, minutes, rules, learning material |
 | Document review | Writing a post or viewing an issued document | What is missing and what to fix |
 | Course | Writing a syllabus | Several items of the syllabus |
 | Evaluation, Records | The “Evaluation” tab of a course, student records | Different sentences for each student |
@@ -53,7 +53,17 @@ For documents and activities on a course board, Alter reads the subject, the syl
 
 ![Press the draft card (left) to open the whole text (right)](/guide-images/en/1-17-2.webp)
 
-If you do not like it, there is no need to start over. Keep talking: “Shorter”, or “Make only the first paragraph softer”. Under “⋯” on the card you will find “Copy content”, “Download as PDF”, and “Discard this draft”.
+If you do not like it, there is no need to start over. Keep talking: “Shorter”, or “Make only the first paragraph softer”. If some fields were left blank, the end of the answer names them. Say “It is on January 5 at 3, in the staff room”, and those fields are filled in. Under “⋯” on the card you will find “Copy content”, “Download as PDF”, and “Discard this draft”.
+
+### Build on earlier text, or ask for several at once
+
+What you wrote earlier becomes the basis for the next text. You do not have to explain everything again.
+
+- After meeting minutes: “Write a summary to message to the teachers who could not come”
+- After a notice: “Give me one in English too”
+- When you have made several: “The date has changed, so fix them all”
+
+Ask for several texts at once, such as a notice, a sign-up blurb, and a script for the host, and each one is written separately. Ask for a test paper, and the teacher's page shows a full-mark answer and the grading steps for each written question.
 
 ### Save after you press Apply
 
@@ -82,6 +92,8 @@ The same skill can be just right one day and miss the point the next. The differ
 
 Three things are enough to remember. First, if you have material, attach it. Last year's notice or your meeting notes leave Alter with less to invent. Second, say what to leave out. “Leave the date blank” keeps a wrong date from slipping in. Third, do not try to get it all right at once. It is quicker to get something short and fix one thing at a time.
 
+Give the length as a number. Ask in Korean for a text within 90 characters including spaces, and Alter counts the characters, makes it fit, and writes the count in the answer. If it is still over, it tells you. Ask for a 5-minute host script, and it writes the spoken words at about 300 Korean characters a minute. For fields you will fill in yourself, say so: “I will fill in the document number and the contact”.
+
 > [!WARNING]
 > **Beware of what sounds right**
 > A draft can include numbers or names that are not in your material. If the card shows “To check”, look at that first. Compare every date, time, amount, and name one by one before you apply the draft.
@@ -92,6 +104,8 @@ Evaluations and records follow the same order with a skill as without one. Ask w
 
 - At first, up to eight students are chosen, starting with those who still have empty fields. You can raise it to thirty at a time.
 - “Empty fields only” is on from the start, so cells you already wrote stay as they are. Turn it off, and Alter writes them anew with your text as a reference. Those cells change when you apply the draft.
+
+Alter does not make up sentences for a student it has nothing to go on for. It shows a table of the activities the student has not submitted and the records from your other courses, and gives you sentences with blanks. Write what you saw in class, and it carries on from there.
 
 As you read, picture the student's face. If a sentence would fit anyone, it is not that student's sentence.
 
@@ -158,7 +172,7 @@ To share with another school, press “Export” and hand over the file. The oth
 
 ### The skill I want is not in the list.
 
-The screen for that job is not open. Slide drafts appear after you open slides in the editor, and evaluation drafts appear in the “Evaluation” tab of a course. If moving to another screen is a bother, you can ask “Agent”: “Draft a letter to parents”. You choose the board for it on the card.
+The screen for that job is not open. Slide drafts appear after you open slides in the editor, and evaluation drafts appear in the “Evaluation” tab of a course. If moving to another screen is a bother, ask from any screen: “Draft a letter to parents”. You choose the board for it on the card.
 
 ### Will a draft write over what I have already written?
 

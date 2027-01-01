@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-49e593587b636093 -->
+<!-- guide-source-ko: sha256-9c7627578cdc95f5 -->
 # Approval lines and circulation
 
 Add an approval question to a board activity, and absence notes and field trip requests are approved in the order you set. This document covers who approves and who only reads, and how to build and change an approval line. To submit documents and approve them, see [Approvals](../user-guide/approval.md).
@@ -37,6 +37,8 @@ Approval activities live on a board. If you put documents from students and docu
 You can choose approvers from the board's editors and board managers. A homeroom teacher or a vice principal has to be an editor before their name shows up. But an editor sees every document, not only the ones sent to them. A homeroom teacher will also see requests from the class next door.
 
 For sensitive documents such as medical notes or counseling, open **Settings › Members & editors** in the activity, change “Editors” to “Custom”, and choose only the people who must see them. The list of possible approvers narrows to the same people. For circulation, you can choose any member of the board.
+
+You do not have to add someone who approves for many class boards, such as a vice principal, to every board. Turn on “Choose approvers from the whole school” in the activity's “Settings”, and all teachers and school admins of the school can be chosen. An approver who is not on the board sees only the documents sent to them and cannot open the board ([Activities](../user-guide/forms.md#choose-approvers-from-the-whole-school)).
 
 ## Build approval steps in an approval question
 
@@ -163,7 +165,7 @@ If a student asks for a certificate of enrollment, issue it. If a student asks t
 
 ### I am looking for an approver, but the name does not show up.
 
-That person is not an editor of the board. If you set “Editors” in the activity to “Custom”, add them to that list too.
+That person is not an editor of the board. If you set “Editors” in the activity to “Custom”, add them to that list too. To choose someone without adding them to the board, turn on “Choose approvers from the whole school” in the activity's “Settings”.
 
 ### It says “no fixed approver is set.”
 

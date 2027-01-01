@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-f61c9effc8afadca -->
+<!-- guide-source-ko: sha256-84f52ab9af9e44d6 -->
 # Quick guide to menus (where do I find it?)
 
 When the name of a menu will not come to mind, look here for what you want to do. Follow the way there, and read how to use it in the document on the right. On a computer, you can also press Ctrl and K together to find a menu straight away.
@@ -13,7 +13,7 @@ These are the places teachers and students share, such as the schedule, notifica
 
 | I want to | Where | Read more |
 |---|---|---|
-| Find a menu or a person | Search in the top bar | [User guide](README.md) |
+| Find a menu, a person, or a board | Search in the top bar | [User guide](README.md) |
 | Look at a past season | The season in the top bar | [User guide](README.md) |
 | Put it on my home screen like an app | Settings › Install app | [User guide](README.md) |
 | See my timetable | Courses › Timetable | [Courses](courses.md) |
@@ -61,6 +61,8 @@ Counseling notes are in “Records”, report cards are in “Documents”, and 
 | Show the account to pay into | Question type › Bank account | [Activities](forms.md) |
 | Give an exam | Activity settings › Quiz mode › Exam | [Activities](forms.md) |
 | See the responses so far | Board name › Activities › Records | [Activities](forms.md) |
+| Print a response as a one-page document | Edit form on the activity › Print form | [Activities](forms.md) |
+| Add approved responses to student records | Activities › Records › Document › Add to record | [Activities](forms.md) |
 | Remind those who have not handed it in | Edit form of the activity › Submissions | [Activities](forms.md) |
 | Take sign-ups from people without an account | Activity card › More › Accept without an account | [Activities](forms.md) |
 | Write a letter home | Board name › Docs › New document | [Writing posts and documents](writing.md) |
