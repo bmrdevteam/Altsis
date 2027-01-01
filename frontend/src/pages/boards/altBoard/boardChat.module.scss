@@ -874,6 +874,11 @@
     &:focus-within,
     &:has([class*="chatUi_messageActionsOpen__"]) {
       background-color: var(--row-hover-bg, var(--background-secondary));
+
+      /* 줄의 바탕이 말풍선 바탕과 같거나 비슷한 테마(고대비 등)에서도 말풍선이 보이게 한다 */
+      .bubble:not(.bubble_mention) {
+        box-shadow: 0 0 0 1px var(--border-default-color);
+      }
     }
   }
 }
