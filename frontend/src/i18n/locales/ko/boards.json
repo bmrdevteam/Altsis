@@ -731,7 +731,6 @@
     },
     "userList": {
       "title": "{{title}} ({{n}}명)",
-      "close": "닫기",
       "loading": "로딩 중...",
       "none": "사용자가 없습니다."
     },
