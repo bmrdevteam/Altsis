@@ -212,3 +212,9 @@ describe("짧게 써 달라는 말은 글 전체를 두고 한 말일 때만이�
   ])("%s", (message) => expect(isBriefRequest(message)).toBe(false));
   test.each(["수업 끝에 읽어 줄 짧은 글 써 줘", "끝에 문의처 넣고 짧게 써 줘", "안내 문자 두 줄로 써 줘", "위에 쓴 글 두 줄로 줄여 줘", "공지는 세 줄로 써 줘", "이 글을 짧게 줄여 줘", "안내문은 좀 짧게 써 줘", "교실에 붙이는 짧은 문구 써 줘", "한 줄 공지 써 줘", "학부모 총회 안내문 써 줘. 바쁘니까 짧게.", "가정통신문 써 줘. 내용은 세 줄로.", "보내는 글을 간단히 써 줘", "학부모 단톡방에 올릴 두 줄 안내"])("%s", (message) => expect(isBriefRequest(message)).toBe(true));
 });
+
+test("비워 달라고 해서 비운 학교 이름은 발신에 다시 채우지 않는다", () => {
+  const { withSender } = require("../docContracts.js");
+  const text = "어르신, 안녕하십니까.\n(학교 이름) 동아리입니다.\n\n(학교 이름)";
+  expect(withSender({ text, title: "가정통신문", schoolName: "별무리학교" })).toBe(text);
+});

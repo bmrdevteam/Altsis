@@ -1,0 +1,79 @@
+/**
+ * 「공백 포함 90자 이내」처럼 넘으면 안 되는 글자 수. 모델은 제 글의 글자 수를 세지 못해 110자를 쓰고 「89자입니다」라고 했다(2027-01-01 비교 측정).
+ * 문자 창이나 입력 칸에 붙일 글이라 조금만 넘어도 잘린다. 글자 수는 여기서 세고, 넘으면 다시 쓰게 하며, 답에는 센 수를 적는다.
+ * 「600자쯤」처럼 어림한 분량은 docLength.js가 본다. No domain imports.
+ */
+const COUNT = /(?<![\d,.])(\d[\d,]*)(\s*)(\p{L})([^\n]{0,8})/gu;
+const CHARS = "자";
+const WITHIN = "이내";
+const AT_MOST = "이하";
+const INSIDE = "안으로";
+const NOT_OVER = "넘";
+const isBound = (after) => [WITHIN, AT_MOST, INSIDE, NOT_OVER].some((word) => after.includes(word));
+/** 글 전체가 아니라 한 부분의 길이를 말한 것. 줄·제목마다, 사람마다 정한 수는 여기서 재지 않는다. */
+const LINE = "줄";
+const TITLE = "제목";
+const EACH = "마다";
+const APIECE = "씩";
+const isPart = (clause, after) => [LINE, TITLE, EACH].some((word) => clause.includes(word)) || after.includes(APIECE);
+const TEXT = "문자";
+const SPACELESS = "공백 제외";
+const CLAUSE = /[.,\n]/;
+/** 부탁한 글인지 어림하는 몫. 이보다 길면 함께 부탁한 다른 글(안내문)이다. */
+const FAR = 3;
+/** 앞 문서가 이 안에 들었으면 그 글에 정한 한도다. 고치는 턴에도 이어진다. */
+const KEPT = 1.3;
+
+const plain = (value) => Number(String(value).replace(/,/g, ""));
+
+/** 넘으면 안 되는 글자 수. 하나로 정해지지 않으면 null. */
+export const charLimit = (said) => {
+  const text = String(said || "");
+  const found = [...text.matchAll(COUNT)].filter((m) => m[3] === CHARS && isBound(m[4])).map((m) => ({ max: plain(m[1]), clause: text.slice(0, m.index).split(CLAUSE).at(-1), after: m[4] }));
+  const whole = found.filter((one) => !isPart(one.clause, one.after));
+  if (whole.length !== 1) return null;
+  const [{ max, clause }] = whole;
+  return { max, sms: clause.includes(TEXT), spaceless: text.includes(SPACELESS) };
+};
+
+/** 붙여 넣을 글의 글자 수: 맨 앞 제목 줄과 굵게 표시는 세지 않는다. */
+export const pastedLength = (content, spaceless = false) => {
+  const body = String(content || "").trim().replace(/^#[ \t][^\n]*\n+/, "").replace(/\*\*/g, "").trim();
+  return [...(spaceless ? body.replace(/\s+/g, "") : body)].length;
+};
+
+/** 이 글에 정해 준 한도와 센 수 { max, real }. 이 글의 한도가 아니면 null. heard: 앞에서 한 말, prior: 고치기 전 글 */
+export const limitOf = ({ request = "", heard = "", prior = "", title = "", content = "" }) => {
+  const now = charLimit(request);
+  const limit = now || (prior ? charLimit(heard) : null);
+  if (!limit) return null;
+  const size = (text) => pastedLength(text, limit.spaceless);
+  const real = size(content);
+  const shaped = /^(?:#{2,}|\|)/m.test(content);
+  const mine = now ? (limit.sms ? String(title).includes(TEXT) || !shaped : real <= limit.max * FAR) : size(prior) <= limit.max * KEPT;
+  return mine ? { max: limit.max, real } : null;
+};
+
+/** 다듬은 글이 그 때문에 한도를 넘었으면(날짜에 해를 덧붙임) 다듬기 전의 글. */
+export const keepWithin = (before, after, about) => {
+  const size = (draft) => limitOf({ ...about, title: draft.title, content: draft.content });
+  const limit = size(after);
+  return limit && limit.real > limit.max && size(before)?.real <= limit.max ? { ...after, content: before.content } : after;
+};
+
+/** 한도를 넘었으면 다시 쓰라는 말, 아니면 "". */
+export const overLimitNote = (about) => {
+  const limit = limitOf(about);
+  if (!limit || limit.real <= limit.max) return "";
+  return `한도는 ${limit.max}자인데 프로그램이 센 글자 수는 ${limit.real}자라 ${limit.real - limit.max}자 넘습니다. 인사말과 되풀이한 말, 날짜의 해와 꾸미는 말부터 덜어 ${Math.floor(limit.max * 0.9)}자쯤으로 글 전체를 다시 쓰세요. 날짜·시각·장소와 받는 사람이 할 일은 남깁니다.`;
+};
+
+/** 답이 말한 글자 수를 센 수로 맞추고, 아직 넘으면 그렇다고 밝힌다. */
+export const statedLimit = (text, about) => {
+  const limit = limitOf(about);
+  if (!limit) return text;
+  const fixed = String(text || "").replace(/(?<![\d,.])(\d[\d,]*)(\s*)(\p{L})/gu, (all, said, gap, unit) =>
+    unit === CHARS && plain(said) !== limit.max && Math.abs(plain(said) - limit.real) <= limit.real / 2 ? `${limit.real}${gap}${unit}` : all,
+  );
+  return limit.real > limit.max ? `${fixed}\n\n이 글은 ${limit.real}자로, 말씀하신 ${limit.max}자를 넘습니다. 보내기 전에 줄여 주세요.` : fixed;
+};

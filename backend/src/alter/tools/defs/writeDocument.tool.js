@@ -25,6 +25,7 @@ import { changeLine, editCheck, isDocEdit, ownTitleOf, renamedFrom, titleFor, un
 import { wrongKeys } from "../../core/keyValues.js";
 import { optionMiss } from "../../core/testItems.js";
 import { movedChoicesNote } from "../../core/givenChoices.js";
+import { overLimitNote } from "../../core/charLimit.js";
 import { lengthLine, lengthMiss, pageMiss, shortenMiss } from "../../core/docLength.js";
 import { missingLessons } from "../../core/lessonSpan.js";
 import { asksIntoDoc, asksOnePage, asksShorter, shortGoal } from "../../routing/rules/intoDoc.js";
@@ -147,7 +148,14 @@ const partsFirst = (ctx, request, content) => {
 };
 
 /** 부탁한 글자 수를 크게 벗어났으면 센 값을 알려 한 번 다시 쓰게 한다. 모델은 제 글의 길이를 세지 못한다. */
+const LIMIT_ASKS = 2;
 const lengthFirst = (ctx, request, content, title) => {
+  // 넘으면 안 되는 글자 수(「90자 이내」)는 조금만 넘어도 돌려보낸다(core/charLimit.js).
+  const over = ctx.turnFacts && (ctx.turnFacts.limitAsks || 0) < LIMIT_ASKS ? overLimitNote({ request, heard: ctx.userHeard, prior: ctx.priorDoc?.content, title, content }) : "";
+  if (over) {
+    ctx.turnFacts.limitAsks = (ctx.turnFacts.limitAsks || 0) + 1;
+    return { summary: over, error: over, redo: true, display: "분량을 맞추는 중" };
+  }
   const miss = ctx.turnFacts && !ctx.turnFacts.lengthAsked ? lengthMiss(request, content, title) : null;
   if (!miss) return null;
   ctx.turnFacts.lengthAsked = true;
