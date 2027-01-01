@@ -171,7 +171,7 @@ describe.each(BROWSER_ZONES)("시간대를 저장한 학원 — 브라우저 %s"
     expect(monthDayLabel(iso)).toBe(new Date(iso).toLocaleDateString(intlLocale(), { month: "short", day: "numeric", timeZone: NY }));
     expect(monthDayLabel(iso)).toContain("23");
     expect(toLocalYmd(iso)).toBe("2026-12-23");
-    const thisYear = Number(toLocalYmd(new Date()).slice(0, 4)); // 올해는 학교 날짜의 해
+    const thisYear = Number(toLocalYmd(new Date().toISOString()).slice(0, 4)); // 올해는 학교 날짜의 해
     expect(dayKeyBriefLabel(`${thisYear}-12-23`)).toBe(dayKeyBriefLabel(`${thisYear}-12-23`, thisYear));
   });
 

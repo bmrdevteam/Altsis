@@ -50,6 +50,7 @@ import { priorFormNote } from "../../tools/lib/priorFormDraft.js";
 import { evaluationTermNote } from "../../tools/lib/schoolVocabulary.js";
 import { seasonPeriodNote } from "../../tools/lib/seasonFacts.js";
 import { schoolInfoNote } from "../../tools/lib/schoolFacts.js";
+import { SHEET_NOTE, sheetBlock } from "../../tools/lib/schoolSheet.js";
 import { pastedTableNote } from "../../tools/lib/pastedTable.js";
 import { formResponseScreenNote } from "../../tools/lib/formResponseDraftTarget.js";
 import { externalCatalogNote } from "../../tools/lib/externalToolCatalog.js";
@@ -238,6 +239,8 @@ export const TURN_NOTES = [
   },
   // data: 남이 쓴 글이 든 자료. 시스템 프롬프트가 아니라 이번 말 앞에 데이터로 싣는다(index.js, core/untrusted.js).
   { id: "screen-data", when: "화면이 데이터를 보냄(미리 읽음, agent/screenPreread.js)", data: true, text: (t) => t.screenNote || "" },
+  { id: "school-sheet", when: "시간표를 맞춰 볼 말(미리 모음, tools/lib/schoolSheet.js)", text: (t) => (t.ctx?.schoolSheet ? SHEET_NOTE : "") },
+  { id: "school-sheet-data", when: "시간표를 맞춰 볼 말(미리 모음)", data: true, text: (t) => sheetBlock(t.ctx?.schoolSheet) },
   { id: "tool-prereads", when: "실린 도구가 턴 앞 자료를 미리 읽음(agent/toolPrereads.js)", text: (t) => t.toolNotes || "" },
   { id: "tool-data", when: "남이 쓴 글을 돌려주는 도구가 턴 앞 자료를 미리 읽음(agent/toolPrereads.js)", data: true, text: (t) => t.toolData || "" },
   // 답하기 전에 꼭 볼 도구(agent/requiredReads.js)를 첫 호출 앞에 알린다. 되돌림과 같은 규칙이다.

@@ -679,7 +679,7 @@ export const executeSyllabusDraftSkill = async ({
       const { draft: chunkDraft, asked, tokenUsage: chunkUsage } =
         await draftFieldChunk({ provider, apiKey: academy.aiApiKey, modelName, profile, prompt, fieldNames: i === 0 ? [...chunkNames, ...openFields] : chunkNames, attachments, askRule: i === 0 ? topicAskRule(context, askTurn) : "" });
       tokenUsage = mergeTokenUsage(tokenUsage, chunkUsage);
-      if (asked) return topicAsk(context, askTurn, { text: asked, skill: SKILL_IDS.SYLLABUS_DRAFT, provider, modelName, tokenUsage });
+      if (asked) return topicAsk(context, askTurn, { record: () => logAIUsage(academyId, { user, provider, model: modelName, feature: profile.feature, success: true, tokenUsage }), text: asked, skill: SKILL_IDS.SYLLABUS_DRAFT, provider, modelName, tokenUsage });
       if (!writesSummary) chunkDraft.summary = "";
       draftChunks.push(chunkDraft);
       if (i === 0 && missedOpenFields(newCourse, openFields, chunkDraft.items).length) {
@@ -2724,7 +2724,7 @@ ${known ? withCheck(kept.format) : kept.format}${kept.rule}${styledRule(kept.sty
     });
     tokenUsage = mergeTokenUsage(tokenUsage, generated.tokenUsage);
 
-    const asked = topicAsk(context, askTurn, { text: generated.text, skill: SKILL_IDS.DOCUMENT_DRAFT, provider, modelName, tokenUsage });
+    const asked = topicAsk(context, askTurn, { record: () => logAIUsage(academyId, { user, provider, model: modelName, feature: profile.feature, success: true, tokenUsage }), text: generated.text, skill: SKILL_IDS.DOCUMENT_DRAFT, provider, modelName, tokenUsage });
     if (asked) return asked;
     const { text: written, check, more } = takeCheck(generated.text);
     const styled = readStyled(written, ...(generated.restyled ? [RESTYLING, "create"] : [kept.styling, writeMode]), `${userHint}\n${sourceText}\n${guidelines}\n${school?.schoolName || ""}${generated.restyled ? `\n${currentContent}` : ""}`);
@@ -4400,7 +4400,7 @@ ${currentSnapshot}
     });
     tokenUsage = mergeTokenUsage(tokenUsage, generated.tokenUsage);
 
-    const asked = topicAsk(context, askTurn, { text: generated.text, skill: SKILL_IDS.ACTIVITY_DRAFT, provider, modelName, tokenUsage });
+    const asked = topicAsk(context, askTurn, { record: () => logAIUsage(academyId, { user, provider, model: modelName, feature: profile.feature, success: true, tokenUsage }), text: generated.text, skill: SKILL_IDS.ACTIVITY_DRAFT, provider, modelName, tokenUsage });
     if (asked) return asked;
     const parsed = parseActivityDraftResponse(generated.text || "");
     if (!parsed) {
@@ -4759,7 +4759,7 @@ ${outputFormat}${topicAskRule(context, askTurn)}`;
     });
     tokenUsage = mergeTokenUsage(tokenUsage, generated.tokenUsage);
 
-    const asked = topicAsk(context, askTurn, { text: generated.text, skill: SKILL_IDS.FORM_DRAFT, provider, modelName, tokenUsage });
+    const asked = topicAsk(context, askTurn, { record: () => logAIUsage(academyId, { user, provider, model: modelName, feature: profile.feature, success: true, tokenUsage }), text: generated.text, skill: SKILL_IDS.FORM_DRAFT, provider, modelName, tokenUsage });
     if (asked) return asked;
     const parsed = parseFormDraftResponse(generated.text || "");
     if (!parsed) {
