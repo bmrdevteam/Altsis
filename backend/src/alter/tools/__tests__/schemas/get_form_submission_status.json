@@ -2,7 +2,7 @@
   "type": "object",
   "properties": {
     "query": {
-      "description": "양식 또는 보드 이름",
+      "description": "양식 또는 보드 이름. 말하지 않았으면 비움",
       "type": "string"
     },
     "formId": {

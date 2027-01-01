@@ -175,3 +175,17 @@ test("표지를 읽는다", () => {
   expect(readReads("<<<ANSWER>>>\n답\n<<<READ>>>")).toEqual({ act: "answer", say: "답" });
   expect(readReads("<<<ANSWER>>>\n답\n</br>").say).toBe("답");
 });
+
+test("코드가 시간표 한 장을 모은 물음은 길어도 맡고, 더 읽지 않아도 답한다", async () => {
+  const message = "한바다 선생님이랑 셋이 모여서 다음 융합 얘기를 해야 하는데 화요일 시험 시작 전에 둘 다 비는 교시가 언제인지 모두 뽑아 줄 수 있어?";
+  expect(await findReads({ prepared: turn(message) })).toBeNull();
+  const prepared = turn(message, { ctx: { schoolSheet: "한바다 선생님 수업 시간표: 화 2교시 3학년 역사" } });
+  const { seen, complete } = says("<<<ANSWER>>>\n2교시에 들어갈 수 있습니다.");
+  const out = await answerFromReads({ prepared, complete, reads: await findReads({ prepared }), run: async () => ({}) });
+  expect(out.text).toBe("2교시에 들어갈 수 있습니다.");
+  expect(seen[0].messages[0].content).toContain("화 2교시 3학년 역사");
+});
+
+test("평가가 왜 비었는지 묻는 말은 「기록」이 들어 있어도 맡는다", async () => {
+  expect(await findReads({ prepared: turn("과학 수행평가가 왜 비어 있는지 다른 기록이랑 맞춰 봐 줘") })).not.toBeNull();
+});

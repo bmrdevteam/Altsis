@@ -143,7 +143,7 @@ export const createGuideSearch = ({ docs = {}, localized = {} } = {}) => {
       return allow(["INDEX.md", "user-guide/", "admin-guide/", "getting-started/"]);
     }
     if (auth === "admin" || opts.isSchoolManager === true) {
-      return allow(["INDEX.md", "user-guide/", "admin-guide/"]);
+      return allow(["INDEX.md", "user-guide/", "admin-guide/", "getting-started/books.md", "getting-started/adoption.md"]); // 소책자·도입 안내는 관리자가 쓴다(#3223 162묶음)
     }
     return allow(["INDEX.md", "user-guide/"]);
   };

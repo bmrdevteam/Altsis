@@ -128,6 +128,7 @@ test("회의록에서 「나」가 누구인지 알려 준다. 다른 글에는 
     return source;
   };
   expect(await sourceFor("협의회 회의록 써 줘. 참석은 나랑 오세영.")).toContain("강민서");
+  expect(await sourceFor("협의회 회의록 써 줘. 참석은 나랑 오세영.")).not.toContain("[부탁한 교사]"); // 이름표가 참석 칸에 그대로 들어갔다(#3223 157·161·162묶음)
   expect(await sourceFor("학부모 총회 안내문 써 줘.")).not.toContain("강민서");
 });
 

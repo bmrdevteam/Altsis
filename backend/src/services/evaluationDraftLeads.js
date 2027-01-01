@@ -74,12 +74,18 @@ const loadElsewhere = async ({ academyId, syllabusId, seasonId, schoolId, userId
   return elsewhere;
 };
 
+/** 그 학생들이 내지 않은 활동(missed)과 다른 수업의 글(elsewhere). 학생 아이디로 찾는다. */
+export const findLeads = async (where) => {
+  const [missed, elsewhere] = await Promise.all([loadMissed(where), loadElsewhere(where)]);
+  return { missed, elsewhere };
+};
+
 /** 실마리를 읽어 글로 만든다. 읽지 못해도 초안과 알림은 그대로 나가야 하므로 빈 글로 넘어간다. */
 export const draftLeads = async ({ rows = [], title, ...where }) => {
   if (!rows.length) return "";
   const ids = rows.slice(0, STUDENTS).map((row) => row.studentId);
   try {
-    const [missed, elsewhere] = await Promise.all([loadMissed({ ...where, ids }), loadElsewhere({ ...where, ids })]);
+    const { missed, elsewhere } = await findLeads({ ...where, ids });
     return leadsText({ rows, title, labels: where.labels, missed, elsewhere });
   } catch (error) {
     logger.warn(`evaluation draft: leads failed: ${error?.message || error}`);

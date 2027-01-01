@@ -7,6 +7,7 @@ import { saidOf } from "../../core/say.js";
 import { readLine, readParts, shownParts } from "../../core/sayLine.js";
 import { evalCoursePieces, evalLeftPieces, schoolEvalPieces } from "../lib/readParts.js";
 import { z } from "zod";
+import { loadBesideBlanks } from "../lib/besideBlanks.js";
 import { logger } from "../../../log/logger.js";
 import { defineTool } from "../defineTool.js";
 import { notInEvent } from "../lib/chatOnly.js";
@@ -323,6 +324,7 @@ const evaluationsResult = async (ctx, given, seen, wholeSchool = false) => {
     const items = gapsByItem(found.students, { enrolled: found.studentQuery ? 0 : found.enrolled, complete });
     const roster = rosterLine(found.otherGrades);
     const gradeFact = otherGradesFact(found.otherGrades, ctx.userMessage ?? ctx.message);
+    const beside = found.studentQuery ? [] : await (ctx.loadBesideBlanks || loadBesideBlanks)({ academyId: ctx.academyId, schoolId, seasonId, userId, schoolWide: readsSchoolCourses(ctx.user, schoolId), found }).catch(() => []);
     const courseHead = `${found.courses[0].classTitle}: ${who}, 빈 평가가 있는 학생 ${found.missingCount}명${found.studentMissingCount ? `, 학생이 쓰는 항목이 빈 학생 ${found.studentMissingCount}명` : ""}${listed}`;
     return {
       summary: readParts(`${courseHead}${
@@ -334,6 +336,7 @@ const evaluationsResult = async (ctx, given, seen, wholeSchool = false) => {
       ...cut,
       courses: found.courses,
       students: found.students,
+      ...(beside.length ? { beside } : {}),
     };
   } catch (err) {
     logger.error(`alter get_course_evaluations: ${err.message}`);
