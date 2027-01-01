@@ -113,7 +113,7 @@ const SurveyBuilder = ({ survey, onChange, postId, hideToggle }: Props) => {
     <div>
       {!hideToggle && (
         <div className={style.surveyToggle}>
-          <ToggleSwitch checked={isEnabled} onChange={handleToggle} />
+          <ToggleSwitch ariaLabel={t("survey.add")} checked={isEnabled} onChange={handleToggle} />
           <span className={style.surveyToggleLabel}>{t("survey.add")}</span>
         </div>
       )}
@@ -143,7 +143,7 @@ const SurveyBuilder = ({ survey, onChange, postId, hideToggle }: Props) => {
             <div className={style.settingsItem}>
               <span className={style.settingsLabel}>{t("survey.anonymousSetting")}</span>
               <div className={style.settingsToggle}>
-                <ToggleSwitch
+                <ToggleSwitch ariaLabel={t("survey.anonymousSetting")}
                   checked={survey.settings.isAnonymous}
                   onChange={(checked: boolean) =>
                     updateSettings({ isAnonymous: checked })
@@ -185,7 +185,7 @@ const SurveyBuilder = ({ survey, onChange, postId, hideToggle }: Props) => {
             <div className={style.settingsItem}>
               <span className={style.settingsLabel}>{t("survey.allowEdit")}</span>
               <div className={style.settingsToggle}>
-                <ToggleSwitch
+                <ToggleSwitch ariaLabel={t("survey.allowEdit")}
                   checked={survey.settings.allowModify}
                   onChange={(checked: boolean) =>
                     updateSettings({ allowModify: checked })

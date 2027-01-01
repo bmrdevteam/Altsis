@@ -8,7 +8,7 @@ import i18n from "i18n";
 import { countKey } from "i18n/countKey";
 import { alterToolLabel } from "utils/alterToolLabel";
 import { ChangeEvent, useEffect, useRef, useState } from "react";
-import { isStudentOnly } from "../settingsTab";
+import { isAlterStudent } from "pages/boards/altBoard/formAiPermission";
 import style from "style/pages/settings/settings.module.scss";
 import { useAuth } from "contexts/authContext";
 import useAPIv2 from "hooks/useAPIv2";
@@ -43,7 +43,7 @@ const errorMessage = messageFromResponseOrError;
 const warningNotice = () => i18n.t("settings:skill.warningNotice");
 
 const SkillSettings = () => {
-  const { currentUser, currentRegistration, currentSeason } = useAuth();
+  const { currentUser, currentSchool, currentRegistration, currentSeason } = useAuth();
   const { AlterSkillAPI } = useAPIv2();
   const seasonId = currentSeason?._id || "";
   const [skills, setSkills] = useState<TAlterCustomSkill[]>([]);
@@ -60,7 +60,7 @@ const SkillSettings = () => {
   const top = useRef<HTMLParagraphElement>(null); // 알림과 고치는 칸은 위에 있다. 아래에서 누른 사람을 그리로 데려간다(#2666)
   const showTop = () => top.current?.scrollIntoView?.({ block: "center" });
   // 학교 관리자처럼 교사 등록이 없어도 다룰 수 있는 경우가 있어, 학생만 화면에서 거르고 나머지는 서버가 정한다.
-  const isStudent = isStudentOnly(currentUser?.auth, currentRegistration?.role);
+  const isStudent = isAlterStudent({ role: currentRegistration?.role, user: currentUser, schoolId: currentSchool?._id });
   const [denied, setDenied] = useState(false);
   const allowed = !isStudent && !denied;
 

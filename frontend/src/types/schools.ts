@@ -182,6 +182,8 @@ export type TSchoolAiConfig = {
     exceptions?: TSchoolAiPermissionException[];
   };
   skills: Partial<Record<TAlterSkillId, TSchoolAiSkillConfig>>;
+  /** 학교 AI 탭이 권한을 정하는지. 학교를 관리하지 않는 사람에게는 서버가 셈해 보낸다(services/schoolView.js) */
+  setBySchool?: boolean;
   /** AI 대화 보관 기간. 없으면 기한 없이 둔다 */
   retention?: Partial<Record<TAiChatKind, { months: number; since: string }>>;
 };

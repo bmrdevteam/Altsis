@@ -6,7 +6,8 @@
  */
 export type TLiveTurn = {
   begin: () => void;
-  append: (text: string) => void;
+  /** 받은 글을 잇는다. reset이면 앞에 받은 글을 버린다(답이 아니었다) */
+  append: (text: string, reset?: boolean) => void;
   /** 받은 글을 가져가고 비운다. drawn: 그중 화면에 그린 데까지 */
   take: () => { text: string; drawn: string };
   text: () => string;
@@ -31,8 +32,12 @@ export const createLiveTurn = (): TLiveTurn => {
       since = Date.now();
       tell();
     },
-    append: (more) => {
-      if (!more) return;
+    append: (more, reset) => {
+      if (!more && !reset) return;
+      if (reset) {
+        text = "";
+        drawn = 0;
+      }
       text += more;
       tell();
     },

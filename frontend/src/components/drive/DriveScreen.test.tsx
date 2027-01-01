@@ -362,7 +362,7 @@ describe("만들기와 열기", () => {
     api.RItems.mockResolvedValue(inside(OPEN, [item]));
     api.RItem.mockResolvedValue({ space: OPEN, path: [], item, versions: 1, totalBytes: 10 });
     await open("/boards?item=표#materials");
-    await click("함께 편집", "checkbox");
+    await click("함께 편집", "switch");
     expect(api.UCoEdit).toHaveBeenCalledWith("표", true);
   });
 });

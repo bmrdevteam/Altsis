@@ -52,7 +52,7 @@ const Guide = () => {
 
   const inApp = !isSiteDocs(location.pathname);
   const guideBase = inApp ? guideBaseFromPathname(location.pathname) : SITE_DOCS_BASE;
-  const fallbackKey = defaultGuidePath(inApp ? currentUser?.auth : null);
+  const fallbackKey = defaultGuidePath(inApp && currentUser ? currentUser : undefined);
   const queried = docKeyFromSearch(location.search, ALLOWED);
   const requestedKey = queried.present ? queried.key : fallbackKey;
   const docKey =

@@ -10,6 +10,11 @@
 
   border-radius: var(--radius-md);
 
+  /* 열 때 초점을 받는 것은 창 자체다. 누를 것이 아니라 테두리를 그리지 않는다 */
+  &:focus {
+    outline: none;
+  }
+
   .popup {
     display: flex;
     align-items: flex-start;
@@ -28,6 +33,10 @@
     }
 
     .x {
+      display: block;
+      padding: 0;
+      border: none;
+      background: none;
       cursor: pointer;
       fill: var(--accent-1);
     }

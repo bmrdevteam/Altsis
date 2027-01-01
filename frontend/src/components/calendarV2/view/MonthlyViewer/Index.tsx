@@ -119,29 +119,27 @@ const MonthlyView = (props: Props) => {
                           style={{ height: `${maxLanes * SPAN_HEIGHT}px` }}
                         />
                       )}
-                      {isCurrent && (
-                        <div className={style.itemList}>
-                          {singleEvents.map((item, itemIdx) => {
-                            const color = resolveEventColor(item, props.customCategoryColors);
-                            return (
-                              <div
-                                className={style.item}
-                                key={itemIdx}
-                                style={{
-                                  borderLeft: `3px solid ${color}`,
-                                  paddingLeft: "4px",
-                                }}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  props.onClickEvent(item);
-                                }}
-                              >
-                                {item.title}
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
+                      <div className={style.itemList}>
+                        {singleEvents.map((item, itemIdx) => {
+                          const color = resolveEventColor(item, props.customCategoryColors);
+                          return (
+                            <div
+                              className={style.item}
+                              key={itemIdx}
+                              style={{
+                                borderLeft: `3px solid ${color}`,
+                                paddingLeft: "4px",
+                              }}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                props.onClickEvent(item);
+                              }}
+                            >
+                              {item.title}
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
                   );
                 })}

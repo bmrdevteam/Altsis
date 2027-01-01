@@ -285,6 +285,7 @@
       "resets": "Refills at midnight"
     },
     "colorPick": "Choose color",
+    "close": "Close",
     "loading": "Loading",
     "palette": {
       "placeholder": "Search...",
@@ -448,12 +449,16 @@
       "am": "AM",
       "pm": "PM",
       "at": "{{clock}} {{half}}",
+      "hour": "{{hour}}:00 {{half}}",
       "range": "{{start}} – {{end}}",
       "rangeSame": "{{start}} – {{end}} {{half}}"
     },
     "addEventTitle": "Add event",
     "addEvent": "Add event",
     "today": "Today",
+    "prev": "Previous",
+    "next": "Next",
+    "refresh": "Refresh",
     "viewAria": "View",
     "panelOpen": "Open panel (today, notes, notifications)",
     "panelClose": "Close panel",
