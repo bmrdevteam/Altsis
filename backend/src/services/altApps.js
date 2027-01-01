@@ -36,6 +36,7 @@ import {
 } from "./altAppAccess.js";
 import { assertFileFields, removeAppAssets } from "./altAppAssets.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
+import { settleFormPeriod } from "./formPeriod.js";
 import { defaultNameFor, localeOfUser } from "./creatorLocale.js";
 
 /** 새 웹앱의 첫 화면. 기본 이름처럼 만든 사람의 화면 언어로 저장한다(#2687). 한국어는 전과 같은 글자다. */
@@ -103,6 +104,9 @@ export async function createAppActivity(academyId, user, input) {
   if (!["submission", "shared", "dashboard"].includes(policyTemplate)) {
     throw fail(400, "정책 템플릿이 올바르지 않습니다.", "VALIDATION");
   }
+  const settings = { allowResubmit: false, openAt: input.openAt, closeAt: input.closeAt };
+  const periodError = settleFormPeriod(settings);
+  if (periodError) throw fail(400, periodError.message, "VALIDATION");
   const form = await AltForm(academyId).create({
     kind: "app",
     board: board._id,
@@ -113,11 +117,7 @@ export async function createAppActivity(academyId, user, input) {
     title: String(input.title || template?.title || (await defaultNameFor(user, "webApp"))).slice(0, 120),
     description: String(input.description || template?.description || "").slice(0, 2000),
     fields: [],
-    settings: {
-      allowResubmit: false,
-      openAt: input.openAt || undefined,
-      closeAt: input.closeAt || undefined,
-    },
+    settings,
     isDraft: true,
   });
   const sheet = await AltSheet(academyId).create({
@@ -189,8 +189,10 @@ export async function updateAppDefinition(academyId, formId, user, input) {
   const context = await loadManagedAppContext(academyId, formId, user);
   if (input.title != null) context.form.title = String(input.title).slice(0, 120);
   if (input.description != null) context.form.description = String(input.description).slice(0, 2000);
-  if (input.openAt !== undefined) context.form.settings.openAt = input.openAt || undefined;
-  if (input.closeAt !== undefined) context.form.settings.closeAt = input.closeAt || undefined;
+  if (input.openAt !== undefined) context.form.settings.openAt = input.openAt;
+  if (input.closeAt !== undefined) context.form.settings.closeAt = input.closeAt;
+  const periodError = settleFormPeriod(context.form.settings);
+  if (periodError) throw fail(400, periodError.message, "VALIDATION");
   if (input.memberVisible != null) context.form.isDraft = !input.memberVisible;
   if (input.html != null) {
     context.app.html = validateHtml(input.html);
