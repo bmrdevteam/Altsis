@@ -9,6 +9,12 @@ const APPROVALS_HASH = "#approvals";
 export const docTabAsked = ({ state, hash }: { state: unknown; hash: string }): TDocTab | undefined =>
   (state as { docTab?: TDocTab } | null)?.docTab || (hash === APPROVALS_HASH ? "appr" : undefined);
 
+/** 알림이 열라고 한 문서: 양식과 학생(사람). 없으면 빈 값 */
+export const docAsked = ({ state }: { state: unknown }) => {
+  const { docForm, docStudent } = (state || {}) as { docForm?: string; docStudent?: string };
+  return { form: docForm, student: docStudent };
+};
+
 /**
  * 이 사람에게 열리는 문서 보기.
  * 교직원은 실시간·발급본을 늘 본다(발급 전에 실시간으로 확인해야 한다). 결재는 신청을 받는 양식이거나

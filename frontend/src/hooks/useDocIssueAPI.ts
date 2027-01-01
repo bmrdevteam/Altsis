@@ -76,6 +76,12 @@ export default function useDocIssueAPI() {
     return (requests || []) as TDocRequest[];
   }
 
+  /** 신청 하나. 알림에서 그 문서를 열 때 쓴다 */
+  async function RDocRequest(id: string) {
+    const { request } = await database.R({ location: `doc-requests/${id}` });
+    return request as TDocRequest;
+  }
+
   async function RDocRequestCandidates(school: string) {
     const { candidates } = await database.R({ location: `doc-requests/candidates${query({ school })}` });
     return (candidates || []) as TApprovalApprover[];
@@ -122,6 +128,7 @@ export default function useDocIssueAPI() {
     CReissue,
     URevokeIssue,
     RDocRequests,
+    RDocRequest,
     RDocRequestCandidates,
     CDocRequest,
     UDocRequestApproval,

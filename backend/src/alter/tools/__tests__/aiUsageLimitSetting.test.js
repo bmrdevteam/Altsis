@@ -33,7 +33,7 @@ const withAcademy = async (academy, run) => {
 
 const ctxFor = (auth, academyId = "acad") => ({
   academyId: "acad",
-  user: { _id: "u1", auth, academyId },
+  user: { _id: "u1", auth, academyId, schools: [{ schoolId: "s" }] },
   userMessage: "이 학교의 사용자 일일 Alt 한도를 12,000으로 변경해 줘.",
 });
 
@@ -133,6 +133,7 @@ describe("사용자 일일 Alt 한도를 Alter가 찾고 바꾼다(#966)", () =>
     const schoolManager = { auth: "member", academyId: "acad", schools: [{ schoolId: "s", schoolAuth: "manager" }] };
     expect(canManageAiUsageLimits(schoolManager, "acad")).toBe(true);
     expect(canManageAiUsageLimits(schoolManager, "other")).toBe(false);
+    expect(canManageAiUsageLimits({ auth: "manager", academyId: "acad", schools: [{ schoolId: "s", schoolAuth: "member" }] }, "acad")).toBe(false);
     expect(normalizeAiUsageLimits({ enabled: true, dailyUserAlts: 0 }).error).toBeTruthy();
     expect(normalizeAiUsageLimits({ enabled: true, monthlyUserTokens: 120000 }).value.dailyUserAlts).toBe(12);
     const controller = readFileSync(join(process.cwd(), "src/controllers/academyAiUsageLimits.js"), "utf8");

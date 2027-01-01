@@ -840,7 +840,9 @@ const BoardManagePopup = ({
                 ? board.seasonYear && board.seasonTerm
                   ? t("manage.scopeSeasonOf", { year: board.seasonYear, term: board.seasonTerm })
                   : t("manage.scopeSeason")
-                : t("manage.scopeAll")}
+                : board.syllabusMeta?.year && board.syllabusMeta?.term // 수업에 연결한 보드는 목록과 같게 그 수업의 학기(#2652)
+                  ? t("manage.scopeSeasonOf", { year: board.syllabusMeta.year, term: board.syllabusMeta.term })
+                  : t("manage.scopeAll")}
             </p>
             <p
               style={{
@@ -1153,7 +1155,7 @@ const BoardManagePopup = ({
                     {t(`manage.notif.${key}.desc`)}
                   </div>
                 </div>
-                <ToggleSwitch
+                <ToggleSwitch ariaLabel={t(`manage.notif.${key}.label`)}
                   checked={notifEvents[key]}
                   onChange={(v) =>
                     setNotifEvents((prev) => ({ ...prev, [key]: v }))
@@ -1192,7 +1194,7 @@ const BoardManagePopup = ({
                   {t("manage.chatOnNote")}
                 </div>
               </div>
-              <ToggleSwitch checked={chatEnabled} onChange={(v) => setChatEnabled(v)} />
+              <ToggleSwitch ariaLabel={t("manage.chatOn")} checked={chatEnabled} onChange={(v) => setChatEnabled(v)} />
             </div>
             {chatEnabled && (
               <BoardChatIconPicker boardId={board._id} boardName={name} coverColor={coverColor}

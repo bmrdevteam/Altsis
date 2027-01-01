@@ -75,6 +75,28 @@ export const withApprovalEnd = (value) => {
   return approval && !lines.some((line) => line.trimEnd().endsWith(END)) ? endMarked(text) : text;
 };
 
+const TITLE = "제목";
+const HEAD_OFFICE = "장";
+const SENDER_MAX = 24;
+const startsAs = (line, name) => line.replace(/[*#\s]/g, "").indexOf(name) === 0;
+/** 맨 아래 「○○학교장」 한 줄 */
+const isSender = (line) => {
+  const text = line.replace(/\*/g, "").trim();
+  return text.length <= SENDER_MAX && text.at(-1) === HEAD_OFFICE && !/[\d:|]/.test(text);
+};
+/**
+ * 바깥 기관에 보내는 공문(「수신」·「제목」이 있고 보내는 기관장 줄로 맺는 글)의 본문 끝에 「끝.」이 없으면 기관장 줄 앞에 붙인다.
+ * 견본과 지시문에 있어도 빠졌다(2026-12-31 비교 측정 두 번).
+ */
+export const withLetterEnd = (value) => {
+  const text = String(value || "").trimEnd();
+  const lines = text.split("\n");
+  const [to, title] = [RECEIVER, TITLE].map((name) => lines.slice(0, 8).findIndex((line) => startsAs(line, name)));
+  const sender = lines.findLastIndex(isSender);
+  if (to < 0 || title < 0 || sender <= title + 1 || lines.some((line) => line.replace(/\*/g, "").trimEnd().endsWith(END))) return value;
+  return [endMarked(lines.slice(0, sender).join("\n").trimEnd()), "", ...lines.slice(sender)].join("\n");
+};
+
 const endMarked = (text) => (isRow(text.split("\n").pop()) ? `${text}\n  ${END}` : `${text}  ${END}`);
 
 /** 결재 문서 본문의 표기 맞추기. */

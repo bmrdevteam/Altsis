@@ -9,9 +9,9 @@ import { zoneOf } from "../../core/time.js";
 
 const RUN_CODE = "run_code";
 const FACTS = new Set([
-  "relative-dates", "given-years", "wrong-weekday", "weekday-span", "next-week-same", "school-year", "year-shift",
+  "head-tag", "relative-dates", "given-years", "wrong-weekday", "weekday-span", "next-week-same", "school-year", "year-shift",
   "trip-sums", "given-sums", "paid-hours", "people-sum", "turn-gaps", "report-budget", "doc-slips",
-  "score-scale", "score-bands", "score-cap", "points", "rubric", "choice-rounds", "shared-times",
+  "score-scale", "score-bands", "score-cap", "points", "rubric", "feedback", "choice-rounds", "shared-times",
   "asked-lines", "asked-steps", "spoken-length", "table-sides", "rename-fits", "filled-blank", "two-receivers", "per-whom",
   "personal-letter", "from-record", "masked-names",
 ]);

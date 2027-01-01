@@ -10,6 +10,7 @@ import useEditorStore from "../../../store/useEditorStore";
 import useGenerateId from "../../../../hooks/useGenerateId";
 import { CellType, TableBlockData, TextAlign } from "../../../types";
 import { cellImageOf } from "../../../functions/blockLook";
+import { pickFormImage } from "../../../functions/formImage";
 import { spanOf } from "../../../functions/tableGrid";
 import FileCellSettings from "./FileCellSettings";
 import Menu from "../Menu";
@@ -445,7 +446,7 @@ const TableCellPanel = () => {
         {!isTable && cell && (
           <div className={style.grid_item}>
             <label>{i18n.t("editor:cell.header")}</label>
-            <ToggleSwitch
+            <ToggleSwitch ariaLabel={i18n.t("editor:cell.header")}
               checked={!!cell.isHeader}
               onChange={(e: boolean) => {
                 if (e) {
@@ -567,16 +568,7 @@ const TableCellPanel = () => {
                 type="file"
                 accept="image/*"
                 style={{ display: "none" }}
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (!file) return;
-                  const reader = new FileReader();
-                  reader.onload = () => {
-                    const imageData = reader.result as string;
-                    setBackgroundImage(imageData);
-                  };
-                  reader.readAsDataURL(file);
-                }}
+                onChange={(e) => pickFormImage(e.currentTarget, setBackgroundImage)}
               />
             </div>
           ) : (
@@ -926,7 +918,7 @@ const TableCellPanel = () => {
                 </div>
                 <div className={style.grid_item}>
                   <label>{i18n.t("editor:panel.required")}</label>
-                  <ToggleSwitch
+                  <ToggleSwitch ariaLabel={i18n.t("editor:panel.required")}
                     checked={!!cell.required}
                     onChange={(e: boolean) => updateCellProp({ required: e })}
                   />

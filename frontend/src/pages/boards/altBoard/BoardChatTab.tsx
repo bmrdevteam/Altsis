@@ -43,6 +43,7 @@ import BoardChatThreadPanel from "./BoardChatThreadPanel";
 import { useBoardChatThreads } from "./useBoardChatThreads";
 import { useBubbleLongPress } from "layout/navbar/chatUi/useBubbleLongPress";
 import BoardChatMessageRow, { TBoardChatRowActions } from "./BoardChatMessageRow";
+import { openChatAttachment } from "utils/chatAttachmentLink";
 
 type BoardMember = {
   user: string;
@@ -503,11 +504,7 @@ const BoardChatTab = ({
   });
 
   // File download
-  const handleFileDownload = (message: TChatMessage) => {
-    if (message.attachment?.url) {
-      window.open(message.attachment.url, "_blank");
-    }
-  };
+  const handleFileDownload = (message: TChatMessage) => openChatAttachment(message.attachment?.url);
 
   const participants: TChatParticipant[] = room?.participants || [];
 
@@ -613,6 +610,7 @@ const BoardChatTab = ({
         <BoardChatSearchPanel
           boardId={board._id}
           roomId={roomId}
+          messages={messages}
           onJump={handleJumpToMessage}
           onClose={() => setShowSearch(false)}
         />

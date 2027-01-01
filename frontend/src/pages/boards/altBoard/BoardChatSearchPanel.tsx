@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import useAPIv2 from "hooks/useAPIv2";
 import { TChatMessage } from "types/chat";
@@ -8,17 +8,19 @@ import style from "./boardChatWorkspace.module.scss";
 type Props = {
   boardId: string;
   roomId: string;
+  /** 대화에 불러 둔 메시지. 찾은 뒤 고치거나 지운 글을 결과에도 비춘다 */
+  messages: TChatMessage[];
   /** 대화에서 그 메시지로 옮겨 간다. 찾지 못하면 false */
   onJump: (message: TChatMessage) => Promise<boolean>;
   onClose: () => void;
 };
 
 /** 방 안 메시지 찾기 (머리글 아래에 열린다) */
-const BoardChatSearchPanel = ({ boardId, roomId, onJump, onClose }: Props) => {
+const BoardChatSearchPanel = ({ boardId, roomId, messages: loaded, onJump, onClose }: Props) => {
   const { t } = useTranslation("boards");
   const { BoardChatAPI } = useAPIv2();
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<TChatMessage[] | null>(null);
+  const [found, setFound] = useState<TChatMessage[] | null>(null);
   const [isSearching, setIsSearching] = useState(false);
   const [notice, setNotice] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -40,18 +42,23 @@ const BoardChatSearchPanel = ({ boardId, roomId, onJump, onClose }: Props) => {
         query: { q, limit: 30 },
       });
       if (seq !== searchSeqRef.current) return;
-      setResults([...messages].reverse());
+      setFound([...messages].reverse());
     } catch {
-      if (seq === searchSeqRef.current) setResults([]);
+      if (seq === searchSeqRef.current) setFound([]);
     }
     if (seq === searchSeqRef.current) setIsSearching(false);
   };
 
   const handlePick = async (message: TChatMessage) => {
     setNotice("");
-    const found = await onJump(message);
-    if (!found) setNotice(t("chat.search.tooOld"));
+    const jumped = await onJump(message);
+    if (!jumped) setNotice(t("chat.search.tooOld"));
   };
+
+  const results = useMemo(() => {
+    const now = new Map(loaded.map((m) => [m._id, m]));
+    return found?.map((m) => now.get(m._id) ?? m).filter((m) => !m.isDeleted) ?? null;
+  }, [found, loaded]);
 
   return (
     <div className={style.search_panel}>

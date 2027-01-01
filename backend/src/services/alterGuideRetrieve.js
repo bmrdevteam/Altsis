@@ -142,11 +142,7 @@ export const createGuideSearch = ({ docs = {}, localized = {} } = {}) => {
     if (auth === "owner") {
       return allow(["INDEX.md", "user-guide/", "admin-guide/", "getting-started/"]);
     }
-    const schoolMgr =
-      typeof opts.isSchoolManager === "boolean"
-        ? opts.isSchoolManager
-        : auth === "admin" || auth === "manager";
-    if (auth === "admin" || schoolMgr) {
+    if (auth === "admin" || opts.isSchoolManager === true) {
       return allow(["INDEX.md", "user-guide/", "admin-guide/"]);
     }
     return allow(["INDEX.md", "user-guide/"]);

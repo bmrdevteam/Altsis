@@ -90,6 +90,11 @@
           }
         }
 
+        /* 앞뒤 달의 일정은 흐리게 */
+        .cell:not(.current) .itemList {
+          opacity: 0.55;
+        }
+
         .cell:hover {
           background-image: var(--row-hover-layer);
         }

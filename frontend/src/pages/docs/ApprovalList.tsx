@@ -4,13 +4,13 @@ import i18n from "i18n";
  * 마지막 승인이면 서버가 바로 발급한다.
  */
 import { useCallback, useEffect, useState } from "react";
-import EditorParser from "editor/EditorParser";
 import Loading from "components/loading/Loading";
 import { ALERT_ERROR } from "hooks/useAPIv2";
 import useDocIssueAPI from "hooks/useDocIssueAPI";
 import { TDocRequest } from "types/docIssues";
 import { gradeValue } from "utils/gradeLabel";
 import { ApprovalChain, shortDate } from "./docUi";
+import DocPaper from "./DocPaper";
 import style from "./docIssue.module.scss";
 
 type Props = {
@@ -167,9 +167,7 @@ const ApprovalList = ({ school, paperClassName, onCount }: Props) => {
             )}
             <div className={style.detailBody}>
               {preview ? (
-                <div className={paperClassName}>
-                  <EditorParser auth="view" data={preview.form} dbData={preview.dbData} defaultValues={preview.filled} type="archive" />
-                </div>
+                <DocPaper className={paperClassName} auth="view" data={preview.form} dbData={preview.dbData} defaultValues={preview.filled} />
               ) : (
                 <Loading height="200px" />
               )}

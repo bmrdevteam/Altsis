@@ -121,6 +121,15 @@ export const hasAnySchoolManagerRole = (user) => {
 };
 
 /**
+ * 소유자이거나 어느 학교든 학교 관리자(아카데미 관리자 포함)인지. 학교 하나에 매이지 않는 관리 기능의 입구에 쓴다.
+ *
+ * @param {{ auth?: string, schools?: Array<object> } | null | undefined} user
+ * @returns {boolean}
+ */
+export const isOwnerOrAnySchoolManager = (user) =>
+  user?.auth === "owner" || hasAnySchoolManagerRole(user);
+
+/**
  * 그룹 「관리자」(members.groups.manager, type: manager) 매칭.
  *
  * @param {object | null | undefined} user

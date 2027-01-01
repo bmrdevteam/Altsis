@@ -5,6 +5,8 @@ import { Navigate, Outlet, useLocation } from "react-router-dom";
 
 import { useAuth } from "../contexts/authContext";
 import { homeSchoolId } from "utils/lastContext";
+import { hasAnySchoolManagerRole } from "utils/schoolManager";
+import { isAltsisPageUrl } from "pages/altsis/altsisPath";
 import { pendingConsentPath, pendingDraftPath } from "pages/oauth/pendingConsent";
 
 export const LegacyRedirect = () => {
@@ -65,15 +67,23 @@ export const AdminFallback = () => {
   }
 
   // No school — render admin pages directly (admin needs to create schools first)
-  if (!["admin", "manager"].includes(currentUser.auth)) {
+  if (!hasAnySchoolManagerRole(currentUser)) {
     return <Navigate to="/login" replace />;
   }
 
   return <Outlet />;
 };
 
+/** 학교와 상관없는 내 화면(설정). 학교가 있으면 학교 주소로 보내고, 없으면(플랫폼 소유자, 학교 배정 전) 그대로 연다. */
+export const SchoolOptional = ({ children }: { children: JSX.Element }) => {
+  const { currentUser, currentSchool } = useAuth();
+  return currentUser && !homeSchoolId(currentUser, currentSchool) ? children : <LegacyRedirect />;
+};
+
 export function HideOnPublicApp({ children }: { children: JSX.Element }) {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  // Altsis 소개·따라 하기·새 소식은 앱과 따로 열리는 페이지다. 안내 문서(?doc=)는 앱 안에서 연다.
+  if (isAltsisPageUrl(pathname, search)) return null;
   if (pathname.startsWith("/apps/p/") || pathname.includes("/apps/p/")) return null;
   if (pathname.startsWith("/share/")) return null;
   if (pathname === "/style" || pathname.startsWith("/style/")) return null;

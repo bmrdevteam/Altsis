@@ -143,6 +143,17 @@ describe("scales", () => {
     expect(niceScale(3, 97).ticks).toEqual([0, 25, 50, 75, 100]);
     expect(niceScale(5, 5).ticks[0]).toBe(0);
   });
+
+  it("keeps whole ticks for counts", () => {
+    expect(niceScale(0, 2, 5, true).ticks).toEqual([0, 1, 2]);
+    expect(niceScale(0, 10, 5, true).ticks).toEqual([0, 5, 10]);
+    expect(niceScale(0, 100, 5, true).ticks).toEqual([0, 25, 50, 75, 100]);
+    for (let max = 1; max <= 300; max++) {
+      const { ticks } = niceScale(0, max, 5, true);
+      expect(ticks.every(Number.isInteger)).toBe(true);
+      expect(ticks.length).toBeLessThanOrEqual(6);
+    }
+  });
   it("includes zero for bars and sums stacks", () => {
     const data = {
       categories: ["x", "y"],

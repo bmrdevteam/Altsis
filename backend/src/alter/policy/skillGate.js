@@ -83,8 +83,8 @@ const allow = () => ({
 export const actorFromAlterCtx = (ctx = {}) => {
   const auth = String(ctx.user?.auth || "");
   const registrationRole = String(ctx.registration?.role || "");
-  // 학기 없는 턴에는 이 학교 관리자인지만 본다. 계정 등급 매니저는 다른 학교의 관리자일 수 있다.
-  const schoolManager = ctx.isSchoolManager === true || auth === "admin" || (auth === "manager" && !ctx.place);
+  // 이 학교 관리자인지만 본다. 계정 등급 매니저는 다른 학교의 관리자일 수 있다.
+  const schoolManager = ctx.isSchoolManager === true || auth === "admin";
   let role = "member";
   if (auth === "owner") role = "owner";
   else if (auth === "admin") role = "admin";

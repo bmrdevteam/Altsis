@@ -44,7 +44,7 @@ const Setting = (props: Props) => {
           <div style={{ fontSize: "12px", padding: "4px 0" }}>{i18n.t("admin:schools.setting.nameOnlyDesc")}</div>
         </div>
         <div>
-          <ToggleSwitch />
+          <ToggleSwitch ariaLabel={i18n.t("admin:schools.setting.nameOnly")} />
         </div>
       </div>
       <Divider />
@@ -58,7 +58,7 @@ const Setting = (props: Props) => {
           </div>
         </div>
         <div>
-          <ToggleSwitch defaultChecked />
+          <ToggleSwitch ariaLabel="dma" defaultChecked />
         </div>
       </div>
       <Divider />
@@ -68,7 +68,7 @@ const Setting = (props: Props) => {
           <div style={{ fontSize: "12px", padding: "4px 0" }}>{i18n.t("admin:schools.setting.dupDesc")}</div>
         </div>
         <div>
-          <ToggleSwitch />
+          <ToggleSwitch ariaLabel={i18n.t("admin:schools.setting.dup")} />
         </div>
       </div>
     </div>

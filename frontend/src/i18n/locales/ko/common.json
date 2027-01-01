@@ -285,6 +285,7 @@
       "resets": "0시에 다시 채워져요"
     },
     "colorPick": "색상 선택",
+    "close": "닫기",
     "loading": "로딩중",
     "palette": {
       "placeholder": "검색...",
@@ -448,12 +449,16 @@
       "am": "오전",
       "pm": "오후",
       "at": "{{half}} {{clock}}",
+      "hour": "{{half}} {{hour}}시",
       "range": "{{start}} – {{end}}",
       "rangeSame": "{{half}} {{start}} – {{end}}"
     },
     "addEventTitle": "일정추가",
     "addEvent": "일정 추가",
     "today": "오늘",
+    "prev": "이전",
+    "next": "다음",
+    "refresh": "새로고침",
     "viewAria": "보기",
     "panelOpen": "패널 열기 (오늘·메모·알림)",
     "panelClose": "패널 닫기",
@@ -631,6 +636,7 @@
     "SEASON_FORM_HAS_DATA": "입력된 데이터가 있어 해당 양식을 변경할 수 없습니다.",
     "FORM_LABEL_DUPLICATED": "양식에 중복된 항목이 있습니다.",
     "REGISTRATION_IN_USE": "이미 등록되었습니다.",
+    "CLASSROOMS_INVALID": "강의실 이름이 비었거나 같은 이름이 둘 있습니다.",
     "CLASSROOM_IN_USE": "해당 시간에 강의실이 사용 중입니다.",
     "SYLLABUS_CONFIRMED_ALREADY": "승인이 완료된 강의계획서는 수정할 수 없습니다.",
     "SYLLABUS_ENROLLED_ALREADY": "수강생이 있는 강의계획서(또는 강의실, 시간 및 승인 상태)는 수정(삭제)할 수 없습니다.",

@@ -92,6 +92,15 @@ test("시작해야 문항이 오고, 내면 다시 낼 수 없고, 교사가 채
   expect((await ok(exams.findMine, student, { params })).row.data._quiz_score).toBe(12);
 });
 
+test("활동의 구성원이 아니면 시험 화면도 열리지 않는다", async () => {
+  const form = await makeExam();
+  await AltForm(EVAL_ACADEMY).updateOne(
+    { _id: form._id },
+    { $set: { members: { groups: {}, users: [{ user: oid(), userId: "sample-other", userName: "sample-other" }] } } }
+  );
+  expect((await call(exams.findMine, student, { params: { form: form._id } })).status).toBe(403);
+});
+
 test("교사만 응시 목록을 보고, 벗어난 기록이 담긴다", async () => {
   const form = await makeExam();
   const params = { form: form._id };

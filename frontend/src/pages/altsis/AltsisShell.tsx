@@ -4,7 +4,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "contexts/authContext";
 import { useHeadLink } from "pages/share/useHeadTag";
 import { guideHref } from "pages/guide/guidePath";
-import { ALTSIS_PAGES, pageHref, TAltsisPage } from "./altsisPath";
+import { ALTSIS_PAGES, pageHref, SITE_DOCS_BASE, TAltsisPage } from "./altsisPath";
 import style from "./altsis.module.scss";
 
 /** 화면 글꼴과 시연 화면의 글꼴. 쓰는 글자만 나눠 받는다 */
@@ -14,7 +14,9 @@ const FONTS = [
 ];
 const GITHUB = "https://github.com/bmrdevteam/altsis";
 
-const PageLinks = ({ base, current }: { base: string; current?: TAltsisPage }) => (
+type TCurrent = TAltsisPage | "docs";
+
+const PageLinks = ({ base, current }: { base: string; current?: TCurrent }) => (
   <>
     {ALTSIS_PAGES.map((page) => (
       <Link key={page} to={pageHref(base, page)} aria-current={page === current ? "page" : undefined}>
@@ -27,9 +29,9 @@ const PageLinks = ({ base, current }: { base: string; current?: TAltsisPage }) =
 type Props = {
   base: string;
   /** 없으면 첫 페이지 */
-  page?: TAltsisPage;
+  page?: TCurrent;
   title: string;
-  /** 문서 한 장(첫 페이지·도입)을 화면 가득 넣는다. 스크롤과 아래쪽 안내는 그 문서가 맡는다 */
+  /** 문서(첫 페이지·도입·안내 문서)를 화면 가득 넣는다. 스크롤과 아래쪽 안내는 그 문서가 맡는다 */
   framed?: boolean;
   children: ReactNode;
 };
@@ -55,8 +57,8 @@ const AltsisShell = ({ base, page, title, framed = false, children }: Props) => 
   }, [page, hash]);
 
   return (
-    <div className={`${style.shell} ${currentUser ? "" : style.shell_full} ${framed ? style.shell_framed : ""} ${page ? "" : style.shell_home}`}>
-      <div className={style.bar}>
+    <div className={`${style.shell} ${framed ? style.shell_framed : ""} ${page ? "" : style.shell_home}`}>
+      <div className={`${style.bar} ${style.plain}`}>
         <Link className={style.brand} to={pageHref(base)}>
           <span className={style.mark} aria-hidden="true">
             Al
@@ -65,15 +67,15 @@ const AltsisShell = ({ base, page, title, framed = false, children }: Props) => 
         </Link>
         <nav className={style.menu} aria-label={i18n.t("pages:altsis.menu")}>
           <PageLinks base={base} current={page} />
-          <Link to={guideHref(base, "INDEX.md")}>{i18n.t("pages:altsis.docs")}</Link>
-        </nav>
-        {!currentUser && (
-          <Link className={style.login} to="/login">
-            {i18n.t("common:login.signIn")}
+          <Link to={guideHref(SITE_DOCS_BASE, "INDEX.md")} aria-current={page === "docs" ? "page" : undefined}>
+            {i18n.t("pages:altsis.docs")}
           </Link>
-        )}
+        </nav>
+        <Link className={style.login} to={currentUser ? "/" : "/login"}>
+          {i18n.t(currentUser ? "pages:altsis.openApp" : "common:login.signIn")}
+        </Link>
       </div>
-      <div ref={body} className={style.body}>
+      <div ref={body} className={`${style.body} ${page === "docs" ? "" : style.plain}`}>
         {children}
         {!framed && (
           <footer className={style.footer}>

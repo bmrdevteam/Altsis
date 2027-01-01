@@ -71,8 +71,8 @@ const InputPanel = () => {
       </div>
       <div className={style.item}>
         <label>{i18n.t("editor:panel.required")}</label>
-        <ToggleSwitch
-          defaultChecked={data?.required}
+        <ToggleSwitch ariaLabel={i18n.t("editor:panel.required")}
+          checked={!!data?.required}
           onChange={(b: boolean) => {
             updateBlockData(blockId, {
               required: b,

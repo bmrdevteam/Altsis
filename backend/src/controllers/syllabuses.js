@@ -633,7 +633,7 @@ export const updateV2 = async (req, res) => {
     /* 1. user가 syllabus 작성자이고 멘토가 아닌 경우 */
     if (
       user._id.equals(syllabus.user) &&
-      !_.find(syllabus.teachers, { _id: user._id }) && req.user.auth !== "manager"
+      !_.find(syllabus.teachers, { _id: user._id }) && !isSchoolManager(req.user, syllabus.school)
     ) {
       // 승인이 완료된 강의계획서는 수정할 수 없다.
       if (isFullyConfirmed(syllabus)) {
@@ -806,8 +806,8 @@ export const updateSubject = async (req, res) => {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
-    // user가 syllabus 멘토인지 확인
-    if (!_.find(syllabus.teachers, { _id: user._id }) && req.user.auth !== "manager") {
+    // user가 syllabus 멘토이거나 그 학교 관리자인지 확인
+    if (!_.find(syllabus.teachers, { _id: user._id }) && !isSchoolManager(req.user, syllabus.school)) {
       return res.status(403).send({
         message: PERMISSION_DENIED,
       });
@@ -1078,7 +1078,7 @@ export const remove = async (req, res) => {
     /* 1. user가 syllabus 작성자이고 멘토가 아닌 경우 */
     if (
       user._id.equals(syllabus.user) &&
-      !_.find(syllabus.teachers, { _id: user._id }) && req.user.auth !== "manager"
+      !_.find(syllabus.teachers, { _id: user._id }) && !isSchoolManager(req.user, syllabus.school)
     ) {
       // 수강생이 있는 경우 삭제할 수 없다
       if (syllabus.count > 0) {
@@ -1502,8 +1502,8 @@ export const linkAltBoard = async (req, res) => {
       return fail(res, 400, "boardCourseSchoolMismatch");
     }
     if (
-      board.syllabus &&
-      board.syllabus.toString() !== syllabus._id.toString()
+      board.syllabus && board.syllabus.toString() !== syllabus._id.toString() &&
+      (await Syllabus(req.user.academyId).exists({ _id: board.syllabus })) // 지운 수업을 가리킨 채 남은 보드는 다시 연결할 수 있다(#2755)
     ) {
       return res.status(409).send({ message: CONNECTED_ALREADY("syllabus") });
     }

@@ -26,6 +26,7 @@ import { sentence } from "../messages/sentences.js";
 import { loadSchoolTimeZone } from "./academyTimeZone.js";
 import { quizReveal } from "./quizReveal.js";
 import { isAccessListCustom } from "../utils/formAccess.js";
+import { withShownPreview } from "../utils/aiChatPreview.js";
 
 export {
   isAccessListCustom,
@@ -757,7 +758,7 @@ export const filterSheetRowDataForViewer = (
       continue;
     }
     if (visibleFieldIds.has(key)) {
-      filtered[key] = value;
+      filtered[key] = withShownPreview(value);
     }
   }
   return filtered;

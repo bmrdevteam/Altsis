@@ -7,8 +7,8 @@ type Props = {
   checked?: boolean;
   value?: any;
   disabled?: boolean;
-  /** 보이는 글자가 없는 스위치의 접근성 이름 */
-  ariaLabel?: string;
+  /** 접근성 이름. 스위치에는 글자가 없으므로 옆에 보이는 이름을 그대로 준다 */
+  ariaLabel: string;
   /** 손가락으로 누르기 좋은 큰 모양(관리 화면의 줄) */
   large?: boolean;
 };
@@ -20,6 +20,7 @@ const ToggleSwitch = (props: Props) => {
     <label className={`${style.switch} ${props.large ? style.large : ""} ${props.disabled ? style.disabled : ""}`}>
       <input
         type="checkbox"
+        role="switch"
         value={props.value}
         disabled={props.disabled}
         aria-label={props.ariaLabel}

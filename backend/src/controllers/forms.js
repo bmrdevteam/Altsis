@@ -15,6 +15,7 @@ import { copyAdminForm } from "../services/adminFormTransfer.js";
 import { SAVED_ELSEWHERE, readFormForEdit, saveFormContent } from "../services/formContent.js";
 import {
   PERMISSION_VIEW_ROLES,
+  canViewForm,
   getUserRole,
   hasFormViewPermission,
   readPermissionView,
@@ -190,11 +191,8 @@ export const find = async (req, res) => {
         return res.status(404).send({ message: __NOT_FOUND("form") });
       }
 
-      if (req.user.auth !== "admin" && req.user.auth !== "manager") {
-        const role = await getUserRole(req.user.academyId, req.user);
-        if (!hasFormViewPermission(form, req.user, role)) {
-          return res.status(403).send({ message: PERMISSION_DENIED });
-        }
+      if (!(await canViewForm(req.user.academyId, req.user, form))) {
+        return res.status(403).send({ message: PERMISSION_DENIED });
       }
 
       if (req.query.contentTag === "true") {
@@ -212,17 +210,14 @@ export const find = async (req, res) => {
       query["archived"] = req.query.archived === "true";
     }
 
-    const forms = await Form(req.user.academyId).find(query).select("-data");
+    const [forms, role] = await Promise.all([
+      Form(req.user.academyId).find(query).select("-data"),
+      getUserRole(req.user.academyId, req.user),
+    ]);
 
-    if (req.user.auth !== "admin" && req.user.auth !== "manager") {
-      const role = await getUserRole(req.user.academyId, req.user);
-      const filteredForms = forms.filter((form) =>
-        hasFormViewPermission(form, req.user, role)
-      );
-      return res.status(200).send({ forms: filteredForms });
-    }
-
-    return res.status(200).send({ forms });
+    return res.status(200).send({
+      forms: forms.filter((form) => hasFormViewPermission(form, req.user, role)),
+    });
   } catch (err) {
     logger.error(err.message);
     return fail(res, 500, "serverError");

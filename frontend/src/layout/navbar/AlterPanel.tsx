@@ -15,7 +15,7 @@ import { useLocation } from "react-router-dom";
 import { useAuth } from "contexts/authContext";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import { evalDraftPath, stashEvalDraft } from "utils/alterPendingEvalDraft";
-import { TAlterSkillId, useAlter } from "contexts/alterContext";
+import { TAlterReviewDocument, TAlterSkillId, useAlter } from "contexts/alterContext";
 import {
   ConversationOpenResult,
   conversationPicks,
@@ -135,6 +135,7 @@ import { FORM_RESPONSE_WRITABLE_TYPES } from "utils/formResponseDraft";
 import { canAccessAlterLibrary } from "pages/alterLibrary/libraryAccess";
 import { alterPlaceOf } from "utils/alterPlace";
 import { isAlterStudent } from "pages/boards/altBoard/formAiPermission";
+import { isSchoolManager } from "utils/schoolManager";
 import Svg from "assets/svg/Svg";
 import {
   ChatPanelShell,
@@ -1196,7 +1197,7 @@ const AlterPanel = ({ onClose }: Props) => {
     if (skill === "image-draft") return { ...imagePrep.context(pageContext, drawAgain.current), attachments };
     if (isSourceSkill(skill)) return { ...sourcePreps[skill].context(pageContext), sourceText: attachmentText, attachments };
     if (skill === "document-review") {
-      const reviewDoc =
+      const reviewDoc: TAlterReviewDocument =
         pageContext?.getReviewDocument?.() ||
         (() => {
           const doc = pageContext?.getDocument?.();
@@ -1218,6 +1219,7 @@ const AlterPanel = ({ onClose }: Props) => {
         documentTitle: reviewDoc.title || "",
         documentText: reviewDoc.content || "",
         fieldNames: reviewDoc.fieldNames || [],
+        archiveLabels: reviewDoc.archiveLabels,
         sourceText: attachmentText,
         attachments,
       };
@@ -1814,7 +1816,7 @@ const AlterPanel = ({ onClose }: Props) => {
     onStep: (m: string, item: TThinkingStep) => void,
     onActivity?: () => void,
     onConversation?: (conversationId: string) => void,
-    onDelta?: (text: string) => void
+    onDelta?: (text: string, reset?: boolean) => void
   ) => readAlterSse(response, { onStep, onActivity, onConversation, onDelta });
 
   const combinedSourceText = (typed = draft) => { // 계획 카드의 「진행」은 보낸 말(planText)을 넘긴다: 입력란은 이미 비었다
@@ -3804,6 +3806,7 @@ const AlterPanel = ({ onClose }: Props) => {
 
   const skillChips = visibleSkillChips({
     auth: currentUser?.auth,
+    schoolManager: isSchoolManager(currentUser, currentSchool?._id),
     registrationRole: currentRegistration?.role,
     suggested,
     selected: conversationId ? selectedSkill : undefined,
@@ -4337,6 +4340,11 @@ const AlterPanel = ({ onClose }: Props) => {
               placeholder={i18n.t("alter:history.searchPlaceholder")}
               aria-label={i18n.t("alter:history.search")}
             />
+            {historySelectMode ? null : (
+              <button type="button" className={style.actionBtn} onClick={() => startNewConversation()}>
+                {i18n.t("alter:history.newChat")}
+              </button>
+            )}
           </div>
         ) : null}
         {conversations.length > 0 && historySkillChips.length > 0 ? (
@@ -4357,7 +4365,7 @@ const AlterPanel = ({ onClose }: Props) => {
                 clearHistorySelection();
               }}
             >
-              {i18n.t("alter:history.all", { n: conversations.length })}
+              {historyHasMore ? i18n.t("alter:history.allSkills") : i18n.t("alter:history.all", { n: conversations.length })}
             </button>
             {historySkillChips.map((chip) => (
               <button
@@ -4374,7 +4382,7 @@ const AlterPanel = ({ onClose }: Props) => {
                 }}
                 title={skillChipHint(chip.id)}
               >
-                {chip.label} {chip.count}
+                {chip.label}{historyHasMore ? "" : ` ${chip.count}`}
               </button>
             ))}
           </div>
@@ -4396,9 +4404,28 @@ const AlterPanel = ({ onClose }: Props) => {
                   : i18n.t("alter:history.selectAllShown", { n: selectableFilteredIds.length })}
               </span>
             </label>
-            <span className={style.historySelectCount}>
-              {i18n.t("alter:history.selectedCount", { n: selectedHistoryIds.size })}
-            </span>
+            <div className={style.historySelectActions}>
+              {historySkillFilter !== "all" ? (
+                <button
+                  type="button"
+                  className={style.actionBtn}
+                  onClick={() => void bulkDeleteConversations(filteredConversations.map((c) => c._id))}
+                  disabled={historyDeleting}
+                >
+                  {i18n.t("alter:history.deleteBadge")}
+                </button>
+              ) : null}
+              <button
+                type="button"
+                className={style.actionBtn}
+                onClick={() => void bulkDeleteConversations(Array.from(selectedHistoryIds))}
+                disabled={historyDeleting || selectedHistoryIds.size === 0}
+              >
+                {historyDeleting
+                  ? i18n.t("alter:history.deleting")
+                  : i18n.t("alter:history.deleteSelected", { n: selectedHistoryIds.size })}
+              </button>
+            </div>
           </div>
         ) : null}
         <div className={chatUiStyle.listItems}>
@@ -4536,63 +4563,18 @@ const AlterPanel = ({ onClose }: Props) => {
             })
           )}
         </div>
-        <div className={chatUiStyle.listFooter}>
-          {historySelectMode ? (
-            <>
-              <Button
-                type="ghost"
-                onClick={() =>
-                  void bulkDeleteConversations(
-                    Array.from(selectedHistoryIds)
-                  )
-                }
-                disabled={
-                  historyDeleting || selectedHistoryIds.size === 0
-                }
-                style={{ width: "100%" }}
-              >
-                {historyDeleting
-                  ? i18n.t("alter:history.deleting")
-                  : i18n.t("alter:history.deleteSelected", { n: selectedHistoryIds.size })}
-              </Button>
-              {historySkillFilter !== "all" &&
-              filteredConversations.length > 0 ? (
-                <Button
-                  type="ghost"
-                  onClick={() =>
-                    void bulkDeleteConversations(
-                      filteredConversations.map((c) => c._id)
-                    )
-                  }
-                  disabled={historyDeleting}
-                  style={{ width: "100%" }}
-                >
-                  {i18n.t("alter:history.deleteBadge")}
-                </Button>
-              ) : null}
-            </>
-          ) : (
-            <>
-              {historyHasMore ? (
-                <Button
-                  type="ghost"
-                  onClick={() => void loadConversations({ append: true })}
-                  disabled={historyLoadingMore}
-                  style={{ width: "100%" }}
-                >
-                  {historyLoadingMore ? i18n.t("alter:panel.loading") : i18n.t("alter:history.loadMore")}
-                </Button>
-              ) : null}
-              <Button
-                type="ghost"
-                onClick={startNewConversation}
-                style={{ width: "100%" }}
-              >
-                {i18n.t("alter:history.newChat")}
-              </Button>
-            </>
-          )}
-        </div>
+        {historyHasMore && !historySelectMode ? (
+          <div className={chatUiStyle.listFooter}>
+            <Button
+              type="ghost"
+              onClick={() => void loadConversations({ append: true })}
+              disabled={historyLoadingMore}
+              style={{ width: "100%" }}
+            >
+              {historyLoadingMore ? i18n.t("alter:panel.loading") : i18n.t("alter:history.loadMore")}
+            </Button>
+          </div>
+        ) : null}
       </div>
     </>
   );

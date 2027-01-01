@@ -142,8 +142,21 @@
       padding: 4px 8px;
       border: var(--border-default);
       vertical-align: top;
-      word-break: break-word;
-      overflow-wrap: anywhere;
+      // 칸의 최소 너비는 낱말 하나다. 글자 하나까지 줄어도 된다고 하면(anywhere, 전역 break-word) 긴 글 옆의
+      // 날짜·이름 칸이 눌려 「12/3 / 0(수 / )」로 갈라진다. 낱말이 다 못 들어가는 표는 옆으로 민다(.markdown).
+      word-break: keep-all;
+      overflow-wrap: break-word;
+
+      // 긴 주소와 코드는 낱말이 아니라서 칸을 넓히지 않고 끊는다.
+      a,
+      code {
+        overflow-wrap: anywhere;
+      }
+
+      // 종이는 옆으로 밀 수 없다.
+      @media print {
+        overflow-wrap: anywhere;
+      }
 
       > p {
         margin: 0;
@@ -1386,6 +1399,7 @@
         padding: 4px 8px;
         border: var(--border-default);
         vertical-align: top;
+        word-break: normal; // 낱말 가운데를 끊어 칸을 좁히지 않는다. 한글은 전처럼 글자 사이에서 줄이 바뀐다.
 
         > p {
           margin: 0;
@@ -2897,6 +2911,44 @@
     > p:last-child {
       margin-bottom: 0;
     }
+  }
+}
+
+/* 일반 에디터의 상자: 인용문에 상자 색만 입힌다. 종류를 정하는 [!TIP] 글자는 고칠 수 있게 흐리게 남긴다 */
+:global(.ProseMirror) blockquote:global(.md-callout-editing) {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  color: var(--accent-1);
+
+  :global(.md-callout-marker) {
+    color: var(--accent-3);
+    font-size: 12px;
+  }
+
+  &:global(.md-callout-note) {
+    border-left-color: var(--status-info);
+    background-color: var(--status-info-bg);
+  }
+
+  &:global(.md-callout-tip) {
+    border-left-color: var(--status-success);
+    background-color: var(--status-success-bg);
+  }
+
+  &:global(.md-callout-important) {
+    border-left-color: var(--primary-color);
+    background-color: var(--primary-background-color);
+  }
+
+  &:global(.md-callout-warning) {
+    border-left-color: var(--status-warning);
+    background-color: var(--status-warning-bg);
+  }
+
+  &:global(.md-callout-caution) {
+    border-left-color: var(--status-error);
+    background-color: var(--status-error-bg);
   }
 }
 

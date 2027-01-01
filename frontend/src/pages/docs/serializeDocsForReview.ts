@@ -1,5 +1,6 @@
 import { fillSubjectItems } from "editor/functions/subjectItemFallback";
 import { parseIssueLocation } from "editor/functions/issueFields";
+import { archiveLabelOf } from "utils/archiveKeptFromAi";
 import _ from "lodash";
 import { matchesDataFilter } from "editor/functions/dataConnFilters";
 import { addPointTotals } from "editor/functions/rowTotals";
@@ -10,6 +11,8 @@ export type TDocsReviewSnapshot = {
   content: string;
   fieldNames: string[];
   studentLabel?: string;
+  /** 값을 실은 기록 항목. 서버가 「AI에 보내기」를 끈 항목인지 다시 본다. */
+  archiveLabels: string[];
 };
 
 /** chat 스냅샷 DOCUMENT_CHARS와 맞춤 (생기부 등 긴 인쇄본) */
@@ -143,8 +146,17 @@ const serializeFromFormTemplate = (
   formData: any,
   dbData: any,
   fieldNames: string[],
-  lines: string[]
+  lines: string[],
+  records: { kept: Set<string>; sent: Set<string>; left: Set<string> }
 ): boolean => {
+  /** 막아 둔 기록 항목이면 뺀 것으로, 아니면 실은 것으로 적는다. */
+  const leavesOut = (location: string) => {
+    const label = archiveLabelOf(location);
+    if (!label) return false;
+    const kept = records.kept.has(label);
+    (kept ? records.left : records.sent).add(label);
+    return kept;
+  };
   const blocks: any[] = Array.isArray(formData?.data) ? formData.data : [];
   let emitted = false;
   const seenSingle = new Set<string>();
@@ -164,7 +176,7 @@ const serializeFromFormTemplate = (
       const sectionLabel =
         byParts.slice(1).join(" / ") || byParts[byParts.length - 1] || "반복 항목";
       const visibleKeys = collectVisibleKeys(tableData);
-      if (visibleKeys.length === 0) continue;
+      if (visibleKeys.length === 0 || leavesOut(repeatBy)) continue;
 
       const rows = fillSubjectItems(shapeRepeatRows(tableData, _.get(dbData, byParts, [])), dbData, repeatBy, tableData?.subjectItemEmpty);
       lines.push(`## ${sectionLabel}`);
@@ -211,7 +223,7 @@ const serializeFromFormTemplate = (
         if (seenSingle.has(loc)) continue;
         seenSingle.add(loc);
         const parts = loc.split("//");
-        if (parts.length < 2) continue;
+        if (parts.length < 2 || leavesOut(loc)) continue;
         const label = parts.slice(2).join(" / ") || parts[parts.length - 1];
         const txt = formatCell(_.get(dbData, parts, ""));
         if (!txt) continue;
@@ -234,11 +246,14 @@ export const serializeDocsForReview = (params: {
   studentLabel?: string;
   formData?: any;
   dbData?: any;
+  /** 학교가 「AI에 보내기」를 끈 기록 항목. 값은 빼고 이름만 알린다. */
+  keptLabels?: string[];
 }): TDocsReviewSnapshot => {
   const formTitle = String(params.formTitle || "문서").trim() || "문서";
   const studentLabel = String(params.studentLabel || "").trim();
   const fieldNames: string[] = [];
   const lines: string[] = [];
+  const records = { kept: new Set(params.keptLabels || []), sent: new Set<string>(), left: new Set<string>() };
   lines.push(`# ${formTitle}`);
   if (studentLabel) {
     lines.push(`학생: ${studentLabel}`);
@@ -255,9 +270,15 @@ export const serializeDocsForReview = (params: {
       params.formData,
       params.dbData,
       fieldNames,
-      lines
+      lines,
+      records
     );
-    if (!emitted) {
+    if (records.left.size > 0) {
+      // 점검이 빈 칸으로 여기지 않게 앞쪽에 알린다(뒤는 길이 한도에 잘릴 수 있다).
+      const names = Array.from(records.left).map((label) => `「${label}」`).join(", ");
+      lines.splice(1, 0, `(${names}: 학교가 AI에 보내지 않기로 한 기록 항목이라 뺐습니다. 빈 칸이 아닙니다.)`);
+    }
+    if (!emitted && records.left.size === 0) {
       lines.push(
         "(선택한 양식에 데이터 연결 칸이 없거나, 표시할 값이 없습니다.)"
       );
@@ -269,5 +290,6 @@ export const serializeDocsForReview = (params: {
     content: truncate(lines.join("\n").trim(), MAX_CONTENT_CHARS),
     fieldNames,
     studentLabel: studentLabel || undefined,
+    archiveLabels: Array.from(records.sent),
   };
 };

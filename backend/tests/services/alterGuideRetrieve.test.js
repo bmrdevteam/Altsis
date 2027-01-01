@@ -19,7 +19,7 @@ describe("guideKeysForAuth", () => {
   });
 
   test("관리자는 admin-guide를 포함하고 API 문서는 없다", () => {
-    const keys = guideKeysForAuth("manager");
+    const keys = guideKeysForAuth("member", { isSchoolManager: true });
     expect(keys).toContain("admin-guide/form-management.md");
     expect(keys.some((k) => k.startsWith("api-reference/"))).toBe(false);
   });
@@ -128,10 +128,10 @@ describe("안내 찾기 품질", () => {
 });
 
 test("양식 묻는 말은 보드 활동 양식 안내를, 관리자가 이름 붙은 양식을 물으면 양식 관리도 함께 찾는다(2026-12-26 챗봇 3차)", () => {
-  const found = (query, auth) => retrieveAlterGuide({ query, auth });
-  for (const auth of ["teacher", "manager"]) expect(found("양식은 어떻게 만들어요?", auth)[0].content).toContain("### 양식 만들기");
-  expect(found("양식은 어떻게 만들어요?", "manager").map((hit) => hit.key)).toContain("admin-guide/form-management.md");
-  expect(found("평가 양식은 어디서 바꿔요?", "manager").map((hit) => hit.key)).toContain("admin-guide/form-management.md");
+  const found = (query, isSchoolManager) => retrieveAlterGuide({ query, auth: "member", isSchoolManager });
+  for (const manager of [false, true]) expect(found("양식은 어떻게 만들어요?", manager)[0].content).toContain("### 양식 만들기");
+  expect(found("양식은 어떻게 만들어요?", true).map((hit) => hit.key)).toContain("admin-guide/form-management.md");
+  expect(found("평가 양식은 어디서 바꿔요?", true).map((hit) => hit.key)).toContain("admin-guide/form-management.md");
 });
 
 test("강의계획서 승인은 담당 교사가 상태 칸에서 한다고 안내한다", () => {

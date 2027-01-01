@@ -46,35 +46,34 @@ const Courses = (props: Props) => {
     subjectLabels,
   });
 
-  async function getCreatedCourseList() {
-    try {
-      const { syllabuses } = await SyllabusAPI.RSyllabuses({
-        query: {
-          season: currentRegistration?.season,
-        },
-      });
-      return syllabuses;
-    } catch (err) {
-      ALERT_ERROR(err);
-    }
-  }
-
   // Alter가 수업을 만들거나 지우거나 승인을 바꾸면 목록을 다시 읽는다(#2751).
   useEffect(() => onAlterRefresh("syllabus", () => setIsLoading(true)), []);
 
+  const seasonId = currentRegistration?.season;
+  useEffect(() => setIsLoading(true), [seasonId]);
+
   useEffect(() => {
-    if (isLoading) {
-      if (!currentRegistration) {
-        alert(i18n.t("courses:c.noSeason"));
-        navigate("/");
-      } else {
-        getCreatedCourseList().then((res: any) => {
-          setCourseList(res);
-          setIsLoading(false);
-        });
-      }
+    if (!isLoading) return;
+    if (!seasonId) {
+      alert(i18n.t("courses:c.noSeason"));
+      navigate("/");
+      return;
     }
-  }, [isLoading]);
+    let cancelled = false;
+    SyllabusAPI.RSyllabuses({ query: { season: seasonId } })
+      .then(({ syllabuses }) => {
+        if (!cancelled) setCourseList(syllabuses);
+      })
+      .catch((err) => {
+        if (!cancelled) ALERT_ERROR(err);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isLoading, seasonId]);
 
   const displayedCourseList = filterCourses(courseList);
 

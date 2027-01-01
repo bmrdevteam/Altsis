@@ -109,7 +109,11 @@ const attachSyllabusMeta = async (academyId, boardsOrBoard, user) => {
 
     const sylId = obj.syllabus.toString();
     const syl = sylMap.get(sylId);
-    const classTitle = syl?.classTitle || obj.name || "";
+    if (!syl) {
+      obj.syllabus = null; // 예전에 지운 수업을 가리킨 채 남은 보드는 연결이 없는 것으로 보인다(#2755)
+      return obj;
+    }
+    const classTitle = syl.classTitle || obj.name || "";
     const isMentor =
       !!syl &&
       (syl.user?.toString() === userOid ||
@@ -360,7 +364,7 @@ export const find = async (req, res) => {
     const currentSeasonId = req.query.season || null;
     const isManageMode = req.query.mode === "manage";
 
-    if (isManageMode && !canManageBoard({ creator: null }, req.user)) {
+    if (isManageMode && !isSchoolManager(req.user, school._id)) {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 

@@ -1,3 +1,5 @@
+import { hasAnySchoolManagerRole, TSchoolManagerUser } from "utils/schoolManager";
+
 export type GuideTocItem = {
   title: string;
   key: string;
@@ -11,10 +13,10 @@ export type GuideTocSection = {
 
 const MD_LINK = /\[([^\]]+)\]\(([^)]+)\)/;
 
-export function defaultGuidePath(auth?: string | null): string {
-  if (!auth) return "INDEX.md";
-  if (auth === "owner") return "getting-started/README.md";
-  if (auth === "admin" || auth === "manager") return "admin-guide/README.md";
+export function defaultGuidePath(user?: TSchoolManagerUser): string {
+  if (!user?.auth) return "INDEX.md";
+  if (user.auth === "owner") return "getting-started/README.md";
+  if (hasAnySchoolManagerRole(user)) return "admin-guide/README.md";
   return "user-guide/README.md";
 }
 
@@ -181,10 +183,10 @@ export function rewriteGuideMarkdownLinks(
       if (!key) return full;
       const hashIndex = href.indexOf("#");
       const hash = hashIndex >= 0 ? href.slice(hashIndex) : "";
-      // 강의(learn)와 기능(features)은 문서가 아니라 Altsis 페이지의 그 자리에서 연다
+      // 강의(learn)와 기능(features)은 문서가 아니라 Altsis 페이지의 그 자리에서 연다. 그 페이지는 학교 안 주소에는 없다
       const page = /^(learn|features)\//.exec(key);
       const to = page
-        ? `${guideBase}/${page[1]}${hash}`
+        ? `/guide/${page[1]}${hash}`
         : guideHref(guideBase, key, hash);
       return `${prefix}[${text}](${to})`;
     }

@@ -72,21 +72,6 @@ export const isAdManager = (req, res, next) => {
   }
 };
 
-// isOwner || isAdmin || isManager
-export const isOwAdManager = (req, res, next) => {
-  if (
-    req.isAuthenticated() &&
-    (req.user.auth === "owner" ||
-      req.user.auth === "admin" ||
-      req.user.auth === "manager")
-  ) {
-    next();
-  } else {
-    res.status(403).send({ message: PERMISSION_DENIED });
-  }
-};
-
-
 // isOwner || isAdmin
 export const isOwAdmin = (req, res, next) => {
   if (

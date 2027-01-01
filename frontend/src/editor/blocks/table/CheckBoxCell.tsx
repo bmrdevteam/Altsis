@@ -18,6 +18,8 @@ const CheckBoxCell = (props: Props) => {
       ]
   );
 
+  const mode = useEditorStore((s) => s.mode);
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     useEditorStore.setState((state) => {
       const tableData = state.blocks[props.blockIndex]?.data as TableBlockData;
@@ -36,7 +38,8 @@ const CheckBoxCell = (props: Props) => {
     >
       <input
         type="checkbox"
-        defaultChecked={cell?.checked}
+        checked={!!cell?.checked}
+        disabled={mode !== "edit"}
         onChange={handleChange}
       />
     </div>

@@ -3,6 +3,7 @@
  * 받아(formalSheet.js) 꼴이 맞았는데, 문서로 쓰면 번호 항목·수신·「끝.」 없이 보고서처럼 나왔다. 같은 학교 규칙을 여기서도 싣는다.
  */
 import { writingRulesText } from "../../../services/schoolWritingRules.js";
+export { withLetterEnd } from "../../../services/docForm/official.js";
 import { dataBlock } from "../../core/untrusted.js";
 import { rulesFor } from "./formalSheet.js";
 

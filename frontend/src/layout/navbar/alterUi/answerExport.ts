@@ -8,6 +8,7 @@
  */
 import i18n from "i18n";
 import { alterErrorText } from "./alterError";
+import { inlineMarkdownText } from "utils/inlineMarkdown";
 import { printArea } from "utils/printArea";
 
 export type TAnswerFileFormat = "docx" | "xlsx";
@@ -26,15 +27,6 @@ export const answerShape = (content: string) => {
   const isDocument = hasTable || hasHeading || listItems >= 3 || text.trim().length >= LONG_ANSWER_CHARS;
   return { hasTable, isDocument };
 };
-
-const stripInline = (line: string) =>
-  line
-    .replace(/<[^>]+>/g, "")
-    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/[*_`~#>|]+/g, "")
-    .replace(/^\s*(?:[-+]|\d{1,3}[.)])\s+/, "")
-    .replace(/\s+/g, " ")
-    .trim();
 
 const TABLE_DELIM_ALL = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)+\|?\s*$/gm;
 const HEADING_LINE = /^#{1,6}\s+\S/m;
@@ -103,8 +95,8 @@ export const answerCardMeta = (layout: TAnswerLayout) =>
 export const answerTitle = (content: string) => {
   const text = String(content || "").trim();
   const heading = text.match(/^#{1,6}\s+(.+)$/m)?.[1] || text.match(/<h[1-6][^>]*>([\s\S]*?)<\/h[1-6]>/i)?.[1];
-  const source = heading || text.split("\n").find((line) => stripInline(line)) || "";
-  return stripInline(source).slice(0, 60);
+  const source = heading || text.split("\n").find((line) => inlineMarkdownText(line)) || "";
+  return inlineMarkdownText(source).slice(0, 60);
 };
 
 /** Content-Disposition에서 파일 이름. UTF-8 이름(filename*)을 먼저 본다. */
@@ -197,12 +189,12 @@ export const answerPlainText = (content: string) =>
           .trim()
           .replace(/^\||\|$/g, "")
           .split("|")
-          .map((cell) => stripInline(cell))
+          .map((cell) => inlineMarkdownText(cell))
           .join("\t");
       }
       const bullet = /^\s*[-*+]\s+/.test(line) ? "• " : "";
       const number = line.match(/^\s*(\d{1,3}[.)])\s+/)?.[1];
-      const body = stripInline(line);
+      const body = inlineMarkdownText(line);
       if (number) return `${number} ${body}`;
       return body ? `${bullet}${body}` : "";
     })

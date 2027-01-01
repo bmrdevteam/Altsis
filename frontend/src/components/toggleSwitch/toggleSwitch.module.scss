@@ -49,6 +49,11 @@
     box-shadow: 0 0 1px var(--color-b3);
   }
   
+  input:focus-visible + .slider {
+    outline: 2px solid var(--accent-1);
+    outline-offset: 2px;
+  }
+
   input:checked + .slider:before {
     -webkit-transform: translateX(16px);
     -ms-transform: translateX(16px);
@@ -78,10 +83,5 @@
 
     input:checked + .slider::before {
       transform: translateX(18px);
-    }
-
-    input:focus-visible + .slider {
-      outline: 2px solid var(--accent-1);
-      outline-offset: 2px;
     }
   }

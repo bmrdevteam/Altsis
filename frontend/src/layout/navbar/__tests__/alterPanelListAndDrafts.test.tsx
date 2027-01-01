@@ -91,6 +91,23 @@ describe("AlterPanel 대화 목록", () => {
     expect(turn.body.history.map((h: { content: string }) => h.content)).toEqual(["출결 정리해 줘", "결석 2명, 지각 1명입니다."]);
   });
 
+  test("「새 대화」는 목록 위에 있고, 덜 불러온 목록은 수를 전체처럼 적지 않는다", async () => {
+    let hasMore = true;
+    const { fetch } = renderAlterPanel();
+    await flush();
+    fetch.on("GET", "/alter/conversations", () => jsonResponse({ conversations, hasMore }));
+    await openList();
+    const start = screen.getByRole("button", { name: "새 대화" });
+    expect(start.compareDocumentPosition(screen.getByText("주간 보고")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "전체" })).toBeInTheDocument();
+    hasMore = false;
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "이전 대화 더 보기" }));
+    });
+    expect(await screen.findByRole("tab", { name: "전체 2" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "이전 대화 더 보기" })).toBeNull();
+  });
+
   test("삭제는 패널 안 확인창으로 한 번 묻고, 확인하면 서버에서 지우고 목록에서 뺀다(#795 #1343)", async () => {
     const { fetch } = renderAlterPanel();
     await flush();

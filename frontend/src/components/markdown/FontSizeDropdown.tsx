@@ -1,5 +1,6 @@
 import i18n from "i18n";
 import { useEffect, useRef, useState } from "react";
+import { useKeepInView } from "./hooks/useKeepInView";
 import style from "./markdown.module.scss";
 import {
   FONT_SIZE_MAX,
@@ -17,6 +18,7 @@ type Props = {
 
 const FontSizeDropdown = ({ currentPx, onSelect, onClose }: Props) => {
   const ref = useRef<HTMLDivElement>(null);
+  useKeepInView(ref);
   const [custom, setCustom] = useState(
     currentPx != null ? String(currentPx) : ""
   );

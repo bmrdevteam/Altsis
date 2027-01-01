@@ -128,6 +128,7 @@ const enrichFormsWithListMeta = async (
               form: { $in: formIds },
               ...submittedSheetRowFilter(),
               _respondent: { $ne: null },
+              _submittedAt: { $not: { $type: "null" } }, // 값을 넣지 않은 「행 추가」는 응답이 아니다(#2615)
             },
           },
           { $group: { _id: "$form", count: { $sum: 1 } } },

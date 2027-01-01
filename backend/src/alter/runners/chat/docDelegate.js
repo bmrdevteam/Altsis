@@ -28,7 +28,7 @@ import { talkOf, withConversation } from "../../skills/screenDraft.js";
 import findMyForm from "../../tools/defs/findMyForm.tool.js";
 import { asksToAct } from "../../tools/lib/externalGuard.js";
 import { hasSchoolTemplate } from "../../tools/lib/docTemplate.js";
-import { officialGuide } from "../../tools/lib/officialDoc.js";
+import { officialGuide, withLetterEnd } from "../../tools/lib/officialDoc.js";
 import { holdsRestylable } from "../../tools/lib/openDocument.js";
 import { checkedDoc, editBundle, editPriorDoc } from "./docEdit.js";
 import { replyWhy } from "./replyWhy.js";
@@ -302,6 +302,8 @@ export const delegatesDoc = async ({ prepared, complete } = {}) => {
  */
 const BARE_CHARS = 40;
 const BARE_NOTE = "[내용을 말하지 않은 부탁]\n무엇에 관한 글인지 말하지 않았으면 주제나 사정을 지어내지 않습니다. 그 종류의 글이 갖출 꼴(제목, 여는 문장, 칸 이름, 맺음)을 쓰고, 정해야 하는 것은 「일시: (선생님이 채움)」처럼 이름을 단 칸으로 비웁니다. 제목은 글의 종류 이름으로 쓰고 비우지 않으며, 문장 안은 비우지 않습니다. 무엇에 관한 것인지 말했으면 이 말은 없는 것으로 봅니다.";
+/** 회의록을 쓴 바로 뒤 「카톡 안내문 써 줘」에도 위 안내가 붙어 빈칸만 냈다(156묶음). */
+const AFTER_DOC_NOTE = "[앞 글에 이은 짧은 부탁]\n무엇에 관한 글인지 말하지 않았으면 이 대화에서 마지막으로 쓴 글의 내용을 읽는 사람에게 알리는 글입니다. 앞 글에 있는 것은 비우거나 묻지 않고 그 값으로 쓰며, 받는 사람이 알 까닭이 없는 내부 이야기(의견이 갈린 일, 누가 아프다는 것)는 넣지 않습니다. 다른 주제를 말했으면 앞 글의 내용을 섞지 않고, 모르는 것은 이름을 단 칸으로 비웁니다.";
 
 /** 문서 스킬로 한 번 쓴다. 초안이 나오지 않았으면 null(부른 쪽이 에이전트로 한다). */
 const writeOne = async ({
@@ -321,7 +323,7 @@ const writeOne = async ({
   const planned = card ? `[이번 글의 자료: 행사 전에 만든 기안]\n이 기안을 다시 쓰는 것이 아닙니다. 이번에 쓸 것은 교사가 지금 부탁한 결과 보고서이고, 계획했던 때·곳·인원·예산은 여기 값을 써서 실제 결과와 견줍니다.\n${card.items.map((one) => dataBlock("prior_card", JSON.stringify(one.input).slice(0, CARD_CHARS))).join("\n")}` : "";
   // 회의록의 「참석은 나랑 오세영」에서 「나」를 비워 두었다(mixB5). 공문의 「담당은 나고」도 그랬다(mixB14).
   const self = NAMES_SELF.includes(paperKindOf(message)) && prepared.ctx.user?.userName ? `[부탁한 교사]\n${prepared.ctx.user.userName}. 교사가 「나」라고 한 사람은 이 이름으로 적습니다. 말에 「나」가 없으면 이 이름을 넣지 않습니다.` : "";
-  const bare = !part && message.length <= BARE_CHARS && paperKindOf(message) ? BARE_NOTE : "";
+  const bare = !part && message.length <= BARE_CHARS && paperKindOf(message) ? (priorDocFromHistory(prepared.input.history, message) ? AFTER_DOC_NOTE : BARE_NOTE) : "";
   const talk = [official, self, bare, given, planned, turnFactsFor(prepared), talkOf(prepared.input), reader && `[읽는 사람에 맞게 쓰는 법]\n${reader}`].filter(Boolean).join("\n\n");
   const told = withConversation(SKILL, prepared.ctx, talk);
   const ctx = bare ? { ...told, pageContext: { ...told.pageContext, askAnswered: true } } : told;
@@ -337,7 +339,7 @@ const writeOne = async ({
     const { draft, usage } = complete ? await checkedDoc({ prepared, draft: out.draft, complete, facts: { formLookedUp: filed } }) : { draft: out.draft, usage: null };
     return {
       text: [tellBlanks(out.text, draft.content), filed && NO_FORM_SAID].filter(Boolean).join("\n\n"),
-      draft: polishDraft(draft),
+      draft: polishDraft({ ...draft, content: withLetterEnd(draft.content) }),
       usage: addUsage(out.usage, usage),
     };
   } catch {

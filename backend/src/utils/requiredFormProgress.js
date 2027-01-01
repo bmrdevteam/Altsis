@@ -9,7 +9,9 @@ import {
   isFormRequiredMode,
   owesForm,
   isWithinFormPeriod,
+  shouldShowUnsubmittedTodo,
 } from "../services/altForms.js";
+import { isWeekdayScheduleEnabled } from "../services/weekdaySchedule.js";
 import { isSubmittedSheetRow } from "./sheetRowQuery.js";
 
 const CHECKBOX_PROGRESS_MIN = 2;
@@ -161,12 +163,13 @@ export const countRequiredFormProgress = ({
  * 전체 + 양식별 진행도
  * - 전체: 제출 완료 양식 수 / 필수 양식 수 (선택·체크박스 진행은 분모에 넣지 않음)
  * - 양식: 필수면 제출 횟수 / 목표 횟수.
+ *   요일마다 여는 활동이 지금 낼 회차가 없으면 waiting(배지에서 뺀다, #2633).
  *   응답자 체크박스(boolean 또는 multiSelect 선택지)가 2칸 이상이면 체크 수 / 칸 수
  *
  * @returns {{
  *   submitted: number,
  *   total: number,
- *   forms: { formId: string, boardId: string, title: string, submitted: number, required: number }[]
+ *   forms: { formId: string, boardId: string, title: string, submitted: number, required: number, waiting?: true }[]
  * }}
  */
 export const listRequiredFormProgress = ({
@@ -212,6 +215,8 @@ export const listRequiredFormProgress = ({
       const checkboxProgress = countCheckboxFieldProgress(form, formMyRows);
       const showCheckbox = !!checkboxProgress && isFormOpened(form, now);
 
+      const waiting = isWeekdayScheduleEnabled(form) && !shouldShowUnsubmittedTodo(form, formMyRows, now, zone);
+
       if (isFormRequiredMode(form) && isWithinFormPeriod(form, now)) {
         const done = hasSubmittedForList(form, formMyRows, zone);
         total += 1;
@@ -226,6 +231,7 @@ export const listRequiredFormProgress = ({
             title: form.title || "양식",
             submitted: Math.min(formMyRows.length, required),
             required,
+            ...(waiting && !done && { waiting: true }),
           });
         }
       }
@@ -237,6 +243,7 @@ export const listRequiredFormProgress = ({
           title: form.title || "양식",
           submitted: checkboxProgress.submitted,
           required: checkboxProgress.required,
+          ...(waiting && { waiting: true }),
         });
       }
     }

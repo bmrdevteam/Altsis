@@ -13,6 +13,7 @@ import { useCookies } from "react-cookie";
 import { TCurrentUser, TCurrentRegistration, TCurrentSeason } from "types/auth";
 import useAPIv2 from "hooks/useAPIv2";
 import { TSchool } from "types/schools";
+import { AcademyLocaleSetting } from "i18n/locale";
 import { SESSION_COOKIE_OPTS, clearAuthClientCookies } from "utils/authCookies";
 import {
   lastRegistrationFor,
@@ -26,6 +27,7 @@ import {
   isSessionAuthFailure,
   loginPathForAcademy,
 } from "utils/sessionAuth";
+import { loginPathWithReturn } from "utils/loginReturn";
 import { installTabResumeListener } from "utils/tabResume";
 import { dropOwnerlessItems, setStorageAccount } from "utils/accountStorage";
 import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
@@ -45,6 +47,8 @@ export function useAuth(): {
   changeRegistration: (rid: string) => void;
   reloadRegistration: () => void;
   currentSeason: TCurrentSeason;
+  /** 소속 학교가 없는 계정(플랫폼 소유자 등)의 학원 언어 설정. 학교가 있으면 currentSchool.academyFeatures를 쓴다 */
+  schoollessAcademy?: AcademyLocaleSetting | null;
 } {
   return useContext(AuthContext);
 }
@@ -74,6 +78,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [currentRegistration, setCurrentRegistration] =
     useState<TCurrentRegistration>();
   const [currentSeason, setCurrentSeason] = useState<TCurrentSeason>();
+  const [schoollessAcademy, setSchoollessAcademy] = useState<AcademyLocaleSetting | null>();
 
   const [loading, setLoading] = useState<boolean>(true);
 
@@ -89,13 +94,14 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const lastResumeOkAtRef = useRef(0);
 
   async function getLoggedInUser() {
-    const { user } = await UserAPI.RMySelf();
+    const { user, academy } = await UserAPI.RMySelf();
 
     /* 브라우저에 둔 것은 이 계정의 것만 읽고 쓴다 */
     setStorageAccount(user._id);
 
     /* set currentUser */
     setCurrentUser({ ...user });
+    setSchoollessAcademy(academy);
     document.title = user.academyName;
 
     /* set currentSchool: localStorage → cookie → first school */
@@ -205,7 +211,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           typeof window !== "undefined" &&
           !window.location.pathname.includes("/login")
         ) {
-          window.location.replace(loginPath);
+          window.location.replace(loginPathWithReturn(loginPath, academyId ?? "", window.location));
         }
       } finally {
         resumeCheckInFlightRef.current = false;
@@ -323,6 +329,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     changeRegistration,
     reloadRegistration,
     currentSeason,
+    schoollessAcademy,
   };
   return (
     <AuthContext.Provider value={value}>

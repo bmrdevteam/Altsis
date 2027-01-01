@@ -124,7 +124,7 @@ const Sidebar = (props: Props) => {
                           : data.badge
                     }
                     active={
-                      data.path === "/guide"
+                      data.title === "guide"
                         ? onGuide
                         : onGuide // 안내를 열면 「일정」(학교 첫 화면)이 켜져 보였다(#2634)
                         ? false

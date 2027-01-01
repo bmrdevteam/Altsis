@@ -26,6 +26,7 @@ import { tableCellStyleAttributes } from "./tableCellAttributes";
 import { StyledTable } from "./tableMarkdown";
 import { AlignedHeading, AlignedParagraph } from "./extensions/alignedBlocks";
 import { StyledTextStyle } from "./extensions/styledTextStyle";
+import { CalloutInEditor } from "./extensions/calloutInEditor";
 import { FindReplace } from "./extensions/findReplace";
 import { PasteOptions } from "./extensions/pasteOptions";
 import { ExternalEditReviewExtension } from "./extensions/externalEditReview";
@@ -221,6 +222,7 @@ export const createMarkdownExtensions = (
   if (editable) {
     extensions.push(
       Placeholder.configure({ placeholder }),
+      CalloutInEditor,
       FindReplace,
       PasteOptions,
       ExternalEditReviewExtension,

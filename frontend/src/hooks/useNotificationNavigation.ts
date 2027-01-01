@@ -1,5 +1,6 @@
 import { useAppNavigate } from "hooks/useAppNavigate";
 import useAPIv2 from "hooks/useAPIv2";
+import useDocIssueAPI from "hooks/useDocIssueAPI";
 import { useAlter } from "contexts/alterContext";
 import { TNotificationReceived } from "types/notification";
 import { BOARD_TAB } from "utils/boardTabs";
@@ -30,6 +31,7 @@ export const isNavigableNotification = (
 const useNotificationNavigation = () => {
   const navigate = useAppNavigate();
   const { PostAPI, EnrollmentAPI, AltSheetRowAPI, AltFormAPI } = useAPIv2();
+  const { RDocRequest } = useDocIssueAPI();
   const { openAlterConversation } = useAlter();
 
   const navigateFromNotification = async (
@@ -85,13 +87,19 @@ const useNotificationNavigation = () => {
       notification.relatedEntity?.type === "docRequest" ||
       notification.relatedEntity?.type === "docIssue"
     ) {
-      // 결재 요청은 결재 보기로, 결과는 발급본 보기로 연다.
+      // 결재 요청은 결재 보기로, 결과는 그 양식·학생의 발급본 보기로 연다(#2368).
+      if (notification.notificationType === "altFormApprovalRequest") {
+        navigate("/docs", { state: { docTab: "appr" } });
+        return;
+      }
+      const request =
+        notification.relatedEntity.type === "docRequest"
+          ? await RDocRequest(notification.relatedEntity.id).catch(() => null)
+          : null;
       navigate("/docs", {
         state: {
-          docTab:
-            notification.notificationType === "altFormApprovalRequest"
-              ? "appr"
-              : "issued",
+          docTab: "issued",
+          ...(request && { docForm: String(request.form), docStudent: String(request.target.user) }),
         },
       });
     } else if (notification.relatedEntity?.type === "alterConversation") {

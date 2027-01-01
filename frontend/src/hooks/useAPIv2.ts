@@ -72,6 +72,7 @@ import {
   TSeasonWithRegistrations,
 } from "types/seasons";
 import { TRegistration } from "types/registrations";
+import { AcademyLocaleSetting } from "i18n/locale";
 import { TSyllabus } from "types/syllabuses";
 import { TEnrollment } from "types/enrollments";
 import { TNotification, TNotificationSettings } from "types/notification";
@@ -1273,7 +1274,7 @@ export default function useAPIv2() {
    * @auth user
    */
   async function RMySelf() {
-    const { user, registrations } = await database.R({
+    const { user, registrations, academy } = await database.R({
       location: `users/current`,
     });
 
@@ -1283,7 +1284,7 @@ export default function useAPIv2() {
       ["desc"]
     );
 
-    return { user: user as TCurrentUser };
+    return { user: user as TCurrentUser, academy: academy as AcademyLocaleSetting | null | undefined };
   }
 
   /**
@@ -6329,7 +6330,7 @@ export default function useAPIv2() {
       DBoardWriterUser,
       DBoardLeave,
       RBoardMemberList,
-      DBoard,
+      DBoard: afterRowWrite(DBoard), // 지운 보드의 할 일·목표 수를 다시 읽는다(#2652)
       UBoardCoverImage,
       DBoardCoverImage,
     },

@@ -2516,7 +2516,7 @@ const AltFormBuilder = ({
             <>
               <label className={style.requiredToggle}>
                 {t("builder.field.required")}
-                <ToggleSwitch
+                <ToggleSwitch ariaLabel={t("builder.field.required")}
                   checked={field.required}
                   onChange={(v) => updateField(index, { required: v })}
                 />
@@ -2943,7 +2943,7 @@ const AltFormBuilder = ({
       {source ? saveActions : !isModernStyle && (
         <div className={style.builderHeader}>
           <div className={style.builderHeaderLeft}>
-            <button className={style.backBtn} onClick={leaveBuilder}>
+            <button type="button" className={style.backBtn} title={t("builder.header.back")} aria-label={t("builder.header.back")} onClick={leaveBuilder}>
               <Svg type="chevronLeft" width="20px" height="20px" />
             </button>
             <span className={style.rendererHeaderTitle}>
@@ -3099,7 +3099,7 @@ const AltFormBuilder = ({
                       )}
                     </div>
                     <div className={style.settingsToggle}>
-                      <ToggleSwitch
+                      <ToggleSwitch ariaLabel={t("builder.settings.weekday")}
                         checked={settings.weekdaySchedule.enabled}
                         disabled={!canEnableWeekdaySchedule(settings)}
                         onChange={(v) =>
@@ -3261,7 +3261,7 @@ const AltFormBuilder = ({
                       </div>
                     </div>
                     <div className={style.settingsToggle}>
-                      <ToggleSwitch
+                      <ToggleSwitch ariaLabel={t("builder.settings.multi")}
                         checked={settings.allowMultipleResponses}
                         onChange={(v) =>
                           setSettings((s) => ({
@@ -3283,7 +3283,7 @@ const AltFormBuilder = ({
                       </div>
                     </div>
                     <div className={style.settingsToggle}>
-                      <ToggleSwitch
+                      <ToggleSwitch ariaLabel={t("builder.settings.edit")}
                         checked={settings.allowResubmit}
                         onChange={(v) =>
                           setSettings((s) => ({ ...s, allowResubmit: v }))
@@ -3302,7 +3302,7 @@ const AltFormBuilder = ({
                       </div>
                     </div>
                     <div className={style.settingsToggle}>
-                      <ToggleSwitch
+                      <ToggleSwitch ariaLabel={t("builder.settings.required")}
                         checked={settings.requiredMode}
                         onChange={(v) =>
                           setSettings((s) => ({ ...s, requiredMode: v }))
@@ -3367,7 +3367,7 @@ const AltFormBuilder = ({
                       </div>
                     </div>
                     <div className={style.settingsToggle}>
-                      <ToggleSwitch
+                      <ToggleSwitch ariaLabel={t("builder.settings.own")}
                         checked={settings.showOwnResponse}
                         onChange={(v) =>
                           setSettings((s) => ({ ...s, showOwnResponse: v }))
@@ -3395,7 +3395,7 @@ const AltFormBuilder = ({
                       </div>
                     </div>
                     <div className={style.settingsToggle}>
-                      <ToggleSwitch
+                      <ToggleSwitch ariaLabel={t("builder.settings.quiz")}
                         checked={settings.quizMode}
                         onChange={(v) =>
                           setSettings((s) => ({
@@ -3421,7 +3421,7 @@ const AltFormBuilder = ({
                       </div>
                     </div>
                     <div className={style.settingsToggle}>
-                      <ToggleSwitch
+                      <ToggleSwitch ariaLabel={t("builder.settings.assessment")}
                         checked={settings.assessmentMode}
                         onChange={(v) =>
                           setSettings((s) => ({
@@ -3979,7 +3979,7 @@ const AltFormBuilder = ({
                       </div>
                     </div>
                     <div className={style.settingsToggle}>
-                      <ToggleSwitch
+                      <ToggleSwitch ariaLabel={t("builder.settings.members")}
                         checked={restrictMembers}
                         onChange={(v) => setRestrictMembers(v)}
                       />
@@ -4026,7 +4026,7 @@ const AltFormBuilder = ({
                       </div>
                     </div>
                     <div className={style.settingsToggle}>
-                      <ToggleSwitch
+                      <ToggleSwitch ariaLabel={t("builder.settings.writers")}
                         checked={restrictWriters}
                         onChange={(v) => setRestrictWriters(v)}
                       />
@@ -4091,7 +4091,7 @@ const AltFormBuilder = ({
                       </div>
                     </div>
                     <div className={style.settingsToggle}>
-                      <ToggleSwitch
+                      <ToggleSwitch ariaLabel={t("builder.settings.direct")}
                         checked={settings.directInputMode}
                         onChange={(v) => // 켜면 응답에만 쓰는 설정을 끈다(#2635)
                           setSettings((s) => ({ ...s, directInputMode: v, ...(v ? { requiredMode: false, allowMultipleResponses: false, allowResubmit: false } : {}) }))
@@ -4119,7 +4119,7 @@ const AltFormBuilder = ({
                       </div>
                     </div>
                     <div className={style.settingsToggle}>
-                      <ToggleSwitch
+                      <ToggleSwitch ariaLabel={t("builder.settings.share")}
                         checked={settings.shareResponses}
                         onChange={(v) =>
                           setSettings((s) => ({ ...s, shareResponses: v }))
@@ -4140,7 +4140,7 @@ const AltFormBuilder = ({
                       </div>
                     </div>
                     <div className={style.settingsToggle}>
-                      <ToggleSwitch
+                      <ToggleSwitch ariaLabel={t("builder.settings.ownerFields")}
                         checked={settings.showOwnerFields}
                         onChange={(v) =>
                           setSettings((s) => ({ ...s, showOwnerFields: v }))

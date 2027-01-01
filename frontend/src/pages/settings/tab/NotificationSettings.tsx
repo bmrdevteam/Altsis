@@ -200,7 +200,7 @@ const NotificationSettings = () => {
         </span>
       </div>
       <div className={style.controls}>
-        <ToggleSwitch
+        <ToggleSwitch ariaLabel={settingLabel(item.key)}
           key={`${item.key}-${settings[item.key]}`}
           defaultChecked={Boolean(settings[item.key])}
           onChange={(checked: boolean) => {
@@ -342,7 +342,7 @@ const NotificationSettings = () => {
                   </span>
                 </div>
                 <div className={style.controls}>
-                  <ToggleSwitch
+                  <ToggleSwitch ariaLabel={i18n.t("settings:notification.email.label")}
                     key={`email-${settings.emailEnabled}`}
                     defaultChecked={Boolean(settings.emailEnabled)}
                     onChange={(checked: boolean) => {

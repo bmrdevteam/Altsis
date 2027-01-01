@@ -34,7 +34,8 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import { useAuth } from "contexts/authContext";
-import { isSchoolManager } from "utils/schoolManager";
+import { isCourseMentor } from "utils/evaluationForm";
+import { seasonStatus } from "utils/seasonStatus";
 import { printPage } from "utils/printArea";
 import style from "style/pages/courses/course.module.scss";
 
@@ -55,6 +56,7 @@ import CourseCoverImage, {
 import useRegisterAlterSyllabusView from "hooks/useRegisterAlterSyllabusView";
 import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 import { COURSE_LIST_TAB, courseListPath } from "pages/courses/courseTabKeys";
+import { TSeason } from "types/seasons";
 
 type Props = {};
 
@@ -62,18 +64,21 @@ const CoursePid = (props: Props) => {
   const { pid } = useParams<"pid">();
   const { currentSeason, currentUser, currentRegistration, currentSchool } =
     useAuth();
-  const { SyllabusAPI } = useAPIv2();
+  const seasonState = seasonStatus(currentRegistration, currentSeason);
+  const { SeasonAPI, SyllabusAPI } = useAPIv2();
   const navigate = useAppNavigate();
 
   const [isLoading, setIsLoading] = useState<boolean>(true);
   // Alter가 확인 카드로 강의계획서 세부 항목을 저장하면(save_syllabus_info) 계획서를 다시 읽는다.
   useEffect(() => onAlterRefresh("syllabus", () => setIsLoading(true)), []);
   const [syllabus, setSyllabus] = useState<any>();
+  /** 이 수업의 학기. 계획서 양식과 교과 이름을 여기서 읽는다. */
+  const [courseSeason, setCourseSeason] = useState<TSeason>();
 
   useRegisterAlterSyllabusView({
     enabled: !!syllabus && !isLoading,
     course: syllabus,
-    formSyllabus: currentSeason?.formSyllabus,
+    formSyllabus: courseSeason?.formSyllabus,
   });
 
   const [confirmStatusPopupActive, setConfirmStatusPopupActive] =
@@ -83,9 +88,9 @@ const CoursePid = (props: Props) => {
 
   const metaItems = () => {
     const items = [];
-    if (currentSeason?.subjects?.label) {
+    if (courseSeason?.subjects?.label) {
       items.push({
-        label: _.join(currentSeason.subjects.label, "/"),
+        label: _.join(courseSeason.subjects.label, "/"),
         value: _.join(syllabus.subject, "/"),
       });
     }
@@ -113,55 +118,50 @@ const CoursePid = (props: Props) => {
   };
 
   useEffect(() => {
-    if (isLoading && pid && currentUser?._id && currentSeason?._id) {
-      SyllabusAPI.RSyllabus({ params: { _id: pid } })
-        .then(({ syllabus }) => {
-          setSyllabus(syllabus);
+    if (!isLoading || !pid || !currentUser?._id || seasonState === "loading") return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const { syllabus } = await SyllabusAPI.RSyllabus({ params: { _id: pid } });
+        if (cancelled) return;
+        const toList = () => navigate(courseListPath(COURSE_LIST_TAB.created), { replace: true });
+        if (seasonState === "ready" && syllabus.season !== currentSeason._id) return toList();
+        if (isCourseMentor(currentUser, syllabus, currentSchool?._id)) {
+          return navigate("/courses/mentoring/" + syllabus._id, { replace: true });
+        }
+        if (syllabus.user !== currentUser._id) return toList();
+        // 등록한 학기가 없으면 수업의 학기를 읽는다
+        const season =
+          seasonState === "ready" ? currentSeason : (await SeasonAPI.RSeason({ params: { _id: syllabus.season } })).season;
+        if (cancelled) return;
 
-          if (syllabus.season !== currentSeason._id) {
-            navigate(courseListPath(COURSE_LIST_TAB.created), { replace: true });
-            return;
+        // is this syllabus fully confirmed?
+        let confirmedCnt = 0;
+        for (let teacher of syllabus?.teachers) {
+          if (teacher.confirmed) {
+            confirmedCnt += 1;
           }
-          if (
-            _.find(syllabus.teachers, { _id: currentUser._id }) ||
-            isSchoolManager(
-              currentUser,
-              syllabus.school || currentSchool?._id
-            )
-          ) {
-            navigate("/courses/mentoring/" + syllabus._id, { replace: true });
-            return;
-          }
-          if (syllabus.user !== currentUser._id) {
-            navigate(courseListPath(COURSE_LIST_TAB.created), { replace: true });
-            return;
-          }
-
-          // is this syllabus fully confirmed?
-          let confirmedCnt = 0;
-          for (let teacher of syllabus?.teachers) {
-            if (teacher.confirmed) {
-              confirmedCnt += 1;
-            }
-          }
-          setConfirmedStatus(
-            confirmedCnt === 0
-              ? "notConfirmed"
-              : confirmedCnt === syllabus?.teachers.length
-              ? "fullyConfirmed"
-              : "semiConfirmed"
-          );
-        })
-        .then(() => {
-          setIsLoading(false);
-        })
-        .catch((err) => {
-          ALERT_ERROR(err);
-          navigate("/courses");
-        });
-    }
-    return () => {};
-  }, [isLoading, pid, currentUser, currentSeason]);
+        }
+        setConfirmedStatus(
+          confirmedCnt === 0
+            ? "notConfirmed"
+            : confirmedCnt === syllabus?.teachers.length
+            ? "fullyConfirmed"
+            : "semiConfirmed"
+        );
+        setSyllabus(syllabus);
+        setCourseSeason(season);
+        setIsLoading(false);
+      } catch (err) {
+        if (cancelled) return;
+        ALERT_ERROR(err);
+        navigate("/courses");
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [isLoading, pid, currentUser, currentSeason, seasonState]);
 
   return !isLoading ? (
     <>
@@ -270,7 +270,7 @@ const CoursePid = (props: Props) => {
           type="syllabus"
           auth="view"
           defaultValues={syllabus.info}
-          data={currentSeason?.formSyllabus}
+          data={courseSeason?.formSyllabus}
         />
       </div>
       {confirmStatusPopupActive && (

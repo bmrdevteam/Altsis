@@ -1,7 +1,7 @@
 import i18n from "i18n";
 import React, { useState } from "react";
 import style from "../editor.module.scss";
-import { formatChartValue, valueDomain } from "../functions/chartData";
+import { axisSettings, formatChartValue, valueDomain } from "../functions/chartData";
 import {
   barPath, fitLabel,
   insideLabelColor,
@@ -43,8 +43,7 @@ const CartesianChart = ({
   const domain = valueDomain(data, {
     stacked,
     includeZero: isBar || isArea,
-    min: config.min,
-    max: config.max,
+    ...axisSettings(config),
   });
   const tickLabels = domain.ticks.map((t) => formatChartValue(t));
   const showValues = config.valueLabels !== "none";

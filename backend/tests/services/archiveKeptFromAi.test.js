@@ -52,6 +52,19 @@ describe("AI에 보내지 않는 기록 항목", () => {
     expect(isLabelKeptFromAi(undefined, "상담 기록")).toBe(false);
   });
 
+  test("문서함이 보낸 글에 막힌 항목이 들었으면 값을 뺀다", () => {
+    const ask = (archiveLabels) => ({ pageType: "docs", label: "생활기록부", chatSnapshot: { items: [1], archiveLabels }, sourceText: "붙인 파일" });
+    const review = (archiveLabels) => ({ pageType: "docs", label: "생활기록부", documentText: "글", fieldNames: ["내용"], archiveLabels });
+    const rest = { pageType: "docs", label: "생활기록부" };
+    expect(withoutKeptRecords(ask(["독서 활동", "상담 기록"]), school)).toEqual({ ...rest, sourceText: "붙인 파일" });
+    expect(withoutKeptRecords(review(["상담 기록"]), school)).toEqual({ ...rest, archiveLabels: ["상담 기록"] });
+    // 이름을 보내지 않는 예전 화면은 막힌 항목이 있는 학교에서만 뺀다
+    expect(withoutKeptRecords(ask(undefined), school)).toEqual({ ...rest, sourceText: "붙인 파일" });
+    for (const [context, where] of [[ask(["독서 활동"]), school], [review([]), school], [ask(undefined), { formArchive: [reading] }], [rest, school]]) {
+      expect(withoutKeptRecords(context, where)).toBe(context);
+    }
+  });
+
   test("이 값을 모르는 화면이나 Alter가 양식을 저장해도 풀리지 않는다", () => {
     const { keepFromAi, ...old } = counsel;
     expect(withKeptFlags([old, reading], school.formArchive)[0].keepFromAi).toBe(true);

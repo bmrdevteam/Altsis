@@ -1,6 +1,8 @@
 import i18n from "i18n";
-import { Navigate, useParams } from "react-router-dom";
+import { Navigate, useLocation, useParams } from "react-router-dom";
 import { useAuth } from "contexts/authContext";
+import { loginPathWithReturn } from "utils/loginReturn";
+import { isAllowedGrade } from "utils/schoolManager";
 
 /**
  * 로그인·권한을 확인하는 감싸개.
@@ -16,8 +18,9 @@ const RequireAuth = ({
 }) => {
   const { currentUser, currentSchool } = useAuth();
   const { academyId: urlAcademyId } = useParams<{ academyId: string }>();
+  const location = useLocation();
 
-  if (currentUser && auth !== undefined && !auth.includes(currentUser.auth)) {
+  if (currentUser && auth !== undefined && !isAllowedGrade(currentUser, auth)) {
     alert(i18n.t("common:util.badAccess"));
     if (currentUser.academyId && currentSchool?.schoolId) {
       return (
@@ -28,9 +31,9 @@ const RequireAuth = ({
   }
 
   if (!currentUser) {
-    // 주소에 학원이 있으면 그 학원 로그인 화면으로
+    // 주소에 학원이 있으면 그 학원 로그인 화면으로. 로그인하면 열려던 주소로 돌아온다(#2667)
     if (urlAcademyId) {
-      return <Navigate to={`/${urlAcademyId}/login`} replace />;
+      return <Navigate to={loginPathWithReturn(`/${urlAcademyId}/login`, urlAcademyId, location)} replace />;
     }
     return <Navigate to="/login" replace />;
   }

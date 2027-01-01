@@ -62,6 +62,18 @@ export const goalSectionLabel = (sectionKey: string, title?: string): string => 
   return key ? i18n.t(`pages:goals.sec.${key}`) : title ?? sectionKey;
 };
 
+/** 사이드바 항목의 이름. 이름이 겹치면(개설·담당 수업의 「총 학점」) 묶음 이름을 앞에 붙인다(#2633). */
+export const goalChipLabels = (chips: { id: string; label: string }[]): Map<string, string> => {
+  const names = chips.map((c) => ({ id: c.id, name: goalItemLabel(c.id, c.label) }));
+  return new Map(
+    names.map(({ id, name }) => {
+      const twin = names.some((other) => other.id !== id && other.name === name);
+      const section = SECTION_KEYS.find((key) => id.startsWith(`${key}:`));
+      return [id, twin && section ? `${goalSectionLabel(section)} · ${name}` : name] as [string, string];
+    })
+  );
+};
+
 /** 요약 값의 단위 글(「3과목」「2학점」) → 사전 키 */
 const UNIT_KEY = { 과목: "courses", 학점: "credits", 시수: "slots", 개: "count", 명: "people", 건: "entries" } as const;
 /** 「숫자 + 단위」 꼴. 단위 글자는 정규식에 적지 않고 위 표에서 찾는다. */

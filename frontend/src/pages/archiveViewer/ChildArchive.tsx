@@ -1,11 +1,14 @@
 import i18n from "i18n";
 /**
  * 학부모가 자녀의 기록을 본다(#2363). 보기만 하며, 학교가 학부모 조회를 연 양식만 열린다.
- * 자녀 목록은 학기 조회가 돌려주는 등록 명단이다(학부모에게는 자기 등록과 자녀 등록만 온다).
+ * 학기 명단은 학부모가 아닌 사람에게는 그 학기 학생 모두가 오므로, 나와 학부모로 이어진 학생만 자녀로 센다.
  */
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { useAuth } from "contexts/authContext";
+import { skipForAlter } from "utils/archiveKeptFromAi";
+import Loading from "components/loading/Loading";
+import { seasonStatus } from "utils/seasonStatus";
 import style from "style/pages/archive.module.scss";
 import pickerStyle from "pages/admin/schools/tab/seasons/tab/registrations/parentPicker.module.scss";
 import ArrayView from "./tab/ArrayView";
@@ -21,19 +24,21 @@ const decodeLabel = (raw: string) => {
 
 const ChildArchive = () => {
   const { pid } = useParams();
-  const { currentSchool, currentSeason } = useAuth();
+  const { currentUser, currentRegistration, currentSchool, currentSeason } = useAuth();
   const label = decodeLabel(pid || "");
   const form = currentSchool?.formArchive?.find((item) => item.label === label);
-  const children = (currentSeason?.registrations ?? []).filter((reg) => reg.role === "student");
-  const [childId, setChildId] = useState<string>();
+  const children = (currentSeason?.registrations ?? []).filter(
+    (reg) => reg.role === "student" && reg.parents?.some((parent) => parent.user === currentUser?._id)
+  );
+  const [pickedId, setPickedId] = useState<string>();
+  const childId = (children.find((child) => child._id === pickedId) ?? children[0])?._id;
 
-  useEffect(() => {
-    if (!children.some((child) => child._id === childId)) {
-      setChildId(children[0]?._id);
-    }
-  }, [children, childId]);
+  if (seasonStatus(currentRegistration, currentSeason) === "loading") {
+    return <Loading height={"calc(100vh - 55px)"} />;
+  }
 
-  if (!form || form.authParent !== "view") {
+  const isParent = currentRegistration?.role === "parent" || children.length > 0;
+  if (!isParent || form?.authParent !== "view") {
     return (
       <div className={style.section}>
         <div className={style.title}>{label}</div>
@@ -43,7 +48,7 @@ const ChildArchive = () => {
   }
 
   return (
-    <div className={style.section}>
+    <div className={style.section} {...skipForAlter(form.keepFromAi === true)}>
       <div className={style.title}>{label}</div>
       {children.length > 1 && (
         <div className={pickerStyle.views} role="group" aria-label={i18n.t("pages:archiveViewer.children")}>
@@ -53,7 +58,7 @@ const ChildArchive = () => {
               type="button"
               aria-pressed={child._id === childId}
               className={`${pickerStyle.view} ${child._id === childId ? pickerStyle.viewOn : ""}`}
-              onClick={() => setChildId(child._id)}
+              onClick={() => setPickedId(child._id)}
             >
               {child.userName}
             </button>
