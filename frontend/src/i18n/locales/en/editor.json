@@ -112,6 +112,7 @@
     "hint": "Enter the URL to link the selected text to."
   },
   "md": {
+    "body": "Body",
     "placeholder": "Write something...",
     "draftBanner": "A saved draft is available ({{ago}})",
     "restore": "Restore",

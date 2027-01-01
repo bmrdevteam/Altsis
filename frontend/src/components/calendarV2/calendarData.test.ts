@@ -115,4 +115,19 @@ describe("여러 날 일정의 띠", () => {
     const spans = spansOf([vacation, allDay("교사 연수", "2027-01-05", "2027-01-07")], "2027-01-03");
     expect(spans.map((span) => [span.title, span.lane])).toEqual([["겨울방학", 0], ["교사 연수", 1]]);
   });
+
+  it("겹치지 않는 일정은 길이와 상관없이 빈 첫 줄에 놓고, 줄 수는 날짜마다 센다", () => {
+    const calendar = new Calendar({ startDate: "2027-03-01", endDate: "2027-03-31" });
+    calendar.addCustomEvents([allDay("긴 연수", "2027-03-10", "2027-03-13"), allDay("답사", "2027-03-08", "2027-03-09"), allDay("개교기념일", "2027-03-07", "2027-03-07"), allDay("생일", "2027-03-10", "2027-03-10")], "schoolCalendar");
+    const first = new DateItem({ text: "2027-03-07" });
+    const week = calendar.getEventMap(first, first.getDateItemAfter(6));
+    const days = Array.from(week.keys());
+    const lanes = (result: ReturnType<typeof computeSpanningEvents>) => result.spans.map((span) => [span.event.title, span.lane]);
+    const withSingles = computeSpanningEvents(days, week, (event) => event.isAllday);
+    expect(lanes(withSingles)).toEqual([["개교기념일", 0], ["답사", 0], ["긴 연수", 0], ["생일", 1]]);
+    expect(withSingles).toMatchObject({ maxLanes: 2, colLanes: [1, 1, 1, 2, 1, 1, 1] });
+    const multiOnly = computeSpanningEvents(days, week);
+    expect(lanes(multiOnly)).toEqual([["답사", 0], ["긴 연수", 0]]);
+    expect(multiOnly.colLanes).toEqual([0, 1, 1, 1, 1, 1, 1]);
+  });
 });

@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-ac18bbf019697a4c -->
+<!-- guide-source-ko: sha256-89446c7f19d37b4a -->
 # Activities
 
 With an activity, you write questions, publish them, and read the responses in a table. Club sign-ups, meeting times, field trip fees, short quizzes, and reflection papers are all activities. An activity closes by itself when the seats run out, and it shows you the names of those who have not submitted.
@@ -49,7 +49,7 @@ You write questions in the activity's “Form” tab. Start with what you really
 | ① | Form and Settings | Questions live in “Form”. Dates and rules live in “Settings”. |
 | ② | Question | The words your respondents see. |
 | ③ | Question type | Sets the shape of the answer, such as multiple choice, a paragraph, or a date. |
-| ④ | Advanced | Holds conditional display, the sign-up method, points, and answers. |
+| ④ | Advanced | Holds conditional display and the sign-up method. |
 | ⑤ | Required | When this is on, the question cannot be left blank. |
 | ⑥ | Toolbar | Adds common questions right away. The “+” at the top adds a short answer. |
 
@@ -217,10 +217,10 @@ To move a response to another academy, use “Export” in the same window to do
 Altsis grades questions with a fixed answer right away. Turn on “Quiz mode” in the activity's “Settings” tab.
 
 1. In the “Settings” tab, turn on “Quiz mode”.
-2. Go back to the “Form” tab and open “Advanced” on a question.
-3. Under “Quiz settings”, enter the points and the answer.
+2. Go back to the “Form” tab and press a question.
+3. Under “Quiz settings” below the options, enter the points and the answer. If the points are empty, choosing an answer fills in 1.
 4. Choose when to “Show score” and “Show answers”.
-5. Press “Publish”. If a question is missing its answer, you are told which one.
+5. Press “Publish”. If a question is missing its answer or its points, you are told which one.
 
 Multiple choice, dropdown, checkbox, and number questions are checked against the answer and graded at once. For short answers and paragraphs, you choose one of two ways.
 

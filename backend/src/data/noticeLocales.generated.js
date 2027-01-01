@@ -51,32 +51,32 @@ export const NOTICE_LOCALES = {
     },
     "class": {
       "invited": {
-        "title": "{{classTitle}} 수업에 초대되었습니다",
-        "description": "{{userName}}님이 {{classTitle}} 수업에 초대하였습니다."
+        "title": "「{{classTitle}}」 수업에 초대되었습니다",
+        "description": "{{userName}}님이 「{{classTitle}}」 수업에 초대하였습니다."
       },
       "inviteCancelled": {
-        "title": "{{classTitle}} 수업 초대가 취소되었습니다",
-        "description": "{{userName}}님이 {{classTitle}} 수업 초대를 취소하였습니다."
+        "title": "「{{classTitle}}」 수업 초대가 취소되었습니다",
+        "description": "{{userName}}님이 「{{classTitle}}」 수업 초대를 취소하였습니다."
       },
       "approved": {
-        "title": "{{classTitle}} 수업이 승인되었습니다",
-        "description": "{{userName}}님이 {{classTitle}} 수업을 승인하였습니다."
+        "title": "「{{classTitle}}」 수업이 승인되었습니다",
+        "description": "{{userName}}님이 「{{classTitle}}」 수업을 승인하였습니다."
       },
       "approvalCancelled": {
-        "title": "{{classTitle}} 수업 승인이 취소되었습니다",
-        "description": "{{userName}}님이 {{classTitle}} 수업 승인을 취소하였습니다."
+        "title": "「{{classTitle}}」 수업 승인이 취소되었습니다",
+        "description": "{{userName}}님이 「{{classTitle}}」 수업 승인을 취소하였습니다."
       }
     },
     "post": {
       "new": {
         "title": "[새 게시글] {{title}}",
-        "description": "{{boardName}}에 새 게시글이 등록되었습니다."
+        "description": "「{{boardName}}」에 새 게시글이 등록되었습니다."
       }
     },
     "board": {
       "invited": {
-        "title": "{{boardName}} 보드에 초대되었습니다",
-        "description": "{{userName}}님이 \"{{boardName}}\" 보드에 초대했습니다."
+        "title": "「{{boardName}}」 보드에 초대되었습니다",
+        "description": "{{userName}}님이 「{{boardName}}」 보드에 초대했습니다."
       }
     },
     "approval": {
@@ -215,31 +215,31 @@ export const NOTICE_LOCALES = {
     },
     "class": {
       "invited": {
-        "title": "You were invited to {{classTitle}}",
-        "description": "{{userName}} invited you to {{classTitle}}."
+        "title": "You were invited to \"{{classTitle}}\"",
+        "description": "{{userName}} invited you to \"{{classTitle}}\"."
       },
       "inviteCancelled": {
-        "title": "Your invitation to {{classTitle}} was canceled",
-        "description": "{{userName}} canceled your invitation to {{classTitle}}."
+        "title": "Your invitation to \"{{classTitle}}\" was canceled",
+        "description": "{{userName}} canceled your invitation to \"{{classTitle}}\"."
       },
       "approved": {
-        "title": "{{classTitle}} was approved",
-        "description": "{{userName}} approved {{classTitle}}."
+        "title": "\"{{classTitle}}\" was approved",
+        "description": "{{userName}} approved \"{{classTitle}}\"."
       },
       "approvalCancelled": {
-        "title": "Approval of {{classTitle}} was canceled",
-        "description": "{{userName}} canceled the approval of {{classTitle}}."
+        "title": "Approval of \"{{classTitle}}\" was canceled",
+        "description": "{{userName}} canceled the approval of \"{{classTitle}}\"."
       }
     },
     "post": {
       "new": {
         "title": "[New post] {{title}}",
-        "description": "A new post was added to {{boardName}}."
+        "description": "A new post was added to \"{{boardName}}\"."
       }
     },
     "board": {
       "invited": {
-        "title": "You were invited to the board {{boardName}}",
+        "title": "You were invited to the board \"{{boardName}}\"",
         "description": "{{userName}} invited you to the board \"{{boardName}}\"."
       }
     },

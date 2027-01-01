@@ -32,3 +32,9 @@ test("읽는 동안에는 「표시할 항목이 없습니다」라고 하지 �
   await act(async () => answer({ display: hidden }));
   expect(await screen.findByText("표시할 항목이 없습니다.")).toBeTruthy();
 });
+
+test("접은 메뉴의 단추는 남은 수만이 아니라 「목표」라고 불린다", async () => {
+  mockGoals = Promise.resolve({ display: { enrolled: false, archive: false }, board: { items: [], current: 0, total: 5 } });
+  render(<GoalsSidebarWidget open={false} />);
+  expect(await screen.findByRole("button", { name: /^목표/ })).toBeTruthy();
+});

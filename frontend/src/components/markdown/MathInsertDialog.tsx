@@ -17,7 +17,7 @@ type Props = {
 const MathInsertDialog = ({
   onSubmit,
   onClose,
-  initialLatex = "E = mc^2",
+  initialLatex = "",
   initialMode = "inline",
   lockMode = false,
   title = i18n.t("editor:math.insertTitle"),

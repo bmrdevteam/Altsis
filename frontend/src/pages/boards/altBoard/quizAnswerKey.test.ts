@@ -1,4 +1,4 @@
-import { answerKeyText, answerAfterRemove, answerAfterRename, quizAnswerMissing, quizHandGraded, toggleCorrectOption, withAcceptedAnswer } from "./quizAnswerKey";
+import { answerKeyText, answerAfterRemove, answerAfterRename, quizAnswerMissing, quizHandGraded, quizPointsMissing, toggleCorrectOption, withAcceptedAnswer, withDefaultPoints } from "./quizAnswerKey";
 
 test("보기를 고치면 정답도 따라간다(#2621)", () => {
   expect(answerAfterRename("서울", "서울", "서울특별시")).toBe("서울특별시");
@@ -32,4 +32,22 @@ test("맞는 답은 띄어쓰기만 다르면 더하지 않는다", () => {
   expect(withAcceptedAnswer(["광합성 작용"], " 광합성작용 ")).toEqual(["광합성 작용"]);
   expect(withAcceptedAnswer(["광합성 작용"], "광합성")).toEqual(["광합성 작용", "광합성"]);
   expect(withAcceptedAnswer([], "  ")).toEqual([]);
+});
+
+test("정답은 있는데 배점이 없는 문항을 짚는다", () => {
+  const field = (more: object) => ({ label: "도시", type: "radio", permission: "respondent", correctAnswer: "서울", ...more }) as any;
+  expect(quizPointsMissing([field({}), field({ label: "영점", points: 0 }), field({ label: "다섯", points: 5 })])).toEqual(["도시", "영점"]);
+  expect(quizPointsMissing([field({ label: "까닭", type: "text", correctAnswer: ["빛"] }), field({ label: "체크", type: "checkbox", correctAnswer: false })])).toEqual(["까닭", "체크"]);
+  expect(quizPointsMissing([field({ correctAnswer: undefined }), field({ permission: "owner" }), field({ type: "file" })])).toEqual([]);
+});
+
+test("정답을 넣을 때 빈 배점만 1점으로 채운다. 적은 0과 배점은 그대로다", () => {
+  const field = (points?: number | null) => ({ type: "radio", points }) as any;
+  const patch = { correctAnswer: "서울" };
+  expect(withDefaultPoints(field(), patch)).toEqual({ correctAnswer: "서울", points: 1 });
+  expect(withDefaultPoints(field(null), patch)).toEqual({ correctAnswer: "서울", points: 1 });
+  expect(withDefaultPoints(field(0), patch)).toBe(patch);
+  expect(withDefaultPoints(field(5), patch)).toBe(patch);
+  expect(withDefaultPoints(field(), { correctAnswer: undefined })).toEqual({ correctAnswer: undefined });
+  expect(withDefaultPoints(field(), { correctAnswer: [] })).toEqual({ correctAnswer: [] });
 });

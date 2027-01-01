@@ -86,6 +86,14 @@ test("시각을 건드리지 않고 고치면 초까지 그대로 보낸다", as
   expect(api.UNote).toHaveBeenCalledWith(expect.objectContaining({ kind: "reminder", id: "r1" }), { text: "버스 인원", at, files: [] });
 });
 
+test("고치려고 열면 커서가 글 끝에 있다", async () => {
+  await open([memo("1", "열쇠는 서랍")]);
+  await click("열쇠는 서랍");
+  const body = screen.getByRole("textbox") as HTMLTextAreaElement;
+  expect(body).toHaveFocus();
+  expect([body.selectionStart, body.selectionEnd]).toEqual([6, 6]);
+});
+
 test("네모를 누르면 끝내고 사라진다. 실패하면 남는다", async () => {
   await open([memo("1", "하나"), memo("2", "둘")]);
   await click("하나 끝내기");

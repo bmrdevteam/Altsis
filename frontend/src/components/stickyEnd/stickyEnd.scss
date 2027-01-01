@@ -34,4 +34,9 @@ table[data-sticky-end] {
   table[data-sticky-end~="#{$i}"] > thead > tr > :nth-last-child(#{$i}):not([colspan]) {
     z-index: 3;
   }
+
+  /* 가려진 칸이 있을 때만 맨 왼쪽 붙인 칸에 경계를 긋는다(왼쪽에 남는 칸 .sticky와 같은 선) */
+  table[data-sticky-end-edge="#{$i}"] > * > tr > :nth-last-child(#{$i}):not([colspan]) {
+    box-shadow: -1px 0 0 var(--accent-4);
+  }
 }
