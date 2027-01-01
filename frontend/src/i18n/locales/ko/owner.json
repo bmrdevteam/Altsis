@@ -525,6 +525,20 @@
       "error": "확인 못 함",
       "ok": "확인됨"
     },
+    "reason": {
+      "STUDENT_DENIED": "학생 계정",
+      "ROLE_DENIED": "권한 없음",
+      "SCOPE_DENIED": "권한 범위 밖",
+      "FORBIDDEN": "권한 없음",
+      "SEASON_READ_ONLY": "활성 학기 아님",
+      "SEASON_REQUIRED": "학기 등록 없음",
+      "FLAG_OFF": "기능 꺼짐",
+      "CHIP_SCOPE": "고른 스킬 밖",
+      "NOT_FOUND": "찾지 못함",
+      "CHANGED_SINCE_CARD": "그사이 바뀜",
+      "INVALID_INPUT": "입력이 맞지 않음",
+      "FAILED": "저장 실패"
+    },
     "tool": {
       "model-router": "모델 라우터",
       "call_external_tool": "외부 도구",

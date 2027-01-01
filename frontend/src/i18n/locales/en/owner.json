@@ -525,6 +525,20 @@
       "error": "Could not confirm",
       "ok": "Confirmed"
     },
+    "reason": {
+      "STUDENT_DENIED": "Student account",
+      "ROLE_DENIED": "No permission",
+      "SCOPE_DENIED": "Outside permissions",
+      "FORBIDDEN": "No permission",
+      "SEASON_READ_ONLY": "Season not active",
+      "SEASON_REQUIRED": "Not registered in a season",
+      "FLAG_OFF": "Feature off",
+      "CHIP_SCOPE": "Outside the chosen skill",
+      "NOT_FOUND": "Not found",
+      "CHANGED_SINCE_CARD": "Changed meanwhile",
+      "INVALID_INPUT": "Invalid input",
+      "FAILED": "Could not save"
+    },
     "tool": {
       "model-router": "Model router",
       "call_external_tool": "External tool",

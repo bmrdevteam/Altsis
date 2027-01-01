@@ -1,6 +1,7 @@
 import i18n from "i18n";
 import { formatDateTime, formatDayWith, formatTimeWith } from "i18n/format";
 import { addDays, screenDayKey, screenTextToInstant, todayKey } from "i18n/schoolTime";
+import { skillDisplayName } from "layout/navbar/alterUi/draftLabels";
 import { alterToolLabel } from "utils/alterToolLabel";
 import { TAlterAuditRecord } from "types/alterAudits";
 
@@ -57,8 +58,16 @@ export const decisionLabel = (decision?: string) =>
     ? i18n.t(`owner:audit.decision.${decision as TDecision}` as const)
     : decision || "-";
 
-/** Alter 도구 id → 화면 이름(utils/alterToolLabel.ts). 사전에 없는 id는 그대로 보인다. */
-const toolName = (id: string) => alterToolLabel(id);
+/**
+ * 기록의 id → 화면 이름. 도구(owner:audit.tool.*), 초안 스킬(Alter 설정 카드의 제목), 그 밖의 스킬(Alter 스킬 이름) 순으로 찾고,
+ * 사전에 없는 id(학교가 만든 스킬)는 그대로 보인다.
+ */
+const toolName = (id: string) => {
+  const tool = alterToolLabel(id);
+  if (tool !== id) return tool;
+  const title = `alter:setupTitle.${id.replace(/-draft$/, "")}`;
+  return id.endsWith("-draft") && i18n.exists(title) ? i18n.t(title as "alter:setupTitle.document") : skillDisplayName(id);
+};
 
 /** `mcp:<도구>`는 외부 AI 연결로 부른 도구다. */
 export const skillLabel = (skillId?: string) => {
@@ -66,6 +75,18 @@ export const skillLabel = (skillId?: string) => {
   if (!id) return "-";
   if (id.startsWith("mcp:")) return i18n.t("owner:audit.externalAi", { name: toolName(id.slice(4)) });
   return toolName(id);
+};
+
+/**
+ * 기록의 사유. 실행·제안 같은 판정의 사유 코드(ALLOW, before_execute …)는 판정을 되풀이할 뿐이라 보이지 않고,
+ * 거절은 화면 말로 적는다. 사전에 없는 코드와 라우터 비교 결과는 찾아볼 수 있게 그대로 둔다.
+ */
+export const reasonLabel = (row: Pick<TAlterAuditRecord, "decision" | "reasonCode">) => {
+  const code = row.reasonCode || "";
+  if (row.decision === "shadow") return code;
+  if (row.decision !== "deny") return "";
+  const key = `owner:audit.reason.${code}`;
+  return code && i18n.exists(key) ? i18n.t(key as "owner:audit.reason.ROLE_DENIED") : code;
 };
 
 /** 그날의 마지막 분(23:59) 뒤로 59.999초 */
@@ -101,7 +122,7 @@ export const filterAudits = (records: TAlterAuditRecord[], filter: TAuditFilter)
     }
     if (filter.kind && !matchesKind(row, filter.kind)) return false;
     if (!text) return true;
-    return [row.userName, row.userId, row.skillId, skillLabel(row.skillId), row.reasonCode, row.compare]
+    return [row.userName, row.userId, row.skillId, skillLabel(row.skillId), row.reasonCode, reasonLabel(row), row.compare]
       .some((value) => String(value || "").toLowerCase().includes(text));
   });
 };
