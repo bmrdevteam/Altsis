@@ -15,7 +15,7 @@ export const FORM_WRITER_GROUPS = Object.freeze(["manager", "teacher", "student"
  * @returns {boolean}
  */
 export const isAccessListCustom = (access) =>
-  !!access && (FORM_MEMBER_GROUPS.some((group) => access.groups?.[group]) || (access.users || []).length > 0);
+  !!access && (FORM_MEMBER_GROUPS.some((group) => access.groups?.[group] === true) || (access.users || []).length > 0);
 
 const normalizeAccess = (access, allowed) => {
   if (!access) return undefined;

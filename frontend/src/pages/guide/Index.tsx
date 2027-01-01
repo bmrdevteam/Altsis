@@ -11,7 +11,7 @@ import {
   finalizeChatSnapshot,
 } from "utils/alterChatSnapshot";
 import { isAltsisPageUrl, isSiteDocs, SITE_DOCS_BASE } from "pages/altsis/altsisPath";
-import { downloadGuideBook } from "pages/altsis/guideBooks";
+import BookReader, { useOpenBook } from "pages/altsis/BookReader";
 import GuideToc from "./GuideToc";
 import { GUIDE_DOCS, GUIDE_DOCS_BY_LOCALE } from "./guideDocs.generated";
 import { guideDocsFor } from "./guideLocale";
@@ -138,6 +138,7 @@ const Guide = () => {
     return stop;
   }, [location.hash, markdown]);
 
+  const openBook = useOpenBook();
   const onBodyClick = (event: MouseEvent<HTMLDivElement>) => {
     const anchor = (event.target as HTMLElement).closest("a");
     if (!anchor) return;
@@ -147,7 +148,7 @@ const Guide = () => {
       navigate(`${location.pathname}${location.search}${href}`);
       return;
     }
-    if (downloadGuideBook(href)) {
+    if (openBook(href)) {
       event.preventDefault();
       return;
     }
@@ -187,6 +188,7 @@ const Guide = () => {
           </div>
         )}
       </div>
+      <BookReader />
     </div>
   );
 };

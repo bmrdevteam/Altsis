@@ -207,6 +207,17 @@ describe("신청과 결재선", () => {
     expect(done.request.status).toBe("rejected");
   });
 
+  test("결재하면 그 결재자의 읽지 않은 요청 알림을 거둔다(#2368)", async () => {
+    const { request } = await submit();
+    const notice = (user) =>
+      Notification(academyId).create({ type: "received", user: user._id, userId: user.userId, userName: user.userName, title: "t", notificationType: "altFormApprovalRequest", relatedEntity: { type: "docRequest", id: request._id }, checked: false });
+    const [mine, next] = [await notice(ctx.homeroom), await notice(ctx.boss)];
+    const done = await actOnDocRequest({ academyId, form: ctx.form, studentReg: ctx.studentReg, request: request.toObject(), user: person(ctx.homeroom), status: "approved" });
+    expect(done.ok).toBe(true);
+    expect(await Notification(academyId).countDocuments({ _id: mine._id })).toBe(0);
+    expect(await Notification(academyId).countDocuments({ _id: next._id })).toBe(1); // 다음 결재자의 알림은 그대로
+  });
+
   test("신청자만 결재 시작 전에 취소한다", async () => {
     const { request } = await submit();
     const notice = (user, over = {}) =>

@@ -165,6 +165,7 @@
     "requestsN": "Requests {{n}}",
     "issuesN": "Issued {{n}}",
     "cancelRequest": "Cancel request",
+    "cancelRequestConfirm": "Cancel this request?",
     "issueAgain": "Issue again",
     "issueNo": "No. {{no}}",
     "editionDate": "Ed. {{edition}} · {{date}}",
@@ -400,6 +401,13 @@
     "byKey": "Choose by key",
     "path": "Where to go",
     "notes": "Good to know",
+    "book": {
+      "large": "Larger",
+      "get": "Download",
+      "window": "New window",
+      "page": "Page {{at}} of {{count}}",
+      "failed": "Could not open the book. Use “Download” to get the file."
+    },
     "who": {
       "all": "Everyone",
       "admin": "Admin",

@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-fc97c5f44164aa3d -->
+<!-- guide-source-ko: sha256-e0d522b16a8a61bf -->
 # Alter, your AI assistant
 
 ## Alter chats and drafts <!-- alter alter -->
@@ -15,6 +15,7 @@ Alter reads the screen you are on and writes a draft.
 - You choose the type and the sources to read before it writes.
 - Drafts come as cards. Nothing goes on your screen until you press “Apply”.
 - You can undo it after you add it.
+- Ask once to find who has not submitted and write a text to their parents.
 - Ask how to do something, and it answers from the guide and opens the screen you name.
 
 **Good to know**
@@ -97,6 +98,7 @@ Ask about school data and see the answer in a table.
 **What it does**
 
 - It looks through courses, enrollments, evaluations, records, events, and board posts.
+- It finds periods when several people are all free and counts the lessons left before an exam.
 - See tables and totals, and download them as Excel.
 
 **Good to know**
