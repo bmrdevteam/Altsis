@@ -11,7 +11,7 @@
 import { schoolTabPath } from "../lib/screenPaths.js";
 import { z } from "zod";
 import { AlterError } from "../../core/errors.js";
-import { listParam, sayDone, sayParts } from "../../core/say.js";
+import { listParam, say, sayDone, sayParts } from "../../core/say.js";
 import { canChangeSchoolLevel, schoolLevelOf } from "../../policy/schoolUserAccess.js";
 import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
@@ -20,7 +20,7 @@ import { callController } from "../lib/controllerCall.js";
 import { loadSchoolUserRows } from "../lib/schoolUsers.js";
 
 const PEOPLE_MAX = 20;
-const NOT_ADMIN = "학교 관리자 지정·해제는 아카데미 관리자만 할 수 있습니다(관리자 메뉴 「사용자」와 같은 기준). 이 계정으로는 카드를 만들지 않았습니다.";
+const NOT_ADMIN = say("say.turn.schoolLevelDenied").text;
 const LEVEL_TEXT = { manager: "학교 관리자", member: "구성원" };
 const ALREADY_TEXT = { manager: "이미 학교 관리자라", member: "이미 구성원이라" };
 
@@ -129,6 +129,11 @@ export default defineTool({
   ],
   // 업무 갈래 정규식은 동결이라(skills.js) 갈래로 묶지 않는다. 아카데미 관리자의 채팅 턴에만 싣는다(runAlterAgent schoolLevelWriter).
   include: (deps = {}) => deps.schoolLevelWriter === true && chatOnly(deps) && wantsBoardWork(deps, "adminSetup"),
+  // 명단을 읽는 학교 관리자에게는 이 일이 왜 안 되고 누구에게 맡기는지를 준다. 까닭을 모르면 그 계정에 없는 「관리자 메뉴」에서 직접 하라고 답했다.
+  disabledHint: (deps = {}) =>
+    deps.schoolUserReader === true && deps.schoolLevelWriter !== true && chatOnly(deps)
+      ? `사용자를 매니저·학교 관리자로 바꾸거나 빼 달라고 하면 화면을 안내하지 말고 이렇게 답하세요: 「${NOT_ADMIN}」`
+      : "",
   async propose(ctx, data) {
     const result = await plan(ctx, data);
     if (result.error) return { error: result.error === NOT_ADMIN ? "FORBIDDEN" : "INVALID_INPUT", summary: result.error };

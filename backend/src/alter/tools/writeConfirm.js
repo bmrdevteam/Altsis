@@ -9,6 +9,7 @@ import { actorFromAlterCtx, evaluateSkillAccess, flagsForTurn } from "../policy/
 import { logger } from "../../log/logger.js";
 import { isSchoolManager } from "../../utils/schoolManager.js";
 import { CARD_SUMMARY_LIMIT } from "../core/confirmation.js";
+import { buttonNote } from "../core/cardButton.js";
 import { actorIdOf, issueCard, noteDispatch, setRecheck } from "../skills/confirmationStore.js";
 import { describeInputIssue, parseLenient } from "./lib/inputIssue.js";
 import { missingStatedScores } from "../core/statedAmounts.js";
@@ -210,7 +211,7 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
     const after = (await attachNextSteps(ctx, writeToolOf)) || missedStepsNote(ctx, item);
     const { replaces, note, guide } = await closeRevised(ctx, items, confirmation.id);
     return {
-      summary: `${replaced >= 0 ? "앞 카드의 같은 항목을 이 내용으로 바꿨습니다. " : ""}${plan.summary} 아직 저장하지 않았습니다. 확인 카드를 누르면 저장됩니다.${followUp}${after}${note}`,
+      summary: `${replaced >= 0 ? "앞 카드의 같은 항목을 이 내용으로 바꿨습니다. " : ""}${plan.summary} 아직 저장하지 않았습니다. 확인 카드를 누르면 저장됩니다${buttonNote(tool.name)}.${followUp}${after}${note}`,
       confirmation: { ...confirmation, ...(replaces ? { replaces } : {}) },
       readOnly: true,
       ...(plan.guide || guide ? { guide: [plan.guide, guide].filter(Boolean).join(" ") } : {}), // 도구가 적은 고정 안내(agent/toolGuide.js)
@@ -242,7 +243,7 @@ export const proposeWrite = async (tool, ctx, rawInput) => {
   return {
     summary: `${replaced >= 0 ? "앞 카드의 같은 항목을 이 내용으로 바꿨습니다. " : "앞 카드와 합쳐 "}확인 카드 하나에 ${items.length}가지를 담았습니다(${shown
       .map((one) => one.summary)
-      .join(" / ")}). 아직 저장하지 않았습니다. 카드를 한 번 누르면 모두 저장됩니다.${followUp}${after}${note}`,
+      .join(" / ")}). 아직 저장하지 않았습니다. 카드를 한 번 누르면 모두 저장됩니다${buttonNote(WRITE_BATCH)}.${followUp}${after}${note}`,
     confirmation: { ...confirmation, ...(replaces ? { replaces } : {}) },
     readOnly: true, ...(guide ? { guide } : {}),
   };

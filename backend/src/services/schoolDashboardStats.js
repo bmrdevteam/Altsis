@@ -4,8 +4,9 @@
  * 저장 공간은 S3 목록을 다 훑어 느리므로 withStorage가 false면 건너뛴다(빈 배열).
  */
 import { logger } from "../log/logger.js";
-import { AIUsageLog, Registration, RequestStat, Season, Syllabus } from "../models/index.js";
+import { AIUsageLog, Registration, RequestStat, Season, Syllabus, User } from "../models/index.js";
 import { dayKey, startOfDayUtc } from "../utils/schoolTime.js";
+import { userListScope } from "../utils/userVisibility.js";
 import { sumAcademyStorageBytes } from "./academyStorage.js";
 import { loadSchoolTimeZone } from "./academyTimeZone.js";
 import { LOGGED_ALT_TOKENS, loggedAltTokens, TOKENS_PER_ALT } from "../constants/aiAltRates.js";
@@ -22,12 +23,23 @@ import {
 } from "./schoolDashboard.js";
 
 /**
+ * AI 사용자 순위에 이름을 적을 사람. 사용자 목록과 같은 규칙(utils/userVisibility.js)이라, 아카데미 관리자는 모두(null)이고
+ * 학교 관리자는 그 학교 사람이다.
+ */
+const nameableUsers = async (academyId, schoolId, viewer) => {
+  if (userListScope(viewer).query) return null;
+  const { query } = userListScope(viewer, String(schoolId));
+  const users = query ? await User(academyId).find(query).select("_id").lean() : [];
+  return new Set(users.map((user) => String(user._id)));
+};
+
+/**
  * @param {string} academyId
  * @param {string} schoolId
- * @param {{ period: 7|14|30, scope: "school"|"academy", withStorage?: boolean }} options
+ * @param {{ period: 7|14|30, scope: "school"|"academy", viewer: object, withStorage?: boolean }} options viewer는 보는 사람(req.user)
  * @returns {Promise<object>} 화면이 받는 dashboard 객체와 같은 꼴
  */
-export const buildSchoolDashboard = async (academyId, schoolId, { period, scope, withStorage = true }) => {
+export const buildSchoolDashboard = async (academyId, schoolId, { period, scope, viewer, withStorage = true }) => {
   // ── 1. Season / registration / course stats ──
   const seasonFilter =
     scope === "academy" ? {} : { school: schoolId };
@@ -197,10 +209,12 @@ export const buildSchoolDashboard = async (academyId, schoolId, { period, scope,
       previousAiDates.map((d) => previousDailyMap[d])
     );
 
-    const details = aggregateAiPeriodDetails(periodLogs, 10);
+    const nameable = await nameableUsers(academyId, schoolId, viewer);
+    const details = aggregateAiPeriodDetails(periodLogs, 10, nameable);
     aiUsage.totalAlts = details.totalAlts;
     aiUsage.tokensPerAlt = details.tokensPerAlt;
     aiUsage.topUsers = details.topUsers;
+    aiUsage.topUsersScope = nameable ? "school" : "academy";
     aiUsage.byFeature = details.byFeature;
 
     const totalCount = await AIUsageLog(academyId).countDocuments();

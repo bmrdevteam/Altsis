@@ -342,4 +342,16 @@ describe("group membership without altBoardRole", () => {
       true
     );
   });
+
+  test("a school manager opens the activities of that school's boards only, never as a respondent", () => {
+    const managerOf = (schoolId) => ({ ...otherUser, schools: [{ schoolId, schoolAuth: "manager" }] });
+    const open = (user) => [
+      canManageForm(closedBoard, user),
+      isFormMember(inheritForm, closedBoard, user, null),
+      canViewAllRows(inheritForm, closedBoard, user, null),
+    ];
+    expect(open(managerOf("school1"))).toEqual([true, true, true]);
+    expect(isFormRespondent(inheritForm, closedBoard, managerOf("school1"), null)).toBe(false);
+    expect(open(managerOf("school2"))).toEqual([false, false, false]);
+  });
 });
