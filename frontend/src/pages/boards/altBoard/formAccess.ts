@@ -1,6 +1,7 @@
 import { TAltForm } from "types/altForm";
 import { TAltBoardRole, TBoard, TBoardMembers } from "types/board";
 import { TUser } from "types/users";
+import { isMaker, isParentAccount, roleOnBoard } from "utils/duty";
 import { isSchoolManager } from "utils/schoolManager";
 
 export const emptyFormAccess = (): TBoardMembers => ({
@@ -60,32 +61,23 @@ export const userMatchesAccessList = (
 const isFormStaff = (
   form: TAltForm,
   board: TBoard,
-  user: Pick<TUser, "_id" | "auth" | "schools">,
+  user: Pick<TUser, "_id" | "auth" | "schools" | "isParent">,
   myRole: TAltBoardRole | null
 ) => {
   if (isSchoolManager(user, board.school || board.schoolId)) return true;
-  if (form.creator != null && String(form.creator) === String(user._id)) {
-    return true;
-  }
-  if (myRole === "admin") return true;
-  if (
-    board.creator != null &&
-    String(board.creator) === String(user._id)
-  ) {
-    return true;
-  }
-  return false;
+  return myRole === "admin" || isMaker(user, form.creator) || isMaker(user, board.creator);
 };
 
+/** 기록 전체 보기. 남의 응답을 보는 자리라 학부모 전용 계정은 명단에 있어도 아니다. */
 export const canViewAllRowsForm = (
   form: TAltForm,
   board: TBoard,
-  user: Pick<TUser, "_id" | "userId" | "auth" | "schools">,
+  user: Pick<TUser, "_id" | "userId" | "auth" | "schools" | "isParent">,
   myRole: TAltBoardRole | null,
   schoolRole?: string | null
 ): boolean => {
   if (isFormStaff(form, board, user, myRole)) return true;
-  if (!myRole) return false;
+  if (!myRole || isParentAccount(user)) return false;
   if (!isAccessListCustom(form.writers)) {
     return myRole === "admin" || myRole === "writer";
   }
@@ -154,29 +146,13 @@ export const resolveBoardWriters = (board: TBoard): TBoardMembers => {
   };
 };
 
-const lookupAltBoardRole = (
-  board: TBoard,
-  userOid: string
-): TAltBoardRole | undefined => {
-  const roles = board.altBoardRole;
-  if (!roles || !userOid) return undefined;
-  return (
-    (roles[userOid] as TAltBoardRole | undefined) ||
-    undefined
-  );
-};
-
 const isBoardMemberAsUser = (
   board: TBoard,
-  user: Pick<TUser, "_id" | "auth" | "userId" | "schools">,
+  user: Pick<TUser, "_id" | "auth" | "userId" | "schools" | "isParent">,
   schoolRole?: string | null
 ): boolean => {
-  if (board.creator != null && String(board.creator) === String(user._id)) {
-    return true;
-  }
-  if (board.isDefault) return true;
+  if (isMaker(user, board.creator) || board.isDefault || roleOnBoard(user, board)) return true;
   const userOid = String(user._id);
-  if (lookupAltBoardRole(board, userOid)) return true;
   const members = resolveBoardMembers(board);
   if (
     members.users?.some(
@@ -194,6 +170,7 @@ const isBoardMemberAsUser = (
   // 역할을 모를 때만 학교 소속으로 본다. 역할이 있으면 위의 묶음만 따른다(서버 services/boards.js와 같다).
   if (
     !schoolRole &&
+    !isParentAccount(user) &&
     !isSeasonScopedBoard(board) &&
     isUserAssignedToSchool(user, board.schoolId) &&
     (members.groups?.teacher || members.groups?.student)
@@ -206,19 +183,15 @@ const isBoardMemberAsUser = (
 export const getMyAltBoardRole = (
   board: TBoard,
   user:
-    | Pick<TUser, "_id" | "auth" | "userId" | "schools">
+    | Pick<TUser, "_id" | "auth" | "userId" | "schools" | "isParent">
     | null
     | undefined,
   schoolRole?: string | null
 ): TAltBoardRole | null => {
   if (!user) return null;
   if (user.auth === "admin") return "admin";
-  if (board.creator != null && String(board.creator) === String(user._id)) {
-    return "admin";
-  }
-  const explicit =
-    lookupAltBoardRole(board, user._id) ||
-    lookupAltBoardRole(board, String(user._id));
+  if (isMaker(user, board.creator)) return "admin";
+  const explicit = roleOnBoard(user, board);
   if (explicit) return explicit;
   if (isBoardMemberAsUser(board, user, schoolRole)) return "respondent";
   return null;

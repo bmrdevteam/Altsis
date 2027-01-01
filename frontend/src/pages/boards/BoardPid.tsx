@@ -25,6 +25,7 @@ import Svg from "assets/svg/Svg";
 import useMenuPanel from "components/floating/useMenuPanel";
 
 import { TBoard } from "types/board";
+import { canManageBoard } from "utils/boardAccess";
 import { isSchoolManager } from "utils/schoolManager";
 import { resolveBoardCoverColor } from "utils/boardCoverColor";
 import { getBoardCourseSurfacePath } from "utils/boardCoursePath";
@@ -75,16 +76,6 @@ const BoardPid = () => {
     currentUser,
     board?.school || board?.schoolId || currentSchool?._id
   );
-
-  const canManageBoard = (b: TBoard) => {
-    if (isSchoolManager(currentUser, b.school || b.schoolId)) return true;
-    if (b.creator && String(b.creator) === String(currentUser?._id)) {
-      return true;
-    }
-    const uid = currentUser?._id ? String(currentUser._id) : "";
-    if (uid && b.altBoardRole?.[uid] === "admin") return true;
-    return false;
-  };
 
   // 보드 정보 로드
   useEffect(() => {
@@ -296,7 +287,7 @@ const BoardPid = () => {
                     {t("detail.members")}
                   </button>
                   <BoardMaterialsMenuItem boardId={board._id} onPick={headerMenu.close} />
-                  {canManageBoard(board) && (
+                  {canManageBoard(board, currentUser) && (
                     <button
                       type="button"
                       className={bStyle.headerActionItem}
@@ -310,7 +301,7 @@ const BoardPid = () => {
                       {t("detail.manage")}
                     </button>
                   )}
-                  {!canManageBoard(board) && !board.isDefault && (
+                  {!canManageBoard(board, currentUser) && !board.isDefault && (
                     <button
                       type="button"
                       className={`${bStyle.headerActionItem} ${bStyle.headerActionItemDanger}`}

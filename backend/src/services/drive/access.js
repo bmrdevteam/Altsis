@@ -29,7 +29,7 @@ const mySpace = ({ user }) =>
 
 const boardSpace = (board, access, user) =>
   access.canRead
-    ? { type: "board", id: idText(board), name: board.name, canWrite: access.canWrite && !isParentAccount(user), canManage: canManageBoard(board, user) && !isParentAccount(user), board }
+    ? { type: "board", id: idText(board), name: board.name, canWrite: access.canWrite && !isParentAccount(user), canManage: canManageBoard(board, user), board }
     : null;
 
 /**

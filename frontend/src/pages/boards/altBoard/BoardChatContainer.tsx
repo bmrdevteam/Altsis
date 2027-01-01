@@ -81,12 +81,7 @@ const BoardChatContainer = ({ board, onNewMessage, initialRoomId, inPanel, heade
     board.school || board.schoolId
   );
 
-  const canManageRooms =
-    schoolMgr ||
-    (board.creator != null &&
-      String(board.creator) === String(currentUser?._id)) ||
-    myRole === "admin" ||
-    myRole === "writer";
+  const canManageRooms = schoolMgr || myRole === "admin" || myRole === "writer";
 
   const clearLocalUnreads = useCallback(() => {
     setRooms((prev) => prev.map((r) => ({ ...r, unreadCount: 0 })));

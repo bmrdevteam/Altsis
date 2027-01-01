@@ -13,6 +13,7 @@ import { useAuth } from "contexts/authContext";
 import useAPIv2 from "hooks/useAPIv2";
 import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 import { canManageActivities } from "utils/boardAccess";
+import { isMaker } from "utils/duty";
 import { isSchoolManager } from "utils/schoolManager";
 import { useAppPrefix } from "hooks/useAppPrefix";
 import { useAppNavigate } from "hooks/useAppNavigate";
@@ -150,13 +151,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     if (!currentUser) return false;
     if (myRole === "admin") return true;
     if (schoolMgr) return true;
-    if (
-      form.creator != null &&
-      String(form.creator) === String(currentUser._id)
-    ) {
-      return true;
-    }
-    return false;
+    return isMaker(currentUser, form.creator);
   };
 
   const canViewAllRowsForForm = (form: TAltForm) => {

@@ -3,6 +3,7 @@
  * 평가 파일(controllers/evaluationFiles)이 함께 쓴다.
  */
 import { Registration, Season } from "../models/index.js";
+import { isCourseTeacher } from "./duty.js";
 import { PERMISSION_DENIED, __NOT_FOUND } from "../messages/index.js";
 import {
   isStudentEditableField,
@@ -26,7 +27,7 @@ const seasonForm = async (academyId, seasonId) =>
 export const editableEvaluationItems = async (user, enrollment) => {
   const { academyId } = user;
   const manager = isSchoolManager(user, enrollment.school);
-  const byMentor = manager || (enrollment.teachers || []).some((teacher) => sameId(teacher._id, user._id));
+  const byMentor = manager || isCourseTeacher(user, enrollment);
   const byStudent = sameId(enrollment.student, user._id);
   if (!byMentor && !byStudent) return { status: 403, message: PERMISSION_DENIED };
 
@@ -60,7 +61,7 @@ export const canViewEvaluationItem = async (user, enrollment, label) => {
   const { academyId } = user;
   const { school, student } = enrollment;
   if (isSchoolManager(user, school)) return true;
-  if ((enrollment.teachers || []).some((teacher) => sameId(teacher._id, user._id))) return true;
+  if (isCourseTeacher(user, enrollment)) return true;
   if (await Registration(academyId).exists({ user: user._id, school, role: "teacher" })) return true;
 
   const family =

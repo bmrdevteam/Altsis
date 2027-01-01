@@ -6,6 +6,7 @@
 import { logger } from "../log/logger.js";
 import { SurveyResponse } from "../models/index.js";
 import { loadLivePostBoard, loadReadablePost } from "../services/livePostBoard.js";
+import { isMaker } from "../services/duty.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import { signUrl } from "../_s3/fileBucket.js";
 import { surveyMulter } from "../_s3/surveyMulter.js";
@@ -172,7 +173,7 @@ export const findAll = async (req, res) => {
     }
 
     // 익명 모드 시 응답자 정보 제거 (작성자/관리자 제외)
-    const isAuthor = post.author.equals(req.user._id);
+    const isAuthor = isMaker(req.user, post.author);
     const isManager = isSchoolManager(req.user, board.school || board.schoolId);
     if (survey.settings.isAnonymous && !isAuthor && !isManager) {
       surveyResponses = surveyResponses.map((r) => ({

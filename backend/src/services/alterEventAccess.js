@@ -47,7 +47,7 @@ const safeId = (value) => {
 const ownerOf = async (academyId, routine) => {
   if (routine.owner) return routine.owner;
   // schools 가 있어야 학교 관리자·학교 소속 판정이 화면과 같게 나온다.
-  return User(academyId).findById(routine.user).select("_id userId userName auth schools").lean();
+  return User(academyId).findById(routine.user).select("_id userId userName auth isParent schools").lean();
 };
 
 const boardOf = async (academyId, boardId) => {

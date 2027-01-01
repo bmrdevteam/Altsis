@@ -33,6 +33,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useParams } from "react-router-dom";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import { useAuth } from "contexts/authContext";
+import { canManageBoard } from "utils/boardAccess";
 import { isSchoolManager } from "utils/schoolManager";
 import { seasonStatus } from "utils/seasonStatus";
 import { printPage } from "utils/printArea";
@@ -176,18 +177,7 @@ const CoursePid = (props: Props) => {
   const [showImportEvalPopup, setShowImportEvalPopup] = useState(false);
   const [showImportCsvPopup, setShowImportCsvPopup] = useState(false);
 
-  const canManageAltBoard = (() => {
-    if (!altBoard || !currentUser) return false;
-    if (
-      currentUser.auth === "admin" ||
-      isSchoolManager(currentUser, altBoard.school || altBoard.schoolId || currentSchool?._id)
-    ) {
-      return true;
-    }
-    if (altBoard.creator && altBoard.creator === currentUser._id) return true;
-    if (isMentor) return true;
-    return false;
-  })();
+  const canManageAltBoard = !!altBoard && (isMentor || canManageBoard(altBoard, currentUser));
 
   const driveEnabled = useDriveEnabled();
   const isChatEnabled =

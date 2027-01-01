@@ -1,3 +1,4 @@
+import { isParentAccount } from "utils/duty";
 import { isSchoolManager, TSchoolManagerUser } from "utils/schoolManager";
 import { TFormEvaluation } from "types/seasons";
 
@@ -33,6 +34,7 @@ type TCourseTeacher = {
 type TMentorUser = TSchoolManagerUser & {
   _id?: unknown;
   userId?: string;
+  isParent?: boolean;
 };
 
 /**
@@ -112,7 +114,7 @@ export const evaluationAuthOf = (
 
 /**
  * 이 수업의 평가를 열 수 있는지.
- * 학교 관리자·아카데미 관리자는 담당 교사 목록이 비어 있어도 연다.
+ * 학교 관리자·아카데미 관리자는 담당 교사 목록이 비어 있어도 연다. 학부모 전용 계정은 명단에 남아 있어도 담당이 아니다.
  */
 export const isCourseMentor = (
   user: TMentorUser,
@@ -123,6 +125,7 @@ export const isCourseMentor = (
   schoolRef?: unknown
 ): boolean => {
   if (isSchoolManager(user, syllabus?.school ?? schoolRef)) return true;
+  if (isParentAccount(user)) return false;
   const meId = user?._id != null ? String(user._id) : "";
   const meLogin = user?.userId ?? "";
   const teacherList = syllabus?.teachers;
