@@ -402,6 +402,7 @@
       "drag": "드래그하여 순서 변경",
       "dragDisabled": "검색·정렬 중에는 순서를 바꿀 수 없습니다",
       "tryOther": "다른 낱말로 찾아보세요.",
+      "noResult": "검색 결과가 없습니다",
       "clearSearch": "검색 지우기",
       "checkAll": "전체 선택"
     },

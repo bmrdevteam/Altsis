@@ -12,8 +12,10 @@ import React, {
 import style from "./table.module.scss";
 import { cellInkStyle } from "./cellInk";
 import { ariaSort, isSortable, nameColumnOf } from "./columnRole";
-import { isArray, isBoolean, isNumber } from "lodash";
+import { isArray } from "lodash";
 import { sortRowsBy } from "./naturalSort";
+import { searchRows } from "./tableSearch";
+import TableEmpty, { TTableEmptyState } from "./TableEmpty";
 import { addRowIsBlank } from "./addRowIsBlank";
 import NumberField from "components/numberField/NumberField";
 import { renderSelectOptions, TSelectOption } from "./selectOptions";
@@ -151,11 +153,7 @@ type Props = {
    * 보이는 행이 없을 때 표 안에 띄울 안내.
    * 검색어가 있으면 noResultTitle과 '검색 지우기' 버튼을 보여 준다.
    */
-  emptyState?: {
-    title: string;
-    description?: string;
-    noResultTitle: (keyword: string) => string;
-  };
+  emptyState?: TTableEmptyState;
   defaultPageBy?: 0 | 10 | 50 | 100 | 200;
   onChange?: (value: any[]) => void;
   menus?: { onClick: () => void; label: string }[];
@@ -177,13 +175,11 @@ const Table = (props: Props) => {
     orderBy: string;
     order: "desc" | "asc";
     searchParam: string;
-    searchParamName: string;
   }>({
     data: [],
     orderBy: "",
     order: "desc",
     searchParam: "",
-    searchParamName: "",
   });
   const [addRowData, setAddRowData] = useState<any>(
     props.header
@@ -232,7 +228,6 @@ const Table = (props: Props) => {
               orderBy: "",
               order: "desc" as const,
               searchParam: "",
-              searchParamName: "",
             }
           : {}),
       };
@@ -253,43 +248,11 @@ const Table = (props: Props) => {
   const viewPageIndex = resetView ? 1 : tableSettings.pageIndex;
 
   const filteredData = useCallback(() => {
-    // 부모가 검색을 갖고 있으면 표 안에서 한 번 더 거르지 않는다.
-    let result = [];
-
-    if (!viewOrderBy) {
-      result = viewData.filter((val) => {
-        if (!viewSearch) return true;
-        // 화면에 없는 기록 줄 번호(_rowId)는 찾지 않는다. 숫자나 글자 하나만 쳐도 모든 줄이 걸린다.
-        const text = Object.values({ ...val, _rowId: "" }).join("");
-        return text.includes(viewSearch);
-      });
-    } else if (!viewSearch) {
-      result = sortRowsBy(viewData, viewOrderBy);
-    } else {
-      result = viewData.filter((val) => {
-        const param = val[viewOrderBy];
-        if (isBoolean(param)) {
-          return `${param}`.includes(viewSearch);
-        }
-        if (param) {
-          if (isNumber(param)) {
-            return viewSearch === "" || param === parseFloat(viewSearch);
-          }
-
-          return param
-            .toString()
-            .toLowerCase()
-            .includes(viewSearch.toLowerCase());
-        }
-        return false;
-      });
-      result = sortRowsBy(result, viewOrderBy);
-    }
-
-    if (viewOrder === "asc") result = [...result].reverse();
-
-    return result;
-  }, [viewData, viewOrderBy, viewOrder, viewSearch]);
+    // 부모가 검색을 갖고 있으면 viewSearch가 비어 있어 한 번 더 거르지 않는다.
+    const found = searchRows(viewData, props.header, viewSearch);
+    const result = viewOrderBy ? sortRowsBy(found, viewOrderBy) : found;
+    return viewOrder === "asc" ? [...result].reverse() : result;
+  }, [viewData, props.header, viewOrderBy, viewOrder, viewSearch]);
 
   const visibleRowCount = filteredData().length;
 
@@ -453,7 +416,6 @@ const Table = (props: Props) => {
         setTableData((prev) => ({
           ...prev,
           orderBy: `${val.key}`,
-          searchParamName: `${val.text}`,
         }));
       } else {
         if (tableData.order === "desc") {
@@ -466,8 +428,7 @@ const Table = (props: Props) => {
             ...prev,
             order: "desc",
             orderBy: "",
-            searchParamName: "",
-          }));
+                  }));
         }
       }
     }
@@ -481,7 +442,6 @@ const Table = (props: Props) => {
     );
   };
 
-  const ownPlaceholder = i18n.t("common:ui.table.searchOf", { name: tableData.searchParamName });
   const search = props.onSearchChange
     ? {
         icon: true,
@@ -494,7 +454,7 @@ const Table = (props: Props) => {
       }
     : props.hideSearch
     ? undefined
-    : { icon: !!props.searchIcon, value: tableData.searchParam, placeholder: ownPlaceholder, onChange: setSearchParam };
+    : { icon: !!props.searchIcon, value: tableData.searchParam, placeholder: i18n.t("common:ui.table.search"), onChange: setSearchParam };
 
   return (
     <div className={`${style.table_box} ${asCards ? style.as_cards : ""}`}>
@@ -1169,37 +1129,8 @@ const Table = (props: Props) => {
                 </tr>
               );
             })}
-          {props.emptyState && visibleRowCount === 0 && (
-            <tr>
-              <td colSpan={props.header.length} className={style.empty_state}>
-                <span className={style.empty_state_icon} aria-hidden>
-                  <Svg
-                    type={viewSearch ? "search" : "description"}
-                    width="20px"
-                    height="20px"
-                  />
-                </span>
-                <strong className={style.empty_state_title}>
-                  {viewSearch
-                    ? props.emptyState.noResultTitle(viewSearch)
-                    : props.emptyState.title}
-                </strong>
-                <span className={style.empty_state_desc}>
-                  {viewSearch
-                    ? i18n.t("common:ui.table.tryOther")
-                    : props.emptyState.description}
-                </span>
-                {viewSearch && (
-                  <button
-                    type="button"
-                    className={style.empty_state_clear}
-                    onClick={() => setSearchParam("")}
-                  >
-                    {i18n.t("common:ui.table.clearSearch")}
-                  </button>
-                )}
-              </td>
-            </tr>
+          {visibleRowCount === 0 && (
+            <TableEmpty keyword={viewSearch.trim()} colSpan={props.header.length} state={props.emptyState} onClear={() => setSearchParam("")} />
           )}
         </tbody>
       </table>
