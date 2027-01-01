@@ -6,7 +6,7 @@
 
 ## 모양
 
-- 활동 설정 `settings.approverRange: "school"`. 없으면 전과 같이 보드에서 고른다. 템플릿과 복제에 함께 실린다.
+- 활동 설정 `settings.approverRange: "school"`. 없으면 전과 같이 보드에서 고른다. 켰다 끄면 `"board"`로 남겨, 그 전에 받은 결재가 결재자의 할 일에서 사라지지 않게 한다. 템플릿과 복제에 함께 실린다.
 - 후보는 그 학교의 활성 교사(지금 학기 등록)와 학교 관리자다(`backend/src/services/schoolApprovers.js`). 서버가 낼 때 같은 명단으로 다시 확인한다.
 - 후보는 양식을 읽을 때 `schoolApprovers`로 함께 온다. 화면은 `approvalCandidatesForForm` 한 곳에서 잇는다.
 - **결재자가 되어도 보드는 열리지 않는다.** 그 응답과 양식만 보는 길은 전부터 있었다. 할 일은 결재 창만 여는 주소(`/boards?approvalBoard=…&approval=…#todos`)로 가고, 보드 주소로 온 것(알림, 푸시, Alter)은 보드 화면이 403을 받으면 같은 창으로 돌린다(`outsideApprovalPath.ts`).

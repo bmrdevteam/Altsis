@@ -245,7 +245,7 @@ type Settings = {
   showOwnerFields: boolean;
   showOwnResponse: boolean;
   aiUse?: TAiUse | null;
-  approverRange?: "school";
+  approverRange?: "board" | "school";
 };
 
 const defaultAssessmentSettings = (): TAssessmentSettings => ({
@@ -557,7 +557,7 @@ const AltFormBuilder = ({
       showOwnerFields: form.settings.showOwnerFields || false,
       showOwnResponse: form.settings.showOwnResponse !== false,
       aiUse: form.settings.aiUse ?? null,
-      ...(form.settings.approverRange === "school" ? { approverRange: "school" as const } : {}),
+      ...(form.settings.approverRange ? { approverRange: form.settings.approverRange } : {}),
     };
     const nextRubrics = form.rubrics || [];
     const nextApprovalGroups = sanitizeApprovalGroups(form.approvalGroups);
@@ -3979,7 +3979,7 @@ const AltFormBuilder = ({
                       <ToggleSwitch
                         ariaLabel={t("builder.settings.schoolApprovers")}
                         checked={settings.approverRange === "school"}
-                        onChange={(on: boolean) => setSettings(({ approverRange: _, ...rest }) => (on ? { ...rest, approverRange: "school" } : rest))}
+                        onChange={(on: boolean) => setSettings((s) => ({ ...s, approverRange: on ? "school" : "board" }))}
                       />
                       <span className={style.settingsToggleText}>
                         {settings.approverRange === "school" ? t("builder.settings.on") : t("builder.settings.off")}

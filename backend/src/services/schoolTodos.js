@@ -51,10 +51,11 @@ const loadApproverRows = async (academyId, forms, user) => {
 
 /**
  * 들어갈 수 없는 보드에서 나에게 온 결재(결재자를 학교 전체에서 고르는 활동). 결재 말고는 아무것도 싣지 않는다.
+ * 범위를 다시 「보드」로 돌린 활동도 본다: 그 전에 받은 결재가 진행 중일 수 있다.
  */
 const loadOutsideApprovals = async (academyId, school, user, openBoardIds) => {
   const forms = await AltForm(academyId)
-    .find({ school: school._id, board: { $nin: openBoardIds }, isActive: true, isDraft: { $ne: true }, "settings.approverRange": "school" })
+    .find({ school: school._id, board: { $nin: openBoardIds }, isActive: true, isDraft: { $ne: true }, "settings.approverRange": { $exists: true } })
     .select("title board fields settings")
     .lean();
   const approverRows = await loadApproverRows(academyId, forms, user);
