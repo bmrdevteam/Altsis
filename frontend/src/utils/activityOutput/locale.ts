@@ -4,6 +4,7 @@
 import i18n from "i18n";
 import { INTL_LOCALE } from "i18n/format";
 import { DEFAULT_LOCALE, isSupportedLocale, Locale } from "i18n/locale";
+import { hasHangul } from "layout/navbar/alterUi/say";
 import { MARK_HTML } from "./marks";
 
 export type TOutputLocale = Locale;
@@ -14,7 +15,7 @@ const screenLocale = (): TOutputLocale => (isSupportedLocale(i18n.language) ? i1
 /** 자리의 이름을 뺀 글에 한글이 있으면 한국어, 글자만 있으면 영어. 글이 없으면 화면의 언어 */
 export const outputLocale = (content: string): TOutputLocale => {
   const text = content.replace(MARK_HTML, "").replace(/<[^>]*>/g, "");
-  if (/[가-힣]/.test(text)) return "ko";
+  if (hasHangul(text)) return "ko";
   return /[A-Za-z]{2}/.test(text) ? "en" : screenLocale();
 };
 
