@@ -20,7 +20,7 @@ import { canReadSchoolUsers } from "../../policy/schoolUserAccess.js";
 import { allowListedTool } from "../../policy/skillGate.js";
 import { REMIND } from "../../routing/quickAsk.js";
 import { asksToGrade } from "../../routing/rules/grading.js";
-import { asksToWrite } from "../../routing/rules/intent.js";
+import { asksToWrite, isQuestionOrComplaint } from "../../routing/rules/intent.js";
 import { routeTurn } from "../../routing/routeTurn.js";
 import getCalendar from "../../tools/defs/getCalendar.tool.js";
 import getCourseEvaluations from "../../tools/defs/getCourseEvaluations.tool.js";
@@ -70,6 +70,8 @@ const DAYS = "일월화수목금토";
 /** 「내일 일정 겹치는 거 있어?」처럼 날을 묻는 짧은 말. 긴 말의 날짜는 글감에 든 것일 때가 많다. */
 const DAY_ASK_CHARS = 60;
 const asksDay = (message, families) => families.includes("schedule") && message.length <= DAY_ASK_CHARS && !asksToWrite(message);
+/** 코드가 시간표 한 장을 모은 물음(「기말 전까지 수업 몇 번 남았어」, 「셋 다 비는 교시가 언제야」)은 길어도 여기서 답한다. */
+const asksTimetable = (ctx, message, families) => Boolean(ctx.schoolSheet) && (families.includes("schedule") || !families.length) && !asksToWrite(message);
 const MAX_TOKENS = 5000;
 const TURNS = 6;
 const READS = 16;
@@ -115,7 +117,8 @@ ${tools.map((tool) => `${tool.name}: ${tool.description} args: ${JSON.stringify(
 - 파일이나 보드 글의 내용을 물으면 찾는 데서 멈추지 말고 그 글을 열어 읽은 뒤 답합니다. 찾지 못했으면 무엇으로 찾았는지 말합니다. 말한 이름이 둘 이상에 맞으면(「과학 보드」에 「1학년 과학」과 「2학년 과학」) 하나를 고르지 말고 모두 읽어 답합니다.
 - 학생이 쓴 답을 물으면 쓴 대로 전하고, 쓰지 않은 내용이나 평가를 더하지 않습니다. 전할 답이 「…」로 끊겼으면 READ로 그 문항 번호를 question에 넣어 다시 읽습니다. 다시 읽어도 끊겼을 때만 뒤가 더 있다고 알립니다.
 ${tools.includes(getStudentRecords) ? `- 학생 기록이 몇 건인지, 누가 있고 없는지는 get_student_records를 student 「전체」와 item으로 한 번 불러 받은 수를 그대로 씁니다. 학교가 AI에 보내지 않기로 했거나 볼 권한이 없는 항목이면 0건이라고 하지 말고 그 까닭을 답합니다. 한 학생의 기록을 보여 달라면 말한 이름을 student에 그대로 넣습니다. 「사랑02」처럼 반 이름 같은 말도 학생 이름일 수 있으니 먼저 읽어 봅니다.
-` : ""}- 학생 안내 문구에는 다른 학생의 이름을 넣지 않습니다.
+` : ""}- 평가가 왜 비었는지 물으면 get_course_evaluations를 수업마다 한 번씩(course에 수업 이름) 읽습니다. beside에 그 학생이 내지 않은 활동과 다른 수업의 기록이 있습니다. 학생마다 빈 항목과 안 낸 활동, 그 학생이 보낸 메시지를 맞춰 적고, 까닭은 자료로 보이는 데까지만 「~로 보입니다」로 씁니다.
+- 학생 안내 문구에는 다른 학생의 이름을 넣지 않습니다.
 - 식별 번호, 도구 이름, 이 표지 이야기, 인사, 끝의 되묻기는 쓰지 않습니다.${letters ? LETTERS(doc) : ""}`;
 
 /** 활동 이름을 먼저 보여 준다. 이름을 몰라 한 번 더 읽는 일을 줄인다. */
@@ -154,7 +157,8 @@ export const findReads = async ({ prepared, skillGate, doc = false }) => {
   // 바꾸라는 말 목록은 저장을 막지 않으려고 넓다. 「파일 열어서 알려 줘」「댓글 달린 글 보여 줘」까지 걸려, 보여 달라는 말이면 스킬이 보고 가른다.
   const letters = readsAndWrites(message, families);
   const wide = doc || letters;
-  if (!doc && (message.includes(REMIND) || (!flags.showSaved && !wide && asksToAct(asked)))) return null;
+  const asksWhy = families.includes("evaluation") && isQuestionOrComplaint(message); // 「왜 비었는지 다른 기록이랑 맞춰 봐 줘」의 「기록」이 바꾸라는 말로 읽혔다. 실제로 저장하라는 말은 모델이 PASS로 넘긴다
+  if (!doc && (message.includes(REMIND) || (!flags.showSaved && !wide && !asksWhy && asksToAct(asked)))) return null;
   if (!wide && !readsRecords && !families.every((one) => BESIDE.includes(one))) return null;
   if (!wide && asksToWrite(message) && !flags.showSaved && !readsDirect(message, skillGate) && families.some((one) => WRITTEN.includes(one))) return null; // 세특이나 안내문을 쓰는 일
   const deps = depsForMode("chat", ctx);
@@ -165,7 +169,7 @@ export const findReads = async ({ prepared, skillGate, doc = false }) => {
   const pairs = await activityPairs(ctx);
   // 「학년별 재학생 수를 보여 줘」처럼 갈래를 알 수 없는 말은 학생 명단을 읽을 수 있는 관리자일 때만 본다. 「블룸의 분류 알려 줘」 같은 지식 물음도 갈래가 없다.
   const shown = flags.showSaved && (families.length > 0 || tools.includes(searchSchoolUsers));
-  if (!doc && !readsRecords && !shown && !asksDay(message, families) && !families.some((one) => SUBJECT.includes(one)) && !namesActivity(message, pairs)) return null;
+  if (!doc && !readsRecords && !shown && !asksDay(message, families) && !asksTimetable(ctx, message, families) && !families.some((one) => SUBJECT.includes(one)) && !namesActivity(message, pairs)) return null;
   return { named: readsRecords, letters, tools: readsRecords ? [getStudentRecords, ...tools] : tools, doc, records, names: pairs.slice(0, NAMES).map((pair) => `${pair.board?.name || ""} / ${pair.form?.title || ""}`) };
 };
 
@@ -268,12 +272,12 @@ export const answerFromReads = async ({ prepared, skillGate, complete, reads, ru
       const made = await write({ prepared, skillGate, complete, part: { name: doc, note: docNote(doc, input.message, results) } });
       return made ? { text: made.text, draft: made.draft, usage: addUsage(usage, made.usage), toolNames: used, readStudentData: facts.studentData === true } : { usage, why: "no-new-draft" };
     }
-    if (act === "answer" && !results.length && !sent) {
+    if (act === "answer" && !results.length && !sent && !ctx.schoolSheet) {
       sent = true; // 「뭐부터 해야 할지 모르겠어」에 아무것도 읽지 않고 답해 버려지고, 에이전트가 처음부터 다시 했다(fn1 of-vague-goal)
       back("아직 읽은 것이 없습니다. 학교 자료의 어떤 것이 답에 쓰이는지 정해 <<<READ>>>로 읽고, 읽을 것이 없는 일이면 <<<PASS>>>만 쓰세요. 교사는 위의 답을 보지 못했으니 「앞의 답」처럼 가리키지 않습니다. 읽은 뒤에는 위에 쓴 답에서 물은 것에 맞는 내용(할 일의 차례 등)을 그대로 살리고, 읽은 사실을 거기에 넣어 답을 완성합니다.");
       continue;
     }
-    if (act !== "answer" || !say || !results.length) return { usage, why: replyWhy(act === "answer" ? "no-read" : act === "pass" && results.length ? "pass-read" : act, reply) };
+    if (act !== "answer" || !say || !(results.length || ctx.schoolSheet)) return { usage, why: replyWhy(act === "answer" ? "no-read" : act === "pass" && results.length ? "pass-read" : act, reply) };
     const stray = checked ? [] : strayNumbers(say, [opening, ...results].join("\n"));
     if (!stray.length) return { text: withoutToolNames(say, reads.tools), links: links.slice(0, LINKS), usage, toolNames: used, readStudentData: facts.studentData === true };
     checked = true;

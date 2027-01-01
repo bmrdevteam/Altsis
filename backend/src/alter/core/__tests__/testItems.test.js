@@ -47,6 +47,13 @@ describe("말하는 시간으로 정한 분량", () => {
     expect(spokenMinutes("45분 수업 대본 써 줘")).toBe(0);
     expect(spokenMinutes("모임이 18시 30분으로 바뀌었어. 대본 고쳐 줘")).toBe(0);
   });
+  test("대본이라는 말이 시간 앞에 있거나 「읽을 대본」이어도 대본의 안내가 붙는다", () => {
+    for (const said of ["체육대회 개회식 사회 대본 3분짜리로 써 줘", "3분 동안 읽을 대본 써 줘", "3분짜리 대본으로 다시 써 줘"]) {
+      expect(spokenNote(said)).toContain("나와 주세요");
+      expect(askedLength(said)).toBe(900);
+    }
+    expect(spokenMinutes("대본 써 줘, 회의는 3분 뒤야")).toBe(0);
+  });
   test("수업 시간이나 회의 시간은 글의 분량이 아니다", () => {
     expect(askedLength("도입 5분, 읽을 거리 10분으로 수업안 써 줘")).toBe(0);
     expect(askedLength("45분 수업안 써 줘")).toBe(0);

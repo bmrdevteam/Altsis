@@ -37,8 +37,12 @@ ${shape ? `- 고른 형태(「${shape}」)는 만들 것의 종류이지 주제�
 ` : ""}- 주제나 쓰임이 한마디라도 있으면 묻지 말고 바로 쓰세요. 날짜·장소·대상 같은 세부가 없다는 까닭으로는 묻지 않습니다.`
     : "";
 
-/** 모델이 물었으면 초안 없는 턴 결과, 아니면 null. */
-export const topicAsk = (context, turn, { text, ...base }) => {
+/**
+ * 모델이 물었으면 초안 없는 턴 결과, 아니면 null. 묻고 끝난 턴도 모델을 불렀으니 사용량을 적는다(record).
+ * 스킬마다 적는 자리가 이 반환 뒤에 있어 되묻은 턴의 사용량이 한도와 집계에서 빠졌다(#3223 166묶음).
+ */
+export const topicAsk = (context, turn, { text, record, ...base }) => {
   const items = mayAsk(context, turn) ? readAskFirst(text) : null;
+  if (items) record?.();
   return items ? { ...base, draft: null, ...askFirstReply(items) } : null;
 };
