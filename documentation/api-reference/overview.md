@@ -115,8 +115,7 @@ Content-Type: application/json
 | `isOwner` | `owner` | 최고 관리자만 접근 가능 |
 | `isAdmin` | `admin` | 아카데미 관리자만 접근 가능 |
 | `isOwAdmin` | `owner` 또는 `admin` | 최고 관리자 또는 아카데미 관리자 |
-| `isAdManager` | `admin` 또는 `manager` | 관리자 또는 운영자 |
-| `isOwAdManager` | `owner`, `admin` 또는 `manager` | 최고 관리자, 관리자 또는 운영자 |
+| `isAdManager` | `admin` 또는 학교 관리자(소속의 `schoolAuth`) | 아카데미 관리자 또는 어느 학교든 학교 관리자 |
 | `forceNotLoggedIn` | 비인증 | 로그인 상태면 강제 로그아웃 후 진행 |
 
 ### 권한 등급 체계

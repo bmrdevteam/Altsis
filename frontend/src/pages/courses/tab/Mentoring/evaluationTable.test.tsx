@@ -45,7 +45,7 @@ const mockAuth = {
   currentUser: { _id: "tea", userId: "tea", auth: "member", schools: [] },
   currentSchool: { _id: "s1", boardEnabled: false },
   currentSeason: { _id: "t1", formEvaluation: [] },
-  currentRegistration: { role: "teacher", permissionEvaluationV2: true },
+  currentRegistration: { season: "t1", role: "teacher", permissionEvaluationV2: true },
 };
 jest.mock("contexts/authContext", () => ({ useAuth: () => mockAuth }));
 jest.mock("hooks/useRegisterAlterSyllabusView", () => ({ __esModule: true, default: () => undefined }));

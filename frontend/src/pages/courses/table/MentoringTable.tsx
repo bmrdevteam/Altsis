@@ -640,7 +640,7 @@ const Table = (props: Props) => {
                         className={`${style.item} ${style.toggle}`}
                         key={index}
                       >
-                        <ToggleSwitch
+                        <ToggleSwitch ariaLabel={val.text}
                           onChange={(b) => {
                             setAddRowData((prev: any) => ({
                               ...prev,
@@ -919,7 +919,7 @@ const Table = (props: Props) => {
                             className={`${style.item} ${style.toggle}`}
                             key={index}
                           >
-                            <ToggleSwitch
+                            <ToggleSwitch ariaLabel={val.text}
                               defaultChecked={row[`${val.key}`]}
                               onChange={(b) => {
                                 const arr = [...tableData.data];

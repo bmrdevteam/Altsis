@@ -37,6 +37,7 @@ import { useAuth } from "contexts/authContext";
 import style from "style/pages/enrollment.module.scss";
 
 import _ from "lodash";
+import Loading from "components/loading/Loading";
 import Tab from "components/tab/Tab";
 
 import TimeTable from "./tab/TimeTableTab";
@@ -50,6 +51,7 @@ import { useCourseTodos } from "./useCourseTodos";
 import { TabItem } from "components/tab/tabItems";
 import { COURSE_LIST_TAB, COURSE_LIST_TAB_LEGACY_NAME, TCourseListTab, courseListTabOfHash } from "./courseTabKeys";
 import { courseListAlterLabel, courseListAlterScopeNote } from "./courseAlterText";
+import { seasonStatus } from "utils/seasonStatus";
 
 type Props = {};
 
@@ -59,6 +61,9 @@ const Course = (props: Props) => {
   const { SyllabusAPI } = useAPIv2();
 
   const { currentSeason, currentUser, currentRegistration } = useAuth();
+  const seasonState = seasonStatus(currentRegistration, currentSeason);
+  // 시간표 양식을 정하지 않은 학기에는 시간표 탭만 없다. 나머지 탭은 양식 없이도 그린다.
+  const hasTimetable = seasonState === "ready" && !!currentSeason.formTimetable;
   const {
     items: courseTodoItems,
     evaluationBySyllabusId,
@@ -142,8 +147,11 @@ const Course = (props: Props) => {
   }, [currentRegistration]);
 
   const activeTab = useMemo(
-    () => courseListTabOfHash(location.hash) ?? COURSE_LIST_TAB.timetable,
-    [location.hash]
+    () => {
+      const tab = courseListTabOfHash(location.hash) ?? COURSE_LIST_TAB.timetable;
+      return tab === COURSE_LIST_TAB.timetable && !hasTimetable ? COURSE_LIST_TAB.enrolled : tab;
+    },
+    [location.hash, hasTimetable]
   );
 
   const seasonLabel =
@@ -164,7 +172,7 @@ const Course = (props: Props) => {
   ]);
 
   useRegisterAlterCourseList({
-    enabled: !!currentRegistration && !!currentSeason?.formTimetable,
+    enabled: seasonState === "ready",
     label: courseListAlterLabel(activeTab),
     scopeNote: courseListAlterScopeNote(activeTab, enrolledCourseList.length),
     seasonLabel,
@@ -182,7 +190,9 @@ const Course = (props: Props) => {
   });
 
   const items = (): TabItem[] => [
-    tabItem(COURSE_LIST_TAB.timetable, <TimeTable courseList={enrolledCourseList} />),
+    ...(hasTimetable
+      ? [tabItem(COURSE_LIST_TAB.timetable, <TimeTable courseList={enrolledCourseList} />)]
+      : []),
     tabItem(
       COURSE_LIST_TAB.enrolled,
       <EnrolledCourseList
@@ -215,11 +225,10 @@ const Course = (props: Props) => {
   return (
     <>
       <div className={style.section}>
-        {currentSeason?.formTimetable ? (
+        {seasonState === "ready" && (
           <Tab items={items()} badges={tabBadges} badgeTitles={tabBadgeTitles} />
-        ) : (
-          <></>
         )}
+        {seasonState === "loading" && <Loading height={"calc(100vh - 55px)"} />}
       </div>
     </>
   );

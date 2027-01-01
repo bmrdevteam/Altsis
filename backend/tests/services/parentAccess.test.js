@@ -129,6 +129,14 @@ describe("API 허용 목록", () => {
     ["GET", "/chats/board-rooms"],
     ["GET", "/files/archive/signed"],
     ["PUT", `/users/${ME}/password`],
+    ["PUT", "/users/locale"],
+    ["GET", "/files/document/body"],
+    ["GET", "/quiz-exams/f1"],
+    ["POST", "/quiz-exams/f1/start"],
+    ["PUT", "/quiz-exams/f1/answers"],
+    ["GET", "/materials"],
+    ["GET", "/materials/responses"],
+    ["GET", "/materials/files/signed"],
     ["OPTIONS", "/users"],
   ])("열림: %s %s", (method, path) => {
     expect(api(method, path)).toEqual({ ok: true });
@@ -153,6 +161,8 @@ describe("API 허용 목록", () => {
     ["PUT", "/doc-requests/r1/approval"],
     ["PUT", "/enrollments/e1/evaluation"],
     ["POST", "/files/archive"],
+    ["POST", "/files/document-read"],
+    ["POST", "/materials"],
     ["GET", "/attendances"],
     ["GET", "/ai/chat"],
     ["GET", "/goals"],

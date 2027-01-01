@@ -11,7 +11,7 @@ import { parentAccountOnCreate } from "../services/parentAccess.js";
 import { logger } from "../log/logger.js";
 import passport from "passport";
 import _ from "lodash";
-import { Academy, User, Registration, School } from "../models/index.js";
+import { Academy, User, School } from "../models/index.js";
 import { validate } from "../utils/validate.js";
 import { isCredentialString } from "../utils/password.js";
 import { passwordAccount } from "../services/passwordAccount.js";
@@ -37,7 +37,7 @@ import {
   __NOT_FOUND,
 } from "../messages/index.js";
 import { profileMulter } from "../_s3/profileMulter.js";
-import { withSchoolLogos } from "../services/schoolLogos.js";
+import { readMySelf } from "../services/mySelf.js";
 import { tryCommitUpload } from "../services/academyStorage.js";
 import { resolveSchoolAuth } from "../utils/schoolManager.js";
 import { assertAltSeats, sendPlanError } from "../services/entitlement.js";
@@ -467,21 +467,12 @@ export const findUsers = async (req, res) => {
  * @param {Object} res
  * @param {TUser} res.user - schools[].logo는 그 학교의 로고
  * @param {Object[]} res.registrations
+ * @param {Object?} res.academy - 소속 학교가 없을 때만: 학원 이름과 언어 설정
  *
  */
 export const current = async (req, res) => {
   try {
-    const user = req.user;
-
-    // registrations
-    const registrations = await Registration(user.academyId)
-      .find({ user: user._id, isActivated: true })
-      .lean();
-
-    return res.status(200).send({
-      user: await withSchoolLogos(user.academyId, userForViewer(user, user)),
-      registrations,
-    });
+    return res.status(200).send(await readMySelf(req.user));
   } catch (err) {
     logger.error(err.message);
     return fail(res, 500, "serverError");

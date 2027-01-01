@@ -75,3 +75,14 @@ export const readableEventsFilter = async (viewer, { user, scope } = {}) => {
   const personal = await personalEvents(viewer, owner.ownerId);
   return { ok: true, filter: scope === "personal" ? personal : { $or: [school, personal] } };
 };
+
+/**
+ * 내게 알릴 일정: 내가 만든 일정과, 내가 속한 학교의 학교 일정. 학교 전체 알림을 받는 사람(services/scheduler.js)과 같은 소속 판정이다.
+ * @param {object} viewer req.user
+ */
+export const myEventsFilter = (viewer) => ({
+  $or: [
+    { user: viewer._id },
+    { scope: "school", school: { $in: (viewer.schools || []).map((one) => one.school).filter(Boolean) } },
+  ],
+});

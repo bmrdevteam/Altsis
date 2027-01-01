@@ -4,7 +4,7 @@
  */
 
 import { carryAsk, normalizeAlterGuideLinks } from "./alterGuideLinks.js";
-import { MAX_AGENT_TOOL_STEPS } from "../alter/core/limits.js";
+import { MAX_AGENT_TOOL_STEPS } from "../alter/core/limits.js"; import { closeUnanswered } from "../alter/core/historyTags.js";
 import { IDENTITY_ARG_KEYS, sanitizeToolArguments, wrapToolResult } from "../alter/core/safety.js";
 import { viewableFileUrl } from "../_s3/fileBucket.js";
 import { finishSourceNote, isToolCallText, screenAppUrls, stripUnmatchedLinks } from "../alter/core/text.js";
@@ -423,7 +423,7 @@ export const runAgentLoop = async ({
   );
   const byName = { has: (name) => live().byName.has(name), get: (name) => live().byName.get(name), names: () => [...live().byName.keys()] };
   const messages = [
-    ...(history || []).map((row) => ({
+    ...closeUnanswered(history).map((row) => ({
       role: row.role === "assistant" ? "assistant" : "user",
       content: String(row.content || ""),
     })),
