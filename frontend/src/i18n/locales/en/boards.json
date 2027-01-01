@@ -374,7 +374,6 @@
     "readersRequired": "Select at least one reader.",
     "published": "Published.",
     "unpublished": "Unpublished.",
-    "saved": "Saved.",
     "loadFailed": "Could not load the document.",
     "reload": "Reload",
     "crumb": "Docs",

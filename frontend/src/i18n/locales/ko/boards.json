@@ -374,7 +374,6 @@
     "readersRequired": "읽기 권한 대상을 한 명 이상 선택해주세요.",
     "published": "공개되었습니다.",
     "unpublished": "비공개로 전환되었습니다.",
-    "saved": "저장되었습니다.",
     "loadFailed": "문서를 불러오지 못했습니다.",
     "reload": "다시 불러오기",
     "crumb": "문서",
