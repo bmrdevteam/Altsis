@@ -401,6 +401,13 @@
     "byKey": "Choose by key",
     "path": "Where to go",
     "notes": "Good to know",
+    "book": {
+      "large": "Larger",
+      "get": "Download",
+      "window": "New window",
+      "page": "Page {{at}} of {{count}}",
+      "failed": "Could not open the book. Use “Download” to get the file."
+    },
     "who": {
       "all": "Everyone",
       "admin": "Admin",

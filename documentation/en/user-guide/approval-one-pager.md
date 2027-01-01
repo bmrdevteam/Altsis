@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-3362ec28bc32964f -->
+<!-- guide-source-ko: sha256-c0e5084d54f98d07 -->
 # Approvals on one page
 
 Here is everything about submitting and approving in a board activity, on one page. Print it and keep it beside your desk. For more detail, see [Approvals](approval.md).
@@ -14,7 +14,7 @@ Here is everything about submitting and approving in a board activity, on one pa
 | What you want to do | How |
 |---|---|
 | Submit | In **Boards › Activities**, fill it in, choose the approvers, and press “Submit”. |
-| Approve | In **Boards › To-dos**, open the document and press “Approve”. |
+| Approve | In **Boards › To-dos**, open the document and press “Approve”. Approvals from boards you are not on appear here too. |
 | Reject | Write why in “Comment” and press “Reject”. The approval ends there. |
 | Cancel an approval | Before the next person acts, open the document and press “Cancel approval”. |
 | Add one more person | When it is your turn, open the document from “Records” and press “Edit the next approval line”. |

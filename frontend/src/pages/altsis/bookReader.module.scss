@@ -1,0 +1,17 @@
+.book {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+}
+
+// 휴대폰에서 작은 글자를 읽을 때. 옆으로 밀어 본다
+.large > ol {
+  width: 200%;
+  max-width: none;
+}
+
+.failed {
+  margin: 80px 24px;
+  color: var(--accent-3);
+  text-align: center;
+}

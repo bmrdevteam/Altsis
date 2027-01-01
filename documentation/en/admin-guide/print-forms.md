@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-f21843fb5964fe98 -->
+<!-- guide-source-ko: sha256-01d101511b6740d1 -->
 # Print forms, document numbers, and signatures
 
 Report cards, student record books, and certificates of enrollment are papers that go out in your school's name. You make them with print forms. This document covers drawing a form, setting the number and signature, and choosing who can issue it. For how to issue a document from a finished form, see [Issuing documents](../user-guide/docs.md).
@@ -28,7 +28,7 @@ You make report cards and certificates in the “Print” tab of **Manage › Fo
 
 Tables are the frame of a document. All text that differs from student to student, such as names and scores, goes into table cells. A table without borders does not look like a table on paper, so even for a single name in the middle of the page, use a table with one cell. Text that is always the same, such as a title or “This is to certify that the student named above is enrolled at this school”, goes into a text block.
 
-The editor does not save by itself. When you see “Unsaved changes” at the top, press the save button. Press “Preview”, the eye icon, to hide the editing lines and see the page as it will look on paper. The editor's keyboard shortcuts are in [Form management](form-management.md#form-editor-shortcuts).
+The editor does not save by itself. When you see “Unsaved changes” at the top, press the save button. If someone else saved the same form first, you are told at that point. Press “Preview”, the eye icon, to hide the editing lines and see the page as it will look on paper. The editor's keyboard shortcuts are in [Form management](form-management.md#form-editor-shortcuts).
 
 ## Connect data: names, records, and evaluations
 
@@ -64,7 +64,7 @@ Students take different numbers of subjects, but you draw only one row in the pr
 
 ![Draw one row, and it grows to the number of subjects the student took](/guide-images/en/2-08-3.webp)
 
-Open “Connect data” in a cell of the row you want to repeat, and choose “Starlight School-Evaluation” in “Table repeat source”. Records that pile up, like counseling or volunteering, are chosen the same way. A cumulative record shows no rows at all until you set a repeat. One table can repeat only one kind of data, so make separate tables for evaluations and volunteering.
+Open “Connect data” in a cell of the row you want to repeat, and choose “Starlight School-Evaluation” in “Table repeat source”. Records that pile up, like counseling or volunteering, are chosen the same way. A cumulative record shows no rows at all until you set a repeat. One table can repeat only one kind of data, so make separate tables for evaluations and volunteering. A total row you draw below the repeating row appears once, after all the repeated rows.
 
 | Setting | What it does | When to use it |
 |---|---|---|

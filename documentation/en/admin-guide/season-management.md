@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-0df1dca65aa05acc -->
+<!-- guide-source-ko: sha256-e790266257047736 -->
 # Season management
 
 A season is one term of the school year, the place where people, subjects, classrooms, and forms meet. If even one of them is missing, the next person's work stops. This document covers preparing and activating your first season, and copying a past season to move on to the next.
@@ -134,7 +134,7 @@ If you rename an item, you need to choose it again in the print forms that used 
 
 In the **Classrooms** tab of the season window, enter not only classrooms but also the greenhouse, the workshop, and the sports field. Any place two courses cannot use at the same time is a classroom. When a place is in the list, Altsis can stop clashes as teachers choose their times ([Opening a course](../user-guide/courses.md)).
 
-Enter a name in the bottom row of the table and press “Add”. It is saved right away. If you have many, use “Set in bulk from file” to add them with Excel. Download the template, enter the classroom names from cell A2 down, and upload it. This too replaces the whole current list, and the same name cannot be entered twice.
+Enter a name in the empty row at the top of the table and press “Add”. It is saved right away. If you have many, use “Set in bulk from file” to add them with Excel. Download the template, enter the classroom names from cell A2 down, and upload it. This too replaces the whole current list, and the same name cannot be entered twice.
 
 > [!WARNING]
 > **Do not change names during the season**
@@ -261,8 +261,8 @@ You change the grades of students who move up in the **Users** tab of the season
 ![Start from the highest grade. The other way around, two grades mix](/guide-images/en/2-11-4.webp)
 
 1. Press “Student” in the “Users” tab.
-2. Press the “Grade” header in the table and enter “11” in the search box.
-3. Press the box at the very top to check every student found.
+2. Press the “Grade” header to sort the table by grade, and enter “11” in the search box.
+3. Press the box at the very top to check every student found. The search also looks in names and IDs. If students from other grades with 11 in their ID are mixed in, uncheck those rows.
 4. Press “Edit” above the table and enter “12” in “Grade”.
 5. Press “Edit” at the bottom of the window. When the bar is full, press “OK”.
 6. Find “10” and change it to “11”. When you finish, register the new students.
