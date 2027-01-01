@@ -81,7 +81,7 @@ $line: 1px solid var(--border-default-color);
 
   p {
     margin: 0 8px;
-    color: var(--status-error);
+    color: var(--status-error-text);
     font-size: 13px;
   }
 }
@@ -374,7 +374,7 @@ $line: 1px solid var(--border-default-color);
 }
 
 .versionLost {
-  color: var(--status-error);
+  color: var(--status-error-text);
 }
 
 // ── 묻는 창 ──

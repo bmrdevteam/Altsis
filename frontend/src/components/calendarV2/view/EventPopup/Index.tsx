@@ -335,7 +335,7 @@ const Index = (props: Props) => {
                   props.onDelete(props.event.eventId);
                 }
               }}
-              style={{ color: "var(--status-error)" }}
+              style={{ color: "var(--status-error-text)" }}
             >
               {i18n.t("common:cal.delete")}
             </Button>

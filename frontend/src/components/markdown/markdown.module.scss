@@ -465,7 +465,7 @@
       color: var(--accent-3);
 
       &:hover {
-        color: var(--status-error, #ef4444);
+        color: var(--status-error-text, #ef4444);
       }
     }
   }
@@ -1749,12 +1749,12 @@
 }
 
 .embedError {
-  color: var(--status-error) !important;
+  color: var(--status-error-text) !important;
 }
 
 .embedErrorMsg {
   font-size: 13px;
-  color: var(--status-error);
+  color: var(--status-error-text);
   margin: 8px 0 0;
 }
 
@@ -2339,7 +2339,7 @@
   }
 
   .embed-menu-item-danger {
-    color: var(--status-error);
+    color: var(--status-error-text);
 
     svg {
       color: inherit;
@@ -2357,7 +2357,7 @@
     gap: 8px;
     padding: 6px 6px 6px 12px;
     font-size: 12px;
-    color: var(--status-error);
+    color: var(--status-error-text);
     background: var(--status-error-bg);
     border-bottom: 1px solid var(--status-error-border);
 
@@ -2511,7 +2511,7 @@
     border-bottom: 1px solid var(--background-hover-color);
 
     &.is-info {
-      color: var(--status-info);
+      color: var(--status-info-text);
     }
 
     &.is-debug {
@@ -2519,7 +2519,7 @@
     }
 
     &.is-network {
-      color: var(--status-info);
+      color: var(--status-info-text);
       background: var(--status-info-bg);
     }
 
@@ -2529,7 +2529,7 @@
     }
 
     &.is-error {
-      color: var(--status-error);
+      color: var(--status-error-text);
       background: var(--status-error-bg);
     }
   }
@@ -2905,7 +2905,7 @@
     display: inline-flex;
     flex-shrink: 0;
     margin-top: 1px;
-    color: var(--status-info);
+    color: var(--status-info-text);
     line-height: 0;
 
     svg {
@@ -2974,7 +2974,7 @@
   border-left-color: var(--status-success);
   background-color: var(--status-success-bg);
   .md-callout-icon {
-    color: var(--status-success);
+    color: var(--status-success-text);
   }
 }
 
@@ -2998,7 +2998,7 @@
   border-left-color: var(--status-error);
   background-color: var(--status-error-bg);
   .md-callout-icon {
-    color: var(--status-error);
+    color: var(--status-error-text);
   }
 }
 

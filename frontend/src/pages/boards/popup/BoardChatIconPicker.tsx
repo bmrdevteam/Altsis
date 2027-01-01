@@ -29,10 +29,7 @@ const BoardChatIconPicker = ({ boardId, boardName, coverColor, coverImage, value
         chatIcon={value || null}
         size={40}
       />
-      <div>
-        <div className={style.title}>{i18n.t("boards:misc.icon.title")}</div>
-        <div className={style.hint}>{i18n.t("boards:misc.icon.hint")}</div>
-      </div>
+      <div className={style.title}>{i18n.t("boards:misc.icon.title")}</div>
     </div>
     <div className={style.options} role="radiogroup" aria-label={i18n.t("boards:misc.icon.title")}>
       <button

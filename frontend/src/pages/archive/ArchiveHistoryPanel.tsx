@@ -3,6 +3,7 @@ import { formatShortDateTime } from "i18n/format";
 import { useCallback, useEffect, useRef, useState } from "react";
 import _ from "lodash";
 import Svg from "assets/svg/Svg";
+import useEscapeLayer from "components/popup/useEscapeLayer";
 import { ALERT_ERROR } from "hooks/useAPIv2";
 import useArchiveHistoryAPI, { TArchiveHistory, TArchiveHistoryEntry } from "hooks/useArchiveHistoryAPI";
 import { TSchoolFormArchiveField } from "types/schools";
@@ -90,13 +91,7 @@ const ArchiveHistoryPanel = ({ label, fields, students, row, base, onAllRows, on
   );
   useEffect(() => void read(), [read, base]);
 
-  const closeRef = useRef(onClose);
-  closeRef.current = onClose;
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && closeRef.current();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  useEscapeLayer(onClose);
 
   const undo = async (archive: string, changes: ArchiveChanges) => {
     setBusy(true);

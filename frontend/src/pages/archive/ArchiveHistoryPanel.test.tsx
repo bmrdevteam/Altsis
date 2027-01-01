@@ -1,4 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import Popup from "components/popup/Popup";
+import Select from "components/select/Select";
 import ArchiveHistoryPanel, { undoChanges } from "./ArchiveHistoryPanel";
 
 const mockSearch = jest.fn();
@@ -54,6 +56,25 @@ test("줄 하나의 이력만 묻고, Escape로 닫는다", async () => {
   await waitFor(() => expect(mockSearch.mock.calls[0][0].data).toEqual({ registrations: ["g2"], label: "봉사", rowId: "r1" }));
   fireEvent.keyDown(window, { key: "Escape" });
   expect(onClose).toHaveBeenCalled();
+});
+
+test("위에 펼친 학기 목록이나 창이 있으면 Escape는 그것만 닫는다", async () => {
+  mockSearch.mockResolvedValue({ history: [], more: false });
+  const onClose = jest.fn();
+  const closePopup = jest.fn();
+  const panel = <ArchiveHistoryPanel label="봉사" fields={fields} students={students} row={null} base={[]} onAllRows={jest.fn()} onClose={onClose} onUndo={jest.fn()} />;
+  const { rerender } = render(<>{panel}<Select ariaLabel="학기" options={[{ text: "1학기", value: "1" }, { text: "2학기", value: "2" }]} /></>);
+  await screen.findByText("이력이 없습니다");
+  const season = screen.getByRole("button", { name: "학기: 1학기" });
+  fireEvent.click(season);
+  fireEvent.keyDown(season, { key: "Escape" });
+  expect(screen.queryByRole("listbox")).toBeNull();
+  expect(onClose).not.toHaveBeenCalled();
+
+  rerender(<>{panel}<Popup title="고치기" setState={closePopup}><p>내용</p></Popup></>);
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(closePopup).toHaveBeenCalledTimes(1);
+  expect(onClose).not.toHaveBeenCalled();
 });
 
 test("더한 줄, 없앤 칸, 지금 없는 줄은 되돌리지 않고, 되살릴 때 없앤 칸을 빼고 보낸다", () => {

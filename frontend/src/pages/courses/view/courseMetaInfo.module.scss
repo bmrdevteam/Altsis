@@ -75,7 +75,7 @@
 }
 
 .status_success {
-  color: var(--status-success);
+  color: var(--status-success-text);
   background-color: var(--status-success-bg);
 
   &::before {
@@ -93,7 +93,7 @@
 }
 
 .status_error {
-  color: var(--status-error);
+  color: var(--status-error-text);
   background-color: var(--status-error-bg);
 
   &::before {

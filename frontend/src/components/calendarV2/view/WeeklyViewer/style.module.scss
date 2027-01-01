@@ -64,6 +64,8 @@
         flex: 1;
         display: flex;
         min-height: 24px;
+        /* 마지막 줄이 아래 선에 붙어 잘려 보이지 않게 */
+        padding-bottom: 4px;
 
         .spanningAlldayEvent {
           position: absolute;
@@ -94,6 +96,10 @@
           align-items: stretch;
           padding: 0 2px;
           gap: 2px;
+
+          > * {
+            flex: none;
+          }
 
           .dayEvent {
             padding: 2px 4px;

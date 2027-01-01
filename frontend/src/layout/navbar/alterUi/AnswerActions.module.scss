@@ -59,12 +59,12 @@
 
 .notice {
   margin-top: 6px;
-  color: var(--status-success);
+  color: var(--status-success-text);
   font-size: 12px;
 }
 
 .noticeError {
-  color: var(--status-error);
+  color: var(--status-error-text);
 }
 
 // ---------- 전체 보기의 머리
@@ -199,7 +199,7 @@
 
 .menuItemDanger,
 .menuItemDanger .menuIcon {
-  color: var(--status-error);
+  color: var(--status-error-text);
 }
 
 .menuTitle {
@@ -386,6 +386,6 @@
 }
 
 .error {
-  color: var(--status-error);
+  color: var(--status-error-text);
   font-size: 12px;
 }

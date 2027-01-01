@@ -29,3 +29,13 @@ test("onClear가 있으면 다른 글을 쓰는 순간 고른 값을 버린다",
   fireEvent.mouseDown(document.body);
   expect(box().value).toBe("");
 });
+
+test("보이는 이름이 칸의 이름이다", () => {
+  render(
+    <>
+      <Autofill label="담임 선생님" options={[]} />
+      <Autofill label="부담임 선생님" options={[]} />
+    </>
+  );
+  expect(screen.getByRole("textbox", { name: "담임 선생님" })).not.toBe(screen.getByRole("textbox", { name: "부담임 선생님" }));
+});

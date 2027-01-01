@@ -92,7 +92,7 @@
 }
 
 .statusOn {
-  color: var(--status-success);
+  color: var(--status-success-text);
 
   .statusDot {
     background: var(--status-success);
@@ -307,13 +307,13 @@
 }
 
 .kindToggleBtnInstruction {
-  color: var(--status-info);
+  color: var(--status-info-text);
   background: var(--status-info-bg);
   border-color: var(--status-info-border);
 }
 
 .kindToggleBtnLearning {
-  color: var(--status-success);
+  color: var(--status-success-text);
   background: var(--status-success-bg);
   border-color: var(--status-success-border);
 }
@@ -505,13 +505,13 @@
 }
 
 .kindBadgeInstruction {
-  color: var(--status-info);
+  color: var(--status-info-text);
   background: var(--status-info-bg);
   border: 1px solid var(--status-info-border);
 }
 
 .kindBadgeLearning {
-  color: var(--status-success);
+  color: var(--status-success-text);
   background: var(--status-success-bg);
   border: 1px solid var(--status-success-border);
 }
@@ -591,7 +591,7 @@
 }
 
 .cardActionDanger {
-  color: var(--status-error);
+  color: var(--status-error-text);
 
   &:hover:not(:disabled) {
     background: var(--status-error-bg);

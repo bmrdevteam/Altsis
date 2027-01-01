@@ -62,6 +62,8 @@ export type TBookEngineOptions = {
   onEdit: () => void;
   /** 칸에 치는 중이다. 글은 칸을 떠날 때 책에 들어간다. */
   onTyping: () => void;
+  /** 칸에 치던 일이 끝났다. Esc로 그만뒀으면 kept는 false */
+  onTypingEnd: (kept: boolean) => void;
 };
 
 export type TBookEngine = {
@@ -134,7 +136,7 @@ const untranslated = () => ({
   },
 });
 
-export const mountBook = ({ host, book, colors, language, focusOnOpen, onEdit, onTyping }: TBookEngineOptions): TBookEngine => {
+export const mountBook = ({ host, book, colors, language, focusOnOpen, onEdit, onTyping, onTypingEnd }: TBookEngineOptions): TBookEngine => {
   const root = document.createElement("div");
   root.style.cssText = "width:100%;height:100%";
   host.appendChild(root);
@@ -185,6 +187,7 @@ export const mountBook = ({ host, book, colors, language, focusOnOpen, onEdit, o
       trimPictureMenu(univer);
     }),
     api.addEvent(api.Event.SheetEditChanging, onTyping),
+    api.addEvent(api.Event.SheetEditEnded, ({ isConfirm }) => onTypingEnd(isConfirm)),
     api.addEvent(api.Event.BeforeCommandExecute, (event) => {
       if (UNSAVED.test(event.id)) event.cancel = true;
       const inserting = /^sheet\.command\.insert-(row|col)$/.exec(event.id);

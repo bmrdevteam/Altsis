@@ -9,7 +9,7 @@ import {
 } from "react";
 import Svg from "assets/svg/Svg";
 import { isComposingKey } from "utils/imeEnter";
-import { canAutoFocusInput } from "utils/touchInput";
+import { canAutoFocusInput, isTyping } from "utils/touchInput";
 import { mergeComposeText, onComposeRequest } from "./composeRequest";
 import style from "./chatUi.module.scss";
 
@@ -37,8 +37,11 @@ type Props = {
   bare?: boolean;
   /** 값이 바뀌면 textarea에 포커스하고 인용 다음으로 커서를 둔다 */
   focusNonce?: number;
-  /** 마운트될 때 메시지 입력칸에 포커스한다(손가락으로 쓰는 기기에서는 키보드가 가려서 하지 않는다) */
-  autoFocus?: boolean;
+  /**
+   * 마운트될 때 메시지 입력칸에 포커스한다(손가락으로 쓰는 기기에서는 키보드가 가려서 하지 않는다).
+   * "idle"은 다른 칸에 글을 쓰고 있지 않을 때만: 대화를 불러오는 사이 옮겨 간 곳의 커서를 빼앗지 않는다.
+   */
+  autoFocus?: boolean | "idle";
   /**
    * 빈 칸에 흐리게 보일 추천 글. →나 Tab으로 넣고, 넣은 글은 직접 쓴 글처럼 고치거나 보낸다.
    * 손가락으로 쓰는 기기에는 넣을 키가 없어 보이지 않는다.
@@ -93,6 +96,13 @@ const ChatInputBar = ({
     }
     el.style.height = `${Math.min(height, TEXTAREA_MAX_HEIGHT_PX)}px`;
   };
+
+  useEffect(() => {
+    if (!autoFocus || !canAutoFocusInput()) return;
+    if (autoFocus === "idle" && isTyping()) return;
+    inputRef.current?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 처음 뜰 때만
+  }, []);
 
   useEffect(() => {
     adjustHeight();
@@ -173,7 +183,6 @@ const ChatInputBar = ({
       className={style.textarea}
       value={value}
       disabled={disabled}
-      autoFocus={autoFocus && canAutoFocusInput()}
       placeholder={ghost}
       aria-label={inputLabel}
       onChange={handleChange}
