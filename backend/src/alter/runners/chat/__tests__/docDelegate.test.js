@@ -372,3 +372,10 @@ test("앞 글이 있는 대화의 짧은 부탁은 빈칸을 내지 않고 앞 �
   expect(seen[0]).not.toContain("내용을 말하지 않은 부탁");
   expect(seen[0]).toContain("1월 15일 금요일 10시 강당");
 });
+
+test("칸과 글자 수를 말로 준 공모 신청서는 학교 양식이 아니라 새로 쓸 글이다(2027-01-01)", () => {
+  const ask = (message) => delegableKind({ ctx: {}, input: { message, history: [] } });
+  expect(ask("구청 텃밭 공모 신청서 좀 써 줘. 칸이 둘이야: 신청 사유(공백 포함 500자 이내), 예산표. 상자텃밭 8개 45,000원씩")).toBeTruthy();
+  expect(ask("체험학습 신청서 써 줘. 가족 여행이고 1월 8일이야")).toBe("");
+  expect(ask("체험학습 신청서 써 줘. 사유 300자 이내로")).toBe("");
+});

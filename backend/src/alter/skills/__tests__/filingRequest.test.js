@@ -14,6 +14,9 @@ describe("신청서·기안 작성 요청", () => {
     expect(isFilingRequest("결석 신청서 작성해 줘")).toBe(true);
     expect(isFilingRequest("조퇴 신청서 양식을 새로 만들어 줘")).toBe(false);
     expect(isFilingRequest("시간표 양식을 만들어줘")).toBe(false);
+    // 칸과 글자 수를 말로 준 공모 신청서는 학교 양식에 내는 글이 아니다(2027-01-01). 체험학습처럼 학교에 내는 일이면 그대로다.
+    expect(isFilingRequest("구청 텃밭 공모 신청서 써 줘. 칸은 신청 사유(공백 포함 500자 이내), 예산표")).toBe(false);
+    expect(isFilingRequest("체험학습 신청서 써 줘. 칸은 사유(공백 포함 200자 이내)")).toBe(true);
     // 낼 양식의 글은 응답 초안이다. 응답 화면이 아니면 문맥 단계가 바로가기로 잇게 한다(#829 #830).
     expect(matchDispatchIntent("오늘 조퇴 기안을 써주세요")).toBe("form-response-draft");
   });

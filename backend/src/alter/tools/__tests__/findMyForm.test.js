@@ -20,6 +20,9 @@ describe("낼 양식 고르기(2026-12-11 측정: 현장체험학습 신청서�
     expect(pickFilingForms(pairs, "현장체험학습 신청서 초안 써 줘").pairs.map((p) => p.form._id)).toEqual(["f2"]);
     expect(pickFilingForms(pairs, "오늘 조퇴 기안 올려줘").pairs.map((p) => p.form._id)).toEqual(["f1"]);
     expect(pickFilingForms(pairs, "결석계 써야 해").kind).toBe("one");
+    // 「계획」만 겹친 학생 활동은 낼 양식이 아니다(2027-01-01)
+    const homework = [{ form: { _id: "h1", title: "모둠 자료 조사 계획서" }, board: { name: "창의융합 프로젝트" } }];
+    expect(pickFilingForms(homework, "시립도서관 영화 상영회 공모 신청서 써 줘. 운영 계획 3단계").kind).toBe("none");
     expect(pickFilingForms(pairs, "출장 보고서").kind).toBe("none");
   });
 
