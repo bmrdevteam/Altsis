@@ -47,6 +47,7 @@ import type { TDocStart } from "./postMode/docStart";
 import useSourceDownload, { downloadLabel } from "./postMode/useSourceDownload";
 import { isSchoolManager } from "utils/schoolManager";
 import { lastingFileUrls } from "utils/postFileUrl";
+import { shownLoginId } from "utils/personId";
 import { printArea } from "utils/printArea";
 
 import UserListPopup from "./popup/UserListPopup";
@@ -544,7 +545,7 @@ const PostPid = ({
             aria-hidden
           />
           <span className={splitStyle.docAuthor}>{post.authorName}</span>
-          {isSplit && post.authorId && (
+          {isSplit && shownLoginId({ user: post.author, userId: post.authorId }) && (
             <span className={splitStyle.docFaint}>{post.authorId}</span>
           )}
           <span className={splitStyle.docFaint}>·</span>

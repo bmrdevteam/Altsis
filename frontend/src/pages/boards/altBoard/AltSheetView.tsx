@@ -56,6 +56,7 @@ import ApprovalCirculationPicker, {
   circulationCandidatesForBoard,
 } from "./ApprovalCirculationPicker";
 import { countFormQuestions } from "utils/formQuestions";
+import { nameWithLoginId, rowLoginId } from "utils/personId";
 import { NO_PRINT_CLASS, printArea } from "utils/printArea";
 import { shownStepLabel } from "utils/approvalStepLabel";
 import {
@@ -695,16 +696,12 @@ const AltSheetView = ({
     }
 
     if (field?.type === "userSelect" && typeof value === "object") {
-      return value.userName
-        ? `${value.userName}(${value.userId || ""})`
-        : "";
+      return value.userName ? nameWithLoginId(value) : "";
     }
 
     if (field?.type === "circulation" && Array.isArray(value)) {
       return value
-        .map((u: any) =>
-          u?.userName ? `${u.userName}(${u.userId || ""})` : u?.userId || ""
-        )
+        .map((u: any) => (u?.userName ? nameWithLoginId(u) : u?.userId || ""))
         .filter(Boolean)
         .join(", ");
     }
@@ -984,7 +981,7 @@ const AltSheetView = ({
   );
   /** 시트의 잠긴 열에 보일 글 (예전 표와 같은 글) */
   const sheetLockedText = (row: TAltSheetRow, key: string): string => {
-    if (key === "_respondent") return row._respondentId ? `${nameOrSlot(row)} (${row._respondentId})` : nameOrSlot(row);
+    if (key === "_respondent") return rowLoginId(row) ? `${nameOrSlot(row)} (${row._respondentId})` : nameOrSlot(row);
     if (key === "_score") return quizScoreCell(row.data);
     if (key === "_assessment") return assessmentStatusOf(row) || "-";
     if (key === OCCURRENCE_KEY) return occurrenceOf?.(row) ?? "-";
@@ -1585,7 +1582,7 @@ const AltSheetView = ({
       const cells: string[] = [
         String(i + 1),
         row._respondentName
-          ? `${row._respondentName}(${row._respondentId || ""})`
+          ? `${row._respondentName}(${rowLoginId(row)})`
           : "",
       ];
       for (const field of visibleFields) {
@@ -2532,7 +2529,7 @@ const AltSheetView = ({
                     <span style={{ fontWeight: 600 }}>
                       {nameOrSlot(currentDocRow)}
                     </span>
-                    {currentDocRow._respondentId && (
+                    {rowLoginId(currentDocRow) && (
                       <span
                         style={{
                           fontSize: "12px",
@@ -2795,7 +2792,7 @@ const AltSheetView = ({
               className={style.cellPreviewable}
               onClick={(e) => {
                 const name = row._respondentName || "";
-                const id = row._respondentId
+                const id = rowLoginId(row)
                   ? ` (${row._respondentId})`
                   : "";
                 openCellPreview(
@@ -2805,7 +2802,7 @@ const AltSheetView = ({
               }}
             >
               {row._respondentName || (isOpenSlot(selectedForm, row) ? t("sheet.openSlot") : "")}
-              {row._respondentId && (
+              {rowLoginId(row) && (
                 <span
                   style={{
                     fontSize: "11px",
@@ -3496,7 +3493,7 @@ const AltSheetView = ({
                       <span style={{ fontWeight: 600 }}>
                         {nameOrSlot(row)}
                       </span>
-                      {row._respondentId && (
+                      {rowLoginId(row) && (
                         <span
                           style={{
                             fontSize: "12px",

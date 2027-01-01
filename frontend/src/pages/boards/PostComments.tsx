@@ -6,6 +6,7 @@ import { TComment } from "types/comment";
 import { replyParentId, threadComments, TThreadedComment } from "./commentThread";
 import splitStyle from "./altBoard/docsSplit.module.scss";
 import { profileBackground } from "utils/avatarFallback";
+import { shownLoginId } from "utils/personId";
 import style from "./postComments.module.scss";
 
 type Props = {
@@ -108,7 +109,7 @@ const PostComments = ({ postId, comments, currentUserId, isManager, onComments, 
               <span className={style.face} style={profileBackground(comment.authorProfile, comment.authorName, comment.author)} aria-hidden />
               <div className={style.who}>
                 <b>{comment.authorName}</b>
-                <span>({comment.authorId})</span>
+                {shownLoginId({ user: comment.author, userId: comment.authorId }) && <span>({comment.authorId})</span>}
                 <time dateTime={comment.createdAt}>{formatDateTime(comment.createdAt)}</time>
               </div>
               {editing?._id !== comment._id && (
