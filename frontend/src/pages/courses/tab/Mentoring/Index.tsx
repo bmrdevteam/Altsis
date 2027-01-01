@@ -833,6 +833,7 @@ const CoursePid = (props: Props) => {
         width: "72px",
         textAlign: "center",
         type: "status",
+        stickyEnd: true,
         status: {
           false: { text: i18n.t("courses:c.save"), color: "gray" },
           true: {

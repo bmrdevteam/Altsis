@@ -25,6 +25,8 @@ import {
 } from "functions/functions";
 import useOutsideClick from "hooks/useOutsideClick";
 import useNarrow from "hooks/useNarrow";
+import useStickyEnd from "components/stickyEnd/useStickyEnd";
+import TablePager from "components/tablePager/TablePager";
 import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
 import TableCards, { hasCards, TCardSlot } from "./TableCards";
 
@@ -189,6 +191,8 @@ const Table = (props: Props) => {
       }, {})
   );
   const moreOutSideClick = useOutsideClick();
+  const tableRef = useRef<HTMLTableElement>(null);
+  useStickyEnd(tableRef, props.header);
 
   const hasRowOrder = props.header.some((h) => h.type === "rowOrder");
   const [dragFromIndex, setDragFromIndex] = useState<number | null>(null);
@@ -465,7 +469,7 @@ const Table = (props: Props) => {
   }
   return (
     <div className={`${style.table_container} ${asCards ? style.as_cards : ""}`}>
-      <table className={style.table}>
+      <table ref={tableRef} className={style.table}>
         <thead className={style.header}>
           {props.control && (
             <>
@@ -525,98 +529,14 @@ const Table = (props: Props) => {
                       />
                     ) : null}
                     {props.controlExtra}
-                    <div className={style.pager} hidden={asCards && pageCount <= 1}>
-                      <span
-                        className={style.arrow}
-                        onClick={() => {
-                          tableSettings.pageBy !== 0 &&
-                            tableSettings.pageIndex > 1 &&
-                            setTableSettings((prev) => ({
-                              ...prev,
-                              pageIndex: prev.pageIndex - 1,
-                            }));
-                        }}
-                      >
-                        <Svg type={"chevronLeft"} width="20px" height="20px" />
-                      </span>
-                      <input
-                        value={tableSettings.pageIndex}
-                        className={style.number}
-                        onChange={(e) => {
-                          const number = isNaN(parseFloat(e.target.value))
-                            ? 1
-                            : parseFloat(e.target.value);
-                          if (
-                            number > 0 &&
-                            tableSettings.pageBy !== 0 &&
-                            number <= pageCount
-                          ) {
-                            setTableSettings((prev) => ({
-                              ...prev,
-                              pageIndex: number,
-                            }));
-                          }
-                          if (
-                            tableSettings.pageBy !== 0 &&
-                            pageCount > 0 &&
-                            number > pageCount
-                          ) {
-                            setTableSettings((prev) => ({
-                              ...prev,
-                              pageIndex: isNaN(
-                                parseFloat(e.target.value.slice(-1))
-                              )
-                                ? 1
-                                : parseFloat(e.target.value.slice(-1)),
-                            }));
-                          }
-                        }}
-                      />
-                      /
-                      <span
-                        style={{
-                          padding: "0 6px",
-                          display: "flex",
-                          fontSize: "13px",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          fontWeight: 500,
-                        }}
-                      >
-                        {tableSettings.pageBy !== 0 ? pageCount : 1}
-                      </span>
-                      <span
-                        className={style.arrow}
-                        onClick={() => {
-                          tableSettings.pageBy !== 0 &&
-                            pageCount > 0 &&
-                            tableSettings.pageIndex < pageCount &&
-                            setTableSettings((prev) => ({
-                              ...prev,
-                              pageIndex: prev.pageIndex + 1,
-                            }));
-                        }}
-                      >
-                        <Svg type={"chevronRight"} width="20px" height="20px" />
-                      </span>
-                      <select
-                        value={tableSettings.pageBy}
-                        className={style.page_by}
-                        onChange={(e) => {
-                          setTableSettings((prev) => ({
-                            ...prev,
-                            pageIndex: 1,
-                            pageBy: parseFloat(e.target.value),
-                          }));
-                        }}
-                      >
-                        <option value="0">{i18n.t("common:ui.table.viewAll")}</option>
-                        <option value="10">{i18n.t("common:ui.table.view10")}</option>
-                        <option value="50">{i18n.t("common:ui.table.view50")}</option>
-                        <option value="100">{i18n.t("common:ui.table.view100")}</option>
-                        <option value="200">{i18n.t("common:ui.table.view200")}</option>
-                      </select>
-                    </div>
+                    <TablePager
+                      pageIndex={tableSettings.pageIndex}
+                      pageCount={pageCount}
+                      pageBy={tableSettings.pageBy}
+                      hidden={asCards && pageCount <= 1}
+                      onPage={(pageIndex) => setTableSettings((prev) => ({ ...prev, pageIndex }))}
+                      onPageBy={(pageBy) => setTableSettings({ pageBy, pageIndex: 1 })}
+                    />
                     <div
                       className={style.more}
                       ref={moreOutSideClick.RefObject}

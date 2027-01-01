@@ -1,0 +1,70 @@
+.pager {
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 600;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.arrow {
+  display: flex;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--accent-1);
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-1);
+  }
+}
+
+.number {
+  width: 28px;
+  padding: 6px 4px;
+  border: none;
+  outline: none;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: right;
+}
+
+.count {
+  padding: 0 6px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.page_by {
+  padding: 6px;
+  border: none;
+  outline: none;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: right;
+  appearance: none;
+}
+
+.number,
+.page_by {
+  &:focus-visible {
+    outline: 2px solid var(--accent-1);
+  }
+}
+
+:global(:root[data-style="modern"]) {
+  .number,
+  .page_by {
+    background: transparent;
+    color: var(--accent-1);
+  }
+}
