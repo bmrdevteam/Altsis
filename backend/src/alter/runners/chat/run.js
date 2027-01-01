@@ -185,7 +185,15 @@ export const runChatAgent = (args = {}) =>
       if (found) prepared.onEvent?.("step", { message: PANEL_WORDS.stepMessage.readingRecords.ko });
       const read = found ? await answerFromReads({ prepared, skillGate: turned.skillGate, complete: deepComplete(small), reads: found }).catch(() => null) : null;
       if (read?.text) return withPlanUsage({ ...idleResult(read.text, { ...read, toolSteps: 1 }), model: String(prepared.provider?.model || "") }, guideUsage, "handoff");
-      const spent = addUsage(guideUsage, read?.usage);
+      let spent = addUsage(guideUsage, read?.usage);
+      // 챗봇이 넘긴 말 가운데 준 말과 학생 명단으로 되는 것(「2학년 1반 2반 전원으로 6팀 짜 줘」)도 묻지 않고 셈 스킬이 답한다(#2847 177·178묶음).
+      const sums = onlyReads && small ? findData({ prepared, skillGate: turned.skillGate }) || findTalk({ prepared, skillGate: turned.skillGate }) : null;
+      if (sums) {
+        prepared.onEvent?.("step", { message: PANEL_WORDS.stepMessage.calculating.ko });
+        const out = await workOnData({ prepared, skillGate: turned.skillGate, complete: deepComplete(small), data: sums }).catch(() => null);
+        if (out?.text) return withPlanUsage({ ...idleResult(out.text, { ...out, toolSteps: 1 }), model: String(prepared.provider?.model || "") }, spent, "handoff");
+        spent = addUsage(spent, out?.usage);
+      }
       if (onlyReads || !small || !paperAsked({ ...prepared.input, pageContext: prepared.ctx?.pageContext })) return { ...idleResult("", { usage: spent }), passed: true };
       // 이름을 말한 문서와 앞 문서를 고치는 말은 챗봇에서도 문서 스킬이 쓴다(chatPapers.js).
       prepared.onEvent?.("step", { message: PANEL_WORDS.stepMessage.writingDocument.ko });

@@ -90,3 +90,17 @@ test("있지만 이 사람에게 닫힌 화면이면 있는 자리를 알려 주
   expect(await systems(false)).toEqual([true, true]);
   expect(await systems(true)).toEqual([false, false]);
 });
+
+test("읽은 안내에 답이 없으면 소제목에서 한 번 더 고른다", async () => {
+  const prepared = turn("계정 없이 신청서 받으려면 어떻게 해?", { ctx: { isSchoolManager: true } });
+  const seen = [];
+  const complete = async (req) => {
+    seen.push(req);
+    const at = req.system.match(/(\d+)\. 활동 › 계정이 없는 사람에게 받기/);
+    return { text: seen.length === 1 ? "<<<GUIDE>>> 양식 관리" : at ? `<<<MORE>>> ${at[1]}` : "<<<ANSWER>>>\n「계정 없이 받기」를 누릅니다.", usage: { totalTokens: 2 } };
+  };
+  const out = await answerFromGuide({ prepared, complete, guide: findGuide({ prepared }) });
+  expect(seen).toHaveLength(3);
+  expect(seen[2].messages[0].content).toContain("링크를 받은 사람은 로그인하지 않고 답하고");
+  expect(out).toMatchObject({ text: "「계정 없이 받기」를 누릅니다.", usage: { totalTokens: 6 } });
+});
