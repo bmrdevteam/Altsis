@@ -179,7 +179,7 @@ const Index = (props: Props) => {
                       : "",
                   };
                 })
-              : []
+              : undefined
           }
           type="object-array"
           control

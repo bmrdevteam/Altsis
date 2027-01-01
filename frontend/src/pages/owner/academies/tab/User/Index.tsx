@@ -138,7 +138,7 @@ const User = (props: Props) => {
           type="object-array"
           control
           defaultPageBy={50}
-          data={withChecks(filterUsersByActive(documentList || [], activeFilter)).map(withActiveStatus)}
+          data={documentList && withChecks(filterUsersByActive(documentList, activeFilter)).map(withActiveStatus)}
           onChange={onCheck}
           header={[
             {

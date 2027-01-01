@@ -441,7 +441,7 @@
 
 .side {
   position: sticky;
-  top: 12px;
+  top: var(--builder-stick, 12px);
   grid-column: 3;
   grid-row: 1 / span 2;
   align-self: start;

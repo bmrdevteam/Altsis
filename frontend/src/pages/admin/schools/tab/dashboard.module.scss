@@ -454,10 +454,31 @@
   min-width: 2px;
 }
 
-/* 칸 너비를 줄마다가 아니라 목록이 한 번에 정해, 이름이 갈라지지 않고 막대가 같은 자리에서 시작한다 */
+/* 목록이 카드 폭을 보고 모양을 바꾼다 */
+.storageSection {
+  container-type: inline-size;
+}
+
+/* 이름 · 막대 · 수를 한 줄에 둘 자리가 없을 때: 줄마다 위아래로 */
+@mixin storage-stacked {
+  .storageList {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .storageRow {
+    display: grid;
+    gap: 4px;
+  }
+
+  .storageInfo {
+    justify-content: flex-start;
+  }
+}
+
+/* 칸 너비를 줄마다가 아니라 목록이 한 번에 정해 막대가 같은 자리에서 시작한다. 수는 늘 다 보이고, 좁으면 이름이 줄어든다 */
 .storageList {
   display: grid;
-  grid-template-columns: max-content minmax(40px, 1fr) auto;
+  grid-template-columns: minmax(0, max-content) minmax(40px, 1fr) max-content;
   gap: 10px;
   align-items: center;
 }
@@ -485,7 +506,9 @@
   font-weight: 500;
   color: var(--text-color-1);
   line-height: 1.35;
-  word-break: keep-all;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .storageBarWrap {
@@ -497,6 +520,7 @@
   align-items: center;
   gap: 10px;
   justify-content: flex-end;
+  white-space: nowrap;
 }
 
 .storageCount {
@@ -675,6 +699,10 @@
   }
 }
 
+@container (max-width: 300px) {
+  @include storage-stacked;
+}
+
 @media (max-width: 768px) {
   .summaryValue {
     font-size: 22px;
@@ -684,18 +712,7 @@
     grid-template-columns: 1fr;
   }
 
-  .storageList {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .storageRow {
-    display: grid;
-    gap: 4px;
-  }
-
-  .storageInfo {
-    justify-content: flex-start;
-  }
+  @include storage-stacked;
 
   .barLabel {
     max-width: 50%;

@@ -141,7 +141,6 @@
     "saveFailed": "Could not save",
     "statusCol": "Attendance",
     "noteCol": "Reason · Memo (memos are visible to teachers only)",
-    "left": "<b>{{n}}</b> left",
     "markRest": "Mark remaining {{n}} present",
     "prev": "Previous class",
     "next": "Next class",

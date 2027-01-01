@@ -44,6 +44,7 @@
 | 멤버 | Member | |
 | 그룹 | Group | |
 | 역할 | Role | |
+| 등급 | Role | 계정의 관리자·매니저·멤버. Grade는 학년에만 쓴다 |
 | 권한 | Permission | 들어갈 수 있는지는 access |
 
 ## 수업

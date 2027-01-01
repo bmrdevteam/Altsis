@@ -189,7 +189,7 @@ const Index = (props: Props) => {
     }
     if (!isLocked) {
       header.push({
-        text: i18n.t("admin:c.edit"),
+        text: i18n.t("admin:c.delete"),
         type: "rowEdit",
         fontSize: "12px",
         fontWeight: "600",
@@ -210,7 +210,7 @@ const Index = (props: Props) => {
     ];
     if (!isWritten(formEvaluation[selectedItemIdx]?.label)) {
       header.push({
-        text: i18n.t("admin:c.edit"),
+        text: i18n.t("admin:c.delete"),
         type: "rowEdit",
         fontSize: "12px",
         fontWeight: "600",

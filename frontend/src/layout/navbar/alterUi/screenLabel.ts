@@ -5,6 +5,7 @@
  * 화면이 준 이름도 알려진 고정 이름이면 화면 언어로 바꾼다(screenNames.ts). 값이 낀 이름은 머리말·꼬리말만, 학교가 지은 이름은 그대로.
  */
 import i18n from "i18n";
+import { SCHOOL_TAB_HASH } from "pages/admin/schools/schoolTabs";
 import { SCREEN_NAME_SEP, screenNameKey, screenNamePieces } from "./screenNames";
 
 const PAGE_TYPES = new Set([
@@ -54,8 +55,18 @@ const givenName = givenScreenName;
 export const screenLabel = (pageContext: TScreen | null | undefined, screenName?: string): string =>
   [pageLabel(pageContext, screenName), pageContext?.openSource?.label].filter(Boolean).join(SCREEN_NAME_SEP);
 
+/** 읽은 이름 「제목 · 탭」의 탭은 주소 해시(늘 한국어)다. 학교 관리의 탭이면 화면 언어로 바꾸고, 제목과 같은 말이면 한 번만 적는다. */
+const readName = (name: string): string => {
+  const at = name.lastIndexOf(SCREEN_NAME_SEP);
+  const hash = at < 0 ? "" : name.slice(at + SCREEN_NAME_SEP.length);
+  const key = (Object.keys(SCHOOL_TAB_HASH) as (keyof typeof SCHOOL_TAB_HASH)[]).find((one) => SCHOOL_TAB_HASH[one] === hash);
+  if (!key) return name;
+  const [title, tab] = [name.slice(0, at), i18n.t(`admin:schools.tab.${key}`)];
+  return title === tab ? title : title + SCREEN_NAME_SEP + tab;
+};
+
 type TScreen = { label?: string; pageType?: string; openSource?: { label: string } };
 const pageLabel = (pageContext: TScreen | null | undefined, screenName?: string): string =>
   (pageContext?.label && givenName(pageContext.label, pageContext.pageType)) ||
   (pageContext?.pageType && PAGE_TYPES.has(pageContext.pageType) ? typeName(pageContext.pageType) : undefined) ||
-  (!pageContext && screenName ? screenName : typeName("general"));
+  (!pageContext && screenName ? readName(screenName) : typeName("general"));
