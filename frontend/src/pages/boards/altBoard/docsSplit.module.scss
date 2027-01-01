@@ -798,7 +798,7 @@ button.pill {
 /* 저장 줄: 글이 길어도 위에 남는다 */
 .composeBar {
   position: sticky;
-  top: 0;
+  top: var(--stick-top, 0px);
   z-index: 5;
   display: flex;
   align-items: center;

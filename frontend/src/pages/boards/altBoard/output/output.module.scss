@@ -226,7 +226,7 @@
 .stickyBar {
   position: sticky;
   z-index: 3;
-  top: 0;
+  top: var(--stick-top, 0px);
   padding: 10px 0;
   border-bottom: var(--border-default);
   background: var(--background-color);

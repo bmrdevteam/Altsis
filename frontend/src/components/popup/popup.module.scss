@@ -55,6 +55,7 @@
     margin: calc(24px - var(--popup-focus-room))
       calc(-1 * var(--popup-focus-room)) calc(-1 * var(--popup-focus-room));
     padding: var(--popup-focus-room);
+    --stick-top: calc(-1 * var(--popup-focus-room));
     flex: 1 1 auto;
     min-height: 0;
     display: flex;
