@@ -87,6 +87,7 @@ export type TSchoolFeatureFlags = {
   aiEnabled: boolean;
   goalsEnabled: boolean;
   shareEnabled?: boolean;
+  guestSubmitEnabled?: boolean;
   parentCoursesEnabled?: boolean;
 };
 
@@ -213,6 +214,8 @@ export type TSchool = {
   goalsEnabled?: boolean;
   /** 보드 문서와 드라이브 파일의 외부 공유 링크. 처음에는 꺼져 있다 */
   shareEnabled?: boolean;
+  /** 활동을 계정 없이 내는 링크. 처음에는 꺼져 있다 */
+  guestSubmitEnabled?: boolean;
   /** 학부모에게 여는 화면. 값이 없으면 열림 */
   parentAccess?: { courses?: boolean };
   boardCreationPermission?: {

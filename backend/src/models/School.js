@@ -181,6 +181,7 @@ const deletedFormArchiveItemSchema = mongoose.Schema(
  * @prop {boolean} [aiBySchool] - AI를 학교 단위로 정한 학교. 없으면 예전 학기 스위치에서 켜짐을 읽는다(services/schoolAi.js)
  * @prop {boolean} goalsEnabled=true - 목표 기능 활성화 상태 (학교 수준)
  * @prop {boolean} shareEnabled=false - 보드 문서와 드라이브 파일의 외부 공유 링크(services/share). 기본은 꺼짐
+ * @prop {boolean} guestSubmitEnabled=false - 활동을 계정 없이 내는 링크(services/guest). 기본은 꺼짐
  * @prop {{courses: boolean}} parentAccess - 학부모에게 여는 화면(수업 목록). 기본 열림
  * @prop {Object} [goalDisplay] - 목표 표시 블록 on/off (역할별)
  * @prop {Object} [aiConfig] - 학교 AI 스킬·권한 설정
@@ -311,6 +312,7 @@ const schoolSchema = mongoose.Schema(
     goalsEnabled: { type: Boolean, default: true },
     /* 보드 문서와 드라이브 파일을 학교 밖에 공유하는 링크 */
     shareEnabled: { type: Boolean, default: false },
+    guestSubmitEnabled: { type: Boolean, default: false },
     /* 학부모에게 여는 화면. 값이 없으면 열림 */
     parentAccess: {
       courses: { type: Boolean, default: true },

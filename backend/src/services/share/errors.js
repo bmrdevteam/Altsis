@@ -1,10 +1,11 @@
-/** 외부 공유의 오류. status와 문장(messages/sentences)의 종류를 싣는다. */
+/** 외부 공유와 계정 없이 내기(services/guest)의 오류. status와 문장(messages/sentences)의 종류, 문장에 넣을 값을 싣는다. */
 export class ShareError extends Error {
-  constructor(status, kind) {
+  constructor(status, kind, params) {
     super(kind);
     this.name = "ShareError";
     this.status = status;
     this.kind = kind;
+    this.params = params;
   }
 }
 
