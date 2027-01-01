@@ -448,6 +448,7 @@
       "am": "AM",
       "pm": "PM",
       "at": "{{clock}} {{half}}",
+      "hour": "{{hour}}:00 {{half}}",
       "range": "{{start}} – {{end}}",
       "rangeSame": "{{start}} – {{end}} {{half}}"
     },

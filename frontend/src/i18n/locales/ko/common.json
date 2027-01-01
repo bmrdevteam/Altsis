@@ -448,6 +448,7 @@
       "am": "오전",
       "pm": "오후",
       "at": "{{half}} {{clock}}",
+      "hour": "{{half}} {{hour}}시",
       "range": "{{start}} – {{end}}",
       "rangeSame": "{{half}} {{start}} – {{end}}"
     },
