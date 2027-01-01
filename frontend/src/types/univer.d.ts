@@ -162,6 +162,14 @@ declare module "@univerjs/preset-sheets-core" {
   export const UniverSheetsCorePreset: (config: object) => TPreset;
   /** 엔진의 화면 부품을 이름으로 찾는 곳 */
   export const ComponentManager: { readonly __service?: { register(name: string, component: unknown): void; delete(name: string): void } };
+  /** 고른 칸의 내용을 수식 줄과 나눠 보는 곳 */
+  export type TEditorBridge = {
+    isVisible(): { visible: boolean };
+    getEditLocation(): { row: number; column: number } | null;
+    /** 고른 칸을 다시 읽는다 */
+    refreshEditCellState(): void;
+  };
+  export const IEditorBridgeService: { readonly __service?: TEditorBridge };
   export const ILayoutService: { readonly __service?: { focus(): void } };
   type TMutation = { id: string; params: object };
   /** 명령에 딸린 일을 끼워 넣어 되돌리기 한 번에 담는다 */

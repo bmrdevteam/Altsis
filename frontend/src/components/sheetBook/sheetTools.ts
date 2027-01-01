@@ -1,11 +1,12 @@
 /** 도구 줄이 시트 엔진(Univer)에 시키는 일과, 도구 줄이 보는 지금 상태. 엔진과 함께 받는다(bookEngine.ts). */
 import { ICommandService, IUndoRedoService, IUniverInstanceService, Univer } from "@univerjs/core";
 import type { FUniver } from "@univerjs/core/lib/facade";
-import { ILayoutService } from "@univerjs/preset-sheets-core";
+import { IEditorBridgeService, ILayoutService } from "@univerjs/preset-sheets-core";
 import { ISheetDrawingService } from "@univerjs/preset-sheets-drawing";
 import { TBookPrint, TBookRange, TConditionRule, WRAP } from "./book";
 import { cellTools } from "./cellTools";
 import { chartTools } from "./chartTools";
+import { rereadMovedCell } from "./movedCells";
 import { ownStyle } from "./ownStyle";
 import { sortedPart, tableAround, TSortCell, withoutEmptyEdges } from "./sortTable";
 import { DEFAULT_FONT_NAME } from "./xlsxStyles";
@@ -138,6 +139,11 @@ export const sheetTools = (univer: Univer, api: FUniver, workbook: TWorkbook, on
     if (/format-painter$/.test(id) && id.includes("operation")) painting = !!(params as { status?: number } | undefined)?.status;
     if (/^(sheet|doc|data-validation)\.(mutation|operation)\.|undo|redo/.test(id)) refresh();
   });
+  const rereading = rereadMovedCell(
+    commands,
+    () => injector.get(IEditorBridgeService),
+    (row, column) => row < sheet().getMaxRows() && column < sheet().getMaxColumns(),
+  );
   const counting = injector.get(IUndoRedoService).undoRedoStatus$.subscribe(({ undos, redos }) => {
     [undoCount, redoCount] = [undos, redos];
     refresh();
@@ -256,6 +262,7 @@ export const sheetTools = (univer: Univer, api: FUniver, workbook: TWorkbook, on
       cancelAnimationFrame(waiting);
       listeners.clear();
       watching.dispose();
+      rereading.dispose();
       charts.disposeCharts();
       picking.unsubscribe();
       counting.unsubscribe();
