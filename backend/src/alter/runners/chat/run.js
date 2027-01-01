@@ -232,7 +232,7 @@ export const runChatAgent = (args = {}) =>
         }
         return idleResult(out.text, { ...out, toolNames: out.toolNames || ["use_skill"], toolSteps: 1 });
       };
-      const made = await (app && triesTwice(prepared) ? runBest({ run: write, message, history: prepared.input.history, complete: reader, drop: dropLost }) : write()).catch(() => null);
+      const made = await (triesTwice(prepared) ? runBest({ run: write, message, history: prepared.input.history, complete: reader, drop: dropLost }) : write()).catch(() => null);
       const usage = spent.reduce(addUsage, null);
       return made ? { made: withPlanUsage({ ...made, model: String(prepared.provider?.model || "") }, usage, "handoff"), usage } : { usage, miss: `doc:${miss}` };
     };
