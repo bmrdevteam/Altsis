@@ -241,3 +241,35 @@ test("빈칸을 채워 준 말은 날짜가 있어도 앞 문서의 일이다(#3
   expect(says("1월 5일에 비가 온대.")).toBe(false);
   expect(says("일시가 언제였지?")).toBe(false);
 });
+
+describe("앞 글의 영어판", () => {
+  const ask = (message) => turn(message);
+  test("한국어로 영어 글을 달라는 말은 문서 스킬이 앞 글을 바탕으로 쓴다", async () => {
+    const prepared = ask("영어로도 쉬운 말로 짧게 하나 줘.");
+    const doc = editableDoc(prepared);
+    expect(doc?.english).toBe(true);
+    const seen = [];
+    const dispatch = async (args) => {
+      seen.push(JSON.stringify(args));
+      return { text: "영어 글을 썼습니다.", draft: { kind: "document", title: "Notice", content: "# Notice\n\nWe start at 7 p.m. Please bring your child." }, usage: null };
+    };
+    const out = await workOnPriorDoc({ prepared, doc, complete: async () => ({ text: "", usage: null }), skillGate: {}, dispatch });
+    expect(out.draft.content).toContain("7 p.m.");
+    expect(seen[0]).toContain(doc.title);
+  });
+  test.each(["Please write it in English.", "영어로 보내는 게 나을까?", "영어로 바꿔서 보드에 올려 줘."])("맡지 않는다: %s", (message) => {
+    expect(editableDoc(ask(message))?.english).toBeUndefined();
+  });
+});
+
+test("고친 값이 든 제목도 바꾸고, 앞 이름을 revises로 남긴다", async () => {
+  const sms = { title: "1월 14일 급식 안내 문자", content: "1월 14일(목) 급식이 없습니다. 도시락을 싸 주세요." };
+  const complete = async () => ({ text: "<<<EDIT>>>\n<<<FIND>>>\n1월 14일(목) 급식이\n<<<TO>>>\n1월 15일(금) 급식이\n<<<TITLE>>>\n1월 15일 급식 안내 문자\n<<<ANSWER>>>\n15일로 바꿨습니다.\n<<<END>>>", usage: null });
+  const out = await workOnPriorDoc({ prepared: turn("15일 금요일로 바뀌었어. 고쳐 줘"), doc: sms, complete });
+  expect(out.draft).toMatchObject({ title: "1월 15일 급식 안내 문자", revises: sms.title });
+  expect(out.draft.content).toContain("15일(금)");
+});
+
+test("새 문서 이름의 앞 숫자는 목록 번호가 아니면 지우지 않는다", () => {
+  expect(readReply("<<<NEW>>>\n1. 2학년 활동지\n- 「1월 안내 문자」").names).toEqual(["2학년 활동지", "1월 안내 문자"]);
+});
