@@ -4,7 +4,7 @@ import { Calendar, DateItem } from "components/calendarV2/calendarData";
 import i18n from "i18n";
 import MonthlyView from "./MonthlyViewer/Index";
 import WeeklyView, { hourLabel } from "./WeeklyViewer/Index";
-import { todayKey } from "components/calendarV2/calendarTime";
+import { hoursIntoDay, todayKey } from "components/calendarV2/calendarTime";
 
 test("앞뒤 달 칸의 하루짜리 일정도 보이고 눌러 연다", () => {
   const calendar = new Calendar({ startDate: "2026-12-01", endDate: "2027-02-28" });
@@ -66,4 +66,21 @@ test("주 보기를 다시 그려도 일정 칸은 그대로라, 일정 창을 �
   rerender(week());
   expect(event).toBeInTheDocument();
   expect(event).toHaveFocus();
+});
+
+test("주 보기는 지금 시각이나 첫 일정이 보이게 열린다", () => {
+  const event = (day: string, hour: number) => ({
+    id: `${day}-${hour}`, title: "수업", isAllday: false, startTimeText: `${day} ${String(hour).padStart(2, "0")}:00:00`, endTimeText: `${day} 23:30:00`,
+  }) as any;
+  const focusTop = (map: Map<string, any[]>) => {
+    const { container, unmount } = render(<WeeklyView isMounted dayList={["월"]} eventMap={map} onClickEvent={jest.fn()} />);
+    const top = parseFloat((container.querySelector(".focus_place") as HTMLElement).style.top);
+    unmount();
+    return top / 80;
+  };
+  const today = todayKey();
+  expect(focusTop(new Map([["2020-03-02", [event("2020-03-02", 14), event("2020-03-02", 9)]]]))).toBe(9);
+  expect(focusTop(new Map([[today, [event(today, 23)]]]))).toBeCloseTo(Math.max(23, hoursIntoDay()), 1);
+  expect(focusTop(new Map([[today, [event(today, 0)]]]))).toBeCloseTo(hoursIntoDay(), 1);
+  expect(focusTop(new Map([["2020-03-02", []]]))).toBeCloseTo(hoursIntoDay(), 1);
 });

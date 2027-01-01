@@ -7,6 +7,7 @@ import { TAltForm } from "types/altForm";
 import {
   getSchoolTodosCached,
   schoolTodosCacheKey,
+  useTodosVersion,
 } from "../schoolTodosCache";
 import { markAllBoardChatRoomsRead } from "utils/markAllBoardChatRoomsRead";
 import { getMyAltBoardRole, owesForm } from "./formAccess";
@@ -40,6 +41,7 @@ export const useAltBoardBadges = (
   /** 채팅 탭에서 읽음 처리한 뒤, 늦은 rooms 응답이 뱃지를 다시 올리지 못하게 */
   const chatReadEpochRef = useRef(0);
   const boardId = board?._id;
+  const todosVersion = useTodosVersion();
   const currentSeasonId =
     currentRegistration?.season || currentSeason?._id || undefined;
 
@@ -97,7 +99,7 @@ export const useAltBoardBadges = (
       return;
     }
     refresh();
-  }, [boardId, refresh]);
+  }, [boardId, refresh, todosVersion]); // 응답을 내거나 승인·채점하면 수를 다시 읽는다
 
   const markChatRead = useCallback(() => {
     if (!boardId) return;

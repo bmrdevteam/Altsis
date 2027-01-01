@@ -5,6 +5,7 @@ import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { TComment } from "types/comment";
 import { replyParentId, threadComments, TThreadedComment } from "./commentThread";
 import splitStyle from "./altBoard/docsSplit.module.scss";
+import { profileBackground } from "utils/avatarFallback";
 import style from "./postComments.module.scss";
 
 type Props = {
@@ -104,9 +105,7 @@ const PostComments = ({ postId, comments, currentUserId, isManager, onComments, 
               </div>
             )}
             <div className={style.head}>
-              <span className={style.face} style={comment.authorProfile ? { backgroundImage: `url(${comment.authorProfile})` } : undefined} aria-hidden>
-                {!comment.authorProfile && comment.authorName?.charAt(0)}
-              </span>
+              <span className={style.face} style={profileBackground(comment.authorProfile, comment.authorName, comment.author)} aria-hidden />
               <div className={style.who}>
                 <b>{comment.authorName}</b>
                 <span>({comment.authorId})</span>

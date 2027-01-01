@@ -290,7 +290,15 @@ function WeeklyView(props: Props) {
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const calendarRef = useRef<HTMLDivElement>(null);
-  const nowRef = useRef<HTMLDivElement>(null);
+  const focusRef = useRef<HTMLDivElement>(null);
+  /** 처음 보일 시각: 오늘이 있으면 지금(첫 일정이 더 늦으면 첫 일정), 없으면 첫 일정 */
+  const focusHour = useMemo(() => {
+    const now = hoursIntoDay();
+    const starts = events.filter((event) => !event.isAllday).map((event) => parseTimeToHours(event.startTimeText));
+    if (starts.length === 0) return now;
+    const first = Math.min(...starts);
+    return eventMap?.has(todayString) ? Math.max(now, first) : first;
+  }, [events, eventMap, todayString]);
 
   // Scroll to reference time or current time after layout
   useEffect(() => {
@@ -308,9 +316,8 @@ function WeeklyView(props: Props) {
           // by the layout offset between .viewer top and .calendar top
           scrollContainer.scrollTo({ top: timeOffset, behavior: "smooth" });
         }
-      } else {
-        // 오늘이 아닌 날도 지금 시각 언저리부터 보인다
-        if (nowRef.current) centerInScrollParent(nowRef.current);
+      } else if (focusRef.current) {
+        centerInScrollParent(focusRef.current);
       }
     }, 100);
     return () => clearTimeout(timer);
@@ -460,7 +467,7 @@ function WeeklyView(props: Props) {
 
       <div className={style.calendar} ref={calendarRef}>
         {TimeLabels()}
-        <div ref={nowRef} className={style.now_place} style={{ top: `${hoursIntoDay() * 80}px` }} />
+        <div ref={focusRef} className={style.focus_place} style={{ top: `${focusHour * 80}px` }} />
         <div className={style.grid} ref={scrollRef}>
           {props.dayList.map((day, idx) => {
             const dateText = eventMapKeys?.[idx] || "";

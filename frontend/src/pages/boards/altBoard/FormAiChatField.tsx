@@ -183,6 +183,8 @@ const FormAiChatField = ({
   const [messages, setMessages] = useState<TAIChatMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
+  /** 답을 기다리는 중. 답이 오면 바로 끝난다(sending은 대화를 다시 읽을 때까지 이어진다) */
+  const [answering, setAnswering] = useState(false);
   const [loading, setLoading] = useState(false);
   const [myUsage, setMyUsage] = useState<TMyAiUsage | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
@@ -260,7 +262,7 @@ const FormAiChatField = ({
     const el = logRef.current;
     if (!el) return;
     el.scrollTop = el.scrollHeight;
-  }, [messages, sending, expanded]);
+  }, [messages, answering, expanded]);
 
   useEffect(() => {
     if (!expanded) return undefined;
@@ -447,6 +449,7 @@ const FormAiChatField = ({
     }
     if (!isGradeSkill && !content && readyAttachments.length === 0) return;
     setSending(true);
+    setAnswering(true);
     try {
       let sendRowId = rowId;
       if (isGradeSkill && onBeforeSend) {
@@ -476,7 +479,8 @@ const FormAiChatField = ({
       setDraft("");
       clearAttachments();
       setAttachError("");
-      setMessages(result.messages || []);
+      setMessages((prev) => [...prev, ...(result.messages || [])]); // 방금 보낸 글과 답만 온다
+      setAnswering(false);
       if (result.summary) onChange?.(result.summary);
       if (result.row) onRowReady?.(result.row);
       if (result.session?._id) {
@@ -490,6 +494,7 @@ const FormAiChatField = ({
       ALERT_ERROR(err);
     } finally {
       setSending(false);
+      setAnswering(false);
     }
   };
 
@@ -609,7 +614,7 @@ const FormAiChatField = ({
             </ChatMessageBubble>
             );
           })}
-          {sending && (
+          {answering && (
             <ChatMessageBubble variant="other" sender="Alter">
               {t("aiChat.answering")}
             </ChatMessageBubble>

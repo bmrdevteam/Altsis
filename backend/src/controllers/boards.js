@@ -158,6 +158,7 @@ const attachSyllabusMeta = async (academyId, boardsOrBoard, user) => {
  * @param {string?} req.body.description - 게시판 설명
  * @param {Object?} req.body.members - 멤버 설정
  * @param {Object?} req.body.writers - 작성자 설정
+ * @param {string?} req.body.season - 화면이 보고 있는 학기. 만들 권한을 이 학기의 역할로 보고, scope가 season이면 이 학기의 보드가 된다
  *
  * @param {Object} res
  * @param {Object} res.board - 생성된 게시판
@@ -177,7 +178,7 @@ export const create = async (req, res) => {
     }
 
     // 학교 관리자, 또는 학교가 보드 만들기를 허락한 역할만 만든다(보드 템플릿 적용·파일 올리기와 같은 규칙)
-    const { allowed, isManager: isAdminOrManager } = await boardCreationAccess(req.user.academyId, req.user, school);
+    const { allowed, isManager: isAdminOrManager } = await boardCreationAccess(req.user.academyId, req.user, school, req.body.season);
     if (!allowed) {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }

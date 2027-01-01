@@ -169,6 +169,21 @@ describe("IssueList", () => {
     ).toBe("true");
   });
 
+  test("발급본이 펼쳐지면 알리고, 없으면 알리지 않는다(인쇄 단추)", async () => {
+    const onShown = jest.fn();
+    mockApi.RDocRequests.mockResolvedValue([]);
+    mockApi.RDocIssues.mockResolvedValue([]);
+    const { unmount } = mount({ onShown });
+    await screen.findByText("발급본이 없습니다.");
+    expect(onShown).not.toHaveBeenCalledWith(true);
+    unmount();
+
+    mockApi.RDocIssues.mockResolvedValue([issue("2026-0001", 1, "issued")]);
+    mount({ onShown });
+    await screen.findByTestId("paper");
+    expect(onShown).toHaveBeenLastCalledWith(true);
+  });
+
   test("줄을 누르면 그 발급본이 열린다", async () => {
     mockApi.RDocIssues.mockResolvedValue([
       issue("2026-0003", 3, "issued"),

@@ -240,10 +240,10 @@ const Schools = () => {
           setIsLoading(false);
         });
       } else if (currentSchool?._id) {
-        navigate(`/admin/schools/${currentSchool._id}`);
+        navigate(`/admin/schools/${currentSchool._id}`, { replace: true });
       } else {
         alert(i18n.t("admin:schools.none"));
-        navigate("/");
+        navigate("/", { replace: true });
       }
     }
     return () => {};

@@ -116,6 +116,7 @@ export const FIXED = {
   weekdayScheduleDaysRange: { params: undefined, ko: "요일마다: 일수는 0~14여야 합니다." },
   weekdayScheduleDayRequired: { params: undefined, ko: "요일마다: 요일을 하나 이상 선택하세요." },
   weekdayScheduleTimeFormat: { params: undefined, ko: "요일마다: 시작·종료 시각은 HH:mm 형식이어야 합니다." },
+  formPeriodOrder: { params: undefined, ko: "시작 시각이 마감 시각보다 앞서야 합니다." },
   weekdayScheduleEndBeforeStart: { params: undefined, ko: "요일마다: 종료 시각은 시작 시각보다 뒤여야 합니다." },
   labelledFixedReadersMissing: { params: {"label": "출장 결재"}, ko: "출장 결재: 고정 회람자가 설정되지 않았습니다." },
   circulationFieldFixedReadersMissing: { params: undefined, ko: "회람: 고정 회람자가 설정되지 않았습니다." },

@@ -56,7 +56,7 @@ const Courses = (props: Props) => {
     if (!isLoading) return;
     if (!seasonId) {
       alert(i18n.t("courses:c.noSeason"));
-      navigate("/");
+      navigate("/", { replace: true });
       return;
     }
     let cancelled = false;

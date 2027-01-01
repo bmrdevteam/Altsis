@@ -24,8 +24,8 @@ const idText = (value) => String(value?._id ?? value ?? "");
  * 계정 등급이나 소속으로 이미 학교를 운영하는 사람인지. 이런 계정은 학부모 전용이 될 수 없다.
  * 학기 등록만 보고 정하면, 자녀의 학부모로 등록된 관리자가 관리 API에서 통째로 잠긴다.
  */
-const isSchoolStaffAccount = (user) =>
-  ["owner", "admin", "manager"].includes(user?.auth) || hasAnySchoolManagerRole(user);
+const STAFF_AUTHS = ["owner", "admin", "manager"];
+const isSchoolStaffAccount = (user) => STAFF_AUTHS.includes(user?.auth) || hasAnySchoolManagerRole(user);
 
 /**
  * 학부모 전용 계정인지. 교사이면서 학부모인 사람은 전용 계정이 아니다(학교 구성원이므로 제한하지 않고,
@@ -33,6 +33,11 @@ const isSchoolStaffAccount = (user) =>
  * 저장된 표시(isParent)만 믿지 않고 지금 등급을 함께 본다: 표시가 붙은 뒤 관리자가 된 계정도 바로 풀린다.
  */
 export const isParentAccount = (user) => user?.isParent === true && !isSchoolStaffAccount(user);
+
+/** 학부모 전용이 아닌 계정만 찾는 DB 조건. isParentAccount와 같은 규칙이다. */
+export const NOT_PARENT_ACCOUNT = Object.freeze({
+  $or: [{ isParent: { $ne: true } }, { auth: { $in: STAFF_AUTHS } }, { "schools.schoolAuth": "manager" }],
+});
 
 /**
  * 계정을 만들 때의 학부모 전용 표시.

@@ -26,7 +26,8 @@ import {
   unflattenObject,
 } from "functions/functions";
 import useNarrow from "hooks/useNarrow";
-import useStickyEnd from "components/stickyEnd/useStickyEnd";
+import useStickyEnd, { actionColumnsAtEnd } from "components/stickyEnd/useStickyEnd";
+import { growTextCell } from "./growTextCell";
 import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
 import TableControls from "./TableControls";
 import TableCards, { hasCards, TCardSlot } from "./TableCards";
@@ -633,32 +634,7 @@ const Table = (props: Props) => {
                         />
                       </td>
                     );
-                  case "button":
-                    return (
-                      <td
-                        style={{
-                          textAlign: val.textAlign,
-                          fontSize: val.fontSize,
-                          fontWeight: val.fontWeight,
-                          cursor: "pointer",
-                        }}
-                        className={style.item}
-                        key={index}
-                      >
-                        <span
-                          className={style.cell_pill}
-                          style={{
-                            ...cellInkStyle(val.btnStyle?.color),
-                            background: val.btnStyle?.background,
-                            border: val.btnStyle?.border ? "1px solid" : "",
-                            borderRadius: val.btnStyle?.round ? "4px" : "",
-                            padding: val.btnStyle?.padding,
-                          }}
-                        >
-                          {val.text}
-                        </span>
-                      </td>
-                    );
+                  case "button": return <td key={index} className={style.item} />; // 아직 없는 줄이라 누를 것이 없다(눌러도 반응이 없던 단추)
                   case "status":
                     return (
                       <td
@@ -971,14 +947,7 @@ const Table = (props: Props) => {
                           >
                             <textarea
                               rows={1}
-                              onFocus={(e) => {
-                                e.currentTarget.style.height =
-                                  e.currentTarget.scrollHeight + "px";
-                                e.currentTarget.style.width = "100%"; // 최소 너비는 100%로 설정
-                                if (e.currentTarget.offsetWidth < 300) {
-                                  e.currentTarget.style.width = "300px"; // 최소 너비가 300px보다 작을 경우 300px로 조정
-                                }
-                              }}
+                              onFocus={(e) => growTextCell(e.currentTarget, actionColumnsAtEnd(props.header))}
                               onBlur={(e) => {
                                 e.currentTarget.style.height =
                                   e.currentTarget.scrollHeight + "px";

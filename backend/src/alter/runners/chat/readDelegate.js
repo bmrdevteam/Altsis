@@ -46,6 +46,7 @@ import { runTool } from "../../tools/registry.js";
 import { jsonSchemaFromZod } from "../../tools/schema.js";
 import { strayNumbers } from "./dataDelegate.js";
 import { partsShape, writePart } from "./docDelegate.js";
+import { keepAnswer } from "./replyMarks.js";
 import { replyWhy } from "./replyWhy.js";
 import { turnFactsFor } from "./turnFacts.js";
 
@@ -174,12 +175,12 @@ export const findReads = async ({ prepared, skillGate, doc = false }) => {
 };
 
 const HEAD = /<<<(READ|ANSWER|DOC|PASS|TOLD)>>>[ \t]*\n?/;
-const TAIL = /(?:<\/?<{1,2}\/?[A-Z]+>[\s\S]*|\s*<\/?[a-z]+\s*\/?>\s*)$/;
+const TAIL = /\s*<\/?[a-z]+\s*\/?>\s*$/;
 export const readReads = (text) => {
   const raw = String(text || "");
   const head = raw.match(HEAD);
   if (!head) return { act: "unread" };
-  const body = raw.slice(head.index + head[0].length).replace(TAIL, "").trim();
+  const body = keepAnswer(raw.slice(head.index + head[0].length)).replace(TAIL, "").trim();
   if (head[1] === "PASS") return { act: "pass", quote: (body.match(/「([^」]+)」/) || [])[1] || "" };
   if (head[1] === "TOLD") return { act: "told" };
   if (head[1] === "DOC") return { act: "doc", name: body.split("\n")[0].replace(/[「」"*]/g, "").trim().slice(0, 60) };

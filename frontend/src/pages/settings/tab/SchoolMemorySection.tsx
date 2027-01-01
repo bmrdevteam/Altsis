@@ -3,6 +3,7 @@
  * 관리자가 아니면 읽기만 한다. 학생 이름, 상담·생활지도, 연락처는 서버가 막는다.
  */
 import i18n from "i18n";
+import FormCardHead from "./FormCardHead";
 import { useEffect, useState } from "react";
 import useDraftSwitch from "hooks/useDraftSwitch";
 import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
@@ -81,6 +82,8 @@ const SchoolMemorySection = ({ schoolId, schoolName }: { schoolId?: string; scho
     void run(() => deleteSchoolMemory(schoolId, row._id), editing === row._id);
   };
 
+  const title = editing ? i18n.t("settings:schoolMemory.editTitle") : i18n.t("settings:schoolMemory.newTitle");
+
   return (
     <section aria-label={i18n.t("settings:schoolMemory.title")}>
       <div className={style.alter_list_head}>
@@ -99,17 +102,7 @@ const SchoolMemorySection = ({ schoolId, schoolName }: { schoolId?: string; scho
       ) : null}
       {canWrite ? (
         <div className={style.routine_card}>
-          <label className={style.routine_label}>
-            {editing ? i18n.t("settings:schoolMemory.editTitle") : i18n.t("settings:schoolMemory.newTitle")}
-            <textarea
-              value={content}
-              maxLength={MAX_CONTENT}
-              onChange={(e) => setContent(e.target.value)}
-              placeholder={i18n.t("settings:schoolMemory.placeholder")}
-              rows={2}
-            />
-          </label>
-          <div className={style.routine_actions}>
+          <FormCardHead title={title}>
             <button
               type="button"
               className={style.btn_primary}
@@ -123,7 +116,17 @@ const SchoolMemorySection = ({ schoolId, schoolName }: { schoolId?: string; scho
                 {i18n.t("settings:act.cancel")}
               </button>
             ) : null}
-          </div>
+          </FormCardHead>
+          <label className={style.routine_label}>
+            <textarea
+              aria-label={title}
+              value={content}
+              maxLength={MAX_CONTENT}
+              onChange={(e) => setContent(e.target.value)}
+              placeholder={i18n.t("settings:schoolMemory.placeholder")}
+              rows={2}
+            />
+          </label>
         </div>
       ) : null}
       <ul className={style.memory_list} aria-label={i18n.t("settings:schoolMemory.listAria")}>

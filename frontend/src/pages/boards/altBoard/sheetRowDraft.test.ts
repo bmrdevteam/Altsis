@@ -3,7 +3,7 @@ import {
   buildInProgressDraftList,
   canCreateAdditionalDraft,
   canSubmitReviewDraft,
-  firstWriteIndex,
+  firstWriteItem,
   isDraftSheetRow,
   remainingDraftSlots,
   sortDraftRows,
@@ -90,17 +90,24 @@ describe("buildInProgressDraftList", () => {
     }),
   ];
 
-  test("always puts the local or blank slot first", () => {
-    expect(buildInProgressDraftList(drafts)).toEqual([
+  test("puts the local slot first when a new response can be written", () => {
+    expect(buildInProgressDraftList(drafts, true)).toEqual([
       { kind: "local" },
       { kind: "row", row: drafts[1] },
       { kind: "row", row: drafts[0] },
     ]);
   });
 
+  test("is only the server drafts when no new response can be written", () => {
+    expect(buildInProgressDraftList(drafts, false)).toEqual([
+      { kind: "row", row: drafts[1] },
+      { kind: "row", row: drafts[0] },
+    ]);
+  });
+
   test("is only the local slot when there are no server drafts", () => {
-    expect(buildInProgressDraftList([])).toEqual([{ kind: "local" }]);
-    expect(buildInProgressDraftList(undefined)).toEqual([{ kind: "local" }]);
+    expect(buildInProgressDraftList([], false)).toEqual([{ kind: "local" }]);
+    expect(buildInProgressDraftList(undefined, true)).toEqual([{ kind: "local" }]);
   });
 });
 
@@ -160,18 +167,19 @@ describe("canSubmitReviewDraft", () => {
   });
 });
 
-describe("firstWriteIndex (#2702)", () => {
+describe("firstWriteItem (#2702)", () => {
   const drafts = [row("d1"), row("d2")];
+  const local = { kind: "local" };
   it("새 응답 칸이 비고 서버 초안이 있으면 가장 최근 초안을 연다", () => {
-    expect(firstWriteIndex(drafts, null, false)).toBe(1);
+    expect(firstWriteItem(drafts, null, false)).toEqual({ kind: "row", row: drafts[0] });
   });
   it("새 응답 칸에 쓴 글이 있으면 새 응답을 연다", () => {
-    expect(firstWriteIndex(drafts, null, true)).toBe(0);
+    expect(firstWriteItem(drafts, null, true)).toEqual(local);
   });
   it("초안이 없으면 새 응답", () => {
-    expect(firstWriteIndex([], null, false)).toBe(0);
+    expect(firstWriteItem([], null, false)).toEqual(local);
   });
   it("고른 초안이 있으면 그 초안", () => {
-    expect(firstWriteIndex(drafts, "d2", true)).toBe(2);
+    expect(firstWriteItem(drafts, "d2", true)).toEqual({ kind: "row", row: drafts[1] });
   });
 });

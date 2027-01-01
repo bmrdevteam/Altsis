@@ -24,6 +24,7 @@ import { paperKindOf } from "../../core/docSkeletons.js";
 import { crookedRows } from "../../core/tableSums.js";
 import { holdsRestylable } from "../../tools/lib/openDocument.js";
 import { partsOf, partsShape, writePart } from "./docDelegate.js";
+import { keepAnswer } from "./replyMarks.js";
 import { replyWhy } from "./replyWhy.js";
 import { turnFactsFor } from "./turnFacts.js";
 
@@ -79,7 +80,7 @@ const TALK = `
 [이번 부탁]
 이번에는 셈할 자료가 없는 부탁도 맡습니다: 학부모나 학생에게 보낼 답장과 문구, 학생 글에 줄 피드백, 토론 질문이나 수업 아이디어, 자리·모둠 나누기, 앞 답을 더 짧게·부드럽게 고치기, 앞 대화의 내용이나 만든 문서를 두고 묻는 말. 준 말과 앞 대화, 교과 지식으로 쓸 수 있으면 셈 없이 바로 ANSWER로 답하고, 셈이나 조건 확인이 필요하면 CODE부터 씁니다.
 PASS에는 이것도 듭니다: 지금 학교의 수업·학생·일정·할 일·보드·양식을 보아야 하는 말, Altsis를 쓰는 법, 인터넷에서 찾을 것, 앞에 만든 문서나 카드를 실제로 고치라는 말, 앞 답이 권하거나 물은 것에 「네」·「그렇게 해」처럼 대답해 일을 시키는 말, 바로 할 일을 고르지 못할 만큼 뜻이 여럿인 말. 앞 문서를 두고 의견이나 방법만 물으면 PASS가 아니라 답합니다.
-- 보낼 글은 그대로 복사해 쓸 수 있게 글만 씁니다. 교사가 말하지 않은 약속·사과·사실·다음 할 일을 글에 넣지 않습니다. 상대가 속상해하면 그 마음을 먼저 받아 주고, 상대를 탓하지 않습니다. 고쳐 달라는 말이면 고친 글 전체만 다시 씁니다.
+- 보낼 글은 그대로 복사해 쓸 수 있게 글만 씁니다. 교사가 말하지 않은 약속·사과·사실·다음 할 일을 글에 넣지 않습니다. 보내는 사람의 직책이나 맡은 과목도 말하지 않았으면 적지 않고, 말 속에 나온 다른 교사를 보내는 사람으로 삼지 않습니다. 상대가 속상해하면 그 마음을 먼저 받아 주고, 상대를 탓하지 않습니다. 고쳐 달라는 말이면 고친 글 전체만 다시 씁니다.
 - ${LETTER_VOICE}
 - 줄 수나 글자 수를 정해 주었으면 머리줄과 인사까지 세어 그 안에 맞춥니다. 회의나 문서를 줄여 보낼 때는 정한 것, 아직 정하지 않은 것, 읽는 사람이 할 일, 다음 모임을 하나도 빼지 않고 줄마다 묶습니다. 자리가 모자라면 그렇게 정한 까닭, 바뀌기 전 이야기, 셈한 과정부터 뺍니다. 메신저로 보낼 글은 표나 번호 없이 말하듯 씁니다. 교사가 보내는 글이니 교사 자신은 이름 대신 「제가」로 적습니다.
 - 앞 문서의 값이 이번 말로 바뀌었으면 보낼 글에는 새 값을 쓰고, 앞 문서에 아직 옛 값이 남아 있다는 것을 교사에게 한 문장으로 알립니다.
@@ -150,7 +151,7 @@ export const findTalk = ({ prepared, skillGate, given = false }) => {
 const HEAD = /<<<(CODE|ANSWER|PASS)>>>[ \t]*\n?/;
 const DOC = /<<<DOC>>>[ \t]*([^\n]*)/g;
 /** 답 뒤에 다른 표지나 닫는 태그를 덧붙이면 거기서 끝난 것으로 본다. */
-const TAIL = /<\/?<{1,2}\/?[A-Z]+>[\s\S]*$|(?:\s*<\/?[a-z]+\s*\/?>)+\s*$|\s*<\/?$/;
+const TAIL = /(?:\s*<\/?[a-z]+\s*\/?>)+\s*$|\s*<\/?$/;
 const FENCE = /^```[a-z]*\n|\n```\s*$/g;
 export const readData = (text) => {
   const raw = String(text || "");
@@ -160,7 +161,7 @@ export const readData = (text) => {
   const body = raw.slice(head.index + head[0].length).trim();
   if (act === "CODE") return { act: "code", code: body.replace(FENCE, "").trim() };
   if (act === "PASS") return { act: "pass" };
-  return { act: "answer", say: body.replace(TAIL, "").trim(), docs: [...body.matchAll(DOC)].map((one) => one[1].replace(/[「」<>]/g, "").trim()).filter(Boolean) };
+  return { act: "answer", say: keepAnswer(body).replace(TAIL, "").trim(), docs: [...body.matchAll(DOC)].map((one) => one[1].replace(/[「」<>]/g, "").trim()).filter(Boolean) };
 };
 
 /** 표의 차례나 「3반」처럼 세는 말은 보지 않는다. */

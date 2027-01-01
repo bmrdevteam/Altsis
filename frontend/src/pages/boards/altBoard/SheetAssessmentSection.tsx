@@ -1,14 +1,15 @@
 import i18n from "i18n";
-import { Trans } from "react-i18next";
 import { Dispatch, SetStateAction } from "react";
 import style from "./altBoard.module.scss";
-import Button from "components/button/Button";
+import { PanelButton } from "components/panel/Panel";
 import { TAltForm, TAssessmentData } from "types/altForm";
 import { TAltSheetRow } from "types/altSheet";
 import { NO_PRINT_CLASS } from "utils/printArea";
 import { TGradeDraft } from "./FieldAssessmentInline";
 import AssessmentResultBanner from "./AssessmentResultBanner";
 import { scoreOfKey } from "./pointsKeys";
+import { draftTotals } from "./gradeScore";
+import { gradeDraftDirty } from "./sheetUnsavedWork";
 
 type Props = {
   form: TAltForm;
@@ -20,7 +21,7 @@ type Props = {
   onSave: (opts?: { finalize?: boolean; unfinalize?: boolean }) => void;
 };
 
-/** 문서 보기 하단: 총점·최종 코멘트·저장/확정 (항목 채점은 카드 인라인) */
+/** 문서 보기 하단: 저장·확정과 총점·최종 코멘트 (항목 채점은 카드 인라인) */
 const SheetAssessmentSection = ({
   form,
   row,
@@ -32,7 +33,8 @@ const SheetAssessmentSection = ({
 }: Props) => {
   const assessment = (row.data?._assessment || {}) as TAssessmentData;
   const finalized = assessment.final?.status === "finalized";
-  const hasScore = assessment.final?.max != null;
+  // 고치는 중이면 지금 고른 값으로 합산한다. 손대지 않았으면 저장된 총점 그대로다.
+  const total = canManage && gradeDraftDirty(gradeDraft, assessment) ? draftTotals(form, gradeDraft) : assessment.final;
 
   if (!canManage) {
     if (finalized && row.data?._assessment) {
@@ -67,14 +69,28 @@ const SheetAssessmentSection = ({
         >
           {finalized ? i18n.t("forms:grade.finalized") : i18n.t("forms:grade.draft")}
         </span>
+        <div className={`${style.assessmentActions} ${style.noPrint} ${NO_PRINT_CLASS}`}>
+          <PanelButton title={i18n.t("forms:grade.saveHint")} onClick={() => onSave()} disabled={isSavingGrade}>
+            {i18n.t("forms:grade.save")}
+          </PanelButton>
+          {finalized ? (
+            <PanelButton onClick={() => onSave({ unfinalize: true })} disabled={isSavingGrade}>
+              {i18n.t("forms:grade.unfinalize")}
+            </PanelButton>
+          ) : (
+            <PanelButton kind="primary" title={i18n.t("forms:grade.finalizeHint")} onClick={() => onSave({ finalize: true })} disabled={isSavingGrade}>
+              {i18n.t("forms:grade.finalize")}
+            </PanelButton>
+          )}
+        </div>
       </div>
 
       <div className={style.quizScoreBanner}>
         <div className={style.quizScoreText}>
           <strong>{i18n.t("forms:grade.total")}</strong>
-          {hasScore ? (
+          {total?.max != null ? (
             <div className={style.assessmentSummaryScore}>
-              {i18n.t(scoreOfKey(assessment.final?.max), { score: assessment.final?.score ?? 0, max: assessment.final?.max })}
+              {i18n.t(scoreOfKey(total.max), { score: total.score ?? 0, max: total.max })}
             </div>
           ) : (
             <div className={style.assessmentSummaryMuted}>{i18n.t("forms:grade.noScore")}</div>
@@ -105,39 +121,6 @@ const SheetAssessmentSection = ({
               }))
             }
           />
-        </div>
-
-        <div
-          className={`${style.assessmentSaveBlock} ${style.noPrint} ${NO_PRINT_CLASS}`}
-        >
-          <div className={style.assessmentHint}>
-            <Trans i18n={i18n} ns="forms" i18nKey="grade.hint" components={{ b: <strong />, br: <br /> }} />
-          </div>
-          <div className={style.docSectionActions}>
-            <Button
-              type="ghost"
-              onClick={() => onSave()}
-              disabled={isSavingGrade}
-            >
-              {i18n.t("forms:grade.save")}
-            </Button>
-            {finalized ? (
-              <Button
-                type="ghost"
-                onClick={() => onSave({ unfinalize: true })}
-                disabled={isSavingGrade}
-              >
-                {i18n.t("forms:grade.unfinalize")}
-              </Button>
-            ) : (
-              <Button
-                onClick={() => onSave({ finalize: true })}
-                disabled={isSavingGrade}
-              >
-                {i18n.t("forms:grade.finalize")}
-              </Button>
-            )}
-          </div>
         </div>
       </div>
     </div>

@@ -23,11 +23,13 @@ type Props = {
   me: string;
   refreshKey: number;
   paperClassName?: string;
+  /** 발급본이 화면에 펼쳐져 있는지(인쇄할 것이 있는지) */
+  onShown?: (shown: boolean) => void;
 };
 
 const OPEN_REQUESTS = new Set<TDocRequest["status"]>(["pending", "rejected", "failed"]);
 
-const IssueList = ({ formId, registration, staff, manager, canReissue, me, refreshKey, paperClassName }: Props) => {
+const IssueList = ({ formId, registration, staff, manager, canReissue, me, refreshKey, paperClassName, onShown }: Props) => {
   const api = useDocIssueAPI();
   const [issues, setIssues] = useState<TDocIssue[] | null>(null);
   const [requests, setRequests] = useState<TDocRequest[]>([]);
@@ -72,6 +74,14 @@ const IssueList = ({ formId, registration, staff, manager, canReissue, me, refre
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pickedId]);
 
+  const picked = issues?.find((issue) => issue._id === pickedId);
+  const shown = !!picked && !!render;
+  useEffect(() => {
+    onShown?.(shown);
+    return () => onShown?.(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shown]);
+
   const run = async (work: () => Promise<unknown>) => {
     if (busy) return;
     setBusy(true);
@@ -95,7 +105,6 @@ const IssueList = ({ formId, registration, staff, manager, canReissue, me, refre
   };
 
   if (!issues) return <Loading height="200px" />;
-  const picked = issues.find((issue) => issue._id === pickedId);
 
   if (issues.length === 0 && requests.length === 0) {
     return <div className={style.empty}>{i18n.t("pages:docs.noIssues")}</div>;
