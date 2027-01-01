@@ -274,6 +274,11 @@ span.open {
       box-shadow: 0 0 0 1px var(--border-default-color);
     }
 
+    &:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+
     &:focus-visible {
       outline: 2px solid var(--accent-1);
     }

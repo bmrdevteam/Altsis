@@ -41,6 +41,7 @@
     "settings": "설정",
     "menu": "메뉴",
     "signOut": "로그아웃",
+    "signOutConfirm": "로그아웃할까요?",
     "changeSchool": "{{name}}, 학교 바꾸기",
     "goals": {
       "setup": "목표 설정",

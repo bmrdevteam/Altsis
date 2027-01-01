@@ -1,5 +1,5 @@
 import { Registration, Season, User } from "../models/index.js";
-import { parentAccountFromRoles, toParentEntries } from "./parentAccess.js";
+import { toParentEntries } from "./parentAccess.js";
 import {
   SeasonService,
   getSeasonSubRecord,
@@ -158,25 +158,4 @@ export const resolveParentEntries = async (academyId, userIds) => {
   if (users.length !== userIds.length) return null;
   const byId = new Map(users.map((user) => [String(user._id), user]));
   return toParentEntries(userIds.map((id) => byId.get(id)));
-};
-
-/**
- * 학기 등록에 맞춰 학부모 전용 계정 표시(User.isParent)를 맞춘다.
- * 학부모 등록만 있으면 전용 계정, 교사·학생 등록이 하나라도 있으면 아니다. 등록을 만들고·고치고·지운 뒤 부른다.
- * @param {string} academyId
- * @param {unknown} userId user._id
- */
-export const syncParentAccountFlag = async (academyId, userId) => {
-  const [user, registrations] = await Promise.all([
-    User(academyId).findById(userId).select("isParent auth schools").lean(),
-    Registration(academyId).find({ user: userId }).select("role").lean(),
-  ]);
-  if (!user) return;
-  const next = parentAccountFromRoles(
-    registrations.map((reg) => reg.role),
-    user
-  );
-  if (next !== (user.isParent === true)) {
-    await User(academyId).updateOne({ _id: userId }, { $set: { isParent: next } });
-  }
 };

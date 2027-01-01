@@ -12,6 +12,7 @@ import {
   resolveEventColor,
 } from "components/calendarV2/calendarData";
 import Input from "components/input/Input";
+import { PanelButton } from "components/panel/Panel";
 import Popup from "components/popup/Popup";
 import Textarea from "components/textarea/Textarea";
 import style from "./style.module.scss";
@@ -164,6 +165,18 @@ const Index = (props: Props) => {
     );
   };
 
+  // 반복 회차는 '이 날짜만'과 '반복 전체' 중 고른다(#762).
+  const startEdit = () => {
+    if (!props.onEdit) return;
+    if (isOccurrence) setPendingScope("edit");
+    else props.onEdit(props.event);
+  };
+  const startDelete = () => {
+    if (!props.event.eventId || !props.onDelete) return;
+    if (isOccurrence) setPendingScope("delete");
+    else if (window.confirm(i18n.t("common:cal.pop.confirmDelete"))) props.onDelete(props.event.eventId);
+  };
+
   const eventColor = resolveEventColor(props.event, props.customCategoryColors);
   const description = shownEventDescription(props.event);
   const repeat = repeatText(props.event);
@@ -180,8 +193,33 @@ const Index = (props: Props) => {
       closeBtn
       title={props.event.title}
       contentScroll
+      headActions={
+        canModify &&
+        !pendingScope && (
+          <>
+            <PanelButton kind="danger" onClick={startDelete}>{i18n.t("common:cal.delete")}</PanelButton>
+            {canEdit && <PanelButton onClick={startEdit}>{i18n.t("common:cal.edit")}</PanelButton>}
+          </>
+        )
+      }
     >
       <div className={style.section}>
+        {canModify && pendingScope && (
+          <div className={style.scope}>
+            <div>{i18n.t(pendingScope === "edit" ? "common:cal.pop.scopeEdit" : "common:cal.pop.scopeDelete")}</div>
+            <div className={style.actions}>
+              <Button type="ghost" onClick={() => setPendingScope(null)}>
+                {i18n.t("common:cal.cancel")}
+              </Button>
+              <Button type="ghost" onClick={() => applyScope("series")}>
+                {i18n.t("common:cal.pop.series")}
+              </Button>
+              <Button type="ghost" onClick={() => applyScope("this")}>
+                {i18n.t("common:cal.pop.thisOnly")}
+              </Button>
+            </div>
+          </div>
+        )}
         <div
           style={{
             width: "100%",
@@ -297,57 +335,6 @@ const Index = (props: Props) => {
         </div>
         <Divider />
         <Description event={props.event} readOnly={props.readOnly} />
-
-        {canModify && pendingScope && (
-          <div className={style.scope}>
-            <div>{i18n.t(pendingScope === "edit" ? "common:cal.pop.scopeEdit" : "common:cal.pop.scopeDelete")}</div>
-            <div className={style.actions}>
-              <Button type="ghost" onClick={() => setPendingScope(null)}>
-                {i18n.t("common:cal.cancel")}
-              </Button>
-              <Button type="ghost" onClick={() => applyScope("series")}>
-                {i18n.t("common:cal.pop.series")}
-              </Button>
-              <Button type="ghost" onClick={() => applyScope("this")}>
-                {i18n.t("common:cal.pop.thisOnly")}
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {canModify && !pendingScope && (
-          <div className={style.actions}>
-            {canEdit && (
-              <Button
-                type="ghost"
-                onClick={() => {
-                  if (!props.onEdit) return;
-                  // 반복 회차는 '이 날짜만'과 '반복 전체' 중 고른다(#762).
-                  if (isOccurrence) setPendingScope("edit");
-                  else props.onEdit(props.event);
-                }}
-              >
-                {i18n.t("common:cal.edit")}
-              </Button>
-            )}
-            <Button
-              type="ghost"
-              onClick={() => {
-                if (!props.event.eventId || !props.onDelete) return;
-                if (isOccurrence) {
-                  setPendingScope("delete");
-                  return;
-                }
-                if (window.confirm(i18n.t("common:cal.pop.confirmDelete"))) {
-                  props.onDelete(props.event.eventId);
-                }
-              }}
-              style={{ color: "var(--status-error-text)" }}
-            >
-              {i18n.t("common:cal.delete")}
-            </Button>
-          </div>
-        )}
       </div>
     </Popup>
   );
