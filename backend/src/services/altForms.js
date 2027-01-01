@@ -217,24 +217,12 @@ export const getFormViewerRole = (form, board, user, schoolRole = null) => {
  */
 export const resolveFormMemberUsers = async (academyId, form, board) => {
   const { getBoardMembers } = await import("./boards.js");
-  const { Registration } = await import("../models/index.js");
   const boardMembers = await getBoardMembers(academyId, board);
   if (!isAccessListCustom(form?.members) && !isAccessListCustom(form?.writers)) {
     return boardMembers;
   }
 
-  const regs = await Registration(academyId)
-    .find({
-      school: board.school,
-      isActivated: true,
-      user: { $in: boardMembers.map((m) => m.user) },
-    })
-    .select("user role")
-    .lean();
-  const roleByUser = new Map(
-    regs.map((r) => [String(r.user), r.role || null])
-  );
-
+  // 역할은 구성원 목록이 고른 등록의 것(services/boards.js loadBoardRegistrations)
   return boardMembers.filter((m) => {
     const fakeUser = {
       _id: m.user,
@@ -245,7 +233,7 @@ export const resolveFormMemberUsers = async (academyId, form, board) => {
       form,
       board,
       fakeUser,
-      roleByUser.get(String(m.user)) || null
+      m.role || null
     );
   });
 };

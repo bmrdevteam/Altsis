@@ -15,4 +15,5 @@ export const columnSizeOf = (header: TTableHeader): TColumnSize => ({
   key: header.key,
   base: parseInt(header.width ?? "", 10) || BASE_WIDTH[header.type] || 72,
   grow: !header.width && GROWING.has(header.type),
+  pinned: header.sticky || header.stickyEnd,
 });

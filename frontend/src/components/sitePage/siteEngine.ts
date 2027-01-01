@@ -71,7 +71,7 @@ export const mountSite = (frame: Window, site: TSiteSource, { onEdit, onState, o
       page: here,
       dragging,
       color: doc.documentElement.style.getPropertyValue("--site").trim(),
-      canUndo: site.canUndo(),
+      canUndo: site.canUndo() || !!inspector.editResult(), // 치고 있는 글도 되돌린다(travel이 먼저 적는다)
       canRedo: site.canRedo(),
     });
   };
@@ -270,7 +270,8 @@ export const mountSite = (frame: Window, site: TSiteSource, { onEdit, onState, o
         words = message.sid === null ? null : message;
         return report();
       case "gx:typing":
-        return onEdit();
+        onEdit();
+        return site.canUndo() ? undefined : report();
       case "gx:textEditCommit":
         return write([textOp(message)]) ? report() : undefined;
       case "gx:htmlEditCommit": {
@@ -314,7 +315,6 @@ export const mountSite = (frame: Window, site: TSiteSource, { onEdit, onState, o
     },
     onImage,
   });
-  /** 쪽을 넘긴다 */
   const turn = (id: string | null) => {
     settle();
     here = turnPage(doc, id);

@@ -68,16 +68,4 @@
     color: var(--text-color-2);
     font-variant-numeric: tabular-nums;
   }
-
-  /* 양 끝 날짜가 칸 밖으로 나가지 않게 */
-  span:first-child {
-    left: 0 !important;
-    transform: none;
-  }
-
-  span:last-child:not(:first-child) {
-    left: auto !important;
-    right: 0;
-    transform: none;
-  }
 }

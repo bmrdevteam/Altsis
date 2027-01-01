@@ -72,10 +72,8 @@ export const DriveAPI = {
     call<{ me: TDriveSpace | null; boards: TDriveSpace[] }>("GET", "/spaces", {
       query: scope,
     }),
-  RSpace: (space: string, season?: string) =>
-    call<TDriveSpaceDetail>("GET", `/spaces/${encodeURIComponent(space)}`, {
-      query: { season },
-    }),
+  RSpace: (space: string) =>
+    call<TDriveSpaceDetail>("GET", `/spaces/${encodeURIComponent(space)}`),
   RItems: (
     query: TDriveTarget & {
       sort?: TDriveSort;

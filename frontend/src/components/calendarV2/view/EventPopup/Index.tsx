@@ -1,6 +1,7 @@
 import i18n from "i18n";
 import { shownEventDescription } from "components/calendarV2/syncedDescription";
 import { wallTextWithZone } from "components/calendarV2/calendarTime";
+import { repeatText } from "components/calendarV2/repeatText";
 import { useState } from "react";
 import {
   DateItem,
@@ -164,6 +165,7 @@ const Index = (props: Props) => {
 
   const eventColor = resolveEventColor(props.event, props.customCategoryColors);
   const description = shownEventDescription(props.event);
+  const repeat = repeatText(props.event);
 
   return (
     <Popup
@@ -250,6 +252,11 @@ const Index = (props: Props) => {
               </div>
             </div>
           )}
+          {repeat && (
+            <div className={style.row}>
+              <Input label={i18n.t("common:cal.form.repeat")} type="text" appearence="flat" defaultValue={repeat} disabled />
+            </div>
+          )}
           {props.event.location && (
             <div
               className={style.row}
@@ -285,11 +292,9 @@ const Index = (props: Props) => {
         <Description event={props.event} readOnly={props.readOnly} />
 
         {canModify && pendingScope && (
-          <div className={style.row} style={{ flexDirection: "column", alignItems: "stretch", gap: "8px", marginTop: "4px" }}>
-            <div style={{ fontSize: "14px" }}>
-              {i18n.t(pendingScope === "edit" ? "common:cal.pop.scopeEdit" : "common:cal.pop.scopeDelete")}
-            </div>
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px", flexWrap: "wrap" }}>
+          <div className={style.scope}>
+            <div>{i18n.t(pendingScope === "edit" ? "common:cal.pop.scopeEdit" : "common:cal.pop.scopeDelete")}</div>
+            <div className={style.actions}>
               <Button type="ghost" onClick={() => setPendingScope(null)}>
                 {i18n.t("common:cal.cancel")}
               </Button>
@@ -304,14 +309,7 @@ const Index = (props: Props) => {
         )}
 
         {canModify && !pendingScope && (
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "flex-end",
-              gap: "8px",
-              marginTop: "4px",
-            }}
-          >
+          <div className={style.actions}>
             {canEdit && (
               <Button
                 type="ghost"
@@ -337,7 +335,7 @@ const Index = (props: Props) => {
                   props.onDelete(props.event.eventId);
                 }
               }}
-              style={{ color: "#ea4335" }}
+              style={{ color: "var(--status-error)" }}
             >
               {i18n.t("common:cal.delete")}
             </Button>

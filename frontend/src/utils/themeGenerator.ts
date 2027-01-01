@@ -1,4 +1,20 @@
 import i18n from "i18n";
+import {
+  DARK_TINT,
+  contrastRatio,
+  darken,
+  ensureContrast,
+  hexToHsl,
+  hexToRgb,
+  hslToHex,
+  inkOnTint,
+  isLightColor,
+  lighten,
+  mix,
+  rgb,
+  rgba,
+} from "./colorMath";
+
 export interface CustomThemeColors {
   primaryColor: string;
   backgroundColor: string;
@@ -7,97 +23,6 @@ export interface CustomThemeColors {
   accentColor: string;
   successColor: string;
   errorColor: string;
-}
-
-// --- Color utility functions ---
-
-function hexToRgb(hex: string): [number, number, number] {
-  const h = hex.replace("#", "");
-  return [
-    parseInt(h.substring(0, 2), 16),
-    parseInt(h.substring(2, 4), 16),
-    parseInt(h.substring(4, 6), 16),
-  ];
-}
-
-function rgb(r: number, g: number, b: number): string {
-  const clamp = (v: number) => Math.max(0, Math.min(255, Math.round(v)));
-  return `rgb(${clamp(r)}, ${clamp(g)}, ${clamp(b)})`;
-}
-
-function rgba(r: number, g: number, b: number, a: number): string {
-  const clamp = (v: number) => Math.max(0, Math.min(255, Math.round(v)));
-  return `rgba(${clamp(r)}, ${clamp(g)}, ${clamp(b)}, ${a})`;
-}
-
-function luminance(hex: string): number {
-  const [r, g, b] = hexToRgb(hex);
-  return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-}
-
-function isLightColor(hex: string): boolean {
-  return luminance(hex) > 0.5;
-}
-
-/** Mix two colors by ratio (0 = color1, 1 = color2) */
-function mix(
-  hex1: string,
-  hex2: string,
-  ratio: number
-): [number, number, number] {
-  const [r1, g1, b1] = hexToRgb(hex1);
-  const [r2, g2, b2] = hexToRgb(hex2);
-  return [
-    r1 + (r2 - r1) * ratio,
-    g1 + (g2 - g1) * ratio,
-    b1 + (b2 - b1) * ratio,
-  ];
-}
-
-/** Lighten a color by amount (0-1) */
-function lighten(hex: string, amount: number): [number, number, number] {
-  return mix(hex, "#ffffff", amount);
-}
-
-/** Darken a color by amount (0-1) */
-function darken(hex: string, amount: number): [number, number, number] {
-  return mix(hex, "#000000", amount);
-}
-
-function hexToHsl(hex: string): [number, number, number] {
-  const [r, g, b] = hexToRgb(hex).map((v) => v / 255);
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  const l = (max + min) / 2;
-  if (max === min) return [0, 0, l];
-  const d = max - min;
-  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-  let h = 0;
-  if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
-  else if (max === g) h = ((b - r) / d + 2) / 6;
-  else h = ((r - g) / d + 4) / 6;
-  return [h * 360, s, l];
-}
-
-function hslToHex(h: number, s: number, l: number): string {
-  h = ((h % 360) + 360) % 360;
-  const c = (1 - Math.abs(2 * l - 1)) * s;
-  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
-  const m = l - c / 2;
-  let r = 0,
-    g = 0,
-    b = 0;
-  if (h < 60) [r, g, b] = [c, x, 0];
-  else if (h < 120) [r, g, b] = [x, c, 0];
-  else if (h < 180) [r, g, b] = [0, c, x];
-  else if (h < 240) [r, g, b] = [0, x, c];
-  else if (h < 300) [r, g, b] = [x, 0, c];
-  else [r, g, b] = [c, 0, x];
-  const toHex = (v: number) =>
-    Math.round((v + m) * 255)
-      .toString(16)
-      .padStart(2, "0");
-  return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
 }
 
 /** 바탕 밝기 */
@@ -182,28 +107,6 @@ export function guessRecipe(colors: CustomThemeColors): ThemeRecipe {
 
 // --- 읽기 편한 정도 (WCAG 대비) ---
 
-function channelLuminance(v: number): number {
-  const c = v / 255;
-  return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
-}
-
-function relativeLuminance(hex: string): number {
-  const [r, g, b] = hexToRgb(hex);
-  return (
-    0.2126 * channelLuminance(r) +
-    0.7152 * channelLuminance(g) +
-    0.0722 * channelLuminance(b)
-  );
-}
-
-/** 두 색의 WCAG 명암비 (1 ~ 21) */
-export function contrastRatio(hexA: string, hexB: string): number {
-  const a = relativeLuminance(hexA);
-  const b = relativeLuminance(hexB);
-  const [hi, lo] = a > b ? [a, b] : [b, a];
-  return (hi + 0.05) / (lo + 0.05);
-}
-
 export interface ReadabilityCheck {
   id:
     | "text-background"
@@ -252,26 +155,6 @@ export function checkReadability(colors: CustomThemeColors): ReadabilityCheck[] 
 }
 
 /**
- * fg의 밝기만 바꿔(색조는 그대로) 모든 배경과 min 이상 대비가 나게 한다.
- * 배경이 밝으면 어둡게, 어두우면 밝게 움직인다. 끝까지 가도 안 되면 가장 나은 값.
- */
-function ensureContrast(fgHex: string, bgHexes: string[], min: number): string {
-  const passes = (hex: string) =>
-    bgHexes.every((bg) => contrastRatio(hex, bg) >= min);
-  if (passes(fgHex)) return fgHex;
-
-  const [h, s, l] = hexToHsl(fgHex);
-  const goDarker = isLightColor(bgHexes[0]);
-  for (let step = 1; step <= 50; step++) {
-    const nextL = goDarker ? l - step * 0.02 : l + step * 0.02;
-    if (nextL < 0 || nextL > 1) break;
-    const candidate = hslToHex(h, s, nextL);
-    if (passes(candidate)) return candidate;
-  }
-  return goDarker ? hslToHex(h, s, 0) : hslToHex(h, s, 1);
-}
-
-/**
  * 대비가 모자란 색만 골라 밝기를 맞춘다. 배경색은 건드리지 않는다.
  * 이미 괜찮은 색은 그대로 둔다.
  */
@@ -295,8 +178,6 @@ export function makeReadable(colors: CustomThemeColors): CustomThemeColors {
     ),
   };
 }
-
-// --- Main generator ---
 
 export function generateCSSVariables(
   colors: CustomThemeColors
@@ -346,13 +227,14 @@ export function generateCSSVariables(
     ? lighten(colors.primaryColor, 0.8)
     : darken(colors.primaryColor, 0.6);
 
-  // Warning colors (derived from midpoint of success/error + warm shift)
   const warningColor = "#faad14";
   const [wr, wg, wb] = hexToRgb(warningColor);
 
-  // Status bg/border (transparent overlays)
-  const statusAlpha = bgIsLight ? 1 : 0.12;
+  const statusAlpha = bgIsLight ? 1 : DARK_TINT;
   const statusBorderAlpha = bgIsLight ? 1 : 0.3;
+
+  const statusText = (hex: string) =>
+    inkOnTint(hex, [colors.backgroundColor, colors.componentColor], bgIsLight, TEXT_MIN_CONTRAST);
 
   const vars: Record<string, string> = {
     // Primary
@@ -423,6 +305,7 @@ export function generateCSSVariables(
     "--status-success-border": bgIsLight
       ? rgb(...lighten(colors.successColor, 0.6))
       : rgba(sr, ssg, sb, statusBorderAlpha),
+    "--status-success-text": statusText(colors.successColor),
 
     "--status-info": rgb(ar, ag, ab),
     "--status-info-bg": bgIsLight
@@ -431,6 +314,7 @@ export function generateCSSVariables(
     "--status-info-border": bgIsLight
       ? rgb(...lighten(colors.accentColor, 0.6))
       : rgba(ar, ag, ab, statusBorderAlpha),
+    "--status-info-text": statusText(colors.accentColor),
 
     "--status-warning": warningColor,
     "--status-warning-bg": bgIsLight
@@ -439,6 +323,7 @@ export function generateCSSVariables(
     "--status-warning-border": bgIsLight
       ? rgb(...lighten(warningColor, 0.6))
       : rgba(wr, wg, wb, statusBorderAlpha),
+    "--status-warning-text": statusText(warningColor),
 
     "--status-error": rgb(er, eg, eb),
     "--status-error-bg": bgIsLight
@@ -447,6 +332,7 @@ export function generateCSSVariables(
     "--status-error-border": bgIsLight
       ? rgb(...lighten(colors.errorColor, 0.6))
       : rgba(er, eg, eb, statusBorderAlpha),
+    "--status-error-text": statusText(colors.errorColor),
 
     // UI element colors
     "--highlight-color": rgb(ar, ag, ab),

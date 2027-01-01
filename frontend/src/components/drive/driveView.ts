@@ -4,7 +4,7 @@ import { countKey } from "i18n/countKey";
 import { formatDateWith, formatTimeWith } from "i18n/format";
 import { addDays, screenDayKey, screenParts, todayKey } from "i18n/schoolTime";
 import { MESSAGE } from "hooks/_message";
-import { TDriveItem, TDriveOrder, TDriveResult, TDriveSort, TDriveSpace } from "types/drive";
+import { TDriveFound, TDriveItem, TDriveOrder, TDriveResult, TDriveSort, TDriveSpace } from "types/drive";
 import { BOARD_LIST_TAB } from "pages/boards/boardListTabs";
 
 export const MY_SPACE = "me";
@@ -50,6 +50,10 @@ export const momentText = (iso: string, now: Date = new Date()): string => {
 
 export const spaceName = (space: Pick<TDriveSpace, "type" | "name">): string =>
   space.type === "user" ? i18n.t("boards:drive.mine") : space.name;
+
+/** 찾은 것이 있는 곳, 버린 것이 있던 곳: 자리부터 폴더까지의 길. */
+export const placeText = ({ spaceName: name, space, path }: Pick<TDriveFound, "spaceName" | "space" | "path">): string =>
+  [space === MY_SPACE ? i18n.t("boards:drive.mine") : name, ...path.map((step) => step.name)].join(" › ");
 
 export const amountText = (item: TDriveItem): string =>
   item.kind === "folder"

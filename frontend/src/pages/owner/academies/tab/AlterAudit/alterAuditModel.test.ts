@@ -8,6 +8,7 @@ import {
   groupAuditsByTask,
   matchesPreset,
   percent,
+  reasonLabel,
   skillLabel,
   skillRows,
 } from "./alterAuditModel";
@@ -22,6 +23,19 @@ describe("alter audit model", () => {
     expect(skillLabel("web_search")).toBe("웹 검색");
     expect(skillLabel("custom:abc")).toBe("custom:abc");
     expect(percent(0.256)).toBe("26%");
+  });
+
+  test("스킬 id와 사유 코드를 화면 말로 적는다", () => {
+    expect(skillLabel("document-draft")).toBe("문서 초안");
+    expect(skillLabel("syllabus-draft")).toBe("수업 계획 초안");
+    expect(skillLabel("document-review")).toBe("문서 점검");
+    expect(skillLabel("agent")).toBe("에이전트");
+    // 판정을 되풀이하는 코드는 보이지 않는다
+    expect(reasonLabel({ decision: "execute", reasonCode: "ALLOW" })).toBe("");
+    expect(reasonLabel({ decision: "propose", reasonCode: "before_execute" })).toBe("");
+    expect(reasonLabel({ decision: "deny", reasonCode: "ROLE_DENIED" })).toBe("권한 없음");
+    expect(reasonLabel({ decision: "deny", reasonCode: "MCP_LIMIT" })).toBe("MCP_LIMIT");
+    expect(reasonLabel({ decision: "shadow", reasonCode: "SKILL_DIFF" })).toBe("SKILL_DIFF");
   });
 
   test("query drops empty values and covers the whole last day", () => {

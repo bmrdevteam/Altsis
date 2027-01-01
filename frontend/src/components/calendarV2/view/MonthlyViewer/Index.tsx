@@ -1,8 +1,10 @@
-import { weekdayLabel } from "i18n/format";
+import i18n from "i18n";
+import { formatLongDay, weekdayLabel } from "i18n/format";
 import React, { useEffect, useMemo, useRef } from "react";
 import style from "./style.module.scss";
 
 import { todayKey } from "../../calendarTime";
+import { pressProps } from "utils/pressProps";
 import { findScrollParent } from "utils/scrollParent";
 
 import {
@@ -22,6 +24,11 @@ type Props = {
 };
 
 const SPAN_HEIGHT = 20;
+
+const addLabel = (dateText: string) => {
+  const [year, month, day] = dateText.split("-").map(Number);
+  return `${formatLongDay({ year, month, day }, "mdw")} ${i18n.t("common:cal.addEvent")}`;
+};
 
 const MonthlyView = (props: Props) => {
   const todayString = todayKey();
@@ -110,6 +117,10 @@ const MonthlyView = (props: Props) => {
                         className={`${style.date} ${
                           todayString === dateText ? style.today : ""
                         }`}
+                        {...(props.onClickCreate && {
+                          ...pressProps(() => props.onClickCreate?.(dateText)),
+                          "aria-label": addLabel(dateText),
+                        })}
                       >
                         {dateText.split("-")[2]}
                       </div>
@@ -130,10 +141,7 @@ const MonthlyView = (props: Props) => {
                                 borderLeft: `3px solid ${color}`,
                                 paddingLeft: "4px",
                               }}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                props.onClickEvent(item);
-                              }}
+                              {...pressProps(() => props.onClickEvent(item))}
                             >
                               {item.title}
                             </div>
@@ -172,10 +180,7 @@ const MonthlyView = (props: Props) => {
                         isContinued ? "0" : "3px"
                       }`,
                     }}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      props.onClickEvent(span.event);
-                    }}
+                    {...pressProps(() => props.onClickEvent(span.event))}
                   >
                     {span.event.title}
                   </div>

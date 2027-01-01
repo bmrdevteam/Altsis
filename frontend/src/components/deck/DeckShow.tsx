@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { Deck, TGoal } from "./deckBundle";
-import DeckPresenter, { openPresenter } from "./DeckPresenter";
+import DeckPresenter, { openPresenter, TPresenterWindow } from "./DeckPresenter";
 import type { TDeckEngine } from "./useDeck";
 import style from "./deck.module.scss";
 
@@ -24,7 +24,7 @@ const DeckShow = ({ engine, deck, start, onClose }: Props) => {
   const [leaving, setLeaving] = useState<number | null>(null);
   const [size, setSize] = useState({ width: window.innerWidth, height: window.innerHeight });
   const [wide, setWide] = useState(false);
-  const [presenter, setPresenter] = useState<Window | null>(null);
+  const [presenter, setPresenter] = useState<TPresenterWindow | null>(null);
   const latest = useRef({ page, onClose, presenter });
   latest.current = { page, onClose, presenter };
   /** 발표자 화면을 여느라 온 화면을 푸는 중 */
@@ -80,7 +80,7 @@ const DeckShow = ({ engine, deck, start, onClose }: Props) => {
       window.removeEventListener("keydown", onKey, true);
       window.removeEventListener("resize", onResize);
       document.removeEventListener("fullscreenchange", onFullscreen);
-      latest.current.presenter?.close();
+      latest.current.presenter?.view.close();
       if (document.fullscreenElement) document.exitFullscreen().catch(() => undefined);
     };
   }, [onKey]);

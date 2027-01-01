@@ -1,6 +1,7 @@
 import i18n from "i18n";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useAuth } from "contexts/authContext";
 import Svg from "assets/svg/Svg";
 import useCommandPaletteSearch from "./useCommandPaletteSearch";
 import { clearRecentSearches, getRecentSearches, saveRecentSearch } from "./recentSearches";
@@ -17,19 +18,13 @@ const CommandPalette = ({ onClose }: Props) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
 
-  const { results, flatResults, isLoading } = useCommandPaletteSearch(query);
+  const { currentSchool } = useAuth();
+  const { results, flatResults, isLoading, itemOfRecent } = useCommandPaletteSearch(query);
 
   // Recent searches for empty state
-  const [recentSearches, setRecentSearches] = useState(getRecentSearches());
-  const showRecent = !query.trim() && recentSearches.length > 0;
-
-  // Total navigable items (recent items + flat results)
-  const navigableCount = useMemo(() => {
-    if (showRecent) {
-      return recentSearches.length + flatResults.length;
-    }
-    return flatResults.length;
-  }, [showRecent, recentSearches, flatResults]);
+  const [recentSearches, setRecentSearches] = useState(getRecentSearches);
+  const recentItems = query.trim() ? [] : recentSearches.flatMap((recent) => itemOfRecent(recent) ?? []);
+  const navigable = [...recentItems, ...flatResults];
 
   // Reset active index when results change
   useEffect(() => {
@@ -59,7 +54,7 @@ const CommandPalette = ({ onClose }: Props) => {
   }, [activeIndex]);
 
   const selectItem = (item: CommandItem) => {
-    saveRecentSearch(item);
+    saveRecentSearch(item, currentSchool?._id);
     item.action();
     onClose();
   };
@@ -70,7 +65,7 @@ const CommandPalette = ({ onClose }: Props) => {
       onClose();
       return;
     }
-    const total = navigableCount;
+    const total = navigable.length;
     if (total === 0) return;
 
     switch (e.key) {
@@ -84,27 +79,7 @@ const CommandPalette = ({ onClose }: Props) => {
         break;
       case "Enter":
         e.preventDefault();
-        if (showRecent && activeIndex < recentSearches.length) {
-          // Selecting a recent search item
-          const recent = recentSearches[activeIndex];
-          // Find matching item in flatResults or navigate directly
-          const matchingItem = flatResults.find(
-            (item) => item.id === recent.path
-          );
-          if (matchingItem) {
-            selectItem(matchingItem);
-          } else {
-            // Trigger search with recent label
-            setQuery(recent.label);
-          }
-        } else {
-          const idx = showRecent
-            ? activeIndex - recentSearches.length
-            : activeIndex;
-          if (flatResults[idx]) {
-            selectItem(flatResults[idx]);
-          }
-        }
+        if (navigable[activeIndex]) selectItem(navigable[activeIndex]);
         break;
     }
   };
@@ -139,7 +114,7 @@ const CommandPalette = ({ onClose }: Props) => {
         {/* Results */}
         <div className={style.results} ref={resultsRef}>
           {/* Recent searches (empty state) */}
-          {showRecent && (
+          {recentItems.length > 0 && (
             <>
               <div className={style.recentHeader}>
                 <span className={style.recentLabel}>{i18n.t("common:ui.palette.recent")}</span>
@@ -147,25 +122,16 @@ const CommandPalette = ({ onClose }: Props) => {
                   {i18n.t("common:ui.palette.clear")}
                 </span>
               </div>
-              {recentSearches.map((recent, idx) => {
+              {recentItems.map((recent, idx) => {
                 const isActive = activeIndex === idx;
                 return (
                   <div
-                    key={`recent-${idx}`}
+                    key={`recent-${recent.id}`}
                     className={`${style.resultItem} ${isActive ? style.active : ""}`}
                     onMouseEnter={() => setActiveIndex(idx)}
-                    onClick={() => {
-                      const matchingItem = flatResults.find(
-                        (item) => item.id === recent.path
-                      );
-                      if (matchingItem) {
-                        selectItem(matchingItem);
-                      } else {
-                        setQuery(recent.label);
-                      }
-                    }}
+                    onClick={() => selectItem(recent)}
                   >
-                    <Svg type={recent.icon || "search"} />
+                    <Svg type={recent.icon} />
                     <div className={style.itemText}>
                       <span className={style.itemLabel}>{recent.label}</span>
                       {recent.description && (
@@ -175,13 +141,7 @@ const CommandPalette = ({ onClose }: Props) => {
                       )}
                     </div>
                     <span className={style.categoryBadge}>
-                      {recent.category === "page"
-                        ? i18n.t("common:ui.palette.page")
-                        : recent.category === "user"
-                          ? i18n.t("common:ui.palette.user")
-                          : recent.category === "post"
-                            ? i18n.t("common:ui.palette.post")
-                            : i18n.t("common:ui.palette.course")}
+                      {i18n.t(`common:ui.palette.${recent.category}` as const)}
                     </span>
                   </div>
                 );
@@ -194,9 +154,7 @@ const CommandPalette = ({ onClose }: Props) => {
             <div key={group.category}>
               <div className={style.groupHeader}>{group.label}</div>
               {group.items.map((item) => {
-                const currentFlatIndex = showRecent
-                  ? recentSearches.length + flatIndex
-                  : flatIndex;
+                const currentFlatIndex = recentItems.length + flatIndex;
                 flatIndex++;
                 const isActive = activeIndex === currentFlatIndex;
 

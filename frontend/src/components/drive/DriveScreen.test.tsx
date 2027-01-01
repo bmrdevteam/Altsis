@@ -88,6 +88,21 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+describe("빈 드라이브", () => {
+  const media = (coarse: boolean) =>
+    (window.matchMedia = jest.fn((query: string) => ({ matches: coarse && query === "(pointer: coarse)", addEventListener: jest.fn(), removeEventListener: jest.fn(), addListener: jest.fn(), removeListener: jest.fn() })) as never);
+
+  it.each([
+    [false, "파일을 끌어다 놓거나 업로드하세요. 내 드라이브는 나만 봅니다."],
+    [true, "내 드라이브는 나만 봅니다."],
+  ])("손가락으로 쓰는 기기(%s)에서는 끌어다 놓으라고 하지 않는다", async (coarse, desc) => {
+    media(coarse);
+    api.RItems.mockResolvedValue(inside(ME, []));
+    await open();
+    expect(screen.getByText(desc)).toBeTruthy();
+  });
+});
+
 describe("메뉴는 할 수 있는 일만 보인다", () => {
   it("내 자료", async () => {
     await open();

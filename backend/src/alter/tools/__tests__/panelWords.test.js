@@ -68,7 +68,7 @@ describe("Alter 패널 대응표(serverWords.json)", () => {
       /\bsayField\(\s*"((?:[^"\\\n]|\\.)*)"\s*,/g,
       // boardSettings의 row("보드 이름", …)
       /\brow\(\s*"((?:[^"\\\n]|\\.)*)"\s*,/g,
-      // 보드 설정 토글 이름: ["newPost", "newPost", "새 게시글 알림"] · { key: "chat", label: "보드 채팅", on … }
+      // 보드 설정 토글 이름: ["newPost", "newPost", "새 글 알림"] · { key: "chat", label: "보드 채팅", on … }
       /\[\s*"[A-Za-z]+",\s*"[A-Za-z]+",\s*"((?:[^"\\\n]|\\.)*)"\s*\]/g,
       /\blabel:\s*"((?:[^"\\\n]|\\.)*)"\s*,\s*on\b/g,
     ]);

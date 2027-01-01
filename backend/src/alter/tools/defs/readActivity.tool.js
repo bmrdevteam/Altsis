@@ -57,6 +57,22 @@ const loadVisible = async (ctx) => {
   return visible;
 };
 
+const BOARD_LIST_MAX = 40;
+/** 연 보드의 활동 목록. 목록을 줄여도 수는 전체를 준다: 앞의 것만 세어 「활동 40개」라고 답했다. */
+const boardList = (pairs, problems, ctx) => {
+  const shown = pairs.slice(0, BOARD_LIST_MAX);
+  const open = pairs.filter(({ form }) => !form.isDraft).length;
+  const lines = shown.map(({ form }) => `「${form.title}」 ${form.isDraft ? "비공개" : "공개"}, 문항 ${countFormQuestions(form)}개${form.createdAt ? `, 만든 시각 ${wallStamp(form.createdAt, false, ctx)}` : ""}`);
+  const cut = pairs.length > shown.length ? ` 아래에는 앞 ${shown.length}개만 적었으니 전체 수는 ${pairs.length}개로 말하세요.` : "";
+  return {
+    summary: [...problems, `연 보드(${boardLabel(pairs[0].board)})에 이 사람에게 보이는 활동 ${pairs.length}개(공개 ${open}개, 비공개 ${pairs.length - open}개, 활동 탭과 같은 규칙).${cut} ${lines.join(" / ")}. 하나의 문항·설정이 필요하면 그 이름으로 다시 읽으세요.`].join("\n"),
+    display: say("say.display.boardActivities", { n: pairs.length }).text,
+    activities: [],
+    total: pairs.length,
+    boardActivities: shown.map(({ form }) => ({ id: idText(form), title: form.title, private: Boolean(form.isDraft), questions: countFormQuestions(form) })),
+  };
+};
+
 const squash = (text) => String(text || "").replace(/\s+/g, "");
 const viewLine = (one) =>
   `「${one.title}」(${one.board || "보드"}) 설정: ${one.settings.join(", ")}. 문항 ${one.questionCount}개(안내 글 제외): ${one.questions.length ? one.questions.join(" / ") : "없음"}`;
@@ -89,13 +105,13 @@ export default defineTool({
   description: "보드 활동(설문·신청서·퀴즈 등 양식)의 문항·보기·필수 여부·공개·마감 설정을 읽습니다. 활동 둘을 비교할 때도 씁니다.",
   input: z
     .object({
-      activities: z.array(z.string().trim().min(1).max(120)).min(1).max(3).describe("활동 이름이나 화면 목록의 활동 id, 1~3개"),
+      activities: z.array(z.string().trim().min(1).max(120)).max(3).optional().describe("활동 이름이나 화면 목록의 활동 id. 비우면 연 보드의 활동 수·목록"),
     })
     .strict(),
   permission: { roles: ["teacher"], access: "self" },
   readOnly: true,
   untrustedOutput: true,
-  promptHints: ["활동 문항은 read_activity로 보고, 고칠 때는 바꿀 것만 edit_activity에 담으세요."],
+  promptHints: ["활동 문항·수는 read_activity로, 고칠 때는 바꿀 것만 edit_activity에 담으세요."],
   preread,
   async handler(ctx, rawArgs = {}) {
     const gate = await gateMember(ctx);
@@ -115,18 +131,11 @@ export default defineTool({
       if (picked.row) read.push(activityView(picked.row, ctx));
       else problems.push(picked.error);
     }
-    // 하나도 못 찾았고 보드를 연 화면이면 그 보드 활동 목록을 준다(#1724: 「이 보드의 비공개 활동 제목과 문항 수」를 이름 없이 물음).
+    // 이름 없이 물었거나(「이 보드에 활동 몇 개 있어?」) 하나도 못 찾았고 보드를 연 화면이면 그 보드 활동 목록을 준다(#1724).
     const boardId = idText(ctx.pageContext?.boardId);
-    const onBoard = !read.length && boardId ? visible.filter((pair) => idText(pair.board) === boardId).slice(0, 20) : [];
-    if (onBoard.length) {
-      const lines = onBoard.map(({ form }) => `「${form.title}」 ${form.isDraft ? "비공개" : "공개"}, 문항 ${countFormQuestions(form)}개${form.createdAt ? `, 만든 시각 ${wallStamp(form.createdAt, false, ctx)}` : ""}`);
-      return {
-        summary: `${problems.join("\n")}\n연 보드(${boardLabel(onBoard[0].board)})에 이 사람에게 보이는 활동 ${onBoard.length}개(활동 탭과 같은 규칙): ${lines.join(" / ")}. 하나의 문항·설정이 필요하면 그 이름으로 다시 읽으세요.`,
-        display: say("say.display.boardActivities", { n: onBoard.length }).text,
-        activities: [],
-        boardActivities: onBoard.map(({ form }) => ({ id: idText(form), title: form.title, private: Boolean(form.isDraft), questions: countFormQuestions(form) })),
-      };
-    }
+    const onBoard = !read.length && boardId ? visible.filter((pair) => idText(pair.board) === boardId) : [];
+    if (onBoard.length) return boardList(onBoard, problems, ctx);
+    if (!read.length && !problems.length) problems.push(boardId ? "연 보드에 이 사람에게 보이는 활동이 없습니다(0개)." : "어느 활동인지, 어느 보드인지 이름이 필요합니다. 사용자에게 물으세요.");
     const display = read.length ? readLine(`${read.map((one) => `「${one.title.slice(0, 30)}」`).join(", ")} 읽음`, "read.activitiesRead", { list: read.map((one) => `「${one.title.slice(0, 30)}」`).join(", ") }) : "활동 못 찾음";
     return {
       summary: [read.length ? `활동 ${read.length}개의 문항·설정을 읽었습니다.` : "", ...problems].filter(Boolean).join("\n"),

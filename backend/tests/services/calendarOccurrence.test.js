@@ -54,6 +54,17 @@ describe("반복 일정의 한 회차(#762)", () => {
     expect(kept.start.toISOString()).toBe("2026-12-23T00:00:00.000Z");
   });
 
+  test("떼어 낸 회차는 시작 알림·학교 전체 알림을 물려받고, 보낸 값이 있으면 그것을 쓴다", () => {
+    const span = { start: new Date("2026-12-23T00:00:00Z"), end: new Date("2026-12-23T00:30:00Z") };
+    const on = { ...series(), scope: "school", scheduleStart: { enabled: true }, notifySchool: true };
+    expect(detachedEventData(on, span)).toMatchObject({ scheduleStart: { enabled: true }, notifySchool: true });
+    expect(detachedEventData(on, span, { scheduleStart: { enabled: false }, notifySchool: false })).toMatchObject({ scheduleStart: { enabled: false }, notifySchool: false });
+    expect(detachedEventData(series(), span, { scheduleStart: { enabled: true } })).toMatchObject({ scheduleStart: { enabled: true }, notifySchool: false });
+    // 학교 일정이 아니게 되면 학교 전체 알림은 꺼진다(만들기와 같은 규칙)
+    expect(detachedEventData(on, span, { notifySchool: true }, { scope: "personal", user: "u1" }).notifySchool).toBe(false);
+    expect(detachedEventData(series(), span, { notifySchool: true }).notifySchool).toBe(false);
+  });
+
   test("반복 전체를 고칠 때 누른 회차에서 옮긴 만큼만 반복 시작을 옮긴다(앞 회차가 사라지지 않는다)", () => {
     const shifted = shiftSeriesFromOccurrence(series(), "2026-12-23", "2026-12-23T01:00:00Z", "2026-12-23T02:00:00Z");
     expect(shifted.start.toISOString()).toBe("2026-12-09T01:00:00.000Z");

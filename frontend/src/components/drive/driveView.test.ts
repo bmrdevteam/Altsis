@@ -1,10 +1,12 @@
 import { TDriveItem } from "types/drive";
+import { iconOfExt } from "./driveKinds";
 import {
   amountText,
   daysLeft,
   failureText,
   itemPath,
   momentText,
+  placeText,
   readPlace,
   readPrefs,
   sizeText,
@@ -14,6 +16,16 @@ import {
 } from "./driveView";
 
 const NOW = new Date(2026, 11, 26, 15, 0);
+
+test("있는 곳은 자리부터 폴더까지의 길로 적는다", () => {
+  const path = [{ id: "a", name: "1반" }, { id: "b", name: "과제" }];
+  expect(placeText({ space: "b1", spaceName: "과학", path })).toBe("과학 › 1반 › 과제");
+  expect(placeText({ space: "me", spaceName: "", path: [] })).toBe("내 드라이브");
+});
+
+test("홈페이지 파일은 「만들기」 메뉴와 같은 그림이다", () => {
+  expect(["html", "htm", "md", undefined].map(iconOfExt)).toEqual(["globe", "globe", undefined, undefined]);
+});
 
 describe("크기와 날짜", () => {
   it.each([

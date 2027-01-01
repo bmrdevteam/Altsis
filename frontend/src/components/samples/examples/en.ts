@@ -38,6 +38,11 @@ export const EN: TExamples = {
     ["Trimester ", "", () => "C"],
     ["Quarter ", "", () => "C"],
   ],
+  byType: {
+    aiChat: ["Me: How do I check if this is right?\nHelper: Let's start with where the claim comes from."],
+    docResponse: ["I compared my sources and explained what I learned in my own words.", "I gave an example of how my first idea changed.", "I went back to the part I got stuck on and explained why."],
+  },
+  approvalColumn: "Approval line",
   columns: {
     Topic: ["Spring festival", "Library hours", "April schedule"],
     Discussion: ["Compared two layouts for the booths.", "Looked at evening visits in March.", "Checked trip dates against tests."],

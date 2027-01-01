@@ -13,6 +13,9 @@ const MODES: Record<string, TFileMode> = {
 };
 const TEXT_ONLY = new Set(["docx", "xlsm", "csv", "json"]);
 
+/** 유형 그림(materialView FILE_ICON)이 따로 없는 형식. 홈페이지는 「만들기」 메뉴와 같은 그림이다 */
+export const iconOfExt = (ext = ""): string | undefined => (MODES[ext] === "site" ? "globe" : undefined);
+
 type TFileLike = Pick<TDriveItem, "kind" | "ext" | "size">;
 const isSmall = ({ kind, size = 0 }: TFileLike) => kind === "file" && size <= EDIT_LIMIT_BYTES;
 

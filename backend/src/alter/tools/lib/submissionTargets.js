@@ -48,3 +48,9 @@ export const submissionCounts = (row = {}) => {
   if (row.outsideCount) out.push(count({ what: `${form} 응답 대상이 아닌데 낸 사람(작성자·관리자)`, n: row.outsideCount, names: row.outsideNames || [] }));
   return out;
 };
+
+/** 앞의 것만 읽었으면 전체 수를 함께 준다. 줄인 목록을 전부로 세지 않게 한다. */
+export const cutNote = (shown, total) =>
+  total > shown
+    ? { total, note: `활동 ${total}개 가운데 앞 ${shown}개의 현황만 담았습니다. 나머지는 활동 이름으로 다시 읽으세요.` }
+    : {};

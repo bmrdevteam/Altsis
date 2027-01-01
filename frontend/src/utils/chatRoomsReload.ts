@@ -20,11 +20,12 @@ export function subscribeChatRoomsReload(handler: () => void) {
 }
 
 /**
- * 메시지를 지운 뒤 목록 미리보기를 서버 값으로 다시 부른다(#2704). 서버는 지운 글이 마지막 글이면 미리보기를
- * 「삭제된 메시지」로 바꾸지만, 지운 사람에게는 소켓을 보내지 않아 목록이 새로고침 전까지 옛 값이었다.
- * 지우기를 부르는 화면이 넷(메신저·보드 채팅·스레드·DM)이라 API 쪽에서 한 번 감싼다.
+ * 내가 메시지를 보내거나 고치거나 지운 뒤 목록 미리보기를 서버 값으로 다시 부른다(#2704). 서버는 방의 마지막 글이
+ * 바뀌면 미리보기도 바꾸지만, 그 일을 한 사람에게는 소켓을 보내지 않아 목록이 새로고침 전까지 옛 값이었다.
+ * 부르는 화면이 여럿(메신저·보드 채팅·스레드·DM·채팅으로 보내기)이라 API 쪽에서 한 번 감싼다.
+ * 고친 사람에게도 message_edited가 가는 보드 채팅 고치기와, 미리보기가 되지 않는 스레드 답글은 감싸지 않는다.
  */
-export const afterChatDelete =
+export const afterChatWrite =
   <A extends unknown[], R>(write: (...args: A) => Promise<R>) =>
   async (...args: A): Promise<R> => {
     const result = await write(...args);

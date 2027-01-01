@@ -1,8 +1,8 @@
 /** 문서 쓰기 화면의 모드(시트·홈페이지): 저장할 때 원본 파일과 뽑은 글이 함께 가고, 저장된 문서는 다른 모드로 옮겨도 그대로다. */
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
-import NewPost from "../NewPost";
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import PostCreate from "../PostCreate";
+import PostWrite from "../PostWrite";
 
 const mockCreate = jest.fn();
 const mockUpdate = jest.fn();
@@ -270,7 +270,7 @@ test("새 글을 쓰는 중에 다른 모드로 다시 열면 그 모드로 바�
     <MemoryRouter initialEntries={["/a/s/boards/b1/create"]}>
       <Move />
       <Routes>
-        <Route path="/a/s/boards/:boardId/create" element={<NewPost />} />
+        <Route path="/a/s/boards/:boardId/create" element={<PostWrite />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -280,6 +280,46 @@ test("새 글을 쓰는 중에 다른 모드로 다시 열면 그 모드로 바�
   expect(await screen.findByText("시트 고치기")).toBeInTheDocument();
   await change("문서");
   expect(await screen.findByLabelText("글")).toHaveValue("쓰던 글");
+});
+
+test("새 문서 주소에서 처음 저장하면 쓰던 화면은 그대로 두고 주소만 바꾸며, 새 문서를 또 열면 빈 화면이다", async () => {
+  const Place = () => {
+    const navigate = useNavigate();
+    return (
+      <>
+        <output data-testid="place">{useLocation().pathname}</output>
+        <button onClick={() => navigate("/a/s/boards/b1/create")}>또 새 문서</button>
+      </>
+    );
+  };
+  render(
+    <MemoryRouter initialEntries={["/a/s/boards/b1/create"]}>
+      <Place />
+      <Routes>
+        <Route path="/a/s/boards/:boardId/create" element={<PostWrite />} />
+        <Route path="/a/s/boards/:boardId/edit/:postId" element={<PostWrite />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  const body = await screen.findByLabelText("글");
+  type("제목", "계획");
+  type("글", "할 일");
+  let finish: (value: unknown) => void = () => undefined;
+  mockCreate.mockReturnValueOnce(new Promise((done) => (finish = done)));
+  await click("button", "저장");
+  type("글", "할 일과 더 쓴 것");
+  await act(async () => finish({ post: { _id: "p9", revision: 0 } }));
+  expect(screen.getByTestId("place")).toHaveTextContent("/a/s/boards/b1/edit/p9");
+  expect(screen.getByLabelText("글")).toBe(body);
+  expect(body).toHaveValue("할 일과 더 쓴 것");
+  expect(window.confirm).not.toHaveBeenCalled();
+  expect(window.alert).not.toHaveBeenCalled();
+  expect(screen.getAllByRole("status").map((one) => one.textContent).join()).toMatch(/에 저장함/);
+
+  await click("button", "저장");
+  expect(mockUpdate.mock.calls[0][0]).toMatchObject({ params: { _id: "p9" }, data: { content: "할 일과 더 쓴 것" } });
+  await click("button", "또 새 문서");
+  expect(await screen.findByLabelText("글")).toHaveValue("");
 });
 
 describe("쓰는 화면에서 파일 불러오기", () => {

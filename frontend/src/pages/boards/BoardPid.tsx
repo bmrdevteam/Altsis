@@ -59,7 +59,7 @@ const BoardPid = () => {
     boardId: string;
   }>();
   const [searchParams] = useSearchParams();
-  const { currentUser, currentRegistration, currentSchool } = useAuth();
+  const { currentUser, currentSchool } = useAuth();
   const { BoardAPI } = useAPIv2();
 
   const [board, setBoard] = useState<TBoard | null>(null);
@@ -372,10 +372,7 @@ const BoardPid = () => {
           title={t("detail.members")}
           setState={setShowMemberListPopup}
           fetchUsers={() =>
-            BoardAPI.RBoardMemberList({
-              params: { _id: board._id },
-              query: { season: currentRegistration?.season },
-            })
+            BoardAPI.RBoardMemberList({ params: { _id: board._id } })
           }
         />
       )}

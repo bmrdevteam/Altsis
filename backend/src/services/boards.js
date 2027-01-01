@@ -14,7 +14,7 @@ import { isAccessListCustom } from "../utils/formAccess.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import { sentence } from "../messages/sentences.js";
 import { loadSchoolTimeZone } from "./academyTimeZone.js";
-import { buildSeasonRoleIndex, pickCurrentRegistration, resolveBoardSeasonRole, seasonKey } from "./boardSeasonRoles.js";
+import { pickCurrentRegistration } from "./boardSeasonRoles.js";
 
 export * from "./boardSeasonRoles.js";
 
@@ -378,24 +378,24 @@ export const isBoardWriter = (board, user, role) => {
   return false;
 };
 
+/** 역할·학년·그룹이 많이 채워진 등록(같으면 뒤의 것). */
+const fullerRegistration = (prev, reg) => {
+  const filled = (r) => (r.role ? 1 : 0) + (r.grade ? 1 : 0) + (r.group ? 1 : 0);
+  return !prev || filled(reg) >= filled(prev) ? reg : prev;
+};
+
 /**
- * 교사·학생 그룹으로 보드에 들어오는 사람. 접근 판정(isBoardMemberAsUser)을 그대로 써서, 목록과 실제로 볼 수 있는 사람이 같게 한다.
- * 역할은 학기 보드면 그 학기, 아니면 보고 있는 학기의 역할이고, 그 학기 등록이 없으면 현재 시즌의 역할이다.
- * @param {string} academyId
- * @param {Object} board
- * @param {string|ObjectId|null} seasonId
- * @returns {Promise<Array>} User 문서들
+ * 구성원 목록이 쓰는 등록: 사람마다 하나. 기준 학기는 여기 한 곳에서 정한다.
+ * 학기 보드는 그 학기의 등록, 학기가 없는 보드는 보는 사람이 고른 학기와 상관없이 그 사람의 현재 등록이다.
+ * 보드를 열 수 있는지의 판정(services/boardAccess.js)과 같은 기준이라, 목록과 실제로 볼 수 있는 사람이 같다.
+ * @returns {Promise<Map<string, Object>>} 사용자 _id → Registration
  */
-const loadRoleGroupMembers = async (academyId, board, seasonId) => {
-  // 학부모 전용 계정은 학교 구성원이 아니다. 교사·학생 그룹을 켰다고 학부모가 딸려 들어오지 않게 한다.
-  const [schoolUsers, registrations, timeZone] = await Promise.all([
-    User(academyId)
-      .find({ "schools.schoolId": board.schoolId, isParent: { $ne: true } })
-      .select("_id userId userName auth schools")
-      .lean(),
+const loadBoardRegistrations = async (academyId, board) => {
+  const bySeason = isSeasonScopedBoard(board);
+  const [registrations, timeZone] = await Promise.all([
     Registration(academyId)
-      .find({ schoolId: board.schoolId, isActivated: true })
-      .select("user season role period")
+      .find({ schoolId: board.schoolId, isActivated: true, ...(bySeason && { season: board.season }) })
+      .select("user userId userName season role group grade period")
       .lean(),
     loadSchoolTimeZone(academyId),
   ]);
@@ -406,15 +406,24 @@ const loadRoleGroupMembers = async (academyId, board, seasonId) => {
     byUser.get(key).push(reg);
   }
   const now = new Date();
-  return schoolUsers.filter((u) => {
-    const mine = byUser.get(String(u._id)) || [];
-    const { roleBySeason } = buildSeasonRoleIndex(mine);
-    const currentRole =
-      (seasonId && roleBySeason.get(seasonKey(seasonId))) ||
-      pickCurrentRegistration(mine, now, timeZone)?.role ||
-      null;
-    return isBoardMemberAsUser(board, u, resolveBoardSeasonRole(board, roleBySeason, currentRole));
-  });
+  const chosen = (mine) => (bySeason ? mine.reduce(fullerRegistration, null) : pickCurrentRegistration(mine, now, timeZone));
+  return new Map([...byUser].map(([key, mine]) => [key, chosen(mine)]));
+};
+
+/**
+ * 교사·학생 그룹으로 보드에 들어오는 사람. 접근 판정(isBoardMemberAsUser)을 그대로 써서, 목록과 실제로 볼 수 있는 사람이 같게 한다.
+ * @param {string} academyId
+ * @param {Object} board
+ * @param {Map<string, Object>} registrations loadBoardRegistrations의 결과
+ * @returns {Promise<Array>} User 문서들
+ */
+const loadRoleGroupMembers = async (academyId, board, registrations) => {
+  // 학부모 전용 계정은 학교 구성원이 아니다. 교사·학생 그룹을 켰다고 학부모가 딸려 들어오지 않게 한다.
+  const schoolUsers = await User(academyId)
+    .find({ "schools.schoolId": board.schoolId, isParent: { $ne: true } })
+    .select("_id userId userName auth schools")
+    .lean();
+  return schoolUsers.filter((u) => isBoardMemberAsUser(board, u, registrations.get(String(u._id))?.role || null));
 };
 
 /**
@@ -424,14 +433,12 @@ const loadRoleGroupMembers = async (academyId, board, seasonId) => {
  *
  * @param {string} academyId - 아카데미 ID
  * @param {Object} board - 게시판 문서
- * @param {string} [seasonId] - 특정 학기 ID (전달 시 해당 학기 사용자만 반환)
  *
  * @returns {Promise<Array>} 멤버 사용자 목록 [{user, userId, userName, role?, grade?, group?}]
  */
-export const getBoardMembers = async (academyId, board, seasonId) => {
+export const getBoardMembers = async (academyId, board) => {
   const users = [];
-  const effectiveSeasonId =
-    seasonId || (isSeasonScopedBoard(board) ? board.season : null);
+  const registrations = await loadBoardRegistrations(academyId, board);
 
   // 기본 보드(공지사항): 전체 학교 구성원 반환
   if (board.isDefault) {
@@ -440,15 +447,9 @@ export const getBoardMembers = async (academyId, board, seasonId) => {
       pushUniqueMember(users, u);
     }
 
-    const regQuery = { schoolId: board.schoolId, isActivated: true };
-    if (effectiveSeasonId) regQuery.season = effectiveSeasonId;
-    const registrations = await Registration(academyId).find(regQuery);
-    for (const reg of registrations) {
-      if (!users.some((u) => u.userId === reg.userId)) {
-        users.push({ user: reg.user, userId: reg.userId, userName: reg.userName });
-      }
+    for (const reg of registrations.values()) {
+      pushUniqueMember(users, { _id: reg.user, userId: reg.userId, userName: reg.userName });
     }
-
   } else {
     // Alt Board: altBoardRole에서 멤버 해석
     if (board.altBoardRole && board.altBoardRole.size > 0) {
@@ -480,22 +481,15 @@ export const getBoardMembers = async (academyId, board, seasonId) => {
     }
 
     if (members.groups?.teacher || members.groups?.student) {
-      for (const u of await loadRoleGroupMembers(academyId, board, effectiveSeasonId)) {
+      for (const u of await loadRoleGroupMembers(academyId, board, registrations)) {
         pushUniqueMember(users, u);
       }
     }
 
-    // 학부모 그룹: 그 학교(시즌 보드면 그 학기)에 학부모로 등록된 사람
+    // 학부모 그룹: 그 학교(시즌 보드면 그 학기)에 지금 학부모로 등록된 사람
     if (members.groups?.parent) {
-      const parentQuery = { schoolId: board.schoolId, role: "parent", isActivated: true };
-      if (isSeasonScopedBoard(board)) parentQuery.season = board.season;
-      else if (effectiveSeasonId) parentQuery.season = effectiveSeasonId;
-      const parentRegistrations = await Registration(academyId)
-        .find(parentQuery)
-        .select("user userId userName")
-        .lean();
-      for (const reg of parentRegistrations) {
-        pushUniqueMember(users, { _id: reg.user, userId: reg.userId, userName: reg.userName });
+      for (const reg of registrations.values()) {
+        if (reg.role === "parent") pushUniqueMember(users, { _id: reg.user, userId: reg.userId, userName: reg.userName });
       }
     }
   }
@@ -519,18 +513,6 @@ export const getBoardMembers = async (academyId, board, seasonId) => {
 
   // 시즌 보드(규칙 B): 해당 시즌 Registration과 교집합
   if (isSeasonScopedBoard(board)) {
-    const seasonForFilter = board.season;
-    const registrations = await Registration(academyId)
-      .find({
-        schoolId: board.schoolId,
-        season: seasonForFilter,
-        isActivated: true,
-      })
-      .select("user userId")
-      .lean();
-    const registeredUserIds = new Set(
-      registrations.map((r) => r.user.toString())
-    );
     // admin/manager/creator는 교집합 밖에서도 유지(운영)
     const opsUsers = await loadSchoolManagers(academyId, board);
     const opsIds = new Set(opsUsers.map((u) => u._id.toString()));
@@ -538,7 +520,7 @@ export const getBoardMembers = async (academyId, board, seasonId) => {
 
     for (let i = users.length - 1; i >= 0; i--) {
       const uid = users[i].user?.toString?.() ?? String(users[i].user);
-      if (!registeredUserIds.has(uid) && !opsIds.has(uid)) {
+      if (!registrations.has(uid) && !opsIds.has(uid)) {
         users.splice(i, 1);
       }
     }
@@ -558,35 +540,12 @@ export const getBoardMembers = async (academyId, board, seasonId) => {
       ])
     );
 
-    const regQuery = {
-      schoolId: board.schoolId,
-      isActivated: true,
-      user: { $in: userOids },
-    };
-    if (effectiveSeasonId) {
-      regQuery.season = effectiveSeasonId;
-    }
-    const registrations = await Registration(academyId)
-      .find(regQuery)
-      .select("user role group grade")
-      .lean();
-    const filledScore = (r) =>
-      (r.role ? 1 : 0) + (r.grade ? 1 : 0) + (r.group ? 1 : 0);
-    const regByUser = new Map();
-    for (const reg of registrations) {
-      const key = reg.user.toString();
-      const prev = regByUser.get(key);
-      if (!prev || filledScore(reg) >= filledScore(prev)) {
-        regByUser.set(key, reg);
-      }
-    }
-
     for (const u of users) {
       const uid = u.user.toString();
       const profile = profileMap.get(uid);
       u.profile = profile?.profile || null;
       u.auth = profile?.auth || "member";
-      const reg = regByUser.get(uid);
+      const reg = registrations.get(uid);
       if (!reg) continue;
       if (reg.role) u.role = reg.role;
       if (reg.grade) u.grade = reg.grade;
@@ -668,16 +627,8 @@ export const resolveFormApprovalCandidates = (form, board, members = []) => {
 /**
  * 회람 후보는 보드 멤버. 결재 후보는 양식 없이 보드 작성자+관리자만.
  */
-export const getBoardWorkflowCandidates = async (
-  academyId,
-  board,
-  seasonId
-) => {
-  const circulationCandidates = await getBoardMembers(
-    academyId,
-    board,
-    seasonId
-  );
+export const getBoardWorkflowCandidates = async (academyId, board) => {
+  const circulationCandidates = await getBoardMembers(academyId, board);
   return {
     approvalCandidates: resolveFormApprovalCandidates(
       null,

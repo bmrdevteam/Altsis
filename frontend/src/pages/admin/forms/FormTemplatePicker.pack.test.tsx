@@ -187,7 +187,7 @@ test("꾸러미를 고르면 담긴 것과, 지금 학교·학기에 들어갈 �
     screen
       .getAllByRole("region")
       .map((el) => el.getAttribute("aria-label"))
-      .filter((name) => name !== "미리 보기"),
+      .filter((name) => name !== "미리보기"),
   ).toEqual(["기록 양식", "평가 항목", "시간표", "출력"]);
   expect(within(group("기록 양식")).getByText("넣기")).toBeInTheDocument();
   expect(
@@ -337,12 +337,12 @@ test("들어갈 것이 없으면 적용할 수 없다", async () => {
   expect(applyButton()).toBeDisabled();
 });
 
-test("미리 보기를 불러오지 못하면 알리고 적용을 막는다", async () => {
+test("미리보기를 불러오지 못하면 알리고 적용을 막는다", async () => {
   mockAPI.CPreviewPack.mockRejectedValue(new Error("403"));
   setup();
   await openDialog();
   expect(
-    await screen.findByText("미리 보기를 불러오지 못했습니다."),
+    await screen.findByText("미리보기를 불러오지 못했습니다."),
   ).toBeInTheDocument();
   expect(applyButton()).toBeDisabled();
   // 담긴 것은 그대로 보인다
@@ -401,7 +401,7 @@ test("넣기 전에는 학기를 읽지 않는다. 「양식 세트 만들기」
 test("고르면 담긴 양식을 하나씩 그려 보고, 「담긴 것」에서 전부 본다", async () => {
   setup();
   await openTab();
-  const preview = screen.getByRole("region", { name: "미리 보기" });
+  const preview = screen.getByRole("region", { name: "미리보기" });
   fireEvent.click(screen.getByRole("button", { name: "담긴 것" }));
   expect(within(preview).getAllByRole("listitem").length).toBeGreaterThan(0);
   expect(preview).toHaveTextContent("학적 등록");

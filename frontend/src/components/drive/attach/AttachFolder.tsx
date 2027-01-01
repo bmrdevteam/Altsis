@@ -5,8 +5,8 @@ import Svg from "assets/svg/Svg";
 import { TSchoolScope } from "hooks/useDriveAPI";
 import { TDriveItem, TDriveSpace } from "types/drive";
 import DriveIcon from "../DriveIcon";
-import DriveSearch, { foundPlace } from "../DriveSearch";
-import { BOARDS, spaceName } from "../driveView";
+import DriveSearch from "../DriveSearch";
+import { BOARDS, placeText, spaceName } from "../driveView";
 import useDriveFolder from "../useDriveFolder";
 import style from "../drive.module.scss";
 import AttachRow, { TPicking } from "./AttachRow";
@@ -92,7 +92,7 @@ const AttachFolder = ({ start, spaces, scope, picking }: Props) => {
           return (
             <ul className={style.list}>
               {files.map((item) => (
-                <AttachRow key={item.id} pick={pickOfItem(item)} fileType={item.fileType} sub={foundPlace(item)} picking={picking} />
+                <AttachRow key={item.id} pick={pickOfItem(item)} fileType={item.fileType} sub={placeText(item)} picking={picking} />
               ))}
             </ul>
           );

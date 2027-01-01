@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-2bb2f0cc9091acaa -->
+<!-- guide-source-ko: sha256-6db050a55326a6a6 -->
 # Set up your school
 
 Fill an empty academy with a school, people, and a season.
@@ -15,7 +15,7 @@ Once you know who does what, you can decide where to start.
 3. A school admin looks after seasons, forms, and permissions
 4. Members are teachers and students. They use courses and boards
 
-**Done when**: The menu on the left tells you your role. If you see “Manage”, you are an admin.
+**Done when**: The menu on the left tells you your role. “Manage” means you are a school admin, and “Academy admin” means you are an academy admin.
 
 **Good to know**
 

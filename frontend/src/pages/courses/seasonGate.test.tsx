@@ -2,7 +2,7 @@
  * 수업 화면이 학기를 기다리는 규칙(utils/seasonStatus): 학기가 늦게 와도 열리고,
  * 등록한 학기가 없는 사람도 끝없이 기다리지 않는다. 남의 수강 링크는 담당 화면으로 간다.
  */
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import Course from "./Index";
 import CreatedPid from "./tab/Created/Index";
@@ -20,6 +20,8 @@ let mockEnrollment: any;
 let mockAuth: any;
 const mockSyllabus = jest.fn();
 const mockSeason = jest.fn();
+const noCourses = { enrollments: [], syllabuses: [] };
+let mockCourses: Promise<typeof noCourses>;
 
 jest.mock("contexts/authContext", () => ({ useAuth: () => mockAuth }));
 jest.mock("contexts/themeContext", () => ({ useTheme: () => ({ theme: "light", currentTheme: "light" }) }));
@@ -27,7 +29,7 @@ jest.mock("hooks/useAPIv2", () => ({
   __esModule: true,
   ALERT_ERROR: jest.fn(),
   default: () => ({
-    SyllabusAPI: { RSyllabus: mockSyllabus, RSyllabuses: async () => ({ enrollments: [], syllabuses: [] }) },
+    SyllabusAPI: { RSyllabus: mockSyllabus, RSyllabuses: () => mockCourses },
     SeasonAPI: { RSeason: mockSeason },
     EnrollmentAPI: {
       REnrollment: async () => ({ enrollment: mockEnrollment }),
@@ -86,6 +88,7 @@ beforeEach(() => {
   mockSyllabus.mockReset().mockResolvedValue({ syllabus });
   mockSeason.mockReset().mockResolvedValue({ season });
   mockEnrollment = { _id: "e1", syllabus: "c1" };
+  mockCourses = Promise.resolve(noCourses);
 });
 
 test("수업 수정: 학기가 늦게 와도 열린다", async () => {
@@ -132,9 +135,19 @@ test("학생 본인은 수강 화면을 본다", async () => {
 test("시간표 양식이 없는 학기에도 수업 목록이 보이고, 시간표 탭만 없다", async () => {
   mockAuth = { currentUser: teacher, currentSchool: school, currentRegistration: registration("teacher"), currentSeason: season };
   render(tree("/courses"));
-  expect(await screen.findByText("담당 수업")).toBeInTheDocument();
-  expect(screen.queryByText("시간표")).toBeNull();
   await waitFor(() => expect(where()).toBe("/courses#enrolled"));
+  expect(screen.getByText("담당 수업")).toBeInTheDocument();
+  expect(screen.queryByText("시간표")).toBeNull();
+});
+
+test("수업 목록을 읽는 동안에는 빈 목록을 보이지 않는다", async () => {
+  let answer: (courses: typeof noCourses) => void = () => {};
+  mockCourses = new Promise((resolve) => (answer = resolve));
+  mockAuth = { currentUser: teacher, currentSchool: school, currentRegistration: registration("teacher"), currentSeason: season };
+  render(tree("/courses"));
+  expect(screen.queryByText("담당 수업")).toBeNull();
+  await act(async () => answer(noCourses));
+  expect(screen.getByText("담당 수업")).toBeInTheDocument();
 });
 
 test("강의실 현황: 등록한 학기가 없으면 첫 화면으로 보낸다", async () => {

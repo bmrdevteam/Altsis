@@ -8,7 +8,7 @@
  */
 import i18n from "i18n";
 
-/** 정해진 항목의 한국어 이름(= id의 뒷부분) → 사전 키 */
+/** 정해진 항목의 id 뒷부분(대개 한국어 이름과 같다) → 사전 키 */
 const ITEM_KEY = {
   "수강 과목": "courses",
   "총 학점": "credits",
@@ -20,7 +20,7 @@ const ITEM_KEY = {
   "총 수강생": "students",
   "총 정원": "capacity",
   "승인 완료": "confirmed",
-  "전체 할 일": "todos",
+  "전체 할 일": "required",
 } as const;
 
 /** 섹션마다 정해진 항목. 이 밖의 id는 학교가 만든 항목이다. */

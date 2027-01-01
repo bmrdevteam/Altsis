@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-4c1eea34ed5b0b5b -->
+<!-- guide-source-ko: sha256-dfe502ab1dce14a8 -->
 # School management
 
 Here you create a school inside the academy, choose the people who will look after it with you, and turn the school's features on and off. You do not need every feature on the first day of a new school. Turning one off does not delete any data, so start light, with two or three.
@@ -139,7 +139,7 @@ In the first week after you turn on boards, only school admins can create them. 
 
 It is better to open it to teachers early. When the people who need a board can make it themselves, requests do not pile up on the admin. For students, watch for a season or so and then open it. If you close the permission, boards already made stay as they are. Course boards have nothing to do with this permission. The course teacher makes them inside the course ([Boards](../user-guide/boards.md)).
 
-Turn on “Form due dates on calendar” and the due dates of activities go into everyone's schedule. This too has to be turned on once more for each board.
+Turn on “Activity due dates on calendar” and the due dates of activities go into everyone's schedule. This too has to be turned on once more for each board.
 
 Below that is a list of every board in the school. Search by name, description, or creator, open a board with “Open”, or edit it with “Manage”. This is where you find and tidy up boards whose owner has left and boards with similar names. You cannot rename or delete the default board. When you delete any other board, its posts are deleted with it.
 

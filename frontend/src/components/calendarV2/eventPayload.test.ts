@@ -38,3 +38,10 @@ test("한 회차만 고칠 때는 반복을 보내지 않는다", () => {
   expect(payload).toMatchObject({ applyTo: "this", occurrence: "2026-12-30T01:00:00.000Z", scope: "personal" });
   expect(payload).not.toHaveProperty("recurrence");
 });
+
+test("한 회차와 반복 전체 모두 시작 알림과 학교 전체 알림을 보낸다", () => {
+  const on = { ...form, scope: "school" as const, scheduleStart: { enabled: true }, notifySchool: true };
+  const alerts = { scheduleStart: { enabled: true }, notifySchool: true };
+  expect(wholeEventPayload(on)).toMatchObject(alerts);
+  expect(occurrencePayload(on, "2026-12-30T01:00:00.000Z")).toMatchObject(alerts);
+});

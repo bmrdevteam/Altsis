@@ -111,7 +111,8 @@ const isUserAssignedToSchool = (
   );
 };
 
-const resolveBoardMembers = (board: TBoard): TBoardMembers => {
+/** board.members가 없으면 레거시 permissionRead에서 변환 */
+export const resolveBoardMembers = (board: TBoard): TBoardMembers => {
   if (board.members?.groups) return board.members;
   if (board.permissionRead) {
     return {
@@ -130,6 +131,27 @@ const resolveBoardMembers = (board: TBoard): TBoardMembers => {
     };
   }
   return { groups: { manager: true, teacher: true, student: true }, users: [] };
+};
+
+/** board.writers가 없으면 레거시 permissionWrite에서 변환 */
+export const resolveBoardWriters = (board: TBoard): TBoardMembers => {
+  if (board.writers?.groups) return board.writers;
+  if (board.permissionWrite) {
+    return {
+      groups: {
+        manager: board.permissionWrite.manager ?? true,
+        teacher: board.permissionWrite.teacher ?? true,
+        student: board.permissionWrite.student ?? false,
+      },
+      users: (board.permissionWrite.exceptions || [])
+        .filter((e) => e.isAllowed)
+        .map((e) => ({ user: e.user, userId: e.userId, userName: e.userName })),
+    };
+  }
+  return {
+    groups: { manager: true, teacher: true, student: false },
+    users: [],
+  };
 };
 
 const lookupAltBoardRole = (

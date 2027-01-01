@@ -4,7 +4,6 @@
  */
 import {
   getBoardWorkflowCandidates,
-  isSeasonScopedBoard,
   resolveFormApprovalCandidates,
 } from "./boards.js";
 
@@ -37,11 +36,7 @@ export const candidateMap = (...lists) => {
  * @returns {Promise<{ approvalCandidates: Map<string, object>, circulationCandidates: Map<string, object> }>}
  */
 export const loadWorkflowCandidateMaps = async (academyId, form, board) => {
-  const workflow = await getBoardWorkflowCandidates(
-    academyId,
-    board,
-    isSeasonScopedBoard(board) ? board.season : null
-  );
+  const workflow = await getBoardWorkflowCandidates(academyId, board);
   return {
     approvalCandidates: candidateMap(
       resolveFormApprovalCandidates(form, board, workflow.circulationCandidates)

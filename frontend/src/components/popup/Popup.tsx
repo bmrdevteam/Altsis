@@ -38,6 +38,8 @@ type Props = {
   footer?: JSX.Element | JSX.Element[];
   setState: any;
   title?: ReactNode;
+  /** 제목 옆에 두는 실행 단추(저장·취소). 긴 창에서도 늘 보인다 */
+  headActions?: ReactNode;
   style?: CSSProperties;
   closeBtn?: boolean;
   borderRadius?: string;
@@ -46,6 +48,8 @@ type Props = {
   contentOverflow?: "auto" | "scroll" | "hidden" | "visible";
   /** 창을 화면 가득 편다. 크기만 바뀌고 안의 내용은 새로 읽지 않는다 */
   full?: boolean;
+  /** 탭이 든 창. 탭마다 내용의 길이가 달라도 창의 높이를 그대로 둔다 */
+  steady?: boolean;
   /** ESC로 닫는 대신 할 일. 없으면 창을 닫는다 */
   onEscape?: () => void;
 };
@@ -143,13 +147,14 @@ const Popup = (props: Props) => {
         aria-labelledby={nameId}
         tabIndex={-1}
         onKeyDown={keepTabInside}
-        className={`${style.popup_container} ${props.full ? style.full : ""}`}
+        className={`${style.popup_container} ${props.full ? style.full : ""} ${props.steady ? style.steady : ""}`}
         style={props.full ? undefined : props.style}
       >
         <div className={style.popup}>
           <div className={style.title} id={props.title ? nameId : undefined} data-popup-title>
             {props.title}
           </div>
+          {props.headActions && <div className={style.actions}>{props.headActions}</div>}
           {props.closeBtn && (
             <button
               type="button"

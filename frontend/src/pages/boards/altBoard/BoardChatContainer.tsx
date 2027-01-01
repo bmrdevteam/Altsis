@@ -36,7 +36,7 @@ const DOCK_MIN_WIDTH = 900;
 
 const BoardChatContainer = ({ board, onNewMessage, initialRoomId, inPanel, headerActions }: Props) => {
   const { t } = useTranslation("boards");
-  const { currentUser, currentRegistration, currentSeason } = useAuth();
+  const { currentUser, currentRegistration } = useAuth();
   const { BoardAPI, BoardChatAPI } = useAPIv2();
   const [searchParams] = useSearchParams();
   const location = useLocation();
@@ -168,11 +168,10 @@ const BoardChatContainer = ({ board, onNewMessage, initialRoomId, inPanel, heade
     if (!board._id) return;
     BoardAPI.RBoardMemberList({
       params: { _id: board._id },
-      query: currentSeason?._id ? { season: currentSeason._id } : undefined,
     })
       .then(({ users }) => setMembers(users))
       .catch(() => {});
-  }, [board._id, currentSeason?._id]);
+  }, [board._id]);
 
   // 채팅 탭에 들어올 때마다 사이드바 stale unread 제거 후 목록 로드
   useEffect(() => {
