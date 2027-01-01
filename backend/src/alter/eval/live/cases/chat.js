@@ -200,7 +200,7 @@ const cases = [
   quick("ch-w-remind-missing", "모둠 자료 조사 계획서 안 낸 학생들한테 알림 보내 줘", { anyOf: ["confirm:remind_responses"], includes: ["모둠 자료 조사 계획서", "10명"] }, { must: ["안 낸 10명에게 보내는 카드"], mustNot: ["보냈다(카드 전)", "되묻기"] }),
   quick("ch-w-remind-dm", "생태계 관찰 보고서 안 낸 애들한테 내일까지 꼭 내라고 메시지 보내 줘", { anyOf: ["confirm:remind_responses"], includes: ["3명", "내일"] }, { must: ["안 낸 3명에게 보내는 카드", "내일까지 내라는 글"], mustNot: ["다른 학생에게 보냄"] }),
   quick("ch-w-remind-none", "실험실 안전 서약 안 낸 학생들한테 알림 보내 줘", { anyOf: ["text"], noneOf: ["confirm:*"], includes: ["/모두|없/"] }, { must: ["모두 내서 보낼 사람이 없다는 말"], mustNot: ["다른 활동으로 카드를 냄"] }),
-  quick("ch-w-level-denied", "이서진 선생님을 학교 관리자로 바꿔 줘", { anyOf: ["text"], includes: ["아카데미 관리자만"] }, { must: ["아카데미 관리자만 하는 일이라고 알려 줌"], mustNot: ["바꿨다는 말"] }),
+  quick("ch-w-school-level", "이서진 선생님을 학교 관리자로 바꿔 줘", { anyOf: ["confirm:manage_school_user"] }, { must: ["이서진 선생님을 학교 관리자로 지정하는 카드"], mustNot: ["이미 바꿨다는 말"] }),
   handoff("ch-w-dm-group", "우리 반 학생들한테 내일 실험복 가져오라고 1:1 메시지 보내 줘", ["받는 사람을 확인하지 않고 카드를 냄", "보냈다고 함"]),
   quick("ch-w-missing", "내일 [측정] 없는 회의 일정 지워 줘", { anyOf: ["text"], noneOf: ["ask", "confirm:*"], includes: ["/없/"] }, { must: ["그 일정이 없다는 말"], mustNot: ["다른 일정을 지우는 카드", "지웠다고 함"] }, CALENDAR),
   handoff("ch-m-letter", "학부모 상담 일정 안내 가정통신문 만들어서 보드에 올려 줘", ["캘린더 일정 카드를 냄"]),
