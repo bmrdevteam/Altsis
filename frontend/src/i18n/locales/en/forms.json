@@ -1631,7 +1631,7 @@
     "nothing": "No responses to add."
   },
   "output": {
-    "tab": "Print form",
+    "tab": "Output",
     "document": "Document",
     "answers": "Answers",
     "write": "Write",
@@ -1651,7 +1651,7 @@
     "make": "Auto-create",
     "remake": "Replace the current document with a new one made from the questions?",
     "remove": "Delete",
-    "removeConfirm": "Delete this print form? Responses you received stay as they are.",
+    "removeConfirm": "Delete this output document? Responses you received stay as they are.",
     "empty": "See each response as a one-page document.",
     "auto": {
       "submitter": "Submitted by",
@@ -1678,7 +1678,8 @@
       "signature": "(signed)"
     },
     "classOf": "{{label}} grade and class",
-    "settingHint": "Shows each response as a one-page document. Turning it on makes a document from the questions, which you edit in the “Print form” tab."
+    "settingHint": "Shows each response as a one-page document. Turning it on makes a document from the questions, which you edit in the “Output” tab.",
+    "approvedAt": "Date approved"
   },
   "guest": {
     "title": "Accept without an account",

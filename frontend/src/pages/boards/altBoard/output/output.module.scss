@@ -1,4 +1,4 @@
-// 출력 양식: 문서 보기(종이 한 장)와 편집 화면
+// 「출력」: 문서 보기(종이 한 장)와 편집 화면
 @use "../../../../style/paperSurface" as paper;
 
 .view {
@@ -119,6 +119,20 @@
     vertical-align: middle;
     word-break: keep-all;
     background-clip: padding-box; // 인쇄에서 이름 칸의 바탕이 선을 덮지 않게
+  }
+
+  // 편집기에서 테두리를 없앤 칸은 글줄처럼 붙는다(공문의 수신·제목, 맨 아래의 담당자 줄)
+  &.paper.paper :global(.ProseMirror table :is(th, td)[style*="none"]) {
+    padding: 3px 8px;
+    border: 0;
+  }
+
+  &.paper.paper :global(.ProseMirror hr) {
+    height: 0;
+    margin: 12px 0;
+    border: 0;
+    border-top: 1px solid var(--accent-1);
+    background: none;
   }
 
   // 붙어 있는 두 표는 한 표처럼 보인다

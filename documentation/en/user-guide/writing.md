@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-b30b6a2a0259582c -->
+<!-- guide-source-ko: sha256-4f227b9e395d9ef2 -->
 # Writing posts and documents
 
 In a board's “Docs” tab, you write notices, budgets, and slides, and everyone reads them in the same place. Nobody has to send files back and forth by email, because you all look at the same page. Choose one of five types: document, sheet, slides, Hangul, or web page.
@@ -243,7 +243,8 @@ You can bring the responses to an activity on the same board into the text of a 
 |---|---|
 | `{{#sheet Camp sign-up}}` | Uses the responses to the activity “Camp sign-up”. Write it only once in a document. |
 | `{{Name}}` | The answer to the question “Name”. To include it for every response, write it between the `{{#each}}` lines. |
-| `{{_respondentName}}`, `{{_submittedAt}}` | Who submitted it, and the date |
+| `{{Approval.Principal}}`, `{{Student.grade and class}}` | A value inside an answer, written the same way as in an activity's “Output” ([Activities](forms.md)). |
+| `{{Submitted by}}`, `{{Date submitted}}` | Who submitted it, and the date |
 | `{{_count}}` | The number of responses |
 | `{{#table _index, Name, Group}}` | A table with only the questions you choose |
 | `{{#each}}` … `{{/each}}` | Repeats the text in between for each response |
