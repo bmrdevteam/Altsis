@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-08555b33bb071d2f -->
+<!-- guide-source-ko: sha256-19b30f73f22ee05d -->
 # Activities
 
 With an activity, you write questions, publish them, and read the responses in a table. Club sign-ups, meeting times, field trip fees, short quizzes, and reflection papers are all activities. An activity closes by itself when the seats run out, and it shows you the names of those who have not submitted.
@@ -111,6 +111,12 @@ The activity's “Settings” tab decides who submits, until when, and how many 
 | Share results | Private | Respondents see other people's responses too. |
 
 When you need an answer from everyone, turn on “Required” and set a due date. If you turn on “Multiple responses” as well, a “Target submissions” cell appears. Enter three, and the list shows a count such as 1/3. After three submissions, no more are taken. When less than a day is left, the time on the card changes to a color that stands out.
+
+### Choose approvers from the whole school
+
+An approval cell usually offers only people who can write on that board. If a class board needs the vice principal's approval, turn on “Choose approvers from the whole school” under “Approval & circulation” in “Settings”. Every teacher and school admin at the school then comes up.
+
+People chosen this way see only the responses sent to them. The board's other activities and posts stay hidden ([Approvals](approval.md)).
 
 ### Set how far students may use AI
 

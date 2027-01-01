@@ -3,6 +3,8 @@
  * @namespace APIs.AltFormAPI
  * @see TAltForm in {@link Models.AltForm}
  */
+import { isSchoolManager } from "../utils/schoolManager.js";
+import { listSchoolApprovers, picksFromSchool } from "../services/schoolApprovers.js";
 import { outputOf, outputTooLong } from "../utils/activityOutput.js";
 import { answerKeyBefore, syncAnswersAfterEdit } from "../services/quizRegrade.js";
 import { settleOptions } from "../services/optionIds.js";
@@ -421,7 +423,8 @@ export const find = async (req, res) => {
       const canSeeFull = canViewAllRows(form, board, req.user, viewer);
       const submitted = !canSeeFull && (!isFormMember(form, board, req.user, viewer) || (await hasSubmittedForReveal(req.user.academyId, req.user._id, form)));
       const examOpen = submitted || canSeeFull || (await hasStartedExam(req.user.academyId, req.user._id, form));
-      return res.status(200).send({ form: formForViewer(form, { canSeeFull, submitted, examOpen }) });
+      const schoolApprovers = picksFromSchool(form) ? await listSchoolApprovers(req.user.academyId, board) : undefined;
+      return res.status(200).send({ form: formForViewer(form, { canSeeFull, submitted, examOpen }), schoolApprovers });
     }
 
     /* RAltForms */
@@ -493,6 +496,28 @@ export const find = async (req, res) => {
       }
     );
     return res.status(200).send({ forms: enriched });
+  } catch (err) {
+    logger.error(err.message);
+    return fail(res, 500, "serverError");
+  }
+};
+
+/**
+ * @memberof APIs.AltFormAPI
+ * @function RSchoolApprovers API
+ * @description 결재자 범위를 「학교」로 할 때 고를 수 있는 사람. 활동을 만들 수 있는 사람만 본다
+ * @param {string} req.query.board
+ */
+export const findSchoolApprovers = async (req, res) => {
+  try {
+    if (!req.query.board) return res.status(400).send({ message: FIELD_REQUIRED("board") });
+    const board = await findLiveBoard(req.user.academyId, req.query.board);
+    if (!board) return res.status(404).send({ message: __NOT_FOUND("board") });
+    const role = getAltBoardRole(board, req.user, await boardAccess(req.user.academyId, board, req.user));
+    if (role !== "admin" && role !== "writer" && !isSchoolManager(req.user, board.school)) {
+      return res.status(403).send({ message: PERMISSION_DENIED });
+    }
+    return res.status(200).send({ users: await listSchoolApprovers(req.user.academyId, board) });
   } catch (err) {
     logger.error(err.message);
     return fail(res, 500, "serverError");

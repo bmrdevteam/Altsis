@@ -287,6 +287,8 @@ export type TAltFormSettings = {
   assessmentSettings?: TAssessmentSettings;
   directInputMode?: boolean;
   shareResponses?: boolean;
+  /** 결재자를 고르는 범위. 없으면 보드에서 고른다 */
+  approverRange?: "board" | "school";
   showOwnerFields?: boolean;
   showOwnResponse?: boolean;
   /** 이 활동의 AI 사용 범위. 정하지 않았으면 없다(저장할 때 null이면 지운다) */
@@ -327,6 +329,8 @@ export type TAltForm = {
   settings: TAltFormSettings;
   /** 출력 양식: 낸 응답을 문서 한 장으로 보이는 글(utils/activityOutput) */
   output?: TActivityOutput;
+  /** 결재자 범위가 「학교」일 때 서버가 함께 주는 후보. 저장하지 않는다 */
+  schoolApprovers?: { user: string; userId: string; userName: string }[];
   sheet: string;
   isActive: boolean;
   /** 비공개(true): 작성자만 목록·열람 / 공개(false) */

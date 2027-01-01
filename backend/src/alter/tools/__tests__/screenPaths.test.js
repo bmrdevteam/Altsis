@@ -6,7 +6,7 @@ import { readFileSync, readdirSync } from "fs";
 import { join } from "path";
 import { saidOf } from "../../core/say.js";
 import { appLinks } from "../lib/commitAccess.js";
-import { boardPath, coursePath, editPath, postPath, respondPath, responsesLink, responsesPath, schoolTabPath } from "../lib/screenPaths.js";
+import { boardPath, coursePath, editPath, postPath, respondPath, approvalLink, responsesLink, responsesPath, schoolTabPath } from "../lib/screenPaths.js";
 
 const TOOLS = join(process.cwd(), "src/alter/tools");
 
@@ -42,4 +42,10 @@ describe("화면 바로가기 주소", () => {
     }
     expect(hand).toEqual([]);
   });
+});
+
+test("들어갈 수 없는 보드에서 온 결재는 응답 번호를 실은 주소로 연다", () => {
+  const item = { boardId: "b1", formId: "f1", rowId: "r1", formTitle: "체험학습 신청" };
+  expect(approvalLink(item)).toMatchObject({ path: "/boards/b1?sheet=f1#활동" });
+  expect(approvalLink({ ...item, outside: true })).toMatchObject({ path: "/boards/b1?approval=r1#활동" });
 });
