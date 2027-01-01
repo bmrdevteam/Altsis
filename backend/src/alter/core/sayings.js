@@ -127,6 +127,7 @@ export const SAYING_TABLE = {
   "say.turn.openCourseAsk": { ko: "수업 개설 화면을 열었습니다. 아래 카드의 「쓰기」를 누르면 말씀하신 내용으로 수업명·교과목·시간·정원과 강의계획서를 채웁니다.", en: "I opened the “Open a course” screen. Press “Write” on the card below and I'll fill in the title, subject, times, capacity, and syllabus from what you said." },
   "say.turn.openCoursePlain": { ko: "수업 개설 화면을 열었습니다. 칸을 채우고 저장해 주세요.", en: "I opened the “Open a course” screen. Fill in the fields and save." },
   "say.turn.openCourseDenied": { ko: "이번 학기 수업 개설 권한이 없어 수업을 개설할 수 없습니다. 학교 관리자에게 학기 설정의 강의계획서 권한을 열어 달라고 요청해 주세요. 권한이 열리면 바로 이어서 도와드리겠습니다.", en: "You don't have permission to open courses this term. Ask a school admin to turn on the syllabus permission in the term settings, and I can continue from there." },
+  "say.turn.schoolLevelDenied": { ko: "학교 관리자(매니저) 지정과 해제는 아카데미 관리자만 할 수 있습니다. 아카데미 관리자에게 부탁해 주세요.", en: "Only an academy admin can make someone a school admin or remove that role. Please ask an academy admin." },
   "say.ask.whichOne": { ko: "어느 것인지 골라 주세요.", en: "Which one do you mean?" },
   "say.ask.matches": { ko: "맞는 것이 {{n}}개입니다.", en: "Matches found: {{n}}" },
   // 생각 과정 단계 글
