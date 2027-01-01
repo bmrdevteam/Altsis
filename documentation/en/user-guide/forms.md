@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-985fa3f8c9f12387 -->
+<!-- guide-source-ko: sha256-803f97ff1a3e1e30 -->
 # Activities
 
 With an activity, you write questions, publish them, and read the responses in a table. Club sign-ups, meeting times, field trip fees, short quizzes, and reflection papers are all activities. An activity closes by itself when the seats run out, and it shows you the names of those who have not submitted.
@@ -200,8 +200,8 @@ The amount a respondent chooses appears above the account. Turn on “Allow seve
 
 If an activity needs approval or goes into a paper file, it helps to see each response as a one-page document. With a print form, the approver reads the request as it would look on paper instead of going through the answers one by one. Each approval adds a name and a date to the approval box.
 
-1. Press “Edit form” on the activity, and open the “Print form” tab.
-2. Press “Auto-create”. You get a document with the approval box, the title, and a table of questions and answers.
+1. Press “Edit form” on the activity, and turn on “Print form” under “Submissions” in “Settings”. You get a document with the approval box, the title, and a table of questions and answers.
+2. Open the “Print form” tab that appears.
 3. Edit the text and tables as you would in a board document. To place an answer, press the question in the list on the right.
 4. Press “Document” at the top to see it with sample answers.
 5. Press “Save”.
@@ -220,7 +220,7 @@ A submitted document leaves out the cells no one answered. For a blank to fill i
 
 On a wide screen, people see the document fill in beside the questions as they write. On a phone, they switch between “Write” and “Document”. After they submit, “Document” shows first, and “Answers” shows the answer to each question.
 
-If you add or change a print form later, responses you already received also take the new look. Press “Delete” if you no longer need it. The responses stay.
+If you add or change a print form later, responses you already received also take the new look. Turn it off in “Settings” if you no longer need it. Once you save, the document is deleted and the tab goes away. The responses stay.
 
 ## Respond to an activity
 

@@ -1677,7 +1677,8 @@
       "approval": "Approval",
       "signature": "(signed)"
     },
-    "classOf": "{{label}} grade and class"
+    "classOf": "{{label}} grade and class",
+    "settingHint": "Shows each response as a one-page document. Turning it on makes a document from the questions, which you edit in the “Print form” tab."
   },
   "guest": {
     "title": "Accept without an account",

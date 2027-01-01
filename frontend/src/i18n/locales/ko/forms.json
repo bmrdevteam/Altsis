@@ -1677,7 +1677,8 @@
       "approval": "결재",
       "signature": "(서명)"
     },
-    "classOf": "{{label}} 학년·반"
+    "classOf": "{{label}} 학년·반",
+    "settingHint": "낸 답을 문서 한 장으로 봅니다. 켜면 문항으로 문서를 만들고, 「출력 양식」 탭에서 고칩니다."
   },
   "guest": {
     "title": "계정 없이 받기",

@@ -31,7 +31,7 @@ jest.mock("hooks/useAPIv2", () => {
     output: { content: '<span data-output="field:q1">구매처</span>' },
   };
   const api = {
-    AltFormAPI: { RAltForm: () => Promise.resolve({ form }) },
+    AltFormAPI: { RAltForm: () => Promise.resolve({ form }), RAltForms: () => Promise.resolve({ forms: [] }) },
     BoardAPI: { RBoardMemberList: () => Promise.resolve({ members: [] }) },
     FileAPI: {},
     PostAPI: {},
@@ -64,5 +64,22 @@ test("새 디자인의 목차에서 출력 양식을 열면 꽂을 것이 목차
   await waitFor(() =>
     expect(outline.getByRole("button", { name: "구매처" })).toHaveAttribute("data-placed")
   );
+  expect(screen.getByRole("button", { name: "자동 만들기" })).toBeInTheDocument();
+});
+
+test("설정에서 켜야 출력 양식이 보인다. 끄면 사라지고, 다시 켜면 고치던 문서가 돌아온다", async () => {
+  const confirm = jest.spyOn(window, "confirm").mockReturnValue(true);
+  const router = createMemoryRouter([
+    { path: "/", element: <AltFormBuilder board={board} formId="f1" onBack={jest.fn()} /> },
+  ]);
+  render(<RouterProvider router={router} />);
+  fireEvent.click(await screen.findByRole("tab", { name: "설정" }));
+  const toggle = () => screen.getByRole("switch", { name: "출력 양식" });
+  expect(toggle()).toBeChecked();
+  fireEvent.click(toggle());
+  expect(confirm).toHaveBeenCalled();
+  expect(screen.queryByRole("tab", { name: "출력 양식" })).toBeNull();
+  fireEvent.click(toggle());
+  fireEvent.click(screen.getByRole("tab", { name: "출력 양식" }));
   expect(screen.getByRole("button", { name: "자동 만들기" })).toBeInTheDocument();
 });
