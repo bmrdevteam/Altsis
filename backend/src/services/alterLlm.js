@@ -7,6 +7,7 @@ import { FORCE_FINAL_NOTE, buildAgentSystemPrompt } from "./alterAgentProtocol.j
 import { generateText } from "./aiProvider.js";
 import { createLlm } from "../alter/providers/llm.js";
 import { runGeminiTools } from "./aiRunOverride.js";
+import { withDeepThinking } from "./anthropicThinking.js";
 
 export const renderFenceSystem = (req = {}) => {
   const tools = req.catalog || req.tools || [];
@@ -30,8 +31,8 @@ export const llm = createLlm({
   renderFenceSystem,
   // 측정 회차가 Gemini 도구 방식을 정했으면 그 턴만 그 방식(#2179).
   geminiTools: runGeminiTools,
-  complete: (provider, req) =>
-    generateText({
+  complete: (provider, req) => {
+    const call = () => generateText({
       provider,
       apiKey: req.apiKey,
       model: req.model,
@@ -42,5 +43,7 @@ export const llm = createLlm({
       tools: req.tools,
       toolChoice: req.toolChoice,
       geminiNativeTools: req.geminiNativeTools === true,
-    }),
+    });
+    return req.deep ? withDeepThinking(call) : call(); // 교사가 쓸 글을 쓰는 스킬(runners/chat/planTurn.js deepComplete)
+  },
 });
