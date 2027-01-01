@@ -1,5 +1,5 @@
 /** 활동의 출력 양식: 저장할 모양, 옮길 때 칸 번호 잇기, 기본 템플릿의 문서. */
-import { OUTPUT_MAX_LENGTH, outputOf, outputsByForm, remapOutput } from "../../src/utils/activityOutput.js";
+import { OUTPUT_MAX_LENGTH, outputOf, outputTooLong, outputsByForm, remapOutput } from "../../src/utils/activityOutput.js";
 import { exportBoardActivity, importBoardActivity } from "../../src/services/templateConverter/boardActivity.js";
 import { ACTIVITY_TEMPLATES, buildActivityPayload } from "../../scripts/lib/templateSeeds/activities.js";
 import { ACTIVITY_OUTPUTS } from "../../scripts/lib/templateSeeds/outputs.js";
@@ -18,6 +18,7 @@ const form = {
 
 test("빈 글, 너무 긴 글, 글이 아닌 값은 출력 양식이 아니다", () => {
   for (const value of [null, undefined, {}, { content: "  " }, { content: 3 }, { content: "가".repeat(OUTPUT_MAX_LENGTH + 1) }]) expect(outputOf(value)).toBeUndefined();
+  expect([outputTooLong({ content: "가".repeat(OUTPUT_MAX_LENGTH + 1) }), outputTooLong({ content: "글" }), outputTooLong(undefined)]).toEqual([true, false, false]);
   expect(outputOf({ content: "글", other: 1 })).toEqual({ content: "글" });
 });
 

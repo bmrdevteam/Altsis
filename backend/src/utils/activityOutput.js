@@ -15,6 +15,9 @@ export const outputOf = (value) => {
   return { content };
 };
 
+/** 너무 길어 저장할 수 없는 글인가. 조용히 지우지 않고 저장을 막아 알린다 */
+export const outputTooLong = (value) => typeof value?.content === "string" && value.content.length > OUTPUT_MAX_LENGTH;
+
 const FIELD_MARK = /(data-output=")([a-z]+):([^":]+)/g;
 const APPROVAL_MARK = /(data-output-approval=")([^"]+)/g;
 

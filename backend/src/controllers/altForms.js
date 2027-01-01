@@ -3,7 +3,7 @@
  * @namespace APIs.AltFormAPI
  * @see TAltForm in {@link Models.AltForm}
  */
-import { outputOf } from "../utils/activityOutput.js";
+import { outputOf, outputTooLong } from "../utils/activityOutput.js";
 import { answerKeyBefore, syncAnswersAfterEdit } from "../services/quizRegrade.js";
 import { settleOptions } from "../services/optionIds.js";
 import { formForViewer, hasSubmittedForReveal } from "../services/quizReveal.js";
@@ -324,6 +324,7 @@ export const create = async (req, res) => {
       throw e;
     }
 
+    if (outputTooLong(req.body.output)) return res.status(400).send({ message: "ACTIVITY_OUTPUT_TOO_LONG" });
     const examErr = settleExamSettings(createSettings, fields);
     if (examErr) return res.status(400).send(examErr);
 
@@ -569,6 +570,7 @@ export const update = async (req, res) => {
       form.markModified("settings");
     }
 
+    if (outputTooLong(req.body.output)) return res.status(400).send({ message: "ACTIVITY_OUTPUT_TOO_LONG" });
     const examErr = settleExamSettings(form.settings, form.fields);
     if (examErr) return res.status(400).send(examErr);
     if (form.settings?.quizSettings?.exam?.enabled) form.markModified("settings");
