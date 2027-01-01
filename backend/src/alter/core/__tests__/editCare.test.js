@@ -1,4 +1,4 @@
-import { rubricNote } from "../answerCare.js";
+import { feedbackNote, rubricNote } from "../answerCare.js";
 import { askedLines, filledNote, linesNote, receiverNote, settledNote, stepsNote } from "../editCare.js";
 
 test("정한 줄·문장 수를 읽는다", () => {
@@ -25,4 +25,11 @@ test("단계로 바꾸라는 말, 비워 둔 값을 채우는 말, 기준표를 
   expect(filledNote("표로 바꿔 줘", "참가: (추후 안내)")).toBe("");
   expect(rubricNote("제작 기준만 더 구체적으로 써 줘", "## 채점 기준표")).toContain("점수가 하나만");
   expect(rubricNote("참가 기준을 써 줘", "## 안내")).toBe("");
+});
+
+test("학생 글을 붙여 주고 피드백을 부탁할 때만 빠짐없이 짚으라는 안내가 붙는다", () => {
+  const essay = "우리 반 친구들에게 물었더니 많은 친구가 그렇다고 답했다. ".repeat(6);
+  expect(feedbackNote(`학생에게 줄 피드백 써 줘.\n${essay}`)).toContain("하나도 빼지 않고");
+  expect(feedbackNote("피드백 쓰는 법 알려 줘")).toBe("");
+  expect(feedbackNote(essay)).toBe("");
 });
