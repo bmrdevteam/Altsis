@@ -2,7 +2,7 @@
 import { useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "contexts/authContext";
-import MarkdownWysiwygView from "components/markdown/MarkdownWysiwygView";
+import { MarkdownWysiwygView } from "components/markdown";
 import { OutputApproval, OutputField } from "components/markdown/extensions/outputNodes";
 import type { TActivityOutput } from "types/altForm";
 import { PAGE_SETUP_ATTR } from "utils/pageSetup";

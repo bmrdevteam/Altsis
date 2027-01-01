@@ -205,6 +205,13 @@
   .push {
     flex: 1;
   }
+
+  // 좁은 화면에서도 보기 전환이 앞에, 단추와 한 줄에
+  > div[role="group"] {
+    order: 0;
+    flex: none;
+    width: auto;
+  }
 }
 
 .stickyBar {
