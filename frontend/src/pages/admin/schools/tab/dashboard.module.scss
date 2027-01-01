@@ -88,6 +88,11 @@
   grid-template-columns: 1.55fr 1fr;
   gap: 16px;
   margin-bottom: 16px;
+
+  > .section {
+    display: flex;
+    flex-direction: column;
+  }
 }
 
 /* ─── Summary Cards ─── */
