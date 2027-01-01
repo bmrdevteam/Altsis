@@ -21,6 +21,8 @@ import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
 import Button from "components/button/Button";
 import NumberField from "components/numberField/NumberField";
 import useColumnWidths from "components/columnWidths/useColumnWidths";
+import useStickyEnd from "components/stickyEnd/useStickyEnd";
+import TablePager from "components/tablePager/TablePager";
 import ClampTextCell from "./ClampTextCell";
 import { columnSizeOf } from "./columnSizeOf";
 export type TTableItems =
@@ -83,6 +85,8 @@ export type TTableHeader = {
   render?: (row: any) => React.ReactNode;
   /** 표를 옆으로 밀어도 왼쪽에 남는 칸 */
   sticky?: boolean;
+  /** 줄 끝의 실행 칸. 표가 넘쳐도 오른쪽에 남는다(button·rowEdit는 적지 않아도 된다) */
+  stickyEnd?: boolean;
 };
 
 type Props = {
@@ -137,6 +141,7 @@ const Table = (props: Props) => {
     props.widthsKey,
     props.header.map(columnSizeOf)
   );
+  useStickyEnd(tableRef, props.header);
   const [expandedTextKeys, setExpandedTextKeys] = useState<Set<string>>(
     () => new Set()
   );
@@ -310,103 +315,13 @@ const Table = (props: Props) => {
                         }));
                       }}
                     />
-                    <div className={style.pager}>
-                      <span
-                        className={style.arrow}
-                        onClick={() => {
-                          tableSettings.pageBy !== 0 &&
-                            tableSettings.pageIndex > 1 &&
-                            setTableSettings((prev) => ({
-                              ...prev,
-                              pageIndex: prev.pageIndex - 1,
-                            }));
-                        }}
-                      >
-                        <Svg type={"chevronLeft"} width="20px" height="20px" />
-                      </span>
-                      <input
-                        value={tableSettings.pageIndex}
-                        className={style.number}
-                        onChange={(e) => {
-                          const number = isNaN(parseFloat(e.target.value))
-                            ? 1
-                            : parseFloat(e.target.value);
-                          if (
-                            number > 0 &&
-                            tableSettings.pageBy !== 0 &&
-                            number <
-                              tableData.data.length / tableSettings.pageBy
-                          ) {
-                            setTableSettings((prev) => ({
-                              ...prev,
-                              pageIndex: number,
-                            }));
-                          }
-                          if (
-                            tableSettings.pageBy !== 0 &&
-                            number >
-                              tableData.data.length / tableSettings.pageBy
-                          ) {
-                            setTableSettings((prev) => ({
-                              ...prev,
-                              pageIndex: isNaN(
-                                parseFloat(e.target.value.slice(-1))
-                              )
-                                ? 1
-                                : parseFloat(e.target.value.slice(-1)),
-                            }));
-                          }
-                        }}
-                      />
-                      /
-                      <span
-                        style={{
-                          padding: "0 6px",
-                          display: "flex",
-                          fontSize: "13px",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          fontWeight: 500,
-                        }}
-                      >
-                        {tableSettings.pageBy !== 0
-                          ? Math.ceil(
-                              tableData.data.length / tableSettings.pageBy
-                            )
-                          : 1}
-                      </span>
-                      <span
-                        className={style.arrow}
-                        onClick={() => {
-                          tableSettings.pageBy !== 0 &&
-                            tableSettings.pageIndex <
-                              tableData.data.length / tableSettings.pageBy &&
-                            setTableSettings((prev) => ({
-                              ...prev,
-                              pageIndex: prev.pageIndex + 1,
-                            }));
-                        }}
-                      >
-                        <Svg type={"chevronRight"} width="20px" height="20px" />
-                      </span>
-                      <select
-                        value={tableSettings.pageBy}
-                        className={style.page_by}
-                        onChange={(e) => {
-                          setTableSettings((prev) => ({
-                            ...prev,
-                            pageIndex: 1,
-                            pageBy: parseFloat(e.target.value),
-                          }));
-                        }}
-                      >
-                        <option value="0">{i18n.t("courses:table.viewAll")}</option>
-                        <option value="10">{i18n.t("courses:table.view10")}</option>
-                        <option value="50">{i18n.t("courses:table.view50")}</option>
-                        <option value="100">{i18n.t("courses:table.view100")}</option>
-                        <option value="200">{i18n.t("courses:table.view200")}</option>
-                      </select>
-                    </div>
+                    <TablePager
+                      pageIndex={tableSettings.pageIndex}
+                      pageCount={tableSettings.pageBy ? Math.ceil(tableData.data.length / tableSettings.pageBy) : 1}
+                      pageBy={tableSettings.pageBy}
+                      onPage={(pageIndex) => setTableSettings((prev) => ({ ...prev, pageIndex }))}
+                      onPageBy={(pageBy) => setTableSettings({ pageBy, pageIndex: 1 })}
+                    />
                     <div
                       className={style.more}
                       ref={moreOutSideClick.RefObject}

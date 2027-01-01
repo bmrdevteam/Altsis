@@ -238,10 +238,7 @@ const Boards = () => {
   const handleOpenTodo = (item: TSchoolTodoItem) => {
     if (item.kind === "approve" || item.kind === "outgoing") {
       const rowId = item.rowId ? encodeURIComponent(String(item.rowId)) : "";
-      if (item.outside) {
-        navigate(outsideApprovalPath(String(item.boardId), String(item.rowId)));
-        return;
-      }
+      if (item.outside) return navigate(outsideApprovalPath(String(item.boardId), String(item.rowId)));
       const search = rowId ? `?approval=${rowId}` : "";
       navigate(boardTabPath(String(item.boardId), BOARD_TAB.activities, search));
       return;

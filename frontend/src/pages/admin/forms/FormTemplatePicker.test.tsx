@@ -133,7 +133,7 @@ test("양식을 종류마다 묶어 보여 주고, 열려 있던 탭의 종류�
 test("고르면 본문을 미리 보고, 출력 양식을 적용하면 지금 학교의 _id를 보낸다", async () => {
   const { onApplied, loadForms } = setup();
   await ready();
-  expect(screen.getByRole("region", { name: "미리 보기" })).toHaveTextContent(
+  expect(screen.getByRole("region", { name: "미리보기" })).toHaveTextContent(
     "학교생활기록부",
   );
   expect(mockAPI.RTemplate).toHaveBeenCalledWith({ params: { _id: "t1" } });

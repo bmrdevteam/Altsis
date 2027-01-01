@@ -119,7 +119,7 @@ export const scenesOf = ({ kind, title, locale, payload }: TTemplateDetail): TSc
       ...inside("posts").map((one, i): TScene => ({
         key: `post:${i}`,
         label: one.title,
-        body: () => <Paper markdown={previewDoc(String(one.content || ""), one.title, null, examples)} />,
+        body: () => <Paper markdown={previewDoc(String(one.content || ""), one.title, null, examples, inside("activities"))} />,
       })),
     ];
   }

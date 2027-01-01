@@ -339,8 +339,7 @@ export const find = async (req, res) => {
       );
       const workflowCandidates = await getBoardWorkflowCandidates(
         req.user.academyId,
-        board,
-        isSeasonScopedBoard(board) ? board.season : null
+        board
       );
       const boardPayload =
         boardWithMeta && typeof boardWithMeta.toObject === "function"
@@ -890,11 +889,7 @@ export const findMemberList = async (req, res) => {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
-    const users = await getBoardMembers(
-      req.user.academyId,
-      board,
-      isSeasonScopedBoard(board) ? board.season : req.query.season
-    );
+    const users = await getBoardMembers(req.user.academyId, board);
     return res.status(200).send({ users });
   } catch (err) {
     logger.error(err.message);

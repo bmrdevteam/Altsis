@@ -44,6 +44,12 @@ test("앞으로의 날짜만, 상담 제목만, 내가 보는 일정만", () => 
   expect(upcomingDates("12월 1일과 1월 5일", now)).toHaveLength(1);
   expect(upcomingDates("오늘도 좋은 하루, 내일 봐요", now)).toHaveLength(0);
   expect(upcomingDates("급식이 맛있어요", now)).toHaveLength(0);
+  // 글을 쓴 날은 일정이 아니다(에이전트 결과 글의 제목)
+  const written = new Date("2026-12-18T01:28:00+09:00");
+  const title = "2026-12-18 01:28 결과";
+  expect(upcomingDates(title, written, "Asia/Seoul", written)).toHaveLength(0);
+  expect(upcomingDates(`${title}\n12월 24일 방학식`, written, "Asia/Seoul", written)).toEqual([Date.UTC(2026, 11, 24)]);
+  expect(upcomingDates("12월 18일 회의", written, "Asia/Seoul", new Date("2026-12-16T00:00:00Z"))).toHaveLength(1);
   expect(isConsultTitle("학부모 상담")).toBe(true);
   expect(isConsultTitle("교직원 회의")).toBe(false);
   expect(canSeeEvent({ user: "u2", scope: "school", school: "s1" }, user, "s1")).toBe(true);

@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-7e60611f17e9a729 -->
+<!-- guide-source-ko: sha256-3f487190c970a2a4 -->
 # Scheduled runs
 
 Every Monday morning you ask the same things: papers due this week, meetings, approvals that have piled up. Put it on a schedule instead. With scheduled runs, Alter looks things over and sums them up by itself, at a set time or when something happens. The result comes as a notification and stays in your Alter conversations.
@@ -42,7 +42,7 @@ Sometimes what happens matters more than what time it is, as with approval reque
 | What you choose | When it runs |
 |---|---|
 | Approval request | An approval request notification comes to you |
-| Form submitted | Someone submits an activity where you can see every response |
+| Activity submitted | Someone submits an activity where you can see every response |
 | Form posted | A new activity goes up on a board you belong to |
 | School event | A new school event is added. Personal events do not count |
 | Direct message | A message comes to you. Board chats do not count |

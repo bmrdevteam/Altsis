@@ -1,4 +1,6 @@
 import {
+  countStudentsAndTeachers,
+  countStudentsByGrade,
   absoluteDelta,
   aggregateAiDaily,
   aggregateAiPeriodDetails,
@@ -8,7 +10,7 @@ import {
   getPreviousDateKeys,
   parseDashboardQuery,
   percentDelta,
-  toDateKey,
+  previousSeasonsOf,
 } from "../../src/services/schoolDashboard.js";
 
 describe("parseDashboardQuery", () => {
@@ -36,24 +38,49 @@ describe("parseDashboardQuery", () => {
 });
 
 describe("date keys", () => {
-  test("getDateKeys returns period-length inclusive UTC window ending today", () => {
-    const now = new Date("2026-08-07T15:00:00.000Z");
-    const keys = getDateKeys(7, now);
-    expect(keys).toHaveLength(7);
-    expect(keys[0]).toBe("2026-08-01");
-    expect(keys[6]).toBe("2026-08-07");
+  const now = new Date("2026-08-07T15:00:00.000Z"); // 서울 8월 8일 0시
+
+  test("오늘까지의 기간을 그 시간대의 날짜로 센다", () => {
+    expect(getDateKeys(7, "UTC", now)).toEqual(["2026-08-01", "2026-08-02", "2026-08-03", "2026-08-04", "2026-08-05", "2026-08-06", "2026-08-07"]);
+    const seoul = getDateKeys(7, "Asia/Seoul", now);
+    expect([seoul.length, seoul[0], seoul[6]]).toEqual([7, "2026-08-02", "2026-08-08"]);
+    expect(getDateKeys(7, "Asia/Seoul", new Date("2026-08-07T14:59:59.000Z"))[6]).toBe("2026-08-07");
   });
 
-  test("getPreviousDateKeys is the UTC window immediately before current", () => {
-    const now = new Date("2026-08-07T15:00:00.000Z");
-    const prev = getPreviousDateKeys(7, now);
-    expect(prev).toHaveLength(7);
-    expect(prev[0]).toBe("2026-07-25");
-    expect(prev[6]).toBe("2026-07-31");
+  test("앞 기간은 이번 기간 바로 앞에서 끝난다", () => {
+    const prev = getPreviousDateKeys(7, "UTC", now);
+    expect([prev.length, prev[0], prev[6]]).toEqual([7, "2026-07-25", "2026-07-31"]);
+    expect(getPreviousDateKeys(7, "Asia/Seoul", now)[6]).toBe("2026-08-01");
+  });
+});
+
+describe("사람 세기", () => {
+  const seasons = [
+    { _id: "s1", year: "2026학년도", term: "1학기" },
+    { _id: "s2", year: "2026학년도", term: "2학기" },
+    { _id: "s0", year: "2025학년도", term: "2학기" },
+  ];
+  const student = (season, user, grade) => ({ season, user, grade, role: "student" });
+  const registrations = [
+    student("s2", "a", "2학년"),
+    student("s1", "a", "1"),
+    student("s0", "b", "1학년"),
+    student("s1", "b", "2"),
+    student("s1", "c", ""),
+    { season: "s1", user: "t", role: "teacher" },
+    { season: "s2", user: "t", role: "teacher" },
+  ];
+
+  test("두 학기에 등록된 사람도 한 번만 센다", () => {
+    expect(countStudentsAndTeachers(registrations)).toEqual({ totalStudents: 3, totalTeachers: 1 });
+    expect(countStudentsAndTeachers([])).toEqual({ totalStudents: 0, totalTeachers: 0 });
   });
 
-  test("toDateKey matches RequestStat UTC YMD", () => {
-    expect(toDateKey(new Date("2026-01-05T12:00:00.000Z"))).toBe("2026-01-05");
+  test("학년은 가장 나중 학기의 것으로 세어, 더하면 학생 수와 같다", () => {
+    expect(countStudentsByGrade(registrations, seasons)).toEqual([
+      { grade: "2", count: 2 },
+      { grade: "", count: 1 },
+    ]);
   });
 });
 
@@ -129,3 +156,27 @@ describe("aggregateAiPeriodDetails", () => {
   });
 });
 
+describe("previousSeasonsOf", () => {
+  const season = (_id, year, term, isActivated = false, rest = {}) => ({ _id, school: "s1", year, term, isActivated, ...rest });
+  const ids = (seasons) => previousSeasonsOf(seasons).map((s) => s._id);
+
+  test("2학기가 활성이면 같은 해 1학기와 견준다", () => {
+    expect(ids([season("a", "2026", "1학기"), season("b", "2026", "2학기", true), season("c", "2025", "1학기")])).toEqual(["a"]);
+  });
+
+  test("1·2학기가 모두 활성이면 지난해 마지막 학기와 견준다", () => {
+    expect(
+      ids([season("a", "2026", "1학기", true), season("b", "2026", "2학기", true), season("c", "2025", "1학기"), season("d", "2025", "2학기")])
+    ).toEqual(["d"]);
+  });
+
+  test("학기 이름이 차례와 달라도 시작일을 따른다", () => {
+    const period = (start) => ({ period: { start } });
+    expect(ids([season("a", "2026", "하반기", true, period("2026-08-20")), season("b", "2026", "상반기", false, period("2026-03-02")), season("c", "2026", "방학", false, period("2026-07-20"))])).toEqual(["c"]);
+  });
+
+  test("아카데미 범위에서는 학교마다 그 학교의 앞 학기를 고르고, 앞 학기가 없으면 견주지 않는다", () => {
+    expect(ids([season("a", "2026", "2학기", true), season("b", "2026", "1학기"), season("x", "2026", "2학기", true, { school: "s2" })])).toEqual(["b"]);
+    expect(ids([])).toEqual([]);
+  });
+});

@@ -48,7 +48,9 @@ function Index(props: Props) {
       closeBtn
       setState={props.setPopupAcitve}
       title={`${props.user.userName}(${props.user.userId})`}
+      style={{ maxWidth: "720px", width: "100%" }}
       contentScroll
+      steady
     >
       <Tab
         dontUsePaths

@@ -17,6 +17,8 @@ const basicFields = (form: EventFormData) => ({
   calendarId: form.calendarId || null,
   color: form.color,
   reminder: form.reminder,
+  scheduleStart: form.scheduleStart,
+  notifySchool: form.notifySchool,
 });
 
 /** 일정 한 건, 또는 반복 전체 */
@@ -30,8 +32,6 @@ export const wholeEventPayload = (form: EventFormData) => ({
         : undefined,
     days: form.recurrenceType === "weekly" ? form.daysOfWeek : undefined,
   },
-  scheduleStart: form.scheduleStart,
-  notifySchool: form.notifySchool,
 });
 
 /** 반복 일정의 한 회차만 고칠 때. 서버가 그 회차를 반복에서 빼고 일정 한 건으로 둔다(#762). */

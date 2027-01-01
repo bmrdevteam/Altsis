@@ -232,11 +232,12 @@ export function aggregateMentoringEvaluationCounts(params: {
 
 /**
  * 보드 진행도 → 요약
- * - 전체 할 일: 이미 한 일 / 총 해야 할 일
+ * - 필수 활동: 낸 필수 활동 / 낼 필수 활동(채점·결재까지 세는 보드 「할 일」과 다르다)
  * - 양식: 제출 수 / 제출해야 할 수
  */
-/** 보드 할 일의 합계 줄 id. 활동별 줄과 같은 일이라 배지에서는 한 번만 센다(#2633). */
+/** 필수 활동의 합계 줄. id는 학교마다 저장되어 있어 예전 이름 그대로다. 활동별 줄과 같은 일이라 배지에서는 한 번만 센다(#2633). */
 export const BOARD_TOTAL_ITEM_ID = "board:전체 할 일";
+export const BOARD_TOTAL_LABEL = "필수 활동";
 
 export function computeBoardSummary(board?: {
   submitted?: number;
@@ -255,7 +256,7 @@ export function computeBoardSummary(board?: {
   return [
     {
       id: BOARD_TOTAL_ITEM_ID,
-      label: "전체 할 일",
+      label: BOARD_TOTAL_LABEL,
       value: `${submitted}/${total}`,
       current: submitted,
       total,

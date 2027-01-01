@@ -25,6 +25,10 @@ export const endsBeforeStart = (v: {
     ? v.endDate < v.startDate
     : `${v.endDate} ${v.endTime}` < `${v.startDate} ${v.startTime}`;
 
+/** 저장할 종료 날짜. 매일·매주 반복은 회차가 하루 안에 끝나 종료 날짜 칸을 쓰지 않는다. */
+export const savedEndDate = (recurrenceType: string, startDate: string, endDate: string) =>
+  recurrenceType === "daily" || recurrenceType === "weekly" ? startDate : endDate;
+
 /** 시작 날짜 칸의 onChange: 시작을 옮기고 종료를 같은 날수만큼 따라 옮긴다. */
 export const moveStart =
   (startDate: string, setStart: (v: string) => void, setEnd: (f: (end: string) => string) => void) =>

@@ -166,7 +166,7 @@ function Schools(props: Props) {
           appearence="flat"
           label=""
           options={[
-            { text: "", value: "" },
+            { text: i18n.t("admin:users.edit.pickSchool"), value: "" },
             ...schools.map((_school) => {
               return {
                 text: `${_school.schoolName}(${_school.schoolId})`,

@@ -28,9 +28,9 @@ const Screen = () => {
     </>
   );
 };
-const cellOf = (name: string) => screen.getByRole("cell", { name }).closest("tr")!.querySelector("td") as HTMLElement;
-const isChecked = (name: string) => cellOf(name).innerHTML !== cellOf("다솜").innerHTML;
-const check = (name: string) => fireEvent.click(cellOf(name).firstElementChild ?? cellOf(name));
+const boxOf = (name: string) => screen.getByRole("checkbox", { name }) as HTMLElement;
+const isChecked = (name: string) => boxOf(name).getAttribute("aria-checked") === "true";
+const check = (name: string) => fireEvent.click(boxOf(name));
 const picked = () => screen.getByRole("status").textContent;
 
 test("다시 그려도 체크가 남고, 지우거나 비우면 고른 것도 함께 빠진다", () => {

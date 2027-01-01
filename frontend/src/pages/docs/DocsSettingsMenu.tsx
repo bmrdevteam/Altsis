@@ -46,7 +46,7 @@ const DocsSettingsMenu = ({ items }: Props) => {
         <Svg type="settings" />
       </button>
       {open && (
-        <FloatingPanel anchorRef={anchorRef} panelRef={panelRef} className={style.menu} minWidth={200} maxWidth={240}>
+        <FloatingPanel anchorRef={anchorRef} panelRef={panelRef} className={style.menu} minWidth={200} maxWidth={240} overlap>
           {items.map((item) => (
             <button
               key={item.key}

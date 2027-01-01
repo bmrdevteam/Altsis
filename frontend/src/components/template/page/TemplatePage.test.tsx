@@ -41,7 +41,7 @@ const open = (props: Partial<React.ComponentProps<typeof TemplatePage>> = {}) =>
   return { onClose, ...view };
 };
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
-const preview = () => screen.getByRole("region", { name: "미리 보기" });
+const preview = () => screen.getByRole("region", { name: "미리보기" });
 const shows = (text: string) => waitFor(() => expect(preview()).toHaveTextContent(text));
 const menu = (title: string) => {
   press(`${title} 메뉴`);

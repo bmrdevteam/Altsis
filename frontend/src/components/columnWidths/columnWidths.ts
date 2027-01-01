@@ -2,6 +2,8 @@
 
 export const MIN_COLUMN_WIDTH = 56;
 export const MAX_COLUMN_WIDTH = 1200;
+/** 아주 좁은 화면에서도 글 칸은 이만큼은 둔다 */
+const MIN_READABLE_WIDTH = 120;
 
 export type TColumnSize = {
   /** 저장에 쓰는 이름. 없으면 너비를 바꿀 수 없는 칸이다 */
@@ -10,6 +12,8 @@ export type TColumnSize = {
   base: number;
   /** 표에 남는 자리를 나눠 갖는 칸 */
   grow?: boolean;
+  /** 표를 옆으로 밀어도 왼쪽·오른쪽 끝에 남는 칸 */
+  pinned?: boolean;
 };
 
 /** 칸 이름 → 사람이 정한 너비(px) */
@@ -21,14 +25,23 @@ export const clampWidth = (width: number): number =>
 const savedWidth = (column: TColumnSize, saved: TSavedWidths): number | undefined =>
   column.key === undefined ? undefined : saved[column.key];
 
-/** 칸마다 그릴 너비. 화면이 넓어 자리가 남으면, 사람이 정하지 않은 grow 칸이 나눠 갖는다. */
+const sum = (widths: number[]): number => widths.reduce((total, width) => total + width, 0);
+
+/**
+ * 칸마다 그릴 너비. 화면이 넓어 자리가 남으면, 사람이 정하지 않은 grow 칸이 나눠 갖는다.
+ * 화면이 좁으면 한 칸을 끝에 남는 칸(pinned) 사이에 보이는 만큼으로 줄인다. 그보다 넓으면 옆으로 밀어도 칸 하나가 한눈에
+ * 들어오지 않는다. 넓은 화면에서 정해 둔 너비도 그리기만 줄이고, 저장한 값은 그대로 둔다.
+ */
 export const layoutColumns = (
   columns: TColumnSize[],
   saved: TSavedWidths,
   available: number,
 ): number[] => {
-  const widths = columns.map((column) => savedWidth(column, saved) ?? column.base);
-  const rest = available - widths.reduce((sum, width) => sum + width, 0);
+  const wanted = columns.map((column) => savedWidth(column, saved) ?? column.base);
+  const inSight = Math.max(MIN_READABLE_WIDTH, available - sum(wanted.filter((_, index) => columns[index].pinned)));
+  // 표의 너비를 아직 재지 못했으면(0) 줄이지 않는다
+  const widths = available ? wanted.map((width, index) => (columns[index].pinned ? width : Math.min(width, inSight))) : wanted;
+  const rest = available - sum(widths);
   const growing = columns.filter((column) => column.grow && savedWidth(column, saved) === undefined);
   if (rest <= 0 || growing.length === 0) return widths;
   const share = Math.floor(rest / growing.length);

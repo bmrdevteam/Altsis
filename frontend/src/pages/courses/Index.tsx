@@ -44,7 +44,7 @@ import TimeTable from "./tab/TimeTableTab";
 import EnrolledCourseList from "./tab/Enrolled/List";
 import CreatedCourseList from "./tab/Created/List";
 import MentoringCourseList from "./tab/Mentoring/List";
-import useAPIv2 from "hooks/useAPIv2";
+import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import useRegisterAlterCourseList from "hooks/useRegisterAlterCourseList";
 import { countAttentionCourseTodos } from "./groupCourseTodos";
 import { useCourseTodos } from "./useCourseTodos";
@@ -99,6 +99,10 @@ const Course = (props: Props) => {
   const [createdCourseList, setCreatedCourseList] = useState<any[]>([]);
   const [mentoringCourseList, setMentoringCourseList] = useState<any[]>([]);
 
+  /** 수업을 다 읽은 학기 등록. 그 전에는 「0개」·빈 표 대신 기다리는 화면을 보인다 */
+  const [loadedRegistration, setLoadedRegistration] = useState<string>();
+  const isLoaded = loadedRegistration === currentRegistration?._id;
+
   const updateCourses = async () => {
     const [
       { enrollments: enrolled, syllabuses: syllabusesEnrolled },
@@ -142,7 +146,10 @@ const Course = (props: Props) => {
       alert(i18n.t("courses:c.noSeason"));
       navigate("/");
     } else {
-      updateCourses();
+      const { _id } = currentRegistration;
+      updateCourses()
+        .catch(ALERT_ERROR)
+        .finally(() => setLoadedRegistration(_id));
     }
   }, [currentRegistration]);
 
@@ -172,7 +179,7 @@ const Course = (props: Props) => {
   ]);
 
   useRegisterAlterCourseList({
-    enabled: seasonState === "ready",
+    enabled: seasonState === "ready" && isLoaded,
     label: courseListAlterLabel(activeTab),
     scopeNote: courseListAlterScopeNote(activeTab, enrolledCourseList.length),
     seasonLabel,
@@ -225,10 +232,10 @@ const Course = (props: Props) => {
   return (
     <>
       <div className={style.section}>
-        {seasonState === "ready" && (
+        {seasonState === "ready" && isLoaded && (
           <Tab items={items()} badges={tabBadges} badgeTitles={tabBadgeTitles} />
         )}
-        {seasonState === "loading" && <Loading height={"calc(100vh - 55px)"} />}
+        {(seasonState === "loading" || (seasonState === "ready" && !isLoaded)) && <Loading height={"calc(100vh - 55px)"} />}
       </div>
     </>
   );

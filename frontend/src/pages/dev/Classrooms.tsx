@@ -127,7 +127,7 @@ const Index = (props: Props) => {
         <Select
           appearence="flat"
           options={[
-            { value: "", text: "" },
+            { value: "", text: i18n.t("pages:classrooms.pick") },
             ...(currentSeason?.classrooms || []).map((val: any) => {
               return { value: val, text: val };
             }),
@@ -136,7 +136,7 @@ const Index = (props: Props) => {
             updateSyllabusList(classroom);
           }}
           defaultSelectedValue={""}
-          label={i18n.t("pages:classrooms.pick")}
+          label={i18n.t("pages:classrooms.room")}
           required
         />
         <div style={{ height: "24px" }}></div>

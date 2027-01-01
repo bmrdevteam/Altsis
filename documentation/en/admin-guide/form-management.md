@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-4935281d5ce81aa2 -->
+<!-- guide-source-ko: sha256-1749b086230c7b00 -->
 # Form management
 
 Your school decides what its timetable, syllabus, and evaluation items look like. An admin sets them up once, and from then on teachers only fill in the cells when they open a course or write evaluations. This document shows how to make timetable forms, syllabus forms, and evaluation forms, and what is hard to change once people start using them.

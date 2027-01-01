@@ -446,6 +446,7 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
       <div className={splitMode ? splitStyle.split : undefined} {...drop.props}>
         {splitMode && <DocsSidebar
           posts={displayPosts}
+          loading={isLoading}
           totalCount={posts.length}
           keyword={docKeyword}
           onKeywordChange={setDocKeyword}

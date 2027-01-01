@@ -17,6 +17,20 @@ describe("칸 너비", () => {
     expect(layoutColumns(columns, {}, 330)).toEqual([80, 240, 96, 200]);
   });
 
+  test("좁은 화면에서는 한 칸이 끝에 남는 칸 사이로 다 보이게 줄인다", () => {
+    const pinned = [
+      { key: "name", base: 76, pinned: true },
+      { key: "mentor", base: 240, grow: true },
+      { key: "self", base: 240, grow: true },
+      { key: "save", base: 72, pinned: true },
+    ];
+    expect(layoutColumns(pinned, {}, 320)).toEqual([76, 172, 172, 72]);
+    // 넓은 화면에서 정한 너비도 좁은 화면에서는 줄여 그린다
+    expect(layoutColumns(pinned, { mentor: 700 }, 440)).toEqual([76, 292, 240, 72]);
+    expect(layoutColumns(pinned, { mentor: 700 }, 1300)).toEqual([76, 700, 452, 72]);
+    expect(layoutColumns(pinned, {}, 200)).toEqual([76, 120, 120, 72]);
+  });
+
   test("끌면 그 칸이 끈 만큼 바뀌고, 왼쪽 칸은 움직이지 않는다", () => {
     const shown = layoutColumns(columns, {}, 816);
     const saved = resizeColumn(columns, {}, shown, 2, 150);

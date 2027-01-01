@@ -240,7 +240,7 @@ const localizedPhrases = () => EditorState.phrases.of({
 const canvasHighlightStyle = HighlightStyle.define([
   { tag: [t.keyword, t.operatorKeyword, t.modifier], color: "var(--primary-color)", fontWeight: "600" },
   { tag: [t.tagName, t.angleBracket], color: "var(--primary-color)" },
-  { tag: [t.attributeName, t.propertyName], color: "var(--status-warning)" },
+  { tag: [t.attributeName, t.propertyName], color: "var(--status-warning-text)" },
   { tag: [t.string, t.special(t.string), t.attributeValue, t.regexp], color: "var(--status-success)" },
   { tag: [t.number, t.bool, t.null, t.atom, t.color, t.unit], color: "var(--status-info)" },
   { tag: [t.function(t.variableName), t.function(t.propertyName)], color: "var(--status-info)" },

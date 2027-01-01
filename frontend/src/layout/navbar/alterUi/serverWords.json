@@ -33,7 +33,6 @@
     "일시": "when",
     "일정명": "eventName",
     "저장할 곳": "saveTo",
-    "전체 할 일": "allTodos",
     "제목": "title",
     "종류": "type",
     "지금 있는 곳": "nowIn",
@@ -57,11 +56,9 @@
     "새 이름": "newName",
     "새 설명": "newDescription",
     "보드 채팅": "boardChat",
-    "새 게시글 알림": "notifyNewPost",
     "보드 초대 알림": "notifyInvitation",
     "승인·회람 알림": "notifyApprovalRequest",
     "승인 결과 알림": "notifyApprovalResult",
-    "양식 마감 일정 등록": "deadlineCalendar",
     "리마인더": "reminder",
     "양식": "form",
     "공개 범위": "audience",
@@ -84,7 +81,10 @@
     "그림 설명": "imageBrief",
     "그림체": "imageStyle",
     "비율": "imageRatio",
-    "쓸 곳": "imageUse"
+    "쓸 곳": "imageUse",
+    "새 글 알림": "notifyNewPost",
+    "활동 마감 일정 등록": "deadlineCalendar",
+    "필수 활동": "requiredActivities"
   },
   "confirmTitle": {
     "수업 승인": "confirmCourse",

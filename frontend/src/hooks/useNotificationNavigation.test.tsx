@@ -13,6 +13,8 @@ import useNotificationNavigation, {
 
 const mockNavigate = jest.fn();
 const mockOpenAlterConversation = jest.fn();
+const mockPost = jest.fn();
+const mockAlertError = jest.fn();
 
 jest.mock("hooks/useAppNavigate", () => ({
   useAppNavigate: () => mockNavigate,
@@ -20,7 +22,8 @@ jest.mock("hooks/useAppNavigate", () => ({
 
 jest.mock("hooks/useAPIv2", () => ({
   __esModule: true,
-  default: () => ({ PostAPI: {}, EnrollmentAPI: {}, AltSheetRowAPI: {} }),
+  default: () => ({ PostAPI: { RPost: mockPost }, EnrollmentAPI: {}, AltSheetRowAPI: {} }),
+  ALERT_ERROR: (err: unknown) => mockAlertError(err),
 }));
 
 const mockRequest = jest.fn();
@@ -95,6 +98,23 @@ describe("useNotificationNavigation", () => {
       await go(notificationOf({ type: "docRequest", id: "q2" }));
     });
     expect(mockNavigate).toHaveBeenLastCalledWith("/docs", { state: { docTab: "issued" } });
+  });
+
+  test("지워진 글의 알림은 까닭을 알린 뒤 보드 목록으로 간다", async () => {
+    const alerted = jest.spyOn(window, "alert").mockImplementation(() => undefined);
+    const open = () => act(async () => go(notificationOf({ type: "post", id: "p1" })));
+    mockPost.mockRejectedValueOnce({ response: { status: 404, data: { message: "POST_NOT_FOUND" } } });
+    await open();
+    expect(alerted).toHaveBeenCalledWith("지워졌거나 볼 수 없는 것입니다.");
+    expect(mockAlertError).not.toHaveBeenCalled();
+    expect(mockNavigate).toHaveBeenLastCalledWith("/boards");
+
+    const offline = new Error("Network Error");
+    mockPost.mockRejectedValueOnce(offline);
+    await open();
+    expect(alerted).toHaveBeenCalledTimes(1);
+    expect(mockAlertError).toHaveBeenCalledWith(offline);
+    alerted.mockRestore();
   });
 
   test("보드 알림은 그 보드로 가고 Alter를 열지 않는다", async () => {

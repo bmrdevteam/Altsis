@@ -23,7 +23,7 @@ const AttachRow = ({ pick, fileType, sub, picking }: Props) => {
     <li className={`${style.item} ${on ? style.itemOn : ""}`}>
       <label className={`${style.attachRow} ${disabled ? style.attachOff : ""}`}>
         <input type="checkbox" className={style.itemCheck} checked={on} disabled={disabled} onChange={() => picking.onToggle(pick)} />
-        <DriveIcon item={{ kind: "file", fileType }} size={30} />
+        <DriveIcon item={{ kind: "file", fileType, ext: pick.name.split(".").pop()?.toLowerCase() }} size={30} />
         <span className={style.itemText}>
           <span className={style.itemName}>
             <span>{pick.name}</span>

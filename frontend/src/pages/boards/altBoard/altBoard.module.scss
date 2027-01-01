@@ -1,3 +1,5 @@
+@use "../../../style/hoverReveal" as *;
+
 /* ═══════════════════════════════════════════
    Alt Board — Form / Sheet / Docs views
    ═══════════════════════════════════════════ */
@@ -338,7 +340,7 @@
 
 .formCardLeadIconWarning {
   background: var(--status-warning-bg);
-  color: var(--status-warning);
+  color: var(--status-warning-text);
 
   svg {
     fill: var(--status-warning);
@@ -406,7 +408,7 @@
 
 .badgeDirect {
   background: var(--status-warning-bg);
-  color: var(--status-warning);
+  color: var(--status-warning-text);
 }
 
 .badgePending {
@@ -421,7 +423,7 @@
 
 .badgeApproval {
   background: var(--status-warning-bg);
-  color: var(--status-warning);
+  color: var(--status-warning-text);
 }
 
 .badgeSubmitted {
@@ -3762,8 +3764,8 @@ thead .rowNumCell {
   padding: 0 !important;
 
   .removeBtn {
-    opacity: 0;
     transition: opacity 0.15s;
+    @include hover-reveal(0.5);
   }
 
   tr:hover & .removeBtn {
@@ -4461,7 +4463,7 @@ tbody tr:hover .actionCell {
 .approvalStepItemCurrent {
   .approvalStepIndex {
     background: var(--status-warning-bg);
-    color: var(--status-warning);
+    color: var(--status-warning-text);
     border-color: var(--status-warning);
   }
 
@@ -5394,7 +5396,7 @@ tbody tr:hover .actionCell {
 
 .filePreviewThumbHtml {
   background: color-mix(in srgb, var(--status-warning) 22%, var(--background-color));
-  color: var(--status-warning);
+  color: var(--status-warning-text);
 }
 
 .filePreviewThumbImage {
@@ -8127,7 +8129,7 @@ tbody tr:hover .actionCell {
 
   /* 주 단추(제출·저장)는 보드의 다른 주 단추와 같은 색 */
   .railActionBtnPrimary,
-  .builderSaveBar .builderTextAction:first-child {
+  .builderSaveBar .builderSaveAction {
     border-color: var(--accent-1);
     background: var(--accent-1);
     color: var(--canvas-color);

@@ -110,17 +110,7 @@ export const create = async (req, res) => {
       calendarScope: scope,
     });
 
-    // 스케줄러 큐에 등록 (fire-and-forget; 옵트인 게이트는 register* 내부)
-    if (calendarEvent.scheduleStart?.enabled) {
-      registerEventNotification(req.user.academyId, calendarEvent).catch((err) =>
-        logger.error(`Failed to register event notification: ${err.message}`)
-      );
-    }
-    if (calendarEvent.reminder?.enabled) {
-      registerEventReminder(req.user.academyId, calendarEvent).catch((err) =>
-        logger.error(`Failed to register event reminder: ${err.message}`)
-      );
-    }
+    queueNewEvent(req.user.academyId, calendarEvent);
 
     return res.status(200).send({ calendarEvent });
   } catch (err) {
@@ -307,21 +297,7 @@ export const update = async (req, res) => {
 
     await event.save();
 
-    // 스케줄러 큐 재등록 — 제거를 끝낸 뒤 등록해야 reverse index 레이스 방지
-    const academyId = req.user.academyId;
-    const eventId = String(event._id);
-    try {
-      await removeEventNotification(academyId, eventId);
-      await removeEventReminder(academyId, eventId);
-      if (event.scheduleStart?.enabled) {
-        await registerEventNotification(academyId, event);
-      }
-      if (event.reminder?.enabled) {
-        await registerEventReminder(academyId, event);
-      }
-    } catch (err) {
-      logger.error(`Failed to refresh event scheduler queue: ${err.message}`);
-    }
+    await refreshEventQueue(req.user.academyId, event);
 
     return res.status(200).send({ calendarEvent: event });
   } catch (err) {
@@ -418,6 +394,20 @@ export const syncEnrollments = async (req, res) => {
   }
 };
 
+/** 새 일정을 알림 대기열에 건다. 응답은 기다리지 않는다(옵트인 게이트는 register* 안에도 있다). */
+function queueNewEvent(academyId, event) {
+  if (event.scheduleStart?.enabled) {
+    registerEventNotification(academyId, event).catch((err) =>
+      logger.error(`Failed to register event notification: ${err.message}`)
+    );
+  }
+  if (event.reminder?.enabled) {
+    registerEventReminder(academyId, event).catch((err) =>
+      logger.error(`Failed to register event reminder: ${err.message}`)
+    );
+  }
+}
+
 /** 일정을 고친 뒤 알림 대기열을 다시 건다(제거를 끝낸 뒤 등록해야 reverse index 레이스가 없다). */
 async function refreshEventQueue(academyId, event) {
   const eventId = String(event._id);
@@ -448,11 +438,7 @@ async function updateOneOccurrence(req, res, event, placement) {
   const single = await CalendarEvent(academyId).create(data);
   await event.save();
   await refreshEventQueue(academyId, event);
-  if (single.reminder?.enabled) {
-    registerEventReminder(academyId, single).catch((err) =>
-      logger.error(`Failed to register event reminder: ${err.message}`)
-    );
-  }
+  queueNewEvent(academyId, single);
   return res.status(200).send({ calendarEvent: single, series: event, skippedOccurrence: skipped.key });
 }
 

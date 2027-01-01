@@ -663,12 +663,11 @@ const AltFormBuilder = ({
     }
     BoardAPI.RBoardMemberList({
       params: { _id: board._id },
-      query: currentSeason?._id ? { season: currentSeason._id } : undefined,
     })
       .then(({ users }) => setBoardMembers(users || []))
       .catch(() => setBoardMembers([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- BoardAPI identity changes
-  }, [board._id, board.circulationCandidates, currentSeason?._id]);
+  }, [board._id, board.circulationCandidates]);
 
   const formWriterDraft = useMemo(
     () =>
@@ -1318,7 +1317,7 @@ const AltFormBuilder = ({
       return (
         <input
           className={style.fieldInput}
-          type="date"
+          type="date" aria-label={t("builder.cond.value")}
           style={inputStyle}
           value={cond.value ?? ""}
           onChange={(e) => onChange(e.target.value)}
@@ -1329,7 +1328,7 @@ const AltFormBuilder = ({
       return (
         <input
           className={style.fieldInput}
-          type="time"
+          type="time" aria-label={t("builder.cond.value")}
           style={inputStyle}
           value={cond.value ?? ""}
           onChange={(e) => onChange(e.target.value)}
@@ -1338,7 +1337,7 @@ const AltFormBuilder = ({
     }
     if (cond.fieldId === "_system_day") {
       return (
-        <select
+        <select aria-label={t("builder.cond.value")}
           className={style.selectInput}
           style={{ ...inputStyle, width: "60px", flex: "0 0 auto" }}
           value={cond.value ?? ""}
@@ -1387,7 +1386,7 @@ const AltFormBuilder = ({
           <span style={{ fontSize: "12px", color: "var(--text-color-2)" }}>
             {t("builder.cond.logic")}
           </span>
-          <select
+          <select aria-label={t("builder.cond.logic")}
             className={style.selectInput}
             style={{ fontSize: "12px", padding: "3px 6px", width: "70px" }}
             value={dc.logic}
@@ -1412,7 +1411,7 @@ const AltFormBuilder = ({
               marginBottom: "4px",
             }}
           >
-            <select
+            <select aria-label={t("builder.cond.pickField")}
               className={style.selectInput}
               style={{ fontSize: "12px", padding: "3px 6px", flex: 1 }}
               value={cond.fieldId}
@@ -1443,7 +1442,7 @@ const AltFormBuilder = ({
                 </optgroup>
               )}
             </select>
-            <select
+            <select aria-label={t("builder.cond.operatorAria")}
               className={style.selectInput}
               style={{ fontSize: "12px", padding: "3px 6px", width: "80px" }}
               value={cond.operator}
@@ -1533,7 +1532,7 @@ const AltFormBuilder = ({
         <div className={style.fieldSubPanelTitle}>{t("builder.assess.title")}</div>
         <div className={style.fieldSubPanelRow}>
           <span className={style.fieldSubPanelRowLabel}>{t("builder.assess.method")}</span>
-          <select
+          <select aria-label={t("builder.assess.method")}
             className={style.fieldSubPanelSelect}
             value={method}
             onChange={(e) => {
@@ -1925,7 +1924,7 @@ const AltFormBuilder = ({
               </span>
               <input
                 className={style.fieldInput}
-                type="date"
+                type="date" aria-label={t("builder.date.start")}
                 style={{ fontSize: "12px", padding: "3px 6px", flex: 1 }}
                 value={field.validation?.minDate ?? ""}
                 onChange={(e) =>
@@ -1948,7 +1947,7 @@ const AltFormBuilder = ({
               </span>
               <input
                 className={style.fieldInput}
-                type="date"
+                type="date" aria-label={t("builder.date.end")}
                 style={{ fontSize: "12px", padding: "3px 6px", flex: 1 }}
                 value={field.validation?.maxDate ?? ""}
                 onChange={(e) =>
@@ -2138,7 +2137,7 @@ const AltFormBuilder = ({
                       setSteps(next);
                     }}
                   />
-                  <select
+                  <select aria-label={t("builder.approval.modeAria")}
                     className={style.selectInput}
                     style={{ fontSize: "12px", padding: "4px 8px" }}
                     value={step.mode}
@@ -2257,7 +2256,7 @@ const AltFormBuilder = ({
               {t("builder.circulation.title")}
               <SettingsHint text={t("builder.circulation.hint")} />
             </div>
-            <select
+            <select aria-label={t("builder.circulation.title")}
               className={style.selectInput}
               style={{ fontSize: "12px", padding: "4px 8px" }}
               value={circulation.mode === "off" ? "pick" : circulation.mode}
@@ -2369,7 +2368,7 @@ const AltFormBuilder = ({
           value={field.label}
           onChange={(e) => updateField(index, { label: e.target.value })}
         />
-        <select
+        <select aria-label={t("builder.field.typeAria")}
           className={style.fieldTypeSelectGf}
           value={isDepositField(field) ? "deposit" : shownTypeOf(field)}
           onChange={(e) => {
@@ -2531,7 +2530,7 @@ const AltFormBuilder = ({
                 />
               </label>
               <div className={style.actionDivider} />
-              <select
+              <select aria-label={t("builder.field.inputByAria")}
                 className={style.selectInput}
                 style={{
                   minWidth: "100px",
@@ -2787,9 +2786,22 @@ const AltFormBuilder = ({
     source.bar && createPortal(source.saveButton({ onClick: () => handleSave("keep"), disabled: isSaving || !title.trim() }), source.bar)
   ) : (
     <>
+      {/* 줄이 오른쪽에 붙어 있어 맨 앞에 둔다. 첫 저장 뒤 생겨도 「저장」·「공개」의 자리가 밀리지 않는다 */}
+      {currentFormId && isDraft && (
+        <button
+          type="button"
+          className={`${style.formCardIconBtn} ${style.builderTextAction} ${style.formCardIconBtnDanger}`}
+          title={t("builder.action.delete")}
+          onClick={requestDelete}
+          disabled={isSaving || isDeleting}
+        >
+          <Svg type="trash" width="20px" height="20px" />
+          <span className={style.builderActionLabel}>{t("builder.action.delete")}</span>
+        </button>
+      )}
       <button
         type="button"
-        className={`${style.formCardIconBtn} ${style.builderTextAction} ${
+        className={`${style.formCardIconBtn} ${style.builderTextAction} ${style.builderSaveAction} ${
           isDirty ? style.formCardIconBtnDirty : ""
         }`}
         title={isSaving ? t("builder.action.saving") : t("builder.action.save")}
@@ -2821,18 +2833,6 @@ const AltFormBuilder = ({
         >
           <Svg type="archive" width="20px" height="20px" />
           <span className={style.builderActionLabel}>{t("builder.action.unpublish")}</span>
-        </button>
-      )}
-      {currentFormId && isDraft && (
-        <button
-          type="button"
-          className={`${style.formCardIconBtn} ${style.builderTextAction} ${style.formCardIconBtnDanger}`}
-          title={t("builder.action.delete")}
-          onClick={requestDelete}
-          disabled={isSaving || isDeleting}
-        >
-          <Svg type="trash" width="20px" height="20px" />
-          <span className={style.builderActionLabel}>{t("builder.action.delete")}</span>
         </button>
       )}
     </>
@@ -3066,7 +3066,7 @@ const AltFormBuilder = ({
                         <SettingsHint text={t("builder.settings.startHint")} />
                       </div>
                       <input
-                        type="datetime-local"
+                        type="datetime-local" aria-label={t("builder.settings.startAt")}
                         className={style.settingsDateInput}
                         value={settings.openAt}
                         onChange={(e) =>
@@ -3088,7 +3088,7 @@ const AltFormBuilder = ({
                         <SettingsHint text={t("builder.settings.dueHint")} />
                       </div>
                       <input
-                        type="datetime-local"
+                        type="datetime-local" aria-label={t("builder.settings.dueAt")}
                         className={style.settingsDateInput}
                         value={settings.closeAt}
                         onChange={(e) =>
@@ -3193,7 +3193,7 @@ const AltFormBuilder = ({
                               </span>
                             </div>
                             <input
-                              type="time"
+                              type="time" aria-label={t("builder.settings.startTime")}
                               className={style.settingsDateInput}
                               value={settings.weekdaySchedule.startTime}
                               onChange={(e) =>
@@ -3242,7 +3242,7 @@ const AltFormBuilder = ({
                                 <span>{t("builder.settings.dayUnit")}</span>
                               </label>
                               <input
-                                type="time"
+                                type="time" aria-label={t("builder.settings.end")}
                                 className={style.settingsDateInput}
                                 value={settings.weekdaySchedule.endTime}
                                 onChange={(e) =>

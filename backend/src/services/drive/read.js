@@ -54,12 +54,12 @@ export const readSpaces = async (ctx, { school, season }) => {
 };
 
 /** 자리 하나의 숫자: 사용량과 한도, 보드면 보는 사람 수. */
-export const readSpace = async (ctx, ref, { season }) => {
+export const readSpace = async (ctx, ref) => {
   const space = await openSpace(ctx, ref);
   const [used, limit, members] = await Promise.all([
     usedBytes(ctx.academyId, space),
     limitBytes(ctx.academyId, space, ctx.user),
-    space.board ? getBoardMembers(ctx.academyId, space.board, space.board.scope === "season" ? space.board.season : season) : null,
+    space.board ? getBoardMembers(ctx.academyId, space.board) : null,
   ]);
   return { ...viewSpace(space), used, limit, readers: members ? members.length : null };
 };
@@ -206,7 +206,7 @@ const boardsWithMyTrash = async (ctx, listed) => {
   return found.filter(Boolean);
 };
 
-/** 휴지통: 내 자료에서 버린 것과, 보드에서 내가 버렸거나 내가 관리하는 것. 보드 목록에 없는 보드는 내가 버린 것만. */
+/** 휴지통: 내 자료에서 버린 것과, 보드에서 내가 버렸거나 내가 관리하는 것. 보드 목록에 없는 보드는 내가 버린 것만. path는 있던 폴더까지의 길(그 폴더도 휴지통에 있으면 빈 배열). */
 export const readTrash = async (ctx, query) => {
   const spaces = await spacesById(ctx, query);
   const all = [...spaces.values()];
@@ -221,11 +221,12 @@ export const readTrash = async (ctx, query) => {
     .sort({ trashedAt: -1, _id: 1 })
     .limit(TRASH_ROWS)
     .lean();
+  const paths = await pathsOf(ctx.academyId, rows);
   return {
     items: rows.map((item) => {
       const space = spaces.get(idText(item.spaceId));
       const { restore, purge } = rightsOn(space, item, ctx.user);
-      return { ...viewItem(item, space, ctx.user), spaceName: space.name, trashedAt: item.trashedAt, purgeAt: item.purgeAt, can: { change: false, restore, purge } };
+      return { ...viewItem(item, space, ctx.user), spaceName: space.name, path: paths.get(idText(item)) ?? [], trashedAt: item.trashedAt, purgeAt: item.purgeAt, can: { change: false, restore, purge } };
     }),
   };
 };

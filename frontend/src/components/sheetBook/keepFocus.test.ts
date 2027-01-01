@@ -1,4 +1,4 @@
-import { keepFocus } from "./keepFocus";
+import { isWritingOutside, keepFocus } from "./keepFocus";
 
 const engineInput = (parent: HTMLElement) => {
   const container = document.createElement("div");
@@ -52,4 +52,12 @@ it("다 열렸거나 사용자가 시트를 누르면 막지 않는다", () => {
   root.dispatchEvent(new Event("pointerdown"));
   input.focus();
   expect(document.activeElement).toBe(input);
+});
+
+it("시트 밖의 칸에 쓰는 중인지 안다", () => {
+  expect(isWritingOutside(root)).toBe(false);
+  typing.focus();
+  expect(isWritingOutside(root)).toBe(true);
+  engineInput(root).focus();
+  expect(isWritingOutside(root)).toBe(false);
 });

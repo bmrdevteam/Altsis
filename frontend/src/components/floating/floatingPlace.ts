@@ -10,13 +10,24 @@ export const floatingPlace = (
   rect: Rect,
   contentHeight: number,
   view: Viewport,
-  { gap = 4, minWidth = 0, maxWidth = Infinity, maxHeight = Infinity }: { gap?: number; minWidth?: number; maxWidth?: number; maxHeight?: number } = {},
+  {
+    gap = 4,
+    minWidth = 0,
+    maxWidth = Infinity,
+    maxHeight = Infinity,
+    overlap = false,
+  }: { gap?: number; minWidth?: number; maxWidth?: number; maxHeight?: number; overlap?: boolean } = {},
 ) => {
   const width = Math.min(Math.max(rect.width, minWidth), maxWidth, view.width - PAD * 2);
   const left = Math.max(PAD, Math.min(rect.left, view.width - PAD - width));
   const below = view.height - rect.bottom - gap - PAD;
   const above = rect.top - gap - PAD;
   const want = Math.min(contentHeight, maxHeight);
+  if (overlap && want > below && want > above) {
+    // 아래도 위도 모자라면 누른 칸을 덮고, 화면 아래 끝에 맞춰 다 보인다
+    const whole = Math.min(view.height - PAD * 2, maxHeight);
+    return { top: view.height - PAD - Math.min(want, whole), left, width, maxHeight: whole, up: false };
+  }
   const up = want > below && above > below;
   const room = Math.max(0, Math.min(up ? above : below, maxHeight));
   const height = Math.min(want, room);

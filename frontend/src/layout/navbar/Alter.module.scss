@@ -363,7 +363,7 @@
 .skillTag.skillToneEvaluation {
   /* Approval · 할 일 */
   background: var(--status-warning-bg);
-  color: var(--status-warning);
+  color: var(--status-warning-text);
 }
 
 .historyFilterChip.skillToneArchive,
@@ -683,7 +683,7 @@
 }
 
 .levelFair {
-  color: var(--status-warning);
+  color: var(--status-warning-text);
   background: var(--status-warning-bg);
 }
 

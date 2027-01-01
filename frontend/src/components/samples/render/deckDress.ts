@@ -4,7 +4,7 @@
  * 사용자가 고른 색·크기·굵기처럼 앞 스타일의 값과 다른 것은 그대로 옮긴다.
  */
 import type { TDress, TRepaint, TWornDeck, TWornLine, TWornPage, TWornPart, TWornRun } from "components/deck/deckBundle";
-import { contrastRatio } from "utils/themeGenerator";
+import { contrastRatio } from "utils/colorMath";
 import type { TDeckLook } from "../deckLooks";
 import { drawPage } from "./deck";
 import { SANS, SERIF } from "./deckKit";

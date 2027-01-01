@@ -726,11 +726,11 @@ export const getSetting = (id) => SETTINGS.find((s) => s.id === id) || null;
  */
 const BOARD_TWINS = {
   "school.chatEnabled": { label: "보드 채팅", arg: "chat" },
-  "school.boardNotify.newPost": { label: "새 게시글 알림", arg: "notify.newPost" },
+  "school.boardNotify.newPost": { label: "새 글 알림", arg: "notify.newPost" },
   "school.boardNotify.boardInvitation": { label: "보드 초대 알림", arg: "notify.invitation" },
   "school.boardNotify.approvalRequest": { label: "승인·회람 알림", arg: "notify.approvalRequest" },
   "school.boardNotify.approvalResult": { label: "승인 결과 알림", arg: "notify.approvalResult" },
-  "school.boardNotify.formDeadlineCalendar": { label: "양식 마감 일정 등록", arg: "notify.deadlineCalendar" },
+  "school.boardNotify.formDeadlineCalendar": { label: "활동 마감 일정 등록", arg: "notify.deadlineCalendar" },
 };
 const SAYS_SCHOOL = /학교\s*(전체|전부|모든|채팅|알림|설정|기능|에서|의)|전체\s*학교|모든\s*보드|보드\s*전체|전교/;
 

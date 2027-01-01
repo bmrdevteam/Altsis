@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-0eeba975715e2fdc -->
+<!-- guide-source-ko: sha256-2d25fa873129321d -->
 # Academy management
 
 The academy is the fence around your schools. The owner creates the academy and decides its features and limits, and academy admins create schools and accounts inside it. You cannot change the names later, so we start with choosing them.
