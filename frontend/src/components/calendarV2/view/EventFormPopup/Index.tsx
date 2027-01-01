@@ -5,7 +5,7 @@ import Popup from "components/popup/Popup";
 import useCloseGuard from "components/popup/useCloseGuard";
 import Input from "components/input/Input";
 import Textarea from "components/textarea/Textarea";
-import Button from "components/button/Button";
+import { PanelButton } from "components/panel/Panel";
 import Select from "components/select/Select";
 import ColorPicker from "components/colorPicker/ColorPicker";
 import style from "./style.module.scss";
@@ -129,7 +129,10 @@ const Index = (props: Props) => {
   );
 
   // 쓰던 일정이 있으면 창을 닫거나 다른 화면으로 가기 전에 묻는다. 저장하면 창이 닫혀 묻지 않는다.
-  const { close, isEdited } = useCloseGuard(props.setPopupActive, () => [title, description, startDate, startTime, endDate, endTime, isAllDay, recurrenceType, recurrenceEndDate, daysOfWeek]);
+  const { close, isEdited } = useCloseGuard(props.setPopupActive, () => [
+    title, description, startDate, startTime, endDate, endTime, isAllDay, recurrenceType, recurrenceEndDate, daysOfWeek,
+    scope, calendarId, color, scheduleStartEnabled, reminderEnabled, reminderMinutesBefore, notifySchool,
+  ]);
   useLeaveGuard(isEdited);
 
   const { userCalendars, options: calendarOptions } = useCalendarChoices({
@@ -266,16 +269,11 @@ const Index = (props: Props) => {
           ? i18n.t("common:cal.form.editSeries")
           : i18n.t("common:cal.form.edit")
       }
-      footer={
-        <div className={style.footer}>
-          <Button
-            type="ghost"
-            onClick={close}
-          >
-            {i18n.t("common:cal.cancel")}
-          </Button>
-          <Button
-            type="ghost"
+      headActions={
+        <>
+          <PanelButton onClick={close}>{i18n.t("common:cal.cancel")}</PanelButton>
+          <PanelButton
+            kind="primary"
             onClick={handleSave}
             disabled={
               !title.trim() ||
@@ -283,9 +281,9 @@ const Index = (props: Props) => {
               isRecurrenceEndDateInvalid || isEndBeforeStart
             }
           >
-            {props.mode === "edit" ? i18n.t("common:cal.edit") : i18n.t("common:cal.save")}
-          </Button>
-        </div>
+            {i18n.t("common:cal.save")}
+          </PanelButton>
+        </>
       }
     >
       <div className={style.content}>
@@ -321,11 +319,7 @@ const Index = (props: Props) => {
           </label>
         </div>
 
-        {props.occurrenceScope === "this" ? (
-          <div className={`${style.row} ${style.note}`}>
-            {i18n.t("common:cal.form.thisOnlyNote")}
-          </div>
-        ) : (
+        {props.occurrenceScope !== "this" && (
         <div className={style.row}>
           <Select
             label={i18n.t("common:cal.form.repeat")}

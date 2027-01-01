@@ -417,7 +417,7 @@
 }
 
 .menuDanger {
-  color: var(--status-error);
+  color: var(--status-error-text);
 }
 
 /* ── 보기·수정: 본문과 오른쪽 칸 ── */
@@ -551,7 +551,7 @@
 }
 
 .usageOver {
-  color: var(--status-error);
+  color: var(--status-error-text);
 
   .usageBar span {
     background: var(--status-error);

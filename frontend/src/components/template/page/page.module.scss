@@ -466,7 +466,7 @@ $line: 1px solid var(--border-default-color);
   }
 
   .failed {
-    color: var(--status-error);
+    color: var(--status-error-text);
   }
 }
 
@@ -485,7 +485,7 @@ $line: 1px solid var(--border-default-color);
   font-weight: 600;
 
   &.failed {
-    color: var(--status-error);
+    color: var(--status-error-text);
   }
 }
 

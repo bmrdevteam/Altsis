@@ -497,13 +497,15 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
   // 좁은 화면(휴대폰)에서는 나란히 두면 대화 칸이 너무 좁아 한 칸씩 보여 준다.
   const hasConversation = !!room || !!boardRoom;
   const split = ((compact && isExpanded) || isFullscreen) && !narrow;
+  // 「크게」는 디자인과 상관없이 Alter 창과 나란히 둘 수 있다
+  const wide = (isExpanded || isFullscreen) && !narrow;
   useEffect(() => {
     if (!isWideRef) return;
-    isWideRef.current = split;
+    isWideRef.current = wide;
     return () => {
       isWideRef.current = false;
     };
-  }, [isWideRef, split]);
+  }, [isWideRef, wide]);
   const inConversation = split ? hasConversation : !showChatList && hasConversation;
   const showSplitList = split && !listCollapsed;
 
@@ -548,7 +550,7 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
       onCancelEdit={edit.editing ? edit.cancel : undefined}
       attach={attach}
       focusNonce={inputFocusNonce}
-      autoFocus={!showStorage}
+      autoFocus={!showStorage && "idle"}
       onReply={handleReply}
       onEdit={edit.start}
       onDelete={handleDeleteMessage}

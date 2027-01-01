@@ -1138,7 +1138,7 @@ const AltFormList = ({
                 type="ghost"
                 onClick={handleDeleteConfirm}
                 disabled={isDeleting}
-                style={{ color: "var(--status-error)" }}
+                style={{ color: "var(--status-error-text)" }}
               >
                 {isDeleting ? t("activity.deleting") : t("activity.delete")}
               </Button>
@@ -1152,7 +1152,7 @@ const AltFormList = ({
                 padding: "10px 12px",
                 borderRadius: 8,
                 background: "var(--status-error-bg)",
-                color: "var(--status-error)",
+                color: "var(--status-error-text)",
                 fontSize: 13,
                 fontWeight: 600,
               }}

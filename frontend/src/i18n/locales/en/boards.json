@@ -716,7 +716,6 @@
   "misc": {
     "icon": {
       "title": "Chat icon",
-      "hint": "The icon shown in the message list. Its color follows the board cover.",
       "auto": "Auto",
       "name": {
         "forum": "Conversation",

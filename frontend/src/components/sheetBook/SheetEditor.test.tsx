@@ -21,3 +21,26 @@ test("화면을 혼자 쓰는 시트만, 화면 키보드가 없는 기기에서
   expect(await openedWith(undefined, false)).toBe(false); // 문서 안에 끼운 시트
   expect(await openedWith(true, true)).toBe(false);
 });
+
+test("칸에 치다 Esc로 버리면 그만큼만 없던 일로 알린다", async () => {
+  mockMount.mockReset().mockReturnValue({ tools: null, setDark: () => {}, view: () => null, peek: () => ({ book }), read: async () => book, dispose: () => {} });
+  const onEdit = jest.fn();
+  const onTakeBack = jest.fn();
+  render(<SheetEditor book={book} onEdit={onEdit} onTakeBack={onTakeBack} />);
+  await act(async () => void (await new Promise((resolve) => setTimeout(resolve, 0))));
+  const { onTyping, onTypingEnd, onEdit: changed } = mockMount.mock.calls[0][0];
+  act(() => {
+    onTyping();
+    onTyping();
+    onTypingEnd(false);
+  });
+  expect(onEdit).toHaveBeenCalledTimes(2);
+  expect(onTakeBack).toHaveBeenLastCalledWith(2);
+  act(() => {
+    onTyping();
+    onTypingEnd(true);
+    changed();
+    onTypingEnd(false); // 치지 않고 연 칸을 닫은 것
+  });
+  expect(onTakeBack).toHaveBeenCalledTimes(1);
+});

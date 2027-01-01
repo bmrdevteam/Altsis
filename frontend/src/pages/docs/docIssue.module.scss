@@ -235,7 +235,7 @@
 }
 
 .btn.danger {
-  color: var(--status-error);
+  color: var(--status-error-text);
 }
 
 .reject {
@@ -302,7 +302,7 @@
 
 .ok {
   background: var(--status-success-bg);
-  color: var(--status-success);
+  color: var(--status-success-text);
 }
 
 .warn {
@@ -312,7 +312,7 @@
 
 .bad {
   background: var(--status-error-bg);
-  color: var(--status-error);
+  color: var(--status-error-text);
 }
 
 .chain {
@@ -331,7 +331,7 @@
 
   .done {
     background: var(--status-success-bg);
-    color: var(--status-success);
+    color: var(--status-success-text);
   }
 
   .now {
@@ -342,7 +342,7 @@
 
   .stop {
     background: var(--status-error-bg);
-    color: var(--status-error);
+    color: var(--status-error-text);
   }
 
   em {

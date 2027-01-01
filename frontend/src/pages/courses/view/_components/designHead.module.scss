@@ -2,7 +2,7 @@
 .head {
   --room: 24px;
   position: sticky;
-  top: 0;
+  top: var(--stick-top, 0px);
   z-index: 5;
   display: flex;
   flex-wrap: wrap;

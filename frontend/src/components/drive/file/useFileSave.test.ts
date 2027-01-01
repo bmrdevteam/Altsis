@@ -42,3 +42,28 @@ test("올리는 사이에 더 고친 것은 저장한 것으로 치지 않는다
   await act(async () => void (await result.current.save()));
   expect(result.current.state).toBe("dirty");
 });
+
+test("치다 버린 글만 있으면 고친 것이 없고, 그 전에 고친 것은 남는다", async () => {
+  const { result } = open(async () => "글");
+  act(() => {
+    result.current.markEdited();
+    result.current.markEdited();
+  });
+  expect(result.current.state).toBe("dirty");
+  act(() => result.current.takeBack(2));
+  expect(result.current.state).toBe("clean");
+  expect(result.current.isDirty()).toBe(false);
+
+  act(() => {
+    result.current.markEdited();
+    result.current.markEdited();
+  });
+  act(() => result.current.takeBack(1));
+  expect(result.current.isDirty()).toBe(true);
+
+  // 저장한 뒤로도 같다
+  await act(async () => void (await result.current.save()));
+  act(() => result.current.markEdited());
+  act(() => result.current.takeBack(1));
+  expect(result.current.state).toBe("clean");
+});

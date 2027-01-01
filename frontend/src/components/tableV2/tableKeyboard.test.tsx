@@ -28,3 +28,32 @@ test("「자세히」·상태·체크 칸이 단추다", () => {
   expect(check).toBeChecked();
   expect(screen.getByRole("checkbox", { name: "전체 선택" })).toBePartiallyChecked();
 });
+
+test("머리글로 줄을 세우고 글 칸(수업명)을 여는 것도 단추로 한다", () => {
+  const open = jest.fn();
+  render(
+    <Table
+      type="object-array"
+      data={[{ grade: "1학년", classTitle: "화학" }, { grade: "1학년", classTitle: "국어" }]}
+      header={[
+        { text: "선택", type: "checkbox" },
+        { text: "학년", key: "grade", type: "text" },
+        { text: "수업명", key: "classTitle", type: "text", onClick: open },
+      ]}
+    />
+  );
+  expect(screen.getByRole("checkbox", { name: "화학" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "국어" }));
+  expect(open).toHaveBeenCalledTimes(1);
+  expect(open).toHaveBeenCalledWith(expect.objectContaining({ classTitle: "국어" }));
+
+  const head = screen.getByRole("columnheader", { name: "수업명" });
+  const titles = () => screen.getAllByRole("button", { name: /화학|국어/ }).map((one) => one.textContent);
+  expect(head).not.toHaveAttribute("aria-sort");
+  fireEvent.click(screen.getByRole("button", { name: "수업명" }));
+  expect(titles()).toEqual(["국어", "화학"]);
+  expect(head).toHaveAttribute("aria-sort", "ascending");
+  fireEvent.click(screen.getByRole("button", { name: "수업명" }));
+  expect(titles()).toEqual(["화학", "국어"]);
+  expect(head).toHaveAttribute("aria-sort", "descending");
+});

@@ -24,7 +24,7 @@
 }
 
 .sectionHeaderPin {
-  color: var(--status-error);
+  color: var(--status-error-text);
   display: inline-flex;
   align-items: center;
 
@@ -124,11 +124,11 @@
   }
 
   &.active {
-    color: var(--status-error);
+    color: var(--status-error-text);
 
     &:hover {
       background: var(--status-error-bg);
-      color: var(--status-error);
+      color: var(--status-error-text);
     }
   }
 }
@@ -176,7 +176,7 @@
 
 .badgeUser {
   background: var(--status-info-bg, var(--background-color-2));
-  color: var(--status-info, var(--text-color-2));
+  color: var(--status-info-text, var(--text-color-2));
 }
 
 .badgeSyllabus {

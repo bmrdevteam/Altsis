@@ -32,7 +32,7 @@
   flex-shrink: 0;
   border-radius: 8px;
   background: color-mix(in srgb, var(--status-success) 12%, transparent);
-  color: var(--status-success);
+  color: var(--status-success-text);
 
   svg {
     fill: currentColor;
@@ -154,7 +154,7 @@
 }
 
 .badgeOn {
-  color: var(--status-success);
+  color: var(--status-success-text);
   background: var(--status-success-bg);
   border-color: var(--status-success-border);
 }

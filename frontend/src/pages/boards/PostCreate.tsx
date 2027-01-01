@@ -1434,7 +1434,7 @@ const PostCreate = ({
                             fontSize: "13px",
                           }}
                         >
-                          <span style={postTargetCheck(board)(u) ? undefined : { color: "var(--status-error)" }} title={postTargetCheck(board)(u) ? undefined : t("compose.notMember")}>{u.userName}({u.userId}){postTargetCheck(board)(u) ? "" : ` · ${t("compose.notMember")}`}</span>
+                          <span style={postTargetCheck(board)(u) ? undefined : { color: "var(--status-error-text)" }} title={postTargetCheck(board)(u) ? undefined : t("compose.notMember")}>{u.userName}({u.userId}){postTargetCheck(board)(u) ? "" : ` · ${t("compose.notMember")}`}</span>
                           <button
                             onClick={() => handleRemoveUser(u.userId)}
                             style={{

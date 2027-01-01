@@ -112,6 +112,7 @@
   .frame {
     /* 표가 화면 높이의 일부만 쓰지 않고 남은 칸을 채운다 (altBoard.module.scss .sheetTableWrap) */
     --sheet-table-max-height: none;
+    --stick-top: 0px;
 
     display: flex;
     flex-direction: column;
@@ -137,6 +138,7 @@
     flex: 1 0 0;
     min-height: 240px;
     padding: 16px 24px 32px;
+    --stick-top: -16px;
     border-top: 1px solid var(--border-color);
     box-sizing: border-box;
     overflow: auto;
@@ -158,6 +160,7 @@
 
   .frame .bodyApproval {
     padding: 12px 16px;
+    --stick-top: -12px;
 
     > * {
       height: 100%;

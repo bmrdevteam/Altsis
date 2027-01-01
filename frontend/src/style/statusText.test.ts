@@ -37,14 +37,21 @@ describe("상태 글자색은 연한 바탕에서도 읽힌다 (WCAG AA)", () =>
   });
 });
 
-it("노란 상태 색을 글자에 바로 쓰지 않는다(--status-warning-text를 쓴다)", () => {
-  const files = readdirSync(SRC, { recursive: true, encoding: "utf8" }).filter((name) => name.endsWith(".scss"));
-  const found = files.flatMap((name) =>
-    readFileSync(join(SRC, name), "utf8")
-      .split("}")
-      // 별점의 별은 글자가 아니라 그림이다
-      .filter((rule) => /(^|[\s;{])color:\s*var\(--status-warning[,)]/.test(rule) && !rule.includes(".ratingStar"))
-      .map(() => name)
-  );
+it("상태 색을 글자에 바로 쓰지 않는다(--status-*-text를 쓴다)", () => {
+  const files = readdirSync(SRC, { recursive: true, encoding: "utf8" });
+  const found = [
+    ...files
+      .filter((name) => name.endsWith(".scss"))
+      .flatMap((name) =>
+        readFileSync(join(SRC, name), "utf8")
+          .split("}")
+          // 별점의 별은 글자가 아니라 그림이다
+          .filter((rule) => /(^|[\s;{])color:\s*var\(--status-(success|info|warning|error)[,)]/.test(rule) && !rule.includes(".ratingStar"))
+          .map(() => name)
+      ),
+    ...files
+      .filter((name) => name.endsWith(".tsx") && !name.includes(".test."))
+      .filter((name) => /\bcolor:[^,}\n]*"var\(--status-(success|info|warning|error)\)"/.test(readFileSync(join(SRC, name), "utf8"))),
+  ];
   expect(found).toEqual([]);
 });

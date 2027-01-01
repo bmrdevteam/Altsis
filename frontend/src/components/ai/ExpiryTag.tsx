@@ -6,7 +6,7 @@ const ExpiryTag = ({ at }: { at?: string }) => {
   const { t } = useTranslation("alter");
   if (!at) return null;
   return (
-    <span style={{ color: "var(--status-error)", fontWeight: 600 }}>
+    <span style={{ color: "var(--status-error-text)", fontWeight: 600 }}>
       {t("history.expires", { date: formatDateWith(at, { month: "long", day: "numeric" }) })}
     </span>
   );

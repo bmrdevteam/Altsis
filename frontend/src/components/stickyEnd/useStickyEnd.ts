@@ -46,10 +46,12 @@ const useStickyEnd = (tableRef: RefObject<HTMLTableElement>, columns: TEndColumn
     const box = table?.parentElement;
     if (!table || !box || !count) return;
     const place = () => {
-      const offsets = stickyOffsets(headWidths(table, count), box.clientWidth, table.offsetWidth);
+      const measure = () => stickyOffsets(headWidths(table, count), box.clientWidth, table.offsetWidth);
+      const offsets = measure();
       if (!offsets) return table.removeAttribute("data-sticky-end");
-      offsets.forEach((offset, index) => table.style.setProperty(`--sticky-end-${index + 1}`, `${offset}px`));
       table.setAttribute("data-sticky-end", offsets.map((_, index) => index + 1).join(" "));
+      // 붙이면 선이 달라져 칸 너비도 조금 바뀐다. 붙인 모양으로 다시 잰다
+      (measure() ?? offsets).forEach((offset, index) => table.style.setProperty(`--sticky-end-${index + 1}`, `${offset}px`));
     };
     place();
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(place);

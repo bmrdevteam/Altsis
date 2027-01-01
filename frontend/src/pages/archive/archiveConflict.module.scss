@@ -1,6 +1,6 @@
 .actions {
   position: sticky;
-  top: 0;
+  top: var(--stick-top, 0px);
   z-index: 1;
   display: flex;
   justify-content: flex-end;

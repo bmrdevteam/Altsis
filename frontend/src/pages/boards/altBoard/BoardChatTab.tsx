@@ -693,7 +693,7 @@ const BoardChatTab = ({
         />
         <ChatInputBar
           bare
-          autoFocus
+          autoFocus="idle"
           value={newMessage}
           onChange={handleInputChange}
           onSend={handleSend}

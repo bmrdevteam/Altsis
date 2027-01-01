@@ -2817,7 +2817,7 @@ const AltFormBuilder = ({
           title={isSaving ? t("builder.action.publishing") : t("builder.action.publish")}
           onClick={() => handleSave("public")}
           disabled={isSaving || isDeleting || !title.trim()}
-          style={{ color: "var(--status-success)" }}
+          style={{ color: "var(--status-success-text)" }}
         >
           <Svg type="unarchive" width="20px" height="20px" />
           <span className={style.builderActionLabel}>{t("builder.action.publish")}</span>
@@ -4332,7 +4332,7 @@ const AltFormBuilder = ({
                 type="ghost"
                 onClick={handleDeleteConfirm}
                 disabled={isDeleting}
-                style={{ color: "var(--status-error)" }}
+                style={{ color: "var(--status-error-text)" }}
               >
                 {isDeleting ? t("builder.delete.deleting") : t("builder.action.delete")}
               </Button>
@@ -4346,7 +4346,7 @@ const AltFormBuilder = ({
                 padding: "10px 12px",
                 borderRadius: 8,
                 background: "var(--status-error-bg)",
-                color: "var(--status-error)",
+                color: "var(--status-error-text)",
                 fontSize: 13,
                 fontWeight: 600,
               }}

@@ -54,7 +54,7 @@
 
   .unread_badge {
     background-color: var(--status-error-bg, #fff2f0);
-    color: var(--status-error, #ff4d4f);
+    color: var(--status-error-text, #ff4d4f);
     border: 1px solid var(--status-error-border, #ffccc7);
     border-radius: 10px;
     padding: 1px 6px;
@@ -482,7 +482,7 @@
 
       .unread_badge {
         background-color: var(--status-error-bg, #fff2f0);
-        color: var(--status-error, #ff4d4f);
+        color: var(--status-error-text, #ff4d4f);
         border: 1px solid var(--status-error-border, #ffccc7);
         border-radius: 10px;
         padding: 1px 6px;
