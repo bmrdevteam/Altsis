@@ -83,9 +83,7 @@ const CoursesMyList = (props: Props) => {
           showStatus={true}
           evaluationBySyllabusId={props.evaluationBySyllabusId}
           onClickDetail={(e: any) => {
-            navigate(`/courses/created/${e._id}`, {
-              replace: true,
-            });
+            navigate(`/courses/created/${e._id}`);
           }}
         />
       </div>

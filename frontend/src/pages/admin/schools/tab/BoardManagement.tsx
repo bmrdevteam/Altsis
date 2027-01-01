@@ -20,7 +20,7 @@ import {
   isSchoolOnlyBoard,
   isSeasonLinkedBoard,
 } from "utils/boardLabels";
-import Panel, { PanelButton, SwitchRow, panelStyle } from "components/panel/Panel";
+import Panel, { PanelButton, Segmented, SwitchRow, panelStyle } from "components/panel/Panel";
 import { SetSchool } from "../useSchoolFeatures";
 import SchoolFeatureToggle from "./FeatureSettings";
 import { boardMembersText, boardWritersText } from "./boardPeople";
@@ -560,15 +560,13 @@ const CreateBoardPopup = ({
       title={i18n.t("admin:bm.createTitle")}
       closeBtn
       style={{ maxWidth: "500px", width: "100%" }}
-      footer={
-        <div style={{ display: "flex", gap: "12px", justifyContent: "flex-end" }}>
-          <Button type="ghost" onClick={() => setState(false)}>
-            {i18n.t("admin:c.cancel")}
-          </Button>
-          <Button type="ghost" onClick={handleSubmit} disabled={isSubmitting}>
+      headActions={
+        <>
+          <PanelButton onClick={() => setState(false)}>{i18n.t("admin:c.cancel")}</PanelButton>
+          <PanelButton kind="primary" onClick={handleSubmit} disabled={isSubmitting}>
             {isSubmitting ? i18n.t("admin:bm.creating") : i18n.t("admin:c.create")}
-          </Button>
-        </div>
+          </PanelButton>
+        </>
       }
     >
       <div>
@@ -598,26 +596,15 @@ const CreateBoardPopup = ({
           >
             {i18n.t("admin:bm.docsView")}
           </div>
-          <div className={bStyle.segmentGroup}>
-            <button
-              type="button"
-              className={`${bStyle.segmentBtn} ${
-                contentViewMode === "table" ? bStyle.segmentBtnActive : ""
-              }`}
-              onClick={() => setContentViewMode("table")}
-            >
-              {i18n.t("admin:bm.table")}
-            </button>
-            <button
-              type="button"
-              className={`${bStyle.segmentBtn} ${
-                contentViewMode === "blog" ? bStyle.segmentBtnActive : ""
-              }`}
-              onClick={() => setContentViewMode("blog")}
-            >
-              {i18n.t("admin:bm.blog")}
-            </button>
-          </div>
+          <Segmented
+            label={i18n.t("admin:bm.docsView")}
+            value={contentViewMode}
+            options={[
+              { value: "table", label: i18n.t("admin:bm.table") },
+              { value: "blog", label: i18n.t("admin:bm.blog") },
+            ]}
+            onChange={setContentViewMode}
+          />
           <p
             style={{
               fontSize: "12px",
@@ -713,35 +700,22 @@ const ManageBoardPopup = ({
       title={i18n.t("admin:bm.manageTitle")}
       closeBtn
       style={{ maxWidth: "500px", width: "100%" }}
+      headActions={
+        <>
+          <PanelButton onClick={() => setState(false)}>{i18n.t("admin:c.cancel")}</PanelButton>
+          <PanelButton kind="primary" onClick={handleSubmit} disabled={isSubmitting}>
+            {isSubmitting ? i18n.t("admin:bm.saving") : i18n.t("common:action.save")}
+          </PanelButton>
+        </>
+      }
       footer={
-        <div
-          style={{
-            display: "flex",
-            gap: "12px",
-            justifyContent: "space-between",
-          }}
-        >
+        board.isDefault ? undefined : (
           <div>
-            {!board.isDefault && (
-              <Button
-                type="ghost"
-                onClick={handleDelete}
-                disabled={isDeleting}
-                style={{ color: "var(--red)" }}
-              >
-                {isDeleting ? i18n.t("admin:bm.deleting") : i18n.t("admin:c.delete")}
-              </Button>
-            )}
-          </div>
-          <div style={{ display: "flex", gap: "12px" }}>
-            <Button type="ghost" onClick={() => setState(false)}>
-              {i18n.t("admin:c.cancel")}
-            </Button>
-            <Button type="ghost" onClick={handleSubmit} disabled={isSubmitting}>
-              {isSubmitting ? i18n.t("admin:bm.saving") : i18n.t("common:action.save")}
+            <Button type="ghost" onClick={handleDelete} disabled={isDeleting} style={{ color: "var(--red)" }}>
+              {isDeleting ? i18n.t("admin:bm.deleting") : i18n.t("admin:c.delete")}
             </Button>
           </div>
-        </div>
+        )
       }
     >
       <div>
@@ -785,26 +759,15 @@ const ManageBoardPopup = ({
           >
             {i18n.t("admin:bm.docsView")}
           </div>
-          <div className={bStyle.segmentGroup}>
-            <button
-              type="button"
-              className={`${bStyle.segmentBtn} ${
-                contentViewMode === "table" ? bStyle.segmentBtnActive : ""
-              }`}
-              onClick={() => setContentViewMode("table")}
-            >
-              {i18n.t("admin:bm.table")}
-            </button>
-            <button
-              type="button"
-              className={`${bStyle.segmentBtn} ${
-                contentViewMode === "blog" ? bStyle.segmentBtnActive : ""
-              }`}
-              onClick={() => setContentViewMode("blog")}
-            >
-              {i18n.t("admin:bm.blog")}
-            </button>
-          </div>
+          <Segmented
+            label={i18n.t("admin:bm.docsView")}
+            value={contentViewMode}
+            options={[
+              { value: "table", label: i18n.t("admin:bm.table") },
+              { value: "blog", label: i18n.t("admin:bm.blog") },
+            ]}
+            onChange={setContentViewMode}
+          />
           <p
             style={{
               fontSize: "12px",

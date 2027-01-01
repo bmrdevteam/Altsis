@@ -25,7 +25,7 @@ const Archive = (props: Props) => {
             (isManager && form.authManager === "viewAndEdit")
         );
         if (formArchive.length !== 0) {
-          navigate(formArchive[0].label);
+          navigate(formArchive[0].label, { replace: true });
         } else {
           setIsLoading(false);
         }

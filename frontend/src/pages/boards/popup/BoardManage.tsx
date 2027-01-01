@@ -23,7 +23,7 @@ import BoardTransferBar from "./BoardTransferBar";
 import BoardRoleGroups, { TBoardRole } from "./BoardRoleGroups";
 import Popup from "components/popup/Popup";
 import useCloseGuard from "components/popup/useCloseGuard";
-import { PanelButton } from "components/panel/Panel";
+import { PanelButton, Segmented } from "components/panel/Panel";
 import Input from "components/input/Input";
 import Button from "components/button/Button";
 import Textarea from "components/textarea/Textarea";
@@ -810,26 +810,15 @@ const BoardManagePopup = ({
             >
               {t("manage.docsView")}
             </div>
-            <div className={bStyle.segmentGroup}>
-              <button
-                type="button"
-                className={`${bStyle.segmentBtn} ${
-                  contentViewMode === "table" ? bStyle.segmentBtnActive : ""
-                }`}
-                onClick={() => setContentViewMode("table")}
-              >
-                {t("manage.table")}
-              </button>
-              <button
-                type="button"
-                className={`${bStyle.segmentBtn} ${
-                  contentViewMode === "blog" ? bStyle.segmentBtnActive : ""
-                }`}
-                onClick={() => setContentViewMode("blog")}
-              >
-                {t("manage.blog")}
-              </button>
-            </div>
+            <Segmented
+              label={t("manage.docsView")}
+              value={contentViewMode}
+              options={[
+                { value: "table", label: t("manage.table") },
+                { value: "blog", label: t("manage.blog") },
+              ]}
+              onChange={setContentViewMode}
+            />
           </div>
           <div style={{ marginTop: "16px" }}>
             <label

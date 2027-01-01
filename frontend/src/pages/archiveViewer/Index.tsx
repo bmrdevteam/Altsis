@@ -22,7 +22,7 @@ const Archive = (props: Props) => {
           (form: any) => form.authStudent && form.authStudent !== "undefined"
         );
         if (myFormArchive.length !== 0) {
-          navigate(myFormArchive[0].label);
+          navigate(myFormArchive[0].label, { replace: true });
         } else {
           setIsLoading(false);
         }

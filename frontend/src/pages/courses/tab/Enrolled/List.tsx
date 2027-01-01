@@ -160,9 +160,7 @@ const List = (props: Props) => {
           },
         ]}
         onClickDetail={(e: any) => {
-          navigate(`/courses/enrolled/${e._id}`, {
-            replace: true,
-          });
+          navigate(`/courses/enrolled/${e._id}`);
         }}
         evaluationBySyllabusId={props.evaluationBySyllabusId}
       />
