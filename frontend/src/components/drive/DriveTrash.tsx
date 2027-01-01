@@ -8,7 +8,7 @@ import { DriveAPI, TSchoolScope } from "hooks/useDriveAPI";
 import { TDriveTrashed } from "types/drive";
 import DriveEmpty from "./DriveEmpty";
 import DriveIcon from "./DriveIcon";
-import { daysLeft, failureText, MY_SPACE } from "./driveView";
+import { daysLeft, failureText, placeText } from "./driveView";
 import style from "./drive.module.scss";
 
 /** 이 날 수부터 붉게 알린다. */
@@ -103,7 +103,7 @@ const DriveTrash = ({ scope: { school, season }, version, changed }: { scope: TS
                     <DriveIcon item={item} />
                     <span className={style.itemText}>
                       <span className={style.itemName}>{item.name}</span>
-                      <span className={style.itemPlace}>{item.space === MY_SPACE ? i18n.t("boards:drive.mine") : item.spaceName}</span>
+                      <span className={style.itemPlace}>{placeText(item)}</span>
                     </span>
                   </span>
                   <span className={`${style.colLeft} ${days <= SOON_DAYS ? style.error : ""}`}>{leftText(days)}</span>

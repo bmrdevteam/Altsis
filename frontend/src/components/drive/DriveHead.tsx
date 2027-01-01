@@ -69,6 +69,7 @@ type Props = {
   /** 지금 폴더까지의 길. 자리의 맨 위면 빈 배열 */
   path: TDriveStep[];
   readers: number | null;
+  /** 어디를 찾는지까지 적은 이름. 칸에는 짧게 「검색」만 보인다(보드 이름이 길면 잘렸다) */
   searchLabel: string;
   text: string;
   onText: (text: string) => void;
@@ -106,7 +107,7 @@ const DriveHead = ({ name, title, path, readers, searchLabel, text, onText, onSt
     <div className={style.headTools}>
       <label className={style.search}>
         <Svg type="search" width="18px" height="18px" />
-        <input type="search" value={text} placeholder={searchLabel} aria-label={searchLabel} onChange={(event) => onText(event.target.value)} />
+        <input type="search" value={text} placeholder={i18n.t("boards:drive.searchShort")} aria-label={searchLabel} onChange={(event) => onText(event.target.value)} />
       </label>
       {upload && (
         <button type="button" className={style.button} onClick={upload}>

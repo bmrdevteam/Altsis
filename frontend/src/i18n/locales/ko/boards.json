@@ -955,6 +955,7 @@
     "uploadFiles": "파일 업로드",
     "search": "{{where}} 검색",
     "searchHere": "이 보드의 드라이브 검색",
+    "searchShort": "검색",
     "results": "검색 결과",
     "scopeAll": "모든 곳",
     "scopeAria": "검색할 곳",

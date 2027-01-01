@@ -955,6 +955,7 @@
     "uploadFiles": "Upload files",
     "search": "Search {{where}}",
     "searchHere": "Search this board's drive",
+    "searchShort": "Search",
     "results": "Search results",
     "scopeAll": "Everywhere",
     "scopeAria": "Where to search",
