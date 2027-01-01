@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-cd609018fb811e0d -->
+<!-- guide-source-ko: sha256-08555b33bb071d2f -->
 # Activities
 
 With an activity, you write questions, publish them, and read the responses in a table. Club sign-ups, meeting times, field trip fees, short quizzes, and reflection papers are all activities. An activity closes by itself when the seats run out, and it shows you the names of those who have not submitted.
@@ -277,6 +277,19 @@ On a computer, a board manager can edit the cells of the sheet directly, as in E
 | Conflicts | The number of cells put back to another person's value because that person edited them first. |
 
 Respondent, approval, signature, and file cells cannot be edited in the sheet. See them in the “Response” panel that opens beside it. On a phone, you see a plain table instead of the sheet.
+
+### Add approved responses to student records
+
+When a response such as a volunteer work form is fully approved, you do not have to copy it into the student's record by hand.
+
+1. Open “Records” on the activity, press “Document”, and press “Add to record” above the response.
+2. Choose the record item. Under each column name, choose the question that goes into it. Questions with the same name are already chosen.
+3. For several students, press “All” and clear the check next to any response you do not want to add.
+4. Edit the text in the table and press “Add”.
+
+Your choices stay in that browser, so next time you can add right away. A response you have already added shows “Added” and does not go in again. If the response is edited later, the record does not change with it, so edit the record itself.
+
+The button appears only for teachers and school admins who can edit a record that grows line by line. If the activity has an approval cell, it appears after every approval is done. File cells are not added.
 
 ## Remind those who have not submitted
 
