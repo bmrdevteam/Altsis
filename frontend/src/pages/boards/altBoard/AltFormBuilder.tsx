@@ -78,7 +78,7 @@ import {
   MAX_END_DAY_OFFSET,
   type TWeekdaySchedule,
 } from "./weekdaySchedule";
-import { fromLocalDatetimeString, toLocalDatetimeString } from "utils/activityDraft";
+import { fromLocalDatetimeString, isPeriodBackwards, toLocalDatetimeString } from "utils/activityDraft";
 import {
   parseFormRubricImportText,
   serializeFormRubricsExport,
@@ -741,6 +741,10 @@ const AltFormBuilder = ({
       alert(t("builder.alert.titleRequired"));
       return null;
     }
+    if (isPeriodBackwards(settings)) {
+      alert(i18n.t("common:srv.FORM_PERIOD_ORDER"));
+      return null;
+    }
     const noKey = settings.quizMode && visibility === "public" ? quizAnswerMissing(fields) : []; // 정답 없는 문항은 공개 전에 짚는다(#2621)
     if (noKey.length && !window.confirm(t("builder.quiz.missingConfirm", { names: noKey.join(", ") }))) return null;
     if (
@@ -791,8 +795,8 @@ const AltFormBuilder = ({
             settings.requiredMode && settings.allowMultipleResponses
               ? Math.max(1, Math.floor(settings.requiredResponseCount) || 1)
               : undefined,
-          openAt: settings.openAt ? fromLocalDatetimeString(settings.openAt).toISOString() : undefined,
-          closeAt: settings.closeAt ? fromLocalDatetimeString(settings.closeAt).toISOString() : undefined,
+          openAt: settings.openAt ? fromLocalDatetimeString(settings.openAt).toISOString() : null, // undefined는 보내지지 않아 비워도 남는다
+          closeAt: settings.closeAt ? fromLocalDatetimeString(settings.closeAt).toISOString() : null,
           weekdaySchedule:
             settings.weekdaySchedule.enabled &&
             canEnableWeekdaySchedule(settings)

@@ -48,11 +48,7 @@ POST /api/chats/rooms
 |------|------|------|------|
 | `type` | `string` | O | 채팅방 유형 (`"direct"` \| `"group"`) |
 | `participants` | `object[]` | O | 참가자 목록 (현재 사용자 제외) |
-| `participants[].user` | `string` | O | 참가자 ObjectId |
-| `participants[].userId` | `string` | O | 참가자 사용자 ID |
-| `participants[].userName` | `string` | O | 참가자 이름 |
-| `participants[].profile` | `string` | X | 참가자 프로필 이미지 URL |
-| `name` | `string` | 그룹 시 O | 채팅방 이름 (그룹 채팅 전용) |
+| `participants[].user` | `string` | O | 참가자 ObjectId (이름·아이디·사진은 서버가 계정에서 읽습니다) |
 
 > **참고**: `direct` 채팅 시 `participants` 배열에는 정확히 1명의 참가자만 포함해야 합니다. 현재 로그인한 사용자는 자동으로 참가자에 추가됩니다.
 
@@ -63,9 +59,7 @@ POST /api/chats/rooms
   "type": "direct",
   "participants": [
     {
-      "user": "507f1f77bcf86cd799439011",
-      "userId": "user01",
-      "userName": "홍길동"
+      "user": "507f1f77bcf86cd799439011"
     }
   ]
 }
@@ -167,7 +161,8 @@ POST /api/chats/rooms
 |-----------|--------|------|
 | `400` | `FIELD_REQUIRED(type)` | `type` 필드 누락 |
 | `400` | `FIELD_REQUIRED(participants)` | `participants` 필드 누락 또는 빈 배열 |
-| `400` | `FIELD_INVALID(participants)` | 1:1 채팅 시 참가자가 1명이 아닌 경우 |
+| `400` | `FIELD_INVALID(participants)` | 1:1 채팅 시 상대가 1명이 아니거나 자기 자신인 경우 |
+| `403` | `PERMISSION_DENIED` | 같은 학교 사람이 아니거나 학부모 전용 계정인 경우 (관리자는 아카데미 전체) |
 
 ---
 
@@ -475,10 +470,7 @@ POST /api/chats/rooms/:roomId/participants
 | 필드 | 타입 | 필수 | 설명 |
 |------|------|------|------|
 | `participants` | `object[]` | O | 추가할 참가자 목록 |
-| `participants[].user` | `string` | O | 참가자 ObjectId |
-| `participants[].userId` | `string` | O | 참가자 사용자 ID |
-| `participants[].userName` | `string` | O | 참가자 이름 |
-| `participants[].profile` | `string` | X | 참가자 프로필 이미지 URL |
+| `participants[].user` | `string` | O | 참가자 ObjectId (이름·아이디·사진은 서버가 계정에서 읽습니다) |
 
 ### 요청 예시
 
@@ -486,9 +478,7 @@ POST /api/chats/rooms/:roomId/participants
 {
   "participants": [
     {
-      "user": "507f1f77bcf86cd799439013",
-      "userId": "user03",
-      "userName": "이영희"
+      "user": "507f1f77bcf86cd799439013"
     }
   ]
 }
@@ -535,7 +525,7 @@ POST /api/chats/rooms/:roomId/participants
 |-----------|--------|------|
 | `400` | `FIELD_REQUIRED(participants)` | `participants` 필드 누락 또는 빈 배열 |
 | `400` | `FIELD_INVALID(room.type)` | 1:1 채팅방에 참가자 추가 시도 |
-| `403` | `PERMISSION_DENIED` | 참가자가 아니거나, `allowInvites=false`에서 방장이 아닌 경우 |
+| `403` | `PERMISSION_DENIED` | 참가자가 아니거나, `allowInvites=false`에서 방장이 아니거나, 더할 사람이 같은 학교 사람이 아닌 경우 |
 | `404` | `__NOT_FOUND(room)` | 채팅방을 찾을 수 없음 |
 
 ### WebSocket 이벤트
@@ -1088,7 +1078,11 @@ GET /api/chats/users
 | 파라미터 | 타입 | 필수 | 설명 |
 |----------|------|------|------|
 | `q` | `string` | X | 검색어 (`userId` 또는 `userName` 대소문자 무관 부분 일치) |
-| `sid` | `string` | X | 학교 ObjectId로 필터링 |
+| `sid` | `string` | △ | 학교 ObjectId로 필터링. 내가 속한 학교만 됩니다 |
+| `seasonId` | `string` | △ | 학기에 등록된 사람으로 필터링. `sid` 없이 오면 그 학기의 학교로 범위를 봅니다 |
+| `direct` | `"true"` | X | 1:1 메시지 상대 찾기. 학부모 전용 계정을 뺍니다 |
+
+> `sid`와 `seasonId`가 모두 없는 아카데미 전체 검색은 관리자·소유자만 됩니다(그 밖에는 `403`).
 
 ### 요청 예시
 
@@ -1108,7 +1102,10 @@ GET /api/chats/users?q=홍길&sid=507f1f77bcf86cd799439099
       "profile": "https://example.com/profile.jpg",
       "schools": [
         {
-          "school": "507f1f77bcf86cd799439099"
+          "school": "507f1f77bcf86cd799439099",
+          "schoolId": "school01",
+          "schoolName": "예시학교",
+          "schoolAuth": "member"
         }
       ]
     }
@@ -1116,7 +1113,7 @@ GET /api/chats/users?q=홍길&sid=507f1f77bcf86cd799439099
 }
 ```
 
-> **참고**: 최대 20명까지 반환됩니다.
+> **참고**: `schools`에는 나와 같은 학교 소속만 담깁니다. 최대 20명까지 반환됩니다.
 
 ---
 

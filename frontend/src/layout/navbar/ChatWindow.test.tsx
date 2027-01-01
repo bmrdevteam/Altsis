@@ -141,3 +141,26 @@ test.each(["modern", "classic"])("「크게」 연 창은 디자인(%s)과 상�
   expect(isWideRef.current).toBe(true);
   mockDesign = "modern";
 });
+
+test("the unread count sits on the last of my messages in a row, and where it changes", async () => {
+  mockAPI.RChatMessages.mockResolvedValue({
+    messages: [message("a", me, "첫 글", 1), message("b", me, "둘째 글", 2), message("c", me, "셋째 글", 3), message("d", me, "넷째 글", 4)],
+  });
+  const opened = room();
+  opened.participants[1].lastReadAt = "2026-12-30T01:02:30.000Z";
+  show(opened);
+  await screen.findByText("넷째 글");
+  const unreadOn = (id: string) => document.querySelector(`#board-chat-msg-${id} .unreadCount`)?.textContent;
+  expect(["a", "b", "c", "d"].map(unreadOn)).toEqual([undefined, undefined, undefined, "1"]);
+});
+
+test("where the unread count changes inside a row, both counts are shown", async () => {
+  const members = ["x", "y"].map((id) => ({ user: id, userId: id, userName: id, joinedAt: "" }));
+  const opened = room({ participants: [{ user: me._id, userId: me.userId, userName: me.userName, joinedAt: "" }, ...members] as any });
+  opened.participants[1].lastReadAt = "2026-12-30T01:01:30.000Z";
+  mockAPI.RChatMessages.mockResolvedValue({ messages: [message("a", me, "첫 글", 1), message("b", me, "둘째 글", 2)] });
+  show(opened);
+  await screen.findByText("둘째 글");
+  const unreadOn = (id: string) => document.querySelector(`#board-chat-msg-${id} .unreadCount`)?.textContent;
+  expect(["a", "b"].map(unreadOn)).toEqual(["1", "2"]);
+});

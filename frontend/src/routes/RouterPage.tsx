@@ -335,7 +335,7 @@ function RouterPage() {
                     </RequireAuth>
                   }
                 ></Route>
-                <Route path="users/add" element={<Schools />}></Route>
+                <Route path="users/add" element={<RequireAuth auth={["admin"]}><Schools /></RequireAuth>}></Route>
 
                 <Route
                   path="schools/list"
@@ -378,8 +378,8 @@ function RouterPage() {
 
                 {/* dev routes */}
                 <Route path="dev">
-                  <Route path="test" element={<Test />}></Route>
-                  <Route path="e" element={<E />}></Route>
+                  <Route path="test" element={<RequireAuth auth={["admin", "manager"]}><Test /></RequireAuth>}></Route>
+                  <Route path="e" element={<RequireAuth auth={["admin", "manager"]}><E /></RequireAuth>}></Route>
                   <Route
                     path="alter-eval"
                     element={
@@ -706,8 +706,8 @@ function RouterPage() {
                     </RequireAuth>
                   }
                 ></Route>
-                <Route path="test" element={<Test />}></Route>
-                <Route path="e" element={<E />}></Route>
+                <Route path="test" element={<RequireAuth><Test /></RequireAuth>}></Route>
+                <Route path="e" element={<RequireAuth><E /></RequireAuth>}></Route>
                 <Route path="*" element={<Http404 />}></Route>
               </Route>
               {/* ----------------------------------------------------- */}

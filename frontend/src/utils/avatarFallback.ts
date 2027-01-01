@@ -91,3 +91,8 @@ export function profileSrc(
 ): string {
   return profile || avatarFallback(name, seed);
 }
+
+/** 사진을 배경으로 까는 동그라미의 style. 사진이 없으면 기본 프로필 그림을 깐다. */
+export const profileBackground = (profile: string | null | undefined, name?: string | null, seed?: string | null) => ({
+  backgroundImage: `url("${profileSrc(profile, name, seed)}")`,
+});

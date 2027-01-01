@@ -1,9 +1,10 @@
 import i18n from "i18n";
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import {
   BORDER_STYLES,
   BORDER_WIDTHS,
 } from "./tableCellAttributes";
+import { useDropdownClose } from "./hooks/useDropdownClose";
 import { useKeepInView } from "./hooks/useKeepInView";
 import style from "./markdown.module.scss";
 
@@ -41,22 +42,13 @@ const TableBorderDropdown = ({
 }: Props) => {
   const ref = useRef<HTMLDivElement>(null);
   useKeepInView(ref);
+  useDropdownClose(ref, onClose);
   const currentStyle = borderStyle || "solid";
   const currentWidth = borderWidth || "1px";
   const pickerValue =
     borderColor && /^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/.test(borderColor)
       ? borderColor
       : "#000000";
-
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
-        onClose();
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [onClose]);
 
   return (
     <div

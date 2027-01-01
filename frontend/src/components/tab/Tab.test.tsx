@@ -167,3 +167,44 @@ describe("떠날지 묻는 창에서 취소하면 탭이 그대로다(#2605)", (
     confirm.mockRestore();
   });
 });
+
+describe("키보드와 화면 읽기", () => {
+  const tabs = () => Array.from(container.querySelectorAll<HTMLElement>('[role="tab"]'));
+  const press = (key: string) => act(() => void document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true })));
+
+  test("켜진 탭만 Tab 키로 닿고, 화살표로 옮겨 Enter로 고른다", () => {
+    const router = setup("/boards/1#activities", boardItems);
+    expect(tabs().map((tab) => [tab.textContent, tab.getAttribute("aria-selected"), tab.tabIndex])).toEqual([
+      ["Activities", "true", 0],
+      ["Docs", "false", -1],
+      ["Chat", "false", -1],
+    ]);
+    tabs()[0].focus();
+    press("ArrowLeft");
+    expect(document.activeElement).toBe(tabs()[2]);
+    press("ArrowRight");
+    press("ArrowRight");
+    expect(text()).toContain("activity panel");
+    press("Enter");
+    expect(where(router)).toBe("/a/s/boards/1#docs");
+    expect(text()).toContain("docs panel");
+    const panel = container.querySelector('[role="tabpanel"]')!;
+    expect(document.getElementById(panel.getAttribute("aria-labelledby")!)).toBe(tabs()[1]);
+  });
+
+  test("다시 그려도 탭은 같은 요소라 초점이 남는다", () => {
+    let bump = () => {};
+    const Screen = () => {
+      const [n, setN] = useState(0);
+      bump = () => setN(n + 1);
+      return <Tab items={boardItems} badges={{ docs: n }} />;
+    };
+    const router = createMemoryRouter([{ path: "*", element: <Screen /> }], { initialEntries: ["/boards/1#activities"] });
+    act(() => root.render(<RouterProvider router={router} />));
+    const docs = tabs()[1];
+    docs.focus();
+    act(() => bump());
+    expect(docs.textContent).toBe("Docs1");
+    expect(document.activeElement).toBe(docs);
+  });
+});

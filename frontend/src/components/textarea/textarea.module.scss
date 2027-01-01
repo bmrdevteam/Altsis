@@ -86,6 +86,12 @@
 
     }
 
+    /* 쓸 수 있는 칸은 입력 칸(Input)처럼 테두리로 보인다. 회색 바탕은 못 쓰는 칸이다. */
+    .textarea:not(:disabled) {
+        border: var(--border-default);
+        background-color: inherit;
+    }
+
     .textarea.invaild {
         background-color: var(--alert-c1);
     }

@@ -34,7 +34,7 @@ import { useAuth } from "contexts/authContext";
 
 // components
 import Popup from "components/popup/Popup";
-import Button from "components/button/Button";
+import { PanelButton } from "components/panel/Panel";
 import Select from "components/select/Select";
 import EditorParser from "editor/EditorParser";
 import _ from "lodash";
@@ -178,9 +178,9 @@ const Index = (props: Props) => {
         title={i18n.t("courses:draft.pickRoomTime")}
         closeBtn
         style={{ width: "900px" }}
-        footer={
-          <Button
-            type="ghost"
+        headActions={
+          <PanelButton
+            kind="primary"
             onClick={() => {
               props.setClassroom(classroom);
               props.setTime(Object.values(timeRef.current));
@@ -188,7 +188,7 @@ const Index = (props: Props) => {
             }}
           >
             {i18n.t("courses:c.select")}
-          </Button>
+          </PanelButton>
         }
       >          
       {props.strictMode ? (

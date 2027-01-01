@@ -1,5 +1,6 @@
 import i18n from "i18n";
 import { useEffect, useRef, useState } from "react";
+import { useDropdownClose } from "./hooks/useDropdownClose";
 import { useKeepInView } from "./hooks/useKeepInView";
 import style from "./markdown.module.scss";
 import {
@@ -19,6 +20,7 @@ type Props = {
 const FontSizeDropdown = ({ currentPx, onSelect, onClose }: Props) => {
   const ref = useRef<HTMLDivElement>(null);
   useKeepInView(ref);
+  useDropdownClose(ref, onClose);
   const [custom, setCustom] = useState(
     currentPx != null ? String(currentPx) : ""
   );
@@ -26,16 +28,6 @@ const FontSizeDropdown = ({ currentPx, onSelect, onClose }: Props) => {
   useEffect(() => {
     setCustom(currentPx != null ? String(currentPx) : "");
   }, [currentPx]);
-
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
-        onClose();
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [onClose]);
 
   const applyCustom = () => {
     const n = clampFontSizePx(Number(custom));

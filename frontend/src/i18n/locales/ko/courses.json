@@ -113,7 +113,7 @@
     "draftNone": "Alter 초안을 넣을 빈 칸이 없었습니다. 이미 쓴 칸은 그대로 두었습니다.",
     "evalCsvFile": "{{title}}_평가양식.csv",
     "confirmDeleteWithEval": "정말 삭제하시겠습니까? 평가도 함께 삭제됩니다.",
-    "boardSettings": "보드 설정",
+    "boardManage": "보드 관리",
     "noMatch": "조건에 맞는 학생이 없습니다."
   },
   "users": {

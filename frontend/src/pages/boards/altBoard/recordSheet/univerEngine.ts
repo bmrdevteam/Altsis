@@ -18,6 +18,7 @@ import "@univerjs/preset-sheets-core/lib/index.css";
 import "@univerjs/preset-sheets-data-validation/lib/index.css";
 import { parseTsv, pasteCells, TCellAt, TCellRange, TSheetColumn } from "./sheetCells";
 import { TSheetColors } from "components/sheetBook/sheetTheme";
+import { nameSidebar } from "components/sheetBook/nameSidebar";
 import { RENDERED, startUniver, STEADY } from "components/sheetBook/startUniver";
 
 export type TCellText = TCellAt & { text: string };
@@ -83,6 +84,7 @@ export const mountUniver = (options: TEngineOptions): TSheetEngine => {
   const root = document.createElement("div");
   root.style.cssText = "width:100%;height:100%";
   host.appendChild(root);
+  const releaseNames = nameSidebar(root);
 
   const line = { s: 1, cl: { rgb: colors.line } };
   const styleOf = (col: number, invalid = false) => ({
@@ -307,6 +309,7 @@ export const mountUniver = (options: TEngineOptions): TSheetEngine => {
     endEditing: () => (workbook.isCellEditing() ? workbook.endEditingAsync(true) : Promise.resolve()),
     dispose: () => {
       window.clearTimeout(steadyTimer);
+      releaseNames();
       document.removeEventListener("paste", onDocumentPaste, true);
       window.removeEventListener("keydown", onKeyDown, true);
       listeners.forEach((listener) => listener.dispose());

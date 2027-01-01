@@ -96,17 +96,7 @@ import {
   TApprovalListPage,
 } from "types/altSheet";
 import { TAIChatSession, TAIChatMessage, TFormAiChatSummary } from "types/aiChat";
-
-function QUERY_BUILDER(params?: object) {
-  let query = "";
-  if (params) {
-    query = "?";
-    for (const [key, value] of Object.entries(params)) {
-      query = query.concat(`${key}=${encodeURIComponent(value)}&`);
-    }
-  }
-  return query;
-}
+import { queryString as QUERY_BUILDER } from "utils/queryString";
 
 export type TThemeSettingsResponse = {
   selectedTheme: string;
@@ -4742,7 +4732,8 @@ export default function useAPIv2() {
    * @auth user
    */
   async function RChatUsers(props: {
-    query?: { q?: string; sid?: string; seasonId?: string };
+    /** direct: 1:1 메시지 상대 찾기(1:1을 쓰지 않는 학부모는 빠진다) */
+    query?: { q?: string; sid?: string; seasonId?: string; direct?: boolean };
   }) {
     const { users } = await database.R({
       location: "chats/users" + QUERY_BUILDER(props.query),

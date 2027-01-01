@@ -53,6 +53,7 @@ jest.mock("hooks/useAPIv2", () => {
       RAltSheetRowMy: () => Promise.resolve({ rows: mockRows }),
       CAltSheetRow: (p: any) => mockSubmit(p),
       CAltSheetRowDraft: (p: any) => mockSaveDraft(p),
+      DAltSheetRow: () => Promise.resolve({}),
     },
     ChatAPI: {},
     FileAPI: {},
@@ -247,4 +248,52 @@ describe("다 낸 활동을 쓰는 주소(mode=respond)로 연다", () => {
     const outline = screen.getByRole("navigation", { name: "응답 목차" });
     expect(outline.textContent?.includes("새 응답")).toBe(shown);
   });
+});
+
+describe("한 번만 내는 활동의 임시 저장", () => {
+  const nav = () => document.querySelector(".reviewNavCount");
+
+  test("저장한 뒤 빈 「새 응답」이 따로 남지 않고 저장본이 열려 있다", async () => {
+    await open();
+    write("쓰던 글");
+    await clickAt(bars.rail, words(bars.rail).indexOf("임시 저장"));
+    expect(nav()).toBeNull();
+    expect(screen.getByRole("textbox")).toHaveValue("저장본");
+    await clickAt(bars.rail, words(bars.rail).indexOf("제출"));
+    expect(mockSubmit.mock.calls[0][0].data.data.q1).toBe("저장본");
+  });
+
+  test("저장본이 있으면 그것만 열리고, 지우면 새 응답을 쓴다", async () => {
+    mockRows = [row({ isDraft: true })];
+    await open();
+    expect(nav()).toBeNull();
+    expect(screen.getByRole("textbox")).toHaveValue("저장본");
+    await clickAt(bars.rail, words(bars.rail).indexOf("삭제"));
+    expect(screen.getByRole("textbox")).toHaveValue("");
+  });
+
+  test("여러 번 내는 활동은 「새 응답」과 저장본을 오간다", async () => {
+    mockForm = form({ allowMultipleResponses: true });
+    mockRows = [row({ isDraft: true })];
+    await open();
+    expect(nav()).toHaveTextContent("2 / 2");
+    await act(async () => fireEvent.click(screen.getByTitle("이전 저장본")));
+    expect(screen.getByRole("textbox")).toHaveValue("");
+    expect(nav()).toHaveTextContent("1 / 2");
+  });
+});
+
+test.each(["modern", "basic"])("응답 화면 머리에도 목록과 같은 남은 시간을 보인다(%s)", async (designStyle) => {
+  mockDesignStyle = designStyle;
+  mockRows = [];
+  mockForm = form({ closeAt: new Date(Date.now() + 25 * 60 * 60 * 1000).toISOString() });
+  await open();
+  expect(screen.getByText("마감 1일 남음")).toBeInTheDocument();
+});
+
+test("낼 수 없으면 남은 시간을 보이지 않는다", async () => {
+  mockRows = [];
+  mockForm = form({ openAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(), closeAt: new Date(Date.now() + 25 * 60 * 60 * 1000).toISOString() });
+  await open();
+  expect(screen.queryByText(/남음/)).toBeNull();
 });
