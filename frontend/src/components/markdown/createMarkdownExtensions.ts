@@ -55,6 +55,8 @@ export type CreateMarkdownExtensionsOptions = {
   placeholder?: string;
   searchMentionUsers?: (query: string) => Promise<any[]>;
   getSlashActions?: () => SlashDialogActions;
+  /** 그 화면에서만 쓰는 노드(출력 양식의 자리 등) */
+  extraExtensions?: AnyExtension[];
 };
 
 const YoutubeMarkdown = Youtube.extend({
@@ -142,6 +144,7 @@ export const createMarkdownExtensions = (
     placeholder = i18n.t("editor:md.placeholder"),
     searchMentionUsers,
     getSlashActions,
+    extraExtensions = [],
   } = options;
 
   const extensions: AnyExtension[] = [
@@ -249,5 +252,5 @@ export const createMarkdownExtensions = (
     if (!searchMentionUsers) extensions.push(ReadonlyMention);
   }
 
-  return extensions;
+  return [...extensions, ...extraExtensions];
 };

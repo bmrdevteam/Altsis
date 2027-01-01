@@ -47,7 +47,7 @@ const ActivityEditor = ({ payload, onSave, saveLabel, onClose }: Props) => {
     () => ({
       // 활동 만들기는 이 칸들이 늘 있다고 본다. 본문에 없는 것은 비워 둔다
       form: { title: "", description: "", fields: [], rubrics: [], approvalGroups: [], settings: { allowResubmit: false }, ...payload } as TFormBody,
-      save: ({ title, description, fields, rubrics, approvalGroups, settings }: TFormBody) => onSave({ ...payload, title, description, fields, rubrics, approvalGroups, settings }),
+      save: ({ title, description, fields, rubrics, approvalGroups, settings, output }: TFormBody) => onSave({ ...payload, title, description, fields, rubrics, approvalGroups, settings, output: output ?? undefined }),
       saveButton: (props: TSaveProps) => <SaveButton label={saveLabel} {...props} />,
       bar,
       dirty,

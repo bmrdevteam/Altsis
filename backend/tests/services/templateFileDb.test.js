@@ -62,6 +62,8 @@ const withStableIds = (payload) => {
   (payload.fields || []).forEach((field, index) => {
     // 따옴표째 바꾼다: f1이 f10의 앞부분과 겹치지 않게.
     text = text.split(`"${field._id}"`).join(`"field#${index}"`);
+    // 출력 양식의 글 속에 적힌 번호(utils/activityOutput.js)
+    text = text.split(`:${field._id}\\"`).join(`:field#${index}\\"`).split(`approval=\\"${field._id}\\"`).join(`approval=\\"field#${index}\\"`);
   });
   return JSON.parse(text);
 };
@@ -258,12 +260,11 @@ describe("기본 템플릿", () => {
   const applyDefaults = (user, picks = {}) => call(templates.applyDefaults, user, { body: picks });
   const planDefaults = (user) => call(templates.planDefaults, user);
   /** 저장소의 기본 템플릿 수(종류마다). 보드에서 쓰는 종류는 학교 관리자가 아니어도 본다. */
-  const COUNTS = { boardActivity: 22, timetable: 1, syllabus: 1, print: 0, pack: 3, board: 4, boardPost: 6 };
+  const COUNTS = { boardActivity: 60, timetable: 1, syllabus: 1, print: 0, pack: 9, board: 8, boardPost: 8 };
   const SEED_COUNT = Object.values(COUNTS).reduce((sum, count) => sum + count, 0);
   const BOARD_KIND_COUNT = COUNTS.boardActivity + COUNTS.board + COUNTS.boardPost;
   /** 영어 기본 템플릿. 나머지는 모두 한국어다. */
-  const ENGLISH_FILES = ["pack-us-high-school.json"];
-  const localeOf = (name) => (ENGLISH_FILES.includes(name) ? "en" : "ko");
+  const localeOf = (name) => (/^(pack-us-|activity-en-|boards-en-|doc-en-)/.test(name) ? "en" : "ko");
   const statusesOf = (result) => result.items.map(({ action, status }) => `${action}:${status}`);
 
   test("저장소의 기본 템플릿 파일이 모두 받기 검사를 통과한다. 사람 정보 모양이 없다", async () => {

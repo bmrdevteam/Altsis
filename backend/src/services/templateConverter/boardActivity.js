@@ -15,6 +15,7 @@ import { FORM_MEMBER_GROUPS } from "../../utils/formAccess.js";
 import { depositOf, movePrices, withoutAccount } from "../depositAccount.js";
 import { optionIdsOf } from "../optionIds.js";
 import { withoutFileUrls } from "./fileUrls.js";
+import { outputOf, remapOutput } from "../../utils/activityOutput.js";
 
 /** 칸에서 옮기는 키. 칸 id(`_id`)는 따로 다룬다(받을 때마다 새로 붙인다). */
 export const FIELD_KEYS = Object.freeze([
@@ -199,6 +200,9 @@ export const exportBoardActivity = (form, purpose) => {
     settings,
     kind: source.kind === "app" ? "app" : "form",
   };
+  const output = outputOf(source.output);
+  // 문서에 박힌 그림도 안내 칸의 그림과 같이 주소만 비운다
+  if (output) exported.output = carries.attachments ? output : { content: withoutFileUrls(output.content) };
   if (!carries.access) return exported;
 
   const members = exportAccess(source.members, carries, notes);
@@ -327,6 +331,7 @@ export const importBoardActivity = (portable, options = {}) => {
     if (value !== undefined && value !== null) settings[key] = value;
   }
   if (settings.aiUse) settings.aiUse = aiUseOf(settings.aiUse);
+  const output = outputOf(portable.output);
 
   return {
     title: typeof portable.title === "string" ? portable.title : "",
@@ -336,6 +341,7 @@ export const importBoardActivity = (portable, options = {}) => {
     rubrics: importRubrics(portable.rubrics),
     approvalGroups: sanitizeApprovalGroups(portable.approvalGroups),
     settings,
+    ...(output ? { output: { content: remapOutput(output.content, newIds) } } : {}),
     isDraft: portable.isDraft === true,
     members: importAccess(portable.members, { trusted }),
     writers: importAccess(portable.writers, { trusted }),

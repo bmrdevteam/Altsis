@@ -1,0 +1,141 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "en",
+  "version": 1,
+  "title": "Medication Authorization",
+  "description": "Families give the name, dose and time of medicine taken at school.",
+  "category": "request",
+  "payload": {
+    "title": "Medication Authorization",
+    "description": "Families give the name, dose and time of medicine taken at school.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "Student name and grade",
+        "type": "text",
+        "required": true,
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "Medication",
+        "type": "text",
+        "required": true,
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "Dose and how it is given",
+        "type": "text",
+        "required": true,
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "When to give it",
+        "type": "multiSelect",
+        "required": true,
+        "options": [
+          "Before lunch",
+          "After lunch",
+          "As needed",
+          "Other"
+        ],
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "Signs that it is needed",
+        "type": "text",
+        "required": true,
+        "order": 4,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f4",
+              "operator": "equals",
+              "value": "As needed"
+            },
+            {
+              "fieldId": "f4",
+              "operator": "equals",
+              "value": "Other"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f6",
+        "label": "First and last day",
+        "type": "multiDate",
+        "required": true,
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "Side effects and allergies",
+        "type": "textarea",
+        "required": false,
+        "order": 6
+      },
+      {
+        "_id": "f8",
+        "label": "Prescription label or doctor's order",
+        "type": "file",
+        "required": true,
+        "order": 7
+      },
+      {
+        "_id": "f9",
+        "label": "Parent or guardian name",
+        "type": "text",
+        "required": true,
+        "order": 8
+      },
+      {
+        "_id": "f10",
+        "label": "Parent or guardian signature",
+        "type": "signature",
+        "required": true,
+        "order": 9
+      },
+      {
+        "_id": "f11",
+        "label": "Nurse review",
+        "type": "select",
+        "required": false,
+        "options": [
+          "Received",
+          "Call needed",
+          "Approved"
+        ],
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 10
+      },
+      {
+        "_id": "f12",
+        "label": "Log",
+        "type": "textarea",
+        "required": false,
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 11
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "output": {
+      "content": "<h1 style=\"text-align: center\">Medication Authorization</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>School</p></th><td colwidth=\"228\"><p><span data-output=\"school\">School name</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Date</p></th><td colwidth=\"228\"><p><span data-output=\"submittedAt\">Date submitted</span></p></td></tr></tbody></table>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Student</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f1\">Student name and grade</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Medication</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f2\">Medication</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Dose</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f3\">Dose and how it is given</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>When</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f4\">When to give it</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Signs</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f5\">Signs that it is needed</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Dates</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f6\">First and last day</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Side effects</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f7\">Side effects and allergies</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Attached</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f8\">Prescription label or doctor's order</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: right\">Parent or guardian: <span data-output=\"field:f9\">Parent or guardian name</span> <span data-output=\"field:f10\">Parent or guardian signature</span></p>\n\n<p style=\"text-align: right\">Date: <span data-output=\"submittedAt\">Date submitted</span></p>\n\n### Health office\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Review</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f11\">Nurse review</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Log</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f12\">Log</span></p></td></tr></tbody></table>"
+    },
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

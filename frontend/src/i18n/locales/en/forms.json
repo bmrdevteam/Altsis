@@ -1561,5 +1561,39 @@
       "064": "National Forestry Cooperative",
       "050": "Savings Bank"
     }
+  },
+  "output": {
+    "tab": "Print form",
+    "document": "Document",
+    "answers": "Answers",
+    "write": "Write",
+    "viewAria": "View",
+    "print": "Print",
+    "signature": "(signed)",
+    "attachments": "Attachments",
+    "missing": "Deleted question",
+    "approval": "Approval",
+    "school": "School name",
+    "submitter": "Submitted by",
+    "submittedAt": "Date submitted",
+    "questions": "Questions",
+    "automatic": "Automatic",
+    "boxes": "{{label}}: all options",
+    "sum": "{{column}} total",
+    "won": "{{column}} in Korean words",
+    "make": "Auto-create",
+    "remake": "Replace the current document with a new one made from the questions?",
+    "remove": "Delete",
+    "removeConfirm": "Delete this print form? Responses you received stay as they are.",
+    "empty": "See each response as a one-page document.",
+    "auto": {
+      "submitter": "Submitted by",
+      "school": "School name",
+      "submittedAt": "Date submitted",
+      "title": "Title",
+      "addressee": "{{school}}"
+    },
+    "sumOf": "{{label}} total",
+    "addSum": "Add total"
   }
 }

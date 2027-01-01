@@ -1,0 +1,82 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "수업 나눔 기록",
+  "description": "동료의 수업에서 학생의 배움을 보고 함께 이야기할 것을 남깁니다.",
+  "category": "record",
+  "payload": {
+    "title": "수업 나눔 기록",
+    "description": "동료의 수업에서 학생의 배움을 보고 함께 이야기할 것을 남깁니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "본 날",
+        "type": "date",
+        "required": true,
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "수업과 교사",
+        "type": "text",
+        "required": true,
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "눈여겨본 것",
+        "type": "multiSelect",
+        "required": true,
+        "options": [
+          "학생의 질문",
+          "모둠의 대화",
+          "과제의 깊이",
+          "교사의 발문",
+          "평가와 피드백",
+          "교실 분위기"
+        ],
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "배움이 일어난 장면",
+        "type": "textarea",
+        "required": true,
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "내 수업에 가져갈 것",
+        "type": "textarea",
+        "required": true,
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "함께 이야기하고 싶은 질문",
+        "type": "textarea",
+        "required": false,
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "수업한 교사의 답",
+        "type": "textarea",
+        "required": false,
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 6
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

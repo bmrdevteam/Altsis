@@ -1,0 +1,122 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "보건실 방문 기록",
+  "description": "방문한 학생의 증상과 처치, 보호자 연락을 표에 바로 적습니다.",
+  "category": "record",
+  "payload": {
+    "title": "보건실 방문 기록",
+    "description": "방문한 학생의 증상과 처치, 보호자 연락을 표에 바로 적습니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "날짜",
+        "type": "date",
+        "required": true,
+        "permission": "owner",
+        "visibleToRespondent": false,
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "시각",
+        "type": "time",
+        "required": true,
+        "permission": "owner",
+        "visibleToRespondent": false,
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "학생",
+        "type": "text",
+        "required": true,
+        "permission": "owner",
+        "visibleToRespondent": false,
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "증상",
+        "type": "select",
+        "required": true,
+        "options": [
+          "두통·발열",
+          "복통·소화기",
+          "호흡기",
+          "다침",
+          "피부·알레르기",
+          "마음이 힘듦",
+          "기타"
+        ],
+        "permission": "owner",
+        "visibleToRespondent": false,
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "상태",
+        "type": "textarea",
+        "required": false,
+        "permission": "owner",
+        "visibleToRespondent": false,
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "처치",
+        "type": "multiSelect",
+        "required": true,
+        "options": [
+          "휴식",
+          "약",
+          "상처 치료",
+          "냉온 찜질",
+          "상담",
+          "병원 안내"
+        ],
+        "permission": "owner",
+        "visibleToRespondent": false,
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "보낸 곳",
+        "type": "select",
+        "required": true,
+        "options": [
+          "수업 복귀",
+          "조퇴",
+          "병원",
+          "응급 이송"
+        ],
+        "permission": "owner",
+        "visibleToRespondent": false,
+        "order": 6
+      },
+      {
+        "_id": "f8",
+        "label": "보호자 연락",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "필요 없음",
+          "연락함",
+          "연락 안 됨"
+        ],
+        "permission": "owner",
+        "visibleToRespondent": false,
+        "order": 7
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "directInputMode": true,
+      "showOwnResponse": false
+    },
+    "kind": "form"
+  }
+}

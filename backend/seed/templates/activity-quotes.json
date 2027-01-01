@@ -1,0 +1,114 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "견적 비교",
+  "description": "업체 견적을 한 표로 견주고 고른 까닭을 남겨 결재를 받습니다.",
+  "category": "request",
+  "payload": {
+    "title": "견적 비교",
+    "description": "업체 견적을 한 표로 견주고 고른 까닭을 남겨 결재를 받습니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "살 것 또는 맡길 일",
+        "type": "text",
+        "required": true,
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "견적 비교표",
+        "type": "docResponse",
+        "required": true,
+        "content": "| 업체 | 금액 | 포함된 것 | 납품·완료일 | 사후 관리 |\n| --- | --- | --- | --- | --- |\n|   |   |   |   |   |\n|   |   |   |   |   |\n|   |   |   |   |   |",
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "견적서",
+        "type": "file",
+        "required": true,
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "고른 업체",
+        "type": "text",
+        "required": true,
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "고른 금액(원)",
+        "type": "number",
+        "required": true,
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "고른 기준",
+        "type": "multiSelect",
+        "required": true,
+        "options": [
+          "가격",
+          "품질",
+          "납품 시기",
+          "안전 인증",
+          "지난 거래",
+          "사후 관리"
+        ],
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "고른 까닭",
+        "type": "textarea",
+        "required": true,
+        "order": 6
+      },
+      {
+        "_id": "f8",
+        "label": "결재",
+        "type": "approval",
+        "required": true,
+        "approvalLine": {
+          "steps": [
+            {
+              "order": 0,
+              "label": "부장",
+              "mode": "pick"
+            },
+            {
+              "order": 1,
+              "label": "행정실장",
+              "mode": "pick"
+            },
+            {
+              "order": 2,
+              "label": "교장",
+              "mode": "pick"
+            }
+          ],
+          "circulation": {
+            "mode": "off",
+            "users": []
+          }
+        },
+        "order": 7
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "output": {
+      "content": "<div data-output-approval=\"f8\"></div>\n\n<h1 style=\"text-align: center\">견적 비교표</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>살 것, 맡길 일</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f1\">살 것 또는 맡길 일</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>쓴 사람</p></th><td colwidth=\"228\"><p><span data-output=\"submitter\">낸 사람</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>쓴 날</p></th><td colwidth=\"228\"><p><span data-output=\"submittedAt\">낸 날</span></p></td></tr></tbody></table>\n\n### 업체별 견적\n\n<span data-output=\"field:f2\">견적 비교표</span>\n\n### 고른 업체\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>업체</p></th><td colwidth=\"228\"><p><span data-output=\"field:f4\">고른 업체</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>금액</p></th><td colwidth=\"228\"><p><span data-output=\"field:f5\">고른 금액(원)</span>원</p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>기준</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f6\">고른 기준</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>까닭</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f7\">고른 까닭</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>붙임</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f3\">견적서</span></p></td></tr></tbody></table>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+    },
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

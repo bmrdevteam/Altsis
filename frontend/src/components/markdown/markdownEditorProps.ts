@@ -2,6 +2,7 @@
  * MarkdownEditor의 props와 편집 판단 도우미.
  */
 import type { Transaction } from "@tiptap/pm/state";
+import type { AnyExtension } from "@tiptap/core";
 import type { ExtraTool } from "./InsertTools";
 
 export type MathDialogState =
@@ -31,6 +32,8 @@ export type MarkdownEditorProps = {
   searchMentionUsers?: (query: string) => Promise<any[]>;
   /** 화면이 「삽입」에 더하는 도구 */
   toolbarMoreItems?: ExtraTool[];
+  /** 그 화면에서만 쓰는 노드. 처음 준 것을 끝까지 쓴다 */
+  extraExtensions?: AnyExtension[];
   /**
    * 사용자가 직접 내용을 고쳤을 때 부른다(입력, 붙여넣기, 마크다운 창 입력, 임시 저장 복원).
    * 불러온 값을 넣거나 유튜브·수식 변환처럼 프로그램이 바꾼 경우는 부르지 않는다.
