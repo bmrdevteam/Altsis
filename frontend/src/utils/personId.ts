@@ -12,3 +12,7 @@ export const nameWithLoginId = (person: TPerson, gap = ""): string => {
   const id = shownLoginId(person);
   return id ? `${person.userName}${gap}(${id})` : person.userName || "";
 };
+
+/** 응답 행의 제출자 아이디(보일 수 있을 때만). */
+export const rowLoginId = (row: { _respondent?: unknown; _respondentId?: string }): string =>
+  shownLoginId({ user: row._respondent, userId: row._respondentId });

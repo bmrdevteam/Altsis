@@ -1,6 +1,9 @@
+import { shownLoginId } from "utils/personId";
+
 /** 회람·선택 인원 등 객체를 [object Object] 없이 읽기 쉬운 문자열로 만든다. */
 
 type PersonLike = {
+  user?: unknown;
   userName?: string;
   userId?: string;
   value?: unknown;
@@ -11,7 +14,7 @@ export function formatPersonLabel(value: unknown): string {
   if (!value || typeof value !== "object") return "";
   const v = value as PersonLike;
   const name = typeof v.userName === "string" ? v.userName.trim() : "";
-  const id = typeof v.userId === "string" ? v.userId.trim() : "";
+  const id = typeof v.userId === "string" ? shownLoginId(v).trim() : "";
   if (name && id) return `${name} (${id})`;
   if (name) return name;
   if (id) return id;
