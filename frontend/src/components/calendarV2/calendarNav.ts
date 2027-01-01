@@ -3,7 +3,7 @@
  * 보기마다 첫날은 여기서 구한다. 그래서 보기를 바꿔도 보던 때를 잃지 않는다.
  */
 import { DateItem } from "./dateItem";
-import { ViewMode } from "./calendarTime";
+import { daysApart, ViewMode } from "./calendarTime";
 
 const MODES: ViewMode[] = ["day", "week", "month"];
 const MODE_KEY = "calendarMode";
@@ -32,3 +32,13 @@ export const shiftPeriod = (start: DateItem, mode: ViewMode, step: -1 | 1): Date
 /** 보기를 바꿀 때 기준이 되는 날. 보이는 기간에 오늘이 있으면 오늘, 없으면 보던 날. */
 export const anchorDay = (focus: DateItem, mode: ViewMode, today: DateItem): DateItem =>
   periodStart(focus, mode).text === periodStart(today, mode).text ? today : focus;
+
+/**
+ * 주 보기 제목의 「○월 n주차」. 달이 바뀌는 주는 오늘이 들어 있으면 오늘이 든 달로, 아니면 가운데 날(수요일)이 든 달로 센다.
+ * 가운데 날만 보면 1월 1일에도 「12월 5주차」였다.
+ */
+export const weekOfMonth = (start: DateItem, today: DateItem) => {
+  const day = anchorDay(start.getDateItemAfter(3), "week", today);
+  const firstWeek = periodStart(periodStart(day, "month"), "week");
+  return { year: day.yyyy, month: day.mm, week: Math.floor(daysApart(firstWeek.text, start.text) / 7) + 1 };
+};

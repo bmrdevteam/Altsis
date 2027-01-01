@@ -28,8 +28,8 @@ import { useTheme } from "contexts/themeContext";
 import AgendaPanel from "./view/AgendaPanel/Index";
 import useAgendaPanel from "./useAgendaPanel";
 import { Agenda, buildAgenda } from "./calendarAgenda";
-import { allDayKey, daysApart, dayStartAfter, dayStartInstant, queryRange, textWeekday, todayKey, visibleRange } from "./calendarTime";
-import { anchorDay, loadViewMode, periodStart, saveViewMode, shiftPeriod } from "./calendarNav";
+import { allDayKey, dayStartAfter, dayStartInstant, queryRange, textWeekday, todayKey, visibleRange } from "./calendarTime";
+import { anchorDay, loadViewMode, periodStart, saveViewMode, shiftPeriod, weekOfMonth } from "./calendarNav";
 import { occurrencePayload, wholeEventPayload } from "./eventPayload";
 
 type Props = {
@@ -115,23 +115,12 @@ const getHeaderLabels = (
         subTitle: semesterLabel,
       };
     case "week": {
-      // Calculate monthly week number using mid-week (Wednesday) to determine month
-      const midWeek = dateItem.getDateItemAfter(3);
-      const year = midWeek.yyyy;
-      const month = midWeek.mm;
-      const firstOfMonth = new DateItem({
-        fields: { yyyy: year, mm: month, dd: 1 },
-      });
-      const firstSunday = firstOfMonth.getDateItemBefore(
-        firstOfMonth.weekday()
-      );
-      const weekNum = Math.floor(daysApart(firstSunday.text, dateItem.text) / 7) + 1;
-
+      const { year, month, week } = weekOfMonth(dateItem, new DateItem({}));
       const dateRange = `${dateItem.formatText(3)} ~ ${dateItem
         .getDateItemAfter(6)
         .formatText(3)}`;
       return {
-        title: i18n.t("common:cal.weekTitle", { ym: formatLongDay({ year, month, day: 1 }, "ym"), n: weekNum }),
+        title: i18n.t("common:cal.weekTitle", { ym: formatLongDay({ year, month, day: 1 }, "ym"), n: week }),
         subTitle: semesterLabel || dateRange,
       };
     }
