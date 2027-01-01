@@ -71,6 +71,7 @@ const MarkdownEditor = ({
   draftKey,
   title,
   pageViewDefault,
+  voice,
   fill,
   onDraftRestore,
   searchMentionUsers,
@@ -595,6 +596,7 @@ const MarkdownEditor = ({
           editor={editor}
           title={title}
           pageViewDefault={pageViewDefault}
+          voice={voice}
           fullscreen={fullscreen}
           onToggleFullscreen={toggleFullscreen}
           sourceMode={viewMode !== "wysiwyg"}

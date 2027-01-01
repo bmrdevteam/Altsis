@@ -43,3 +43,5 @@ yarn-error.log*
 /deck/.test-*
 # 한글 파일을 그리는 라이브러리(scripts/syncHwpLib.js)
 /public/hwp-lib/
+# 말로 쓰기의 엔진과 모델(scripts/syncVoiceLib.js)
+/public/voice-lib/

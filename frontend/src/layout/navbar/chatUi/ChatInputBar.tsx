@@ -3,11 +3,13 @@ import {
   ReactNode,
   useEffect,
   useRef,
+  useState,
   KeyboardEvent,
   ChangeEvent,
   ClipboardEvent,
 } from "react";
 import Svg from "assets/svg/Svg";
+import VoiceField from "components/voice/VoiceField";
 import { isComposingKey } from "utils/imeEnter";
 import { canAutoFocusInput, isTyping } from "utils/touchInput";
 import { mergeComposeText, onComposeRequest } from "./composeRequest";
@@ -49,6 +51,8 @@ type Props = {
   suggestion?: string;
   /** 이 이름으로 온 「입력칸에 채워 줘」 부탁(requestCompose)을 받아 글을 채우고 커서를 끝에 둔다 */
   composeChannel?: string;
+  /** 말로 쓰기를 둔다. 대화가 바뀌면 달라지는 글자를 준다: 말하던 것이 다른 대화로 이어지지 않게 한다. */
+  voice?: string;
 };
 
 const TEXTAREA_MAX_HEIGHT_PX = 240;
@@ -75,7 +79,10 @@ const ChatInputBar = ({
   autoFocus,
   suggestion,
   composeChannel,
+  voice,
 }: Props) => {
+  /** 말하는 중. 입력칸의 단추 자리를 말로 쓰기의 줄이 쓴다 */
+  const [speaking, setSpeaking] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const latest = useRef({ value, onChange });
   latest.current = { value, onChange };
@@ -183,6 +190,7 @@ const ChatInputBar = ({
       className={style.textarea}
       value={value}
       disabled={disabled}
+      readOnly={speaking}
       placeholder={ghost}
       aria-label={inputLabel}
       onChange={handleChange}
@@ -195,24 +203,37 @@ const ChatInputBar = ({
     <span className={style.inputHint}>{centerHint}</span>
   );
 
+  const mic = voice !== undefined && (
+    <VoiceField
+      key={voice}
+      value={value}
+      onChange={onChange}
+      disabled={disabled}
+      onBusy={setSpeaking}
+      onDone={(text) => (canAutoFocusInput() ? fill(text) : onChange(text))}
+    />
+  );
+  const send = (
+    <button
+      type="button"
+      className={`${style.sendButton} ${sendActive && !sendDisabled ? style.active : ""}`}
+      disabled={sendDisabled || disabled}
+      onClick={onSend}
+      aria-label={sendTitle}
+      title={sendTitle}
+    >
+      <Svg type="send" width="20px" height="20px" />
+    </button>
+  );
   const bar = (
-    <div className={`${style.inputBar} ${toolSlot ? style.withTools : ""}`}>
+    <div className={`${style.inputBar} ${toolSlot || speaking ? style.withTools : ""}`}>
       {/* 보이는 순서대로 키보드가 옮겨 다니게, 두 줄이면 글이 먼저다 */}
-      {toolSlot ? field : leftSlot}
-      {toolSlot ? leftSlot : field}
-      {toolSlot ? <div className={style.tools}>{toolSlot}</div> : null}
-      <button
-        type="button"
-        className={`${style.sendButton} ${
-          sendActive && !sendDisabled ? style.active : ""
-        }`}
-        disabled={sendDisabled || disabled}
-        onClick={onSend}
-        aria-label={sendTitle}
-        title={sendTitle}
-      >
-        <Svg type="send" width="20px" height="20px" />
-      </button>
+      {toolSlot || speaking ? null : leftSlot}
+      {field}
+      {toolSlot && !speaking ? leftSlot : null}
+      {toolSlot && !speaking ? <div className={style.tools}>{toolSlot}</div> : null}
+      {mic}
+      {speaking ? null : send}
     </div>
   );
 
