@@ -46,7 +46,7 @@ type Props = {
 const Index = (props: Props) => {
   const { SeasonAPI, FormAPI } = useAPIv2();
 
-  const [forms, setForms] = useState<{ _id: string; title: string }[]>([]);
+  const [forms, setForms] = useState<{ _id: string; title: string }[]>();
 
   useEffect(() => {
     FormAPI.RForms({ query: { type: "syllabus", archived: false } })

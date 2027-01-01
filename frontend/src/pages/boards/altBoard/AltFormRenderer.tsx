@@ -91,6 +91,7 @@ import OutputPreview from "./output/OutputPreview";
 import OutputViewSwitch, { TOutputView } from "./output/OutputViewSwitch";
 import useWideScreen from "./output/useWideScreen";
 import outputStyle from "./output/output.module.scss";
+import head from "./builderHead.module.scss";
 import TimePicker from "components/timePicker/TimePicker";
 import FieldDocResources from "./FieldDocResources";
 import DepositCard from "./deposit/DepositCard";
@@ -125,7 +126,7 @@ import { useImportResponse } from "./useImportResponse";
 import { getDeadlineRemainingLabel } from "./activityDeadline";
 import DeadlineLabel from "./DeadlineLabel";
 import RendererCardFoot from "./RendererCardFoot";
-import { ResponseActionRail, ResponseBannerActions, TResponseAction } from "./ResponseActionBar";
+import { ResponseActionRail, ResponseBannerActions, ResponseHead, TResponseAction } from "./ResponseActionBar";
 import FormAiChatAnswer from "./FormAiChatAnswer";
 import { canUseFormAiChat } from "./formAiPermission";
 import { isAiForbidden } from "./formAiUse";
@@ -2712,6 +2713,7 @@ const AltFormRenderer = ({
     }
   }
   const railActions = isComposeMode ? [importer.action, ...responseActions] : responseActions;
+  const leaveForm = () => responseGuard.confirmLeave() && onBack();
 
   const reviewSubmittedAt = activeRow?._submittedAt
     ? formatDateTimeWithWeekday(activeRow._submittedAt)
@@ -2906,12 +2908,13 @@ const AltFormRenderer = ({
 
   return (
     <div className={style.rendererContainer}>
-      {/* 헤더: 보드 페이지 왼쪽 기준에 맞춤 (중앙 컬럼 밖).
-          새 디자인에서는 따로 두지 않고 뒤로 단추를 제목 카드 안에 둔다. */}
-      {!isModernStyle && (
+      {/* 헤더: 보드 페이지 왼쪽 기준에 맞춤 (중앙 컬럼 밖). 새 디자인은 뒤로와 단추를 위에 붙는 한 줄에 둔다. */}
+      {isModernStyle ? (
+        <ResponseHead actions={railActions} onBack={leaveForm} />
+      ) : (
         <div className={style.builderHeader}>
           <div className={style.builderHeaderLeft}>
-            <button type="button" className={style.backBtn} title={t("builder.header.back")} aria-label={t("builder.header.back")} onClick={() => responseGuard.confirmLeave() && onBack()}>
+            <button type="button" className={style.backBtn} title={t("builder.header.back")} aria-label={t("builder.header.back")} onClick={leaveForm}>
               <Svg type="chevronLeft" width="20px" height="20px" />
             </button>
             <span className={style.rendererHeaderTitle}>{form.title}</span>
@@ -2920,25 +2923,11 @@ const AltFormRenderer = ({
         </div>
       )}
 
-      <div className={`${style.rendererStack} ${beside ? outputStyle.beside : ""}`}>
+      <div className={`${style.rendererStack} ${isModernStyle ? head.under : ""} ${beside ? outputStyle.beside : ""}`}>
       {isModernStyle && renderOutline()}
       <div className={style.rendererLead}>
       {/* 양식 제목·설명 */}
       <div className={style.rendererHeader}>
-        {isModernStyle && (
-          <div className={`${style.subPageBackRow} ${style.noPrint}`}>
-            <button
-              type="button"
-              className={`${style.backBtn} ${style.rendererCardBack}`}
-              onClick={() => responseGuard.confirmLeave() && onBack()}
-              title={t("builder.header.back")}
-              aria-label={t("builder.header.back")}
-            >
-              <Svg type="chevronLeft" width="18px" height="18px" />
-              {t("builder.header.backLabel")}
-            </button>
-          </div>
-        )}
         <div className={style.rendererHeaderBody}>
           {isModernStyle && headBadges && (
             <div className={`${style.rendererEyebrow} ${style.noPrint}`}>
@@ -2952,7 +2941,7 @@ const AltFormRenderer = ({
         </div>
       </div>
 
-      {(isComposeMode || editingSubmitted) &&
+      {!isModernStyle && (isComposeMode || editingSubmitted) &&
         !(isComposeMode && isSubmitted && !canResubmit) &&
         (!actionsInBanner ||
           (isSubmitted && myRow && (canResubmit || editingSubmitted))) && (
@@ -3144,7 +3133,7 @@ const AltFormRenderer = ({
               </span>
             )}
           </div>
-          <ResponseBannerActions actions={responseActions} />
+          {!isModernStyle && <ResponseBannerActions actions={responseActions} />}
         </div>
       )}
 
@@ -3154,15 +3143,17 @@ const AltFormRenderer = ({
             <strong>{t("renderer.banner.editing")}</strong>
             {reviewSubmittedAt && <span>{t("renderer.banner.submittedAt", { time: reviewSubmittedAt })}</span>}
           </div>
-          <div className={`${style.reviewBannerActions} ${style.noPrint} ${style.hideWhenRail}`}>
-            <button
-              type="button"
-              className={style.reviewReuseBtn}
-              onClick={() => openReview(reviewIndex)}
-            >
-              {t("renderer.action.cancel")}
-            </button>
-          </div>
+          {!isModernStyle && (
+            <div className={`${style.reviewBannerActions} ${style.noPrint} ${style.hideWhenRail}`}>
+              <button
+                type="button"
+                className={style.reviewReuseBtn}
+                onClick={() => openReview(reviewIndex)}
+              >
+                {t("renderer.action.cancel")}
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -3179,7 +3170,7 @@ const AltFormRenderer = ({
             </strong>
             {reviewSubmittedAt && <span>{t("renderer.banner.submittedAt", { time: reviewSubmittedAt })}</span>}
           </div>
-          <ResponseBannerActions actions={responseActions} />
+          {!isModernStyle && <ResponseBannerActions actions={responseActions} />}
         </div>
       )}
 
@@ -3391,7 +3382,7 @@ const AltFormRenderer = ({
       {form && <OrphanAnswers fields={form.fields} data={orphanRow?.data} />}
 
       </div>
-      <ResponseActionRail actions={railActions} />
+      {!isModernStyle && <ResponseActionRail actions={railActions} />}
       </div>
       {beside && <OutputPreview {...outputProps} />}
       </div>

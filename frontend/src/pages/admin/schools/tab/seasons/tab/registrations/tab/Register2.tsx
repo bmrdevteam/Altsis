@@ -76,7 +76,7 @@ type TUser = {
 function Basic(props: Props) {
   const { UserAPI, RegistrationAPI } = useAPIv2();
 
-  const [userList, setUserList] = useState<TUser[]>([]);
+  const [userList, setUserList] = useState<TUser[]>();
   const selectedUsers = useRef<TUser[]>([]);
 
   const [resultPopupActive, setResultPopupActive] = useState<boolean>(false);

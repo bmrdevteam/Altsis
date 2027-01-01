@@ -43,7 +43,7 @@ type Props = {
 
 function Registrations(props: Props) {
   const { RegistrationAPI } = useAPIv2();
-  const [registrationList, setRegistrationList] = useState<TRegistration[]>([]);
+  const [registrationList, setRegistrationList] = useState<TRegistration[]>();
 
   useEffect(() => {
     RegistrationAPI.RRegistrations({
@@ -64,7 +64,7 @@ function Registrations(props: Props) {
         <div style={{ marginTop: "24px" }}>
           <Table
             data={
-              registrationList.map((registration: any) => {
+              registrationList?.map((registration: any) => {
                 return {
                   ...registration,
                   teacherTxt: registration.teacherId
@@ -74,7 +74,7 @@ function Registrations(props: Props) {
                     ? `${registration.subTeacherName}\n(${registration.subTeacherId})`
                     : "",
                 };
-              }) || []
+              })
             }
             defaultPageBy={50}
             control
@@ -102,7 +102,12 @@ function Registrations(props: Props) {
               {
                 text: i18n.t("admin:ai.role"),
                 key: "role",
-                type: "text",
+                type: "status",
+                status: {
+                  teacher: { text: i18n.t("admin:ai.teacher"), color: "blue" },
+                  student: { text: i18n.t("admin:goals.student"), color: "orange" },
+                  parent: { text: i18n.t("admin:c.parent"), color: "green" },
+                },
                 textAlign: "center",
               },
 

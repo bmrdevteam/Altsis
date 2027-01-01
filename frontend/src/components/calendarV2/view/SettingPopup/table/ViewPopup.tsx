@@ -195,7 +195,7 @@ const CourseView = (props: Props) => {
 
               <Table
                 type="object-array"
-                data={enrollments || []}
+                data={enrollments}
                 header={[
                   {
                     text: "No",

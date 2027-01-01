@@ -32,16 +32,20 @@ import style from "style/pages/admin/schools.module.scss";
 
 // components
 import Input from "components/input/Input";
+import { schoolLevelOf } from "utils/schoolManager";
 
 type Props = {
   userData: any;
+  /** 등급은 표와 같이 이 학교에서의 것 */
+  schoolData: { _id: string };
 };
 
-const ROLE_KEY: Record<string, "admin:c.admin" | "admin:c.manager" | "admin:c.member"> = {
+const LEVEL_KEY = {
+  owner: "admin:schools.owner",
   admin: "admin:c.admin",
   manager: "admin:c.manager",
   member: "admin:c.member",
-};
+} as const;
 
 function Basic(props: Props) {
   return (
@@ -50,7 +54,7 @@ function Basic(props: Props) {
         <div className={style.row}>
           <Input
             style={{ maxHeight: "30px" }}
-            defaultValue={ROLE_KEY[props.userData.auth] ? i18n.t(ROLE_KEY[props.userData.auth]) : props.userData.auth}
+            defaultValue={i18n.t(LEVEL_KEY[schoolLevelOf(props.userData, props.schoolData._id)])}
             appearence="flat"
             label={i18n.t("admin:c.grade")}
             disabled

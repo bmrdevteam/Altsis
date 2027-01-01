@@ -1,4 +1,4 @@
-/* 활동 편집의 머리 줄: 문항을 쓰는 동안에도 저장·공개를 누를 수 있게 화면 위에 붙어 있다 */
+/* 활동 편집·응답 작성의 머리 줄: 문항을 쓰는 동안에도 저장·공개·제출을 누를 수 있게 화면 위에 붙어 있다 */
 .head {
   position: sticky;
   z-index: 6;
@@ -11,12 +11,14 @@
   }
 }
 
-/* 새 디자인: 뒤로 · 상태 | 삭제 · 저장 · 공개. 고른 항목의 테두리 빛까지 덮게 양옆으로 조금 넓힌다 */
+/* 새 디자인: 뒤로 · 상태 | 단추들. 고른 항목의 테두리 빛까지 덮게 양옆으로 조금 넓힌다 */
 .row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  min-height: 55px;
+  box-sizing: border-box;
   margin: 0 -8px 12px;
   padding: 8px;
 
@@ -36,12 +38,40 @@
   margin: 0;
 }
 
+/* 응답 작성: 휴대폰에서도 단추들이 뒤로와 한 줄에 들게 한다 */
+:global(:root) .answer {
+  @media (max-width: 900px) {
+    .wideOnly {
+      display: none;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .actions [role="toolbar"] {
+      gap: 6px;
+    }
+
+    .actions button {
+      padding-inline: 10px;
+    }
+  }
+}
+
 /* 머리 줄 아래에서 함께 붙거나 그리로 구르는 것들은 그 높이만큼 내려선다 */
 .under {
   --builder-stick: calc(var(--stick-top, 0px) + 72px);
   scroll-margin-top: 72px;
 
-  [data-settings-section] {
+  /* 글쇠로 옮겨 간 칸도 머리 줄 밑에 숨지 않는다 */
+  [data-settings-section],
+  input,
+  textarea,
+  select {
     scroll-margin-top: 72px;
+  }
+
+  /* 안에서 따로 붙는 줄(문서 보기 전환)은 머리 줄 바로 아래에 붙는다 */
+  > * {
+    --stick-top: calc(var(--builder-stick) - 18px);
   }
 }

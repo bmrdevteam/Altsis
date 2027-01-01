@@ -24,7 +24,7 @@ const buttonColumn = (color: string) => ({
 const AcademyBackup = ({ academyId }: { academyId: string }) => {
   const { AcademyAPI } = useAPIv2();
   const { job, refresh: refreshJob } = useDriveBackupJob(academyId);
-  const [backups, setBackups] = useState<TBackup[]>([]);
+  const [backups, setBackups] = useState<TBackup[]>();
   const [opened, setOpened] = useState<TOpened | null>(null);
   const close = () => setOpened(null);
 

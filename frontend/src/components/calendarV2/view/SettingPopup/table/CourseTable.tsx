@@ -7,13 +7,14 @@ import _ from "lodash";
 import ViewPopup from "./ViewPopup";
 
 type Props = {
-  data: any[];
+  /** 받는 중이면 undefined */
+  data: any[] | undefined;
   subjectLabels: string[];
   onChange: (e: any) => Promise<void>;
 };
 
 const CourseTable = (props: Props) => {
-  const [courseList, setCourseList] = useState<any[]>([]);
+  const [courseList, setCourseList] = useState<any[]>();
   const [headerList, setHeaderList] = useState<TTableHeader[]>([]);
 
   const [courseId, setCourseId] = useState<string | undefined>(undefined);
@@ -38,7 +39,7 @@ const CourseTable = (props: Props) => {
 
   useEffect(() => {
     /* set dataList */
-    setCourseList(structuring(props.data));
+    setCourseList(props.data && structuring(props.data));
 
     /* set headerList */
     const subjectLabelHeaderList: TTableHeader[] = props.subjectLabels.map(

@@ -22,7 +22,7 @@ import Button from "components/button/Button";
 import NumberField from "components/numberField/NumberField";
 import useColumnWidths from "components/columnWidths/useColumnWidths";
 import { cellInkStyle } from "components/tableV2/cellInk";
-import { ariaSort, isSortable } from "components/tableV2/columnRole";
+import { ariaSort, isSortable, nameColumnOf } from "components/tableV2/columnRole";
 import { searchRows } from "components/tableV2/tableSearch";
 import useStickyEnd from "components/stickyEnd/useStickyEnd";
 import TablePager from "components/tablePager/TablePager";
@@ -106,6 +106,8 @@ type Props = {
 };
 
 const Table = (props: Props) => {
+  const nameColumn = nameColumnOf(props.header);
+  const nameOfRow = (row: any) => String(row[`${nameColumn?.key}`] ?? row.tableRowIndex);
   const [tableSettings, setTableSettings] = useState<{
     pageBy: number;
     pageIndex: number;
@@ -436,7 +438,13 @@ const Table = (props: Props) => {
                         // callOnChangeFunc();
                       }}
                     >
-                      <span className={style.icon}>
+                      <button
+                        type="button"
+                        role="checkbox"
+                        aria-checked={allChecked && filteredData().length !== 0 ? true : allEmpty ? false : "mixed"}
+                        aria-label={i18n.t("common:ui.table.checkAll")}
+                        className={`${style.icon} ${style.check_button}`}
+                      >
                         {allChecked && filteredData().length !== 0 ? (
                           <Svg
                             type="checkboxChecked"
@@ -452,7 +460,7 @@ const Table = (props: Props) => {
                             height="20px"
                           />
                         )}
-                      </span>
+                      </button>
                     </th>
                   );
                 default: {
@@ -786,7 +794,13 @@ const Table = (props: Props) => {
                               callOnChangeFunc();
                             }}
                           >
-                            <span className={style.icon}>
+                            <button
+                              type="button"
+                              role="checkbox"
+                              aria-checked={!!row.tableRowChecked}
+                              aria-label={nameOfRow(row)}
+                              className={`${style.icon} ${style.check_button}`}
+                            >
                               {!row.tableRowChecked ? (
                                 <Svg
                                   type="checkbox"
@@ -800,7 +814,7 @@ const Table = (props: Props) => {
                                   height="20px"
                                 />
                               )}
-                            </span>
+                            </button>
                           </td>
                         );
                       case "toggle":

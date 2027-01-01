@@ -29,11 +29,11 @@ jest.mock("./PendingApprovalsPanel", () => {
 });
 
 const board: any = { _id: "b1", name: "보드", school: "s", members: [{ user: "u1", role: "member" }] };
-const show = async (settings: object, mine: object, canManage = false) => {
+const show = async (settings: object, mine: object, canManage = false, myRole: "respondent" | null = "respondent") => {
   const form: any = { _id: "f1", title: "체험학습비", creator: "u2", isDraft: false, fields: [], settings, ...mine };
   render(
     <MemoryRouter>
-      <AltFormList board={board} forms={[form]} isLoading={false} myRole="respondent" canManage={canManage} canModifyForm={() => false} onFormClick={jest.fn()} onRespondForm={jest.fn()} onViewMyResponses={jest.fn()} onViewDrafts={jest.fn()} onCreateForm={jest.fn()} onRefresh={jest.fn()} />
+      <AltFormList board={board} forms={[form]} isLoading={false} myRole={myRole} canManage={canManage} canModifyForm={() => false} onFormClick={jest.fn()} onRespondForm={jest.fn()} onViewMyResponses={jest.fn()} onViewDrafts={jest.fn()} onCreateForm={jest.fn()} onRefresh={jest.fn()} />
     </MemoryRouter>,
   );
   await act(async () => { await Promise.resolve(); });
@@ -64,4 +64,14 @@ test("만들 수 있는 사람에게는 만드는 단추만 남긴다", async ()
   expect(screen.queryByText("0")).toBeNull();
   expect(screen.getByRole("heading", { name: "활동" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: /활동 만들기/ })).toBeInTheDocument();
+});
+
+test("보드 구성원이 아닌 학교 관리자에게는 활동을 보이되 응답할 사람으로 치지 않는다", async () => {
+  expect(await show(TODO, {}, true, null)).toEqual({ write: false, mine: false, writing: false });
+  expect(screen.getByText("체험학습비")).toBeInTheDocument();
+  expect(screen.queryByText("접근할 권한이 없습니다.")).toBeNull();
+});
+test("구성원도 관리자도 아니면 열리지 않는다", async () => {
+  await show(TODO, {}, false, null);
+  expect(screen.queryByText("체험학습비")).toBeNull();
 });
