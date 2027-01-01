@@ -1,4 +1,4 @@
-/alter-eval set=office only=of-duty-swap,of-script-add,of-notice-fix
-code=e8ecc1d93cfd1cd2d48fc792bc7fdac0eb4f8ad9
+/alter-eval set=office only=of-duty-swap,of-exam-period
+code=62eabacdf79ed7c88de397c8aed1816d554ca3bd
 at=2026-12-31T14:00+09:00
-# 섞인 부탁 (2027-01-01T09:05:53Z)
+# 섞인 부탁 (2027-01-01T09:11:44Z)
