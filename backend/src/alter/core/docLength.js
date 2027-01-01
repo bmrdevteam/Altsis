@@ -93,7 +93,7 @@ export const spokenNote = (request, canWrite = false) => {
   const { minutes, script } = spoken(request);
   if (!minutes) return "";
   const chars = (minutes * PER_MINUTE).toLocaleString("ko-KR");
-  const shape = script ? `${minutes}분짜리 대본은 읽을 말만 ${chars}자쯤입니다(1분에 ${PER_MINUTE}자). 할 일이나 요점을 적지 말고, 순서마다 그대로 읽을 말을 온전한 문장으로 끝까지 쓰세요.` : `${minutes}분 동안 소리 내어 읽는 글은 ${chars}자쯤입니다(1분에 ${PER_MINUTE}자). 제목·번호·글머리표 없이 그대로 읽을 수 있는 문장으로 쓰세요.`;
+  const shape = script ? `${minutes}분짜리 대본은 읽을 말만 ${chars}자쯤입니다(1분에 ${PER_MINUTE}자). 할 일이나 요점을 적지 말고, 순서마다 그대로 읽을 말을 온전한 문장으로 끝까지 쓰세요. 눈앞의 사람에게 말하듯 짧은 문장으로 쓰고, 부탁은 「나와 주시겠습니다」가 아니라 「나와 주세요」로 합니다. 같은 진행 말을 순서마다 되풀이하지 않으며, 사회자 자신은 「제가」입니다. 분위기를 정해 주었으면(조용히, 거창하지 않게) 인사말부터 거기에 맞춥니다.` : `${minutes}분 동안 소리 내어 읽는 글은 ${chars}자쯤입니다(1분에 ${PER_MINUTE}자). 제목·번호·글머리표 없이 그대로 읽을 수 있는 문장으로 쓰세요.`;
   return `${shape} 받은 사실이 적으면 보거나 들은 것처럼 지어내지 말고, 받은 내용의 뜻과 까닭, 듣는 사람에게 부탁하거나 제안할 일을 풀어 씁니다. 답에는 실제 글이 몇 분쯤인지 사실대로 적습니다.${canWrite ? IN_DOC : ""}`;
 };
 
