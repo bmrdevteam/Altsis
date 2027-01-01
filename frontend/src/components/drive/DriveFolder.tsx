@@ -21,6 +21,7 @@ import { TDriveCreate } from "./useDriveCreate";
 import useDriveFolder from "./useDriveFolder";
 import useDriveThumbs from "./useDriveThumbs";
 import useNarrow from "hooks/useNarrow";
+import { isTouchDevice } from "utils/touchInput";
 import style from "./drive.module.scss";
 
 type Props = {
@@ -204,7 +205,8 @@ const DriveFolder = ({ space, folder, info, go, spaces, scope, create, version, 
 
   const emptyNote = () => {
     if (folder) return <DriveEmpty title={i18n.t("boards:drive.emptyFolder")} />;
-    const key = !canWrite ? "emptyRead" : space === MY_SPACE ? "emptyMine" : "emptyBoard";
+    const whose = space === MY_SPACE ? "emptyMine" : "emptyBoard";
+    const key = !canWrite ? "emptyRead" : isTouchDevice() ? (`${whose}Touch` as const) : whose;
     return (
       <DriveEmpty title={i18n.t("boards:drive.empty")} desc={i18n.t(`boards:drive.${key}`)}>
         {canWrite && (
