@@ -51,6 +51,7 @@ export const findRecipient = async ({ academyId, seasonId, senderId, query }) =>
     .find({
       season: seasonId,
       user: { $ne: senderId },
+      role: { $ne: "parent" }, // 학부모는 1:1 메시지를 쓰지 않는다(services/parentAccess.js)
       $or: [{ userId: text }, { userName: { $regex: escapeRegex(text), $options: "i" } }],
     })
     .select("user userId userName role grade")
@@ -64,7 +65,7 @@ export const findRecipient = async ({ academyId, seasonId, senderId, query }) =>
 export const reloadRecipient = async ({ academyId, seasonId, senderId, userObjectId }) => {
   if (!userObjectId || String(userObjectId) === String(senderId)) return null;
   const registration = await Registration(academyId)
-    .findOne({ season: seasonId, user: userObjectId })
+    .findOne({ season: seasonId, user: userObjectId, role: { $ne: "parent" } })
     .select("user")
     .lean();
   if (!registration) return null;

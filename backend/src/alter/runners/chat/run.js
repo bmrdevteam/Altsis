@@ -164,7 +164,6 @@ export const runChatAgent = (args = {}) =>
     // 일정·알림·설정은 그 자리에서 확인 카드 한 장으로 끝낸다(quickDelegate.js). 챗봇은 이 스킬만 돌려 보고, 맡지 않으면 「에이전트로」를 묻는다.
     const onlyReads = prepared.ctx?.pageContext?.quickOnly === "read"; // 챗봇이 이미 받아 보고 넘긴 말(routes/alterTurnSkill.js chatOrRead)
     const quick = small && !onlyReads && !tellsDocCells(prepared) ? findQuick({ prepared, skillGate: turned.skillGate }) : null;
-    if (quick) prepared.onEvent?.("step", { message: PANEL_WORDS.stepMessage.preparingCard.ko });
     const quickly = quick ? await makeQuickCard({ prepared, skillGate: turned.skillGate, complete: small, quick }).catch(() => null) : null;
     if (quickly?.text) return { ...idleResult(quickly.text, { ...quickly, toolSteps: 1 }), model: String(prepared.provider?.model || "") };
     // 쓰는 법과 화면 자리를 묻는 말은 안내를 읽고 답한다(guideDelegate.js). 챗봇이 받은 「○○ 화면 열어 줘」도 여기서 끝난다.

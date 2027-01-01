@@ -141,3 +141,13 @@ test("「…하라고 알려 줘」는 알림을 만드는 말이고, 「일정 
   expect(names(turn("모레 아침 8시에 생기부 점검하라고 알려 줘"))).toContain("create_reminder");
   expect(names(turn("내일 9시에 회의 있는지 알려 줘"))).toBeNull();
 });
+
+test("「확인 카드 준비하는 중」은 카드를 쓰게 된 때만 말한다", async () => {
+  const stepsOf = async (said, answer) => {
+    const steps = [];
+    await make({ ...turn(said), onEvent: (_kind, { message }) => steps.push(message) }, says(answer));
+    return steps;
+  };
+  expect(await stepsOf("내일 3시에 회의 일정 넣어 줘", card({ tool: "create_calendar_event", args: { title: "회의", date: "2027-01-05", startTime: "15:00" } }))).toEqual(["확인 카드 준비하는 중…"]);
+  for (const told of ["<<<PASS>>>", "<<<NEED>>>\n날짜"]) expect(await stepsOf("내일 3시에 회의 일정 넣어 줘", told)).toEqual([]);
+});

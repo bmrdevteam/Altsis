@@ -10,6 +10,7 @@ import { newTurnFacts } from "../../agent/turnTools.js";
 import { requestLanguage } from "../../core/docContracts.js";
 import { hasDocMark } from "../../core/draftEdit.js";
 import { openCardOf } from "../../core/openCard.js";
+import { PANEL_WORDS } from "../../core/panelWords.js";
 import { priorSourcesOf } from "../../core/priorSources.js";
 import { dayKey, weekdayOf, zoneOf } from "../../core/time.js";
 import { turnOutcome } from "../../core/turnOutcome.js";
@@ -221,6 +222,8 @@ export const makeQuickCard = async ({ prepared, skillGate, complete, quick, run 
     }
     const roles = calls.length === 1 && ROLE_ID.test(String(calls[0].args?.setting || "")) && settings?.ask; // 교사·학생 가운데 누구 것인지 말하지 않았다
     if (roles) return { text: roles.question, ask: roles, usage, toolNames: [findSettings.name] };
+    // 모델이 카드를 적은 뒤에만 말한다. 묻기만 한 말은 여기까지 오지 않고 다른 길로 넘어간다.
+    prepared.onEvent?.("step", { message: PANEL_WORDS.stepMessage.preparingCard.ko });
     at.writeTurn = { issued: false };
     let confirmation = null;
     const misses = [];
