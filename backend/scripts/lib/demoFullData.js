@@ -258,8 +258,14 @@ const ARCHIVE_FORM = [
   },
 ];
 
+ARCHIVE_FORM.push(
+  { label: "성적", dataType: "array", fields: ["학년도", "과목", "점수", "반평균", "등급"].map((label) => ({ label })), authTeacher: "viewAndEditStudents", authStudent: "view", authManager: "viewAndEdit" },
+  { label: "건강", dataType: "object", fields: [{ label: "키" }, { label: "시력" }], authTeacher: "viewAndEditStudents", authStudent: "view", authManager: "viewAndEdit" }
+);
+const SCORES = [["2024", "국어", "80", "70", "B"], ["2024", "수학", "95점", "60", "A"], ["2025", "국어", "88.5", "72", "B"], ["2025", "수학", "", "65", ""], ["2025", "영어", "1,000", "75", "A"], ["2026", "국어", "0", "71", "F"], ["2026", "체육", "P", "", "P"], ["2026", "아주아주긴이름의융합과학탐구실험", "77", "80", "C"]].map(([학년도, 과목, 점수, 반평균, 등급]) => ({ 학년도, 과목, 점수, 반평균, 등급 }));
 const ARCHIVE_DATA = [
   {
+    성적: SCORES, 건강: { 키: "170", 시력: "1.0" },
     상담기록: [{ 날짜: "2026-11-03", 내용: "진로 상담. 문예 창작 동아리에 관심이 많음." }],
     독서기록: [{ "책 제목": "어린 왕자", "느낀 점": "길들인다는 말이 오래 남았다." }],
   },
@@ -504,6 +510,14 @@ export const seedFullDemo = async (base) => {
   await seedCalendar(base);
   await seedAlterExtras(base);
   await openAllFeatures(base);
+  await Academy.updateOne({ academyId: base.academyId }, { $set: { i18nEnabled: true } });
+  for (const [userId, auth, locale] of [["adminen", "admin", "en"], ["teacheren", "member", "en"], ["studenten", "member", "en"], ["parent1", "member", "ko"]]) {
+    const u = await createUser(base.academyId, base.school, { userId, userName: userId, password: base.passwords.staff, auth, tel: "010-3333-" + (1000 + userId.length) });
+    await User(base.academyId).updateOne({ _id: u._id }, { $set: { locale, ...(userId === "parent1" ? { isParent: true } : {}) } });
+    if (userId === "adminen") continue;
+    await Registration(base.academyId).create({ ...registrationBase(base.school, base.season, u), role: { parent1: "parent", teacheren: "teacher", studenten: "student" }[userId], ...(userId === "studenten" ? { grade: "2" } : {}) });
+    if (userId === "parent1") await Registration(base.academyId).updateOne({ season: base.season._id, user: base.student._id }, { $set: { parents: [{ user: u._id, userId, userName: userId }] } });
+  }
   return {
     accounts: {
       teacher2: { userId: "teacher2", password: base.passwords.staff },

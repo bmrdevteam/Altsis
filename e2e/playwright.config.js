@@ -38,8 +38,8 @@ export default defineConfig({
   fullyParallel: true,
   workers: 2,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 1 : 0,
-  reporter: process.env.CI ? [["github"], ["list"]] : "list",
+  retries: 0,
+  reporter: "list",
   use: {
     baseURL: WEB,
     locale: "ko-KR",
