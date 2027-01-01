@@ -268,6 +268,7 @@ const AI_FEATURE_LABELS = {
   archive_draft: "기록 초안",
   document_draft: "문서 초안",
   document_review: "문서 검토",
+  meeting_minutes: "회의록 정리",
   deck_draft: "발표 초안",
   sheet_draft: "시트 초안",
   site_draft: "홈페이지 초안",

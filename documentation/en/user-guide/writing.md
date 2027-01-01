@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-c683a7f6e2add2d8 -->
+<!-- guide-source-ko: sha256-aca52535c6476e2c -->
 # Writing posts and documents
 
 In a board's “Docs” tab, you write notices, budgets, and slides, and everyone reads them in the same place. Nobody has to send files back and forth by email, because you all look at the same page. Choose one of five types: document, sheet, slides, Hangul, or web page.
@@ -182,6 +182,23 @@ If anything will be lost, a window tells you before you edit. If the file is in 
 > If a form is going to an education office or another organization, download it and open it once in the Hangul program. In a document that fills its pages, even a few more letters can push the last line onto the next page.
 
 This product was developed with reference to the published Hangul document file (.hwp) specification of Hancom Inc.
+
+## Write by voice and make minutes
+
+In documents and Hangul, you can speak instead of typing. Press the microphone, “Write by voice”, at the right of the toolbar, and the words go in where your cursor is. In a document, your words keep going in the same place even if you edit somewhere else while you talk.
+
+1. Press the microphone, and allow it when your browser asks.
+2. On a device you have not used before, it downloads 39MB once. After that, it starts right away.
+3. Press “Pause” while you rest, and “Done” when you have finished.
+4. If it was a meeting, press “Make minutes”. The agenda, decisions, and to-dos go on top, and the transcript stays below. If you do not like the result, press “Undo”.
+
+- Your words turn into text on your device. Your voice is not sent or saved anywhere.
+- When you press “Make minutes”, the transcript goes to your academy's AI, with student names hidden. Only teachers and admins who can use Alter see the button.
+- It cannot tell who is speaking. An owner is filled in only when someone said a name for that to-do.
+- It writes down Korean. Names and numbers are easy to mishear, so read the text once.
+- In Hangul, if you edited elsewhere after speaking, the minutes go where your cursor is, not above the transcript.
+
+The message boxes in chat and Alter have the same microphone. Your words stay in the box, and you edit and send them yourself.
 
 ## Editing together
 

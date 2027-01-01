@@ -437,6 +437,11 @@
     },
     "한국어 문서에만 쓰는 셈말(언어가 아니라 문서의 값)": {
       "frontend/src/utils/activityOutput/tables.ts": "*"
+    },
+    "한글 편집기(rhwp-studio)가 글자를 받는 칸을 찾는 이름(그 편집기가 붙인 값)": {
+      "frontend/src/components/hwp/hwpVoice.ts": [
+        "[aria-label=\"문서 편집 입력\"]"
+      ]
     }
   }
 }

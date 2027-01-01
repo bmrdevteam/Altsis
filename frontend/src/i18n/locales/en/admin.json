@@ -409,6 +409,7 @@
       "archive_draft": "Record draft",
       "document_draft": "Document draft",
       "document_review": "Document review",
+      "meeting_minutes": "Meeting minutes",
       "activity_draft": "Activity draft",
       "skill_review": "Skill result check",
       "unknown": "Other"

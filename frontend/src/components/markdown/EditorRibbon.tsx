@@ -1,6 +1,6 @@
 import i18n from "i18n";
 import { intlLocale } from "i18n/format";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Editor } from "@tiptap/react";
 import FullscreenBar from "components/editorRibbon/FullscreenBar";
 import Ribbon, { TRibbonTab } from "components/editorRibbon/Ribbon";
@@ -9,6 +9,7 @@ import { useRibbonHost } from "components/editorRibbon/ribbonHost";
 import RibbonPopup from "components/editorRibbon/RibbonPopup";
 import useRibbonTab from "components/editorRibbon/useRibbonTab";
 import ribbon from "components/editorRibbon/ribbon.module.scss";
+import useVoiceDocument from "components/voice/useVoiceDocument";
 import DocBarIcon from "./docBarIcons";
 import { collectHeadings, countCharacters, type OutlineItem } from "./documentOutline";
 import { editorContextOf } from "./editorContext";
@@ -22,6 +23,7 @@ import SelectionCount from "./SelectionCount";
 import TableToolbar from "./TableToolbar";
 import TipTapToolbar from "./TipTapToolbar";
 import ViewTools from "./ViewTools";
+import { voiceTarget } from "./voiceWriting";
 import WordButton from "./WordButton";
 import editorStyle from "./markdown.module.scss";
 import style from "./editorTools.module.scss";
@@ -43,6 +45,8 @@ type Props = {
   onTableOpen: (open: boolean) => void;
   mention: boolean;
   extras?: ExtraTool[];
+  /** 말로 쓰기를 둔다 */
+  voice?: boolean;
 };
 
 type DocumentFacts = { headings: OutlineItem[]; characters: number };
@@ -82,6 +86,7 @@ const EditorRibbon = ({
   onTableOpen,
   mention,
   extras,
+  voice = false,
 }: Props) => {
   useEditorChromeTick(editor);
   const host = useRibbonHost();
@@ -89,6 +94,8 @@ const EditorRibbon = ({
   const { headings, characters } = useDocumentFacts(editor);
   const { pageView, togglePageView } = usePageView(editor, pageViewDefault);
   const [tab, setTab] = useRibbonTab(editorContextOf(editor));
+  const target = useMemo(() => voiceTarget(editor), [editor]);
+  const speaking = useVoiceDocument({ target, on: voice && !sourceMode });
   // 표 크기 창은 「삽입」에 있다
   useEffect(() => {
     if (tableOpen) setTab("insert");
@@ -174,9 +181,11 @@ const EditorRibbon = ({
               </span>
             )}
             {!pageViewDefault && fullscreenButton}
+            {speaking.button}
           </>
         }
       />
+      {speaking.strip}
     </>
   );
 };

@@ -1,0 +1,212 @@
+/* 말로 쓰기. 색은 CSS 변수만 쓴다. */
+.strip {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 5px 8px 5px 14px;
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--border-color);
+  background: color-mix(in srgb, var(--status-error, var(--primary-color)) 7%, var(--background-color));
+  color: var(--text-color-1);
+  font-size: 14px;
+
+  &[data-calm] {
+    background: color-mix(in srgb, var(--primary-color) 8%, var(--background-color));
+  }
+}
+
+.say {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-right: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &[role="alert"] {
+    white-space: normal;
+  }
+}
+
+.time {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.load {
+  flex: 1 1 60px;
+  min-width: 40px;
+  height: 6px;
+  accent-color: var(--primary-color);
+}
+
+.dot {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent-3);
+
+  &[data-on] {
+    background: var(--status-error, var(--primary-color));
+    animation: beat 1.4s infinite;
+  }
+}
+
+@keyframes beat {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.wave {
+  display: flex;
+  flex: 1 1 60px;
+  align-items: center;
+  gap: 2px;
+  min-width: 30px;
+  height: 22px;
+  overflow: hidden;
+
+  i {
+    flex: 0 0 3px;
+    height: 100%;
+    border-radius: 2px;
+    background: var(--accent-3);
+    transform: scaleY(0.12);
+  }
+
+  &[data-on] i {
+    background: var(--status-error, var(--primary-color));
+  }
+}
+
+.partial {
+  flex: 4 1 0;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--accent-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.button {
+  flex-shrink: 0;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--background-color);
+  color: var(--text-color-1);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &[data-kind="main"] {
+    border-color: var(--primary-color);
+    background: var(--primary-color);
+    color: var(--background-color);
+  }
+
+  &[data-kind="dark"] {
+    border-color: var(--text-color-1);
+    background: var(--text-color-1);
+    color: var(--background-color);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+}
+
+.icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.button,
+.icon,
+.round {
+  &:hover:not(:disabled) {
+    background-image: var(--hover-layer);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+  }
+}
+
+/* 채팅과 Alter의 입력칸 안 */
+.round {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--accent-3);
+  cursor: pointer;
+
+  &[data-kind="main"] {
+    background: var(--primary-color);
+    color: var(--background-color);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.4;
+  }
+}
+
+.row {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--text-color-1);
+  font-size: 14px;
+}
+
+/* 아직 바뀔 수 있는 말(글 편집기 안) */
+:global(.altsis-voice-tail) {
+  color: var(--accent-3);
+}
+
+@media (pointer: coarse) {
+  .button {
+    min-height: 40px;
+  }
+
+  .icon,
+  .round {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot[data-on] {
+    animation: none;
+  }
+}

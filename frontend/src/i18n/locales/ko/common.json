@@ -1421,5 +1421,41 @@
     "toList": "{{name}}, 목록으로 가기",
     "fold": "메뉴 접기",
     "unfold": "메뉴 펼치기"
+  },
+  "voice": {
+    "write": "말로 쓰기",
+    "download": "처음 한 번 내려받기",
+    "size": "{{done}} / {{total}}MB",
+    "ready": "준비 중…",
+    "pause": "멈춤",
+    "resume": "이어 말하기",
+    "end": "마침",
+    "ending": "마무리 중…",
+    "cancel": "취소",
+    "clear": "지우기",
+    "close": "닫기",
+    "again": "다시",
+    "written": "받아쓴 시간 {{time}}",
+    "minutes": "회의록 정리",
+    "making": "정리 중…",
+    "made": "회의록으로 정리했어요",
+    "undo": "되돌리기",
+    "place": "넣을 자리를 눌러 주세요",
+    "error": {
+      "denied": "마이크를 허용해 주세요",
+      "noMic": "마이크를 찾지 못했어요",
+      "download": "내려받지 못했어요",
+      "failed": "받아쓰지 못했어요",
+      "minutes": "정리하지 못했어요"
+    },
+    "minutesDoc": {
+      "agenda": "안건",
+      "decisions": "정한 것",
+      "todos": "할 일",
+      "task": "할 일",
+      "who": "맡은 이",
+      "due": "언제까지",
+      "said": "받아쓴 글"
+    }
   }
 }

@@ -204,6 +204,7 @@ const RoomConversation = ({
           sendActive={ready}
           sendTitle={i18n.t(onCancelEdit ? "common:msgr.edit" : "common:msgr.send")}
           focusNonce={focusNonce}
+          voice={roomKey}
           leftSlot={
             <>
               <button
