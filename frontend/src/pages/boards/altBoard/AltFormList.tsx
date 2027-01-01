@@ -44,6 +44,7 @@ import { getSchoolTodosCached, invalidateSchoolTodosCache, schoolTodosCacheKey, 
 import { isFormRespondent, owesForm } from "./formAccess";
 import { hasLocalComposeDraft } from "./formResponseLocalDraft";
 import { withoutBoardAppActivities } from "./boardAppVisibility";
+import { confirmQuizPublish } from "./confirmQuizPublish";
 
 const formMatchesKeyword = (form: TAltForm, keyword: string) => {
   const kw = keyword.trim().toLowerCase();
@@ -784,7 +785,7 @@ const AltFormList = ({
                         setActionMenu(null);
                       }}
                     >
-                      <Svg type="save" width="16px" height="16px" />
+                      <Svg type="article" width="16px" height="16px" />
                       {t("activity.saveAsTemplate")}
                     </div>
                   )}
@@ -808,6 +809,7 @@ const AltFormList = ({
                         onClick={async (e) => {
                           e.stopPropagation();
                           setActionMenu(null);
+                          if (!confirmQuizPublish(form)) return;
                           try {
                             await AltFormAPI.UAltForm({
                               params: { _id: form._id },

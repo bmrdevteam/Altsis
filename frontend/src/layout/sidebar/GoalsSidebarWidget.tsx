@@ -374,6 +374,7 @@ const GoalsSidebarWidget = ({ open, onNavigate }: Props) => {
         className={style.goals_collapsed}
         onClick={goPrimary}
         title={primaryTitle}
+        aria-label={totalRemaining > 0 ? `${primaryTitle} ${totalRemaining}` : primaryTitle}
         role="button"
         tabIndex={0}
         onKeyDown={(e) => {

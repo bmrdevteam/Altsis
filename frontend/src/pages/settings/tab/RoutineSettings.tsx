@@ -279,7 +279,7 @@ const RoutineSettings = () => {
             type="button"
             className={style.btn_primary}
             onClick={() => void save()}
-            disabled={busy || !schedulesOn || (rows.length >= limits.perUser && !editing)}
+            disabled={busy || !schedulesOn || !form.title.trim() || !form.prompt.trim() || (rows.length >= limits.perUser && !editing)}
           >
             {i18n.t("settings:act.save")}
           </button>

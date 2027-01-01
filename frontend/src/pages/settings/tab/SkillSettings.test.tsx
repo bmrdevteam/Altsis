@@ -77,13 +77,32 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-it("지운 뒤 빈 칸으로 저장하면 앞의 성공 안내는 지우고 오류만 보인다", async () => {
+const button = (name: string) => Array.from(container.querySelectorAll("button")).find((el) => el.textContent?.trim() === name)!;
+const write = (selector: string, text: string) =>
+  act(() => {
+    const box = container.querySelector(selector) as HTMLInputElement | HTMLTextAreaElement;
+    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(box), "value")!.set!.call(box, text);
+    box.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+
+it("이름이나 절차가 비어 있으면 「저장」을 누를 수 없다", async () => {
+  await mount();
+  expect(button("저장").disabled).toBe(true);
+  write("input:not([type])", "주간 점검");
+  expect(button("저장").disabled).toBe(true);
+  write("textarea", "1. 할 일을 본다.");
+  expect(button("저장").disabled).toBe(false);
+});
+
+it("지운 뒤 도구 없이 저장하면 앞의 성공 안내는 지우고 오류만 보인다", async () => {
   await mount();
   await click("지우기");
   expect(mockDb.D).toHaveBeenCalledWith({
     location: "ai/alter/skills/k1?season=season1",
   });
   expect(container.textContent).toContain("스킬을 지웠습니다.");
+  write("input:not([type])", "주간 점검");
+  write("textarea", "1. 할 일을 본다.");
   await click("저장");
   expect(mockDb.C).not.toHaveBeenCalled();
   expect(container.querySelector('[role="alert"]')?.textContent).toBeTruthy();

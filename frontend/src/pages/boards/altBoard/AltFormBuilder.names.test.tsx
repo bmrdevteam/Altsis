@@ -62,3 +62,23 @@ test("시작이 마감보다 늦으면 까닭을 알리고 저장하지 않는�
   await waitFor(() => expect(mockCreate).toHaveBeenCalled());
   expect(mockCreate.mock.calls[0][0].data.settings).toMatchObject({ openAt: expect.any(String), closeAt: null });
 });
+
+test("퀴즈 모드면 배점과 정답이 고급 설정을 열지 않아도 보이고, 정답을 고르면 빈 배점이 1점이 된다", () => {
+  open();
+  fireEvent.click(screen.getByRole("button", { name: "항목 추가" }));
+  fireEvent.change(screen.getByRole("combobox", { name: "항목 종류" }), { target: { value: "radio" } });
+  expect(screen.queryByRole("spinbutton", { name: "배점" })).toBeNull();
+  fireEvent.click(screen.getAllByText("설정", { selector: "button" }).slice(-1)[0]);
+  fireEvent.click(screen.getByRole("switch", { name: "퀴즈 모드" }));
+  fireEvent.click(screen.getAllByText("양식", { selector: "button" })[0]);
+  const points = () => screen.getByRole("spinbutton", { name: "배점" });
+  const answer = screen.getByRole("combobox", { name: "정답" });
+  expect(points()).toHaveValue(null);
+  fireEvent.change(answer, { target: { value: (answer as HTMLSelectElement).options[1].value } });
+  expect(points()).toHaveValue(1);
+  fireEvent.change(points(), { target: { value: "0" } });
+  expect(points()).toHaveValue(0);
+  fireEvent.change(points(), { target: { value: "5" } });
+  fireEvent.click(screen.getByTitle(/접/));
+  expect(screen.getByText("5점")).toBeInTheDocument();
+});

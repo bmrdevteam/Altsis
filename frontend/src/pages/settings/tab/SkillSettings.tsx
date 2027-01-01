@@ -290,7 +290,7 @@ const SkillSettings = () => {
 
       <div className={style.routine_card}>
         <FormCardHead title={editing ? i18n.t("settings:skill.editTitle") : i18n.t("settings:skill.newTitle")}>
-          <button type="button" className={style.btn_primary} onClick={save} disabled={busy}>
+          <button type="button" className={style.btn_primary} onClick={save} disabled={busy || !form.name.trim() || !form.prompt.trim()}>
             {i18n.t("settings:act.save")}
           </button>
           {editing ? (

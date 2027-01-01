@@ -1,4 +1,4 @@
-import { act, render, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import MarkdownEditor from "./MarkdownEditor";
 
 jest.mock("contexts/themeContext", () => ({
@@ -20,6 +20,7 @@ describe("MarkdownEditor onUserEdit", () => {
       <MarkdownEditor value="" onChange={onChange} onUserEdit={onUserEdit} />
     );
     await waitFor(() => expect(getEditor(container)).toBeTruthy());
+    expect(screen.getByRole("textbox", { name: "본문" })).toBe(container.querySelector(".ProseMirror"));
 
     // 서버에서 불러온 글이 들어옴(수식·유튜브 변환 포함)
     rerender(

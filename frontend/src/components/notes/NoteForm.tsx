@@ -37,6 +37,7 @@ const NoteForm = ({ note, start = "text", pictureOf, onSave, onRemove, onClose }
   const { currentUser } = useAuth();
   const canAttach = useDriveEnabled() && !currentUser?.isParent;
   const input = useRef<HTMLInputElement>(null);
+  const body = useRef<HTMLTextAreaElement>(null);
   const [text, setText] = useState(note?.text ?? "");
   const [alarm, setAlarm] = useState<TAlarm | null>(note?.at ? alarmOf(note.at) : start === "alarm" ? firstAlarm() : null);
   const [kept, setKept] = useState<TDriveItem[]>(note?.files ?? []);
@@ -47,6 +48,14 @@ const NoteForm = ({ note, start = "text", pictureOf, onSave, onRemove, onClose }
 
   const previews = useMemo(() => new Map(picked.filter(({ name }) => isPicture(name)).map((file) => [file, URL.createObjectURL(file)])), [picked]);
   useEffect(() => () => previews.forEach((url) => URL.revokeObjectURL(url)), [previews]);
+
+  // autoFocus는 커서를 글 맨 앞에 둔다. 이어 쓸 수 있게 끝으로 옮긴다
+  useEffect(() => {
+    const area = body.current;
+    if (!area) return;
+    area.setSelectionRange(area.value.length, area.value.length);
+    area.scrollTop = area.scrollHeight;
+  }, []);
 
   useEffect(() => {
     if (start === "file") input.current?.click();
@@ -118,6 +127,7 @@ const NoteForm = ({ note, start = "text", pictureOf, onSave, onRemove, onClose }
       }}
     >
       <textarea
+        ref={body}
         className={style.input}
         rows={3}
         maxLength={TEXT_MAX}
