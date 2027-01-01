@@ -12,6 +12,7 @@ import {
   FIELD_REQUIRED,
   __NOT_FOUND,
 } from "../messages/index.js";
+import { myEventsFilter } from "../services/calendarReadAccess.js";
 import { createPersonalReminder } from "../services/personalPlannerWrites.js";
 import {
   completePersonalReminder,
@@ -106,14 +107,7 @@ export const findUpcoming = async (req, res) => {
           { "recurrence.type": { $exists: false } },
           { recurrence: { $exists: false } },
         ],
-        $and: [
-          {
-            $or: [
-              { user: req.user._id },
-              { scope: "school" },
-            ],
-          },
-        ],
+        $and: [myEventsFilter(req.user)],
         start: { $gte: now, $lte: searchEnd },
       })
       .lean();
@@ -156,14 +150,7 @@ export const findUpcoming = async (req, res) => {
           { "recurrence.endDate": { $exists: false } },
           { "recurrence.endDate": null },
         ],
-        $and: [
-          {
-            $or: [
-              { user: req.user._id },
-              { scope: "school" },
-            ],
-          },
-        ],
+        $and: [myEventsFilter(req.user)],
       })
       .lean();
 

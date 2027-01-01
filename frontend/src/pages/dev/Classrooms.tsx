@@ -38,17 +38,26 @@ import Select from "components/select/Select";
 import EditorParser from "editor/EditorParser";
 
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import { seasonStatus } from "utils/seasonStatus";
 
 import style from "style/pages/admin/schools.module.scss";
 
 type Props = {};
 
 const Index = (props: Props) => {
-  const { currentSeason } = useAuth();
+  const { currentSeason, currentRegistration } = useAuth();
+  const seasonState = seasonStatus(currentRegistration, currentSeason);
   const { SyllabusAPI } = useAPIv2();
   const navigate = useAppNavigate();
 
   const [syllabusList, setSyllabusList] = useState<any[]>([]);
+
+  // 볼 학기가 없으면 다른 수업 화면(수업·전체 목록)과 같이 첫 화면으로 보낸다
+  useEffect(() => {
+    if (seasonState !== "none") return;
+    alert(i18n.t("courses:c.noSeason"));
+    navigate("/", { replace: true });
+  }, [seasonState]);
 
   const updateSyllabusList = async (classroom: string) => {
     if (!classroom || classroom === "") return setSyllabusList([]);
@@ -99,7 +108,8 @@ const Index = (props: Props) => {
   }
 
   // 새로고침·직접 주소로 열면 학기 정보를 읽기 전에 그려 흰 화면이 됐다(#813). 학기를 읽은 뒤 그린다.
-  if (!currentSeason) {
+  if (seasonState === "none") return null;
+  if (seasonState === "loading") {
     return (
       <div className={style.section}>
         <div className={style.title}>{i18n.t("pages:classrooms.title")}</div>

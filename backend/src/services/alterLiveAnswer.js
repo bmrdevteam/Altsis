@@ -7,6 +7,8 @@
 import { generateText, generateTextStream } from "./aiProvider.js";
 import { createLiveText } from "../alter/core/liveText.js";
 import { maskSensitiveText } from "../alter/core/safety.js";
+import { asksForAgent } from "./alterChatBoundary.js";
+import { askedGuides } from "./alterChatGuide.js";
 
 /** 넘김·안내 찾기 표시(alterChatBoundary.js)의 앞머리. 표시는 답 글이 아니라 보이지 않는다. */
 const MARK_START = "[[";
@@ -27,10 +29,13 @@ export const writeLive = async (request, onEvent) => {
     stopAt: MARK_START,
   });
   try {
-    return await generateTextStream(request, (chunk, show) => {
+    const out = await generateTextStream(request, (chunk, show) => {
       restore = show || restore;
       live.push(chunk);
     });
+    // 글을 쓰다가 넘김 표시로 끝난 답은 버리고 다른 호출이 새로 쓴다. 보낸 글을 그때까지 두면 남의 답처럼 보이다 통째로 바뀐다.
+    if (live.sent() && (asksForAgent(out?.text) || askedGuides(out?.text))) onEvent("delta", { text: "", reset: true });
+    return out;
   } catch (err) {
     if (live.sent() || !REFUSES_STREAM.has(Number(err?.status))) throw err;
     return generateText(request);

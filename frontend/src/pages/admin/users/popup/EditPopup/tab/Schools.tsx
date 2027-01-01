@@ -182,7 +182,7 @@ function Schools(props: Props) {
           <span style={{ fontSize: "12px", whiteSpace: "nowrap" }}>
             {i18n.t("admin:c.schoolAdmin")}
           </span>
-          <ToggleSwitch
+          <ToggleSwitch ariaLabel={i18n.t("admin:c.schoolAdmin")}
             checked={newAsManager}
             onChange={(b) => setNewAsManager(b)}
           />

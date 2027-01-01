@@ -29,6 +29,7 @@ const findAiPermissionException = (
 export const hasSchoolAiPermissionAuthority = (
   school?: Pick<SchoolLike, "aiConfig"> | null
 ) => {
+  if (typeof school?.aiConfig?.setBySchool === "boolean") return school.aiConfig.setBySchool;
   const perm = school?.aiConfig?.permission;
   return (
     hasSchoolSkillConfig(school) ||

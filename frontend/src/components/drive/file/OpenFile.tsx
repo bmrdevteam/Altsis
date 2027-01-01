@@ -4,11 +4,11 @@
  */
 import { lazy, Suspense, useEffect, useRef } from "react";
 import i18n from "i18n";
-import Loading from "components/loading/Loading";
 import { ALERT_ERROR } from "hooks/useAPIv2";
 import { DriveAPI } from "hooks/useDriveAPI";
 import { failureText, TDrivePlace } from "../driveView";
 import useDriveNotice from "../useDriveNotice";
+import { LoadingFrame } from "./FileFrame";
 import { touch } from "./untouched";
 
 const DriveFile = lazy(() => import("./DriveFile"));
@@ -57,7 +57,7 @@ const OpenFile = ({ place, go, onChanged, hasMine }: Props) => {
   return (
     <>
       {place.open && (
-        <Suspense fallback={<Loading />}>
+        <Suspense fallback={<LoadingFrame onBack={() => go({ ...place, open: "", as: "" })} />}>
           <DriveFile
             key={place.open}
             id={place.open}

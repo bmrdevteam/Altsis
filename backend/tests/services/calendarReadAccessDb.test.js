@@ -4,6 +4,7 @@
  */
 import mongoose from "mongoose";
 import { find as findEvents } from "../../src/controllers/calendarEvents.js";
+import { findUpcoming } from "../../src/controllers/reminders.js";
 import { find as findCalendars, remove as removeCalendar } from "../../src/controllers/userCalendars.js";
 import { CalendarEvent, Registration, UserCalendar } from "../../src/models/index.js";
 import { EVAL_ACADEMY, startEvalMongo, stopEvalMongo } from "../../src/alter/eval/mongo.js";
@@ -177,4 +178,21 @@ test("지금 학교를 골라도 학교를 적지 않은 활동 마감은 나온
     { ...saved, title: "다른 학교 일정", school: oid() },
   ]);
   expect(await titles(member, { scope: "personal", school: String(school) })).toEqual(["예전 마감"]);
+});
+
+test("일정 알림은 내가 속한 학교의 학교 일정과 내 일정만 나온다", async () => {
+  const mine = oid();
+  const member = person({ schools: [{ school: mine, schoolAuth: "member" }] });
+  const at = new Date(Date.now() + 2 * 60 * 60 * 1000);
+  const saved = { scope: "school", user: oid(), start: at, end: at, reminder: { enabled: true, minutesBefore: 10, useDefault: false } };
+  const daily = { recurrence: { type: "daily" } };
+  await CalendarEvent(academyId).create([
+    { ...saved, title: "우리 학교", school: mine },
+    { ...saved, title: "우리 학교 반복", school: mine, ...daily },
+    { ...saved, title: "다른 학교", school: oid() },
+    { ...saved, title: "다른 학교 반복", school: oid(), ...daily },
+    { ...saved, title: "내 일정 알림", scope: "personal", user: member._id, school: mine },
+  ]);
+  const { body } = await call(findUpcoming, member, {});
+  expect([...new Set(body.reminders.map(({ data }) => data.title))].sort()).toEqual(["내 일정 알림", "우리 학교", "우리 학교 반복"]);
 });

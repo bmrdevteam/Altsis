@@ -51,10 +51,7 @@ export const isSchoolWorkChip = (skill: TAlterSkillId) =>
 
 /** 학교 업무 칩은 학생이 아닌 교사 등록에만 보인다. 백엔드 스킬 권한과 같다. */
 export const canUseSchoolWorkChips = (auth = "", registrationRole = "") => {
-  const formStaff = auth === "owner" || auth === "admin" || auth === "manager";
-  const student =
-    !formStaff && (registrationRole === "student" || auth === "student");
-  return !student && registrationRole === "teacher";
+  return auth !== "student" && registrationRole === "teacher";
 };
 
 export const isLockedChip = (skill: TAlterSkillId) =>
@@ -75,6 +72,8 @@ export const nextSkillOnChipClick = (
 
 export type VisibleSkillChipArgs = {
   auth?: string;
+  /** 지금 학교의 학교 관리자인가(utils/schoolManager.ts isSchoolManager). 서버 스킬 권한과 같은 기준이다. */
+  schoolManager?: boolean;
   registrationRole?: string;
   suggested?: TAlterSkillId[];
   selected?: TAlterSkillId;
@@ -88,18 +87,19 @@ export type VisibleSkillChipArgs = {
  * Mode chips always show. Draft chips are page suggestions ∩ role allowance.
  * Students see only the agent chip (student mode). Members without a teacher
  * registration see no draft chips.
- * form-draft is owner, admin, and manager only. A chip already selected in
+ * form-draft is owner, admin, and school manager only. A chip already selected in
  * the current conversation stays visible when the role allows it.
  */
 export const visibleSkillChips = ({
   auth = "",
+  schoolManager = false,
   registrationRole = "",
   suggested = [],
   selected,
   images = false,
   agentOff = false,
 }: VisibleSkillChipArgs): TAlterSkillId[] => {
-  const formStaff = auth === "owner" || auth === "admin" || auth === "manager";
+  const formStaff = auth === "owner" || auth === "admin" || schoolManager;
   const student =
     !formStaff && (registrationRole === "student" || auth === "student");
   // 학생 모드는 에이전트 대화 하나만. 서버도 학생에게는 에이전트 턴만 연다.

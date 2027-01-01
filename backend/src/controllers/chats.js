@@ -41,6 +41,7 @@ import { isSchoolManager } from "../utils/schoolManager.js";
 import { toMyRoomView } from "../services/boardChatWorkspace.js";
 import { roomUnreadQuery } from "../services/boardChatThreads.js";
 import { syncLastMessageWithDelete } from "../services/boardChatMessageEdit.js";
+import { lastMessagePreview } from "../services/chatPreview.js";
 import { fail } from "../messages/sentences.js";
 
 /**
@@ -875,12 +876,7 @@ export const sendMessage = async (req, res) => {
       );
     }
 
-    let lastMessageContent = content.substring(0, 100);
-    if (messageType === "image") {
-      lastMessageContent = "[이미지]";
-    } else if (messageType === "file") {
-      lastMessageContent = `[파일] ${attachment?.fileName || ""}`;
-    }
+    const lastMessageContent = lastMessagePreview({ content, messageType, attachment });
 
     // Prepare message with signed URL for response
     const messageObj = message.toObject();

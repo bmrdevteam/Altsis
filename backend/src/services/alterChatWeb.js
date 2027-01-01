@@ -7,6 +7,7 @@ import { actorFromAlterCtx, evaluateSkillAccess, flagsFromAcademy } from "../alt
 import { asksPublicWeb } from "../alter/routing/rules/webAsk.js";
 import { recordSkillAudit } from "../alter/skills/auditPort.js";
 import webSearch, { withUnverifiedSource } from "../alter/tools/defs/webSearch.tool.js";
+import { isSchoolManager } from "../utils/schoolManager.js";
 
 export const runChatWeb = async ({
   academyId,
@@ -19,7 +20,7 @@ export const runChatWeb = async ({
   search,
 } = {}) => {
   if (!asksPublicWeb(message)) return { handled: false };
-  const actor = actorFromAlterCtx({ user, registration, isSchoolManager: false });
+  const actor = actorFromAlterCtx({ user, registration, isSchoolManager: isSchoolManager(user, school?._id) });
   const flags = flagsFromAcademy(academy, school);
   const access = evaluateSkillAccess({
     actor,

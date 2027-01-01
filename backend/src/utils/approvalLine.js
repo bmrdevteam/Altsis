@@ -871,9 +871,9 @@ export function approvalNotificationTitle(form, rowData, kind, stepLabel) {
     case "rejected":
       return `${head} · 반려됨`;
     case "stepApproved":
-      return `${head} · 「${stepLabel || "이전 단계"}」승인됨`;
+      return `${head} · ${stepLabel ? `「${stepLabel}」 단계` : "이전 단계"} 완료`;
     case "stepCancelled":
-      return `${head} · 「${stepLabel || "이전 단계"}」승인 취소`;
+      return `${head} · ${stepLabel ? `「${stepLabel}」 단계` : "이전 단계"} 취소`;
     case "approvalReopened":
       return `${head} · 최종 승인 취소`;
     case "requestWithdrawn":

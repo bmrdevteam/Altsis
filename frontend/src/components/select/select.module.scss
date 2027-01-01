@@ -121,6 +121,7 @@
 
     }
 
+    .option[data-active],
     .option:hover {
 
         background-image: var(--hover-layer);
@@ -156,6 +157,7 @@
 
     }
 
+    .option[data-active],
     .option:hover {
 
         background-image: var(--hover-layer);

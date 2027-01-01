@@ -114,6 +114,20 @@ describe("저장", () => {
     expect(screen.getByText("저장하지 않은 변경이 있습니다")).toBeTruthy();
     expect(dropDraft).not.toHaveBeenCalled();
   });
+  it("저장하고도 커서가 치던 자리에 있다", async () => {
+    await show("edit");
+    body().focus();
+    type("둘");
+    const button = screen.getByRole("button", { name: "저장" });
+    expect(fireEvent.mouseDown(button)).toBe(false); // 누르는 것만으로 초점을 가져가지 않는다
+    let finish = (_next: unknown) => {};
+    api.UContent.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    await click("저장");
+    body().blur();
+    finish(item({ version: "v2" }));
+    await settle();
+    expect(document.activeElement).toBe(body());
+  });
   it("저장하지 못하면 까닭을 말하고 내용은 그대로 둔다", async () => {
     api.UContent.mockImplementation(() => refuse("DRIVE_USER_LIMIT"));
     await show("edit");
@@ -406,6 +420,9 @@ describe("보기와 버전 기록", () => {
     api.RItem.mockRejectedValue(new Error("404"));
     await show();
     expect(screen.getByText("이 파일을 열 수 없습니다")).toBeTruthy();
+    expect(screen.getByRole("region", { name: "이 파일을 열 수 없습니다" })).toBeTruthy();
+    await click("드라이브로 가기");
+    expect(go).toHaveBeenCalledWith("");
   });
 });
 

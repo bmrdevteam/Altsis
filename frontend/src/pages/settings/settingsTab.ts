@@ -41,12 +41,7 @@ export function parseSettingsTab(raw: string | null | undefined): SettingsTab {
   return "user";
 }
 
-/** 학생으로만 쓰는 계정인가. 학교 관리자는 학생 등록이 있어도 관리자다. */
-export function isStudentOnly(auth: string | null | undefined, role: string | null | undefined): boolean {
-  return role === "student" && !["owner", "admin", "manager"].includes(String(auth || ""));
-}
-
-type OpenMenus = { isParent?: boolean; isStudent?: boolean };
+type OpenMenus = { isParent?: boolean; isStudent?: boolean; noSchool?: boolean };
 
 /** 지금 열 칸. 볼 수 없는 칸은 주소로 직접 열어도 첫 칸으로 간다. */
 export function resolveSettingsTab(
@@ -58,9 +53,10 @@ export function resolveSettingsTab(
 }
 
 /** 메뉴에 보일 칸인가. */
-export function isSettingsMenuVisible(key: string, { isParent, isStudent }: OpenMenus): boolean {
+export function isSettingsMenuVisible(key: string, { isParent, isStudent, noSchool }: OpenMenus): boolean {
   // 학부모 화면에는 Alter가 없다. 열면 권한 오류만 보였다(#2379). 학생은 칸마다 쓸 수 없다는 글만 보였다.
-  return key !== "alter" || !(isParent || isStudent);
+  // Alter는 학교에서 쓰는 것이라 소속 학교가 없는 계정(플랫폼 소유자 등)에도 없다.
+  return key !== "alter" || !(isParent || isStudent || noSchool);
 }
 
 /**

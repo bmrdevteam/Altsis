@@ -1,5 +1,5 @@
 /**
- * 자료의 작은 창 틀. 공통 Popup 안에 폭·단추 줄과 키보드 동작(열 때 첫 칸으로, 닫으면 있던 곳으로)을 더한다.
+ * 자료의 작은 창 틀. 공통 Popup 안에 폭·단추 줄을 더하고, 열 때 첫 칸에 초점을 둔다.
  */
 import { ReactNode, useEffect, useRef } from "react";
 import i18n from "i18n";
@@ -21,28 +21,16 @@ const FOCUSABLE = 'input, button:not(:disabled), [tabindex="0"]';
 const DriveDialog = ({ title, children, footer, onClose, wide }: Props) => {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const before = document.activeElement as HTMLElement | null;
     const first =
       ref.current?.querySelector<HTMLElement>("[data-autofocus]") ??
       ref.current?.querySelector<HTMLElement>("input:checked") ??
       ref.current?.querySelector<HTMLElement>(FOCUSABLE);
     first?.focus();
-    return () => before?.focus?.();
   }, []);
-
-  /** Tab이 창 밖으로 나가지 않게 한다. */
-  const keepInside = (event: React.KeyboardEvent) => {
-    if (event.key !== "Tab") return;
-    const stops = Array.from(ref.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []);
-    const edge = event.shiftKey ? stops[0] : stops[stops.length - 1];
-    if (document.activeElement !== edge) return;
-    event.preventDefault();
-    (event.shiftKey ? stops[stops.length - 1] : stops[0])?.focus();
-  };
 
   return (
     <Popup title={title} setState={onClose} closeBtn style={{ width: wide ? "640px" : "480px", maxWidth: "100%", minWidth: 0 }} contentScroll>
-      <div ref={ref} role="dialog" aria-modal="true" aria-label={title} className={style.dialog} onKeyDown={keepInside}>
+      <div ref={ref} className={style.dialog}>
         {children}
         <div className={style.dialogFooter}>{footer}</div>
       </div>

@@ -61,6 +61,20 @@ describe("답을 만드는 동안", () => {
     expect(drawn()).toBe("첫 문장이에요.");
   });
 
+  it("보낸 글을 거두면 하던 일로 돌아가고, 새 글은 처음부터 쓴다", () => {
+    const turn = createLiveTurn();
+    turn.begin();
+    render(<LiveTurn turn={turn} steps={["기록을 읽는 중…"]} onDraw={jest.fn()} />);
+    act(() => turn.append("가정통신문 초안이에요. "));
+    pass(1000);
+    act(() => turn.append("", true));
+    expect(drawn()).toBeNull();
+    expect(screen.getByRole("button")).toHaveTextContent("기록을 읽는 중…");
+    act(() => turn.append("이번 주 일정이에요. "));
+    pass(1000);
+    expect(drawn()).toBe("이번 주 일정이에요.");
+  });
+
   it("다른 대화를 보고 돌아오면 보이던 데부터 이어지고, 답이 들어오면 자리를 비운다", () => {
     const turn = createLiveTurn();
     turn.begin();

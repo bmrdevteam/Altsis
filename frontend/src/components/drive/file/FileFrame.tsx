@@ -9,6 +9,8 @@ import style from "./driveFile.module.scss";
 
 type Props = {
   item: Pick<TDriveItem, "name" | "kind" | "fileType"> | null;
+  /** 파일이 없을 때 창의 이름. 없으면 읽는 중으로 본다 */
+  label?: string;
   /** 고치는 화면의 제목 칸. 있으면 이름 자리에 대신 놓는다 */
   title?: ReactNode;
   /** 이름 옆의 표시(함께 편집, 옛 버전) */
@@ -20,7 +22,7 @@ type Props = {
   children: ReactNode;
 };
 
-const FileFrame = ({ item, title, badge, status, actions, onBack, children }: Props) => {
+const FileFrame = ({ item, label, title, badge, status, actions, onBack, children }: Props) => {
   const back = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
@@ -34,7 +36,7 @@ const FileFrame = ({ item, title, badge, status, actions, onBack, children }: Pr
   }, []);
 
   return createPortal(
-    <section className={style.screen} aria-label={item?.name ?? i18n.t("boards:drive.loading")}>
+    <section className={style.screen} aria-label={item?.name ?? label ?? i18n.t("boards:drive.loading")}>
       <header className={`${style.head} ${title ? style.headTitled : ""}`}>
         <button ref={back} type="button" className={style.back} aria-label={i18n.t("boards:drive.file.back")} onClick={onBack}>
           <Svg type="chevronLeft" width="22px" height="22px" />
@@ -61,15 +63,28 @@ const FileFrame = ({ item, title, badge, status, actions, onBack, children }: Pr
   );
 };
 
-export const HeadButton = ({ icon, label, main, pressed, disabled, onClick }: {
+/** 파일이나 편집기를 읽는 동안. 뒤의 목록이 밀리거나 비치지 않게 처음부터 화면을 채운다 */
+export const LoadingFrame = ({ onBack }: Pick<Props, "onBack">) => (
+  <FileFrame item={null} onBack={onBack}>
+    <div className={style.view}>
+      <p className={style.center} role="status">
+        {i18n.t("boards:drive.loading")}
+      </p>
+    </div>
+  </FileFrame>
+);
+
+export const HeadButton = ({ icon, label, main, pressed, disabled, keepsFocus, onClick }: {
   icon: string;
   label: string;
   main?: boolean;
   pressed?: boolean;
   disabled?: boolean;
+  /** 눌러도 치던 자리의 커서를 가져오지 않는다 */
+  keepsFocus?: boolean;
   onClick: () => void;
 }) => (
-  <button type="button" className={`${style.button} ${main ? style.buttonMain : ""}`} aria-label={label} aria-pressed={pressed} disabled={disabled} onClick={onClick}>
+  <button type="button" className={`${style.button} ${main ? style.buttonMain : ""}`} aria-label={label} aria-pressed={pressed} disabled={disabled} onMouseDown={keepsFocus ? (event) => event.preventDefault() : undefined} onClick={onClick}>
     <Svg type={icon} width="18px" height="18px" />
     <span>{label}</span>
   </button>

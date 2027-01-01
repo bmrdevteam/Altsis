@@ -13,7 +13,7 @@ import { canEditHere, modeOf } from "../driveKinds";
 import { TOpenAs } from "../driveView";
 import EditScreen from "./EditScreen";
 import { DraftDialog, LossDialog } from "./fileDialogs";
-import FileFrame from "./FileFrame";
+import FileFrame, { LoadingFrame } from "./FileFrame";
 import ReadScreen from "./ReadScreen";
 import { touch } from "./untouched";
 import type { TRename } from "./useAutoName";
@@ -123,18 +123,19 @@ const DriveFile = ({ id, onGo, ...props }: Props) => {
     };
   }, [load]);
 
-  if (first && first !== "gone") return <Opened first={first} onGo={onGo} {...props} />;
+  const close = () => onGo("");
+  if (!first) return <LoadingFrame onBack={close} />;
+  if (first !== "gone") return <Opened first={first} onGo={onGo} {...props} />;
+  const title = i18n.t("boards:drive.noAccess");
   return (
-    <FileFrame item={null} onBack={() => onGo("")}>
-      {first ? (
-        <DriveEmpty icon="file" title={i18n.t("boards:drive.noAccess")} desc={i18n.t("boards:drive.noAccessDesc")} />
-      ) : (
-        <div className={style.view}>
-          <p className={style.center} role="status">
-            {i18n.t("boards:drive.loading")}
-          </p>
-        </div>
-      )}
+    <FileFrame item={null} label={title} onBack={close}>
+      <div className={style.view}>
+        <DriveEmpty icon="file" title={title} desc={i18n.t("boards:drive.noAccessDesc")}>
+          <button type="button" className={style.button} onClick={close}>
+            {i18n.t("boards:drive.goMine")}
+          </button>
+        </DriveEmpty>
+      </div>
     </FileFrame>
   );
 };
