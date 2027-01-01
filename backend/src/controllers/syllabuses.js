@@ -633,7 +633,7 @@ export const updateV2 = async (req, res) => {
     /* 1. user가 syllabus 작성자이고 멘토가 아닌 경우 */
     if (
       user._id.equals(syllabus.user) &&
-      !_.find(syllabus.teachers, { _id: user._id }) && req.user.auth !== "manager"
+      !_.find(syllabus.teachers, { _id: user._id }) && !isSchoolManager(req.user, syllabus.school)
     ) {
       // 승인이 완료된 강의계획서는 수정할 수 없다.
       if (isFullyConfirmed(syllabus)) {
@@ -806,8 +806,8 @@ export const updateSubject = async (req, res) => {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
-    // user가 syllabus 멘토인지 확인
-    if (!_.find(syllabus.teachers, { _id: user._id }) && req.user.auth !== "manager") {
+    // user가 syllabus 멘토이거나 그 학교 관리자인지 확인
+    if (!_.find(syllabus.teachers, { _id: user._id }) && !isSchoolManager(req.user, syllabus.school)) {
       return res.status(403).send({
         message: PERMISSION_DENIED,
       });
@@ -1078,7 +1078,7 @@ export const remove = async (req, res) => {
     /* 1. user가 syllabus 작성자이고 멘토가 아닌 경우 */
     if (
       user._id.equals(syllabus.user) &&
-      !_.find(syllabus.teachers, { _id: user._id }) && req.user.auth !== "manager"
+      !_.find(syllabus.teachers, { _id: user._id }) && !isSchoolManager(req.user, syllabus.school)
     ) {
       // 수강생이 있는 경우 삭제할 수 없다
       if (syllabus.count > 0) {

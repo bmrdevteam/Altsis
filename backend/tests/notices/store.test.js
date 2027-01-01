@@ -45,7 +45,7 @@ test("종류 표가 만든 글과 키를 함께 저장한다 — 저장된 글�
   expect(inserted[0]).toMatchObject({
     category: "승인",
     title: "체험학습 신청서 · 승인 요청",
-    description: "「2차 승인」승인이 필요합니다.",
+    description: "「2차 승인」 단계의 결재가 필요합니다.",
     i18n: {
       category: { key: "cat.approval", params: {} },
       title: { key: "approval.title.request", params: { head: "체험학습 신청서" } },

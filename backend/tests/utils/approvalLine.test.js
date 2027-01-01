@@ -583,10 +583,10 @@ describe("approvalNotificationTitle", () => {
       "현장학습 · 반려됨"
     );
     expect(approvalNotificationTitle(form, data, "stepApproved", "2차")).toBe(
-      "현장학습 · 「2차」승인됨"
+      "현장학습 · 「2차」 단계 완료"
     );
     expect(approvalNotificationTitle(form, data, "stepCancelled", "담임")).toBe(
-      "현장학습 · 「담임」승인 취소"
+      "현장학습 · 「담임」 단계 취소"
     );
     expect(approvalNotificationTitle(form, data, "approvalReopened")).toBe(
       "현장학습 · 최종 승인 취소"

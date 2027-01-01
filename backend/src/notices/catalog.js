@@ -54,28 +54,29 @@ export const NOTICE_SENTENCES = Object.freeze({
   "approval.title.rejected": sentence(["head"], (p) => `${p.head} · 반려됨`),
   "approval.title.approvalReopened": sentence(["head"], (p) => `${p.head} · 최종 승인 취소`),
   "approval.title.requestWithdrawn": sentence(["head"], (p) => `${p.head} · 승인 요청 철회`),
-  "approval.title.stepApproved": sentence(["head", "step"], (p) => `${p.head} · 「${p.step}」승인됨`),
-  "approval.title.stepApprovedNth": sentence(["head", "n"], (p) => `${p.head} · 「${p.n}차 승인」승인됨`),
-  "approval.title.stepApprovedDefault": sentence(["head"], (p) => `${p.head} · 「이전 단계」승인됨`),
-  "approval.title.stepCancelled": sentence(["head", "step"], (p) => `${p.head} · 「${p.step}」승인 취소`),
-  "approval.title.stepCancelledNth": sentence(["head", "n"], (p) => `${p.head} · 「${p.n}차 승인」승인 취소`),
-  "approval.title.stepCancelledDefault": sentence(["head"], (p) => `${p.head} · 「이전 단계」승인 취소`),
+  "approval.title.stepApproved": sentence(["head", "step"], (p) => `${p.head} · 「${p.step}」 단계 완료`),
+  "approval.title.stepApprovedNth": sentence(["head", "n"], (p) => `${p.head} · 「${p.n}차 승인」 단계 완료`),
+  "approval.title.stepApprovedDefault": sentence(["head"], (p) => `${p.head} · 이전 단계 완료`),
+  "approval.title.stepCancelled": sentence(["head", "step"], (p) => `${p.head} · 「${p.step}」 단계 취소`),
+  "approval.title.stepCancelledNth": sentence(["head", "n"], (p) => `${p.head} · 「${p.n}차 승인」 단계 취소`),
+  "approval.title.stepCancelledDefault": sentence(["head"], (p) => `${p.head} · 이전 단계 취소`),
 
-  "approval.desc.requestedBy": sentence(["userName", "step"], (p) => `${p.userName}님이 「${p.step}」승인을 요청했습니다.`),
-  "approval.desc.requestedByNth": sentence(["userName", "n"], (p) => `${p.userName}님이 「${p.n}차 승인」승인을 요청했습니다.`),
+  "approval.desc.requestedBy": sentence(["userName", "step"], (p) => `${p.userName}님이 「${p.step}」 단계의 결재를 요청했습니다.`),
+  "approval.desc.requestedByNth": sentence(["userName", "n"], (p) => `${p.userName}님이 「${p.n}차 승인」 단계의 결재를 요청했습니다.`),
+  "approval.desc.requestedByDefault": sentence(["userName"], (p) => `${p.userName}님이 결재를 요청했습니다.`),
   "approval.desc.circulated": sentence(["userName"], (p) => `${p.userName}님이 문서를 회람했습니다.`),
-  "approval.desc.nextWaiting": sentence(["step"], (p) => `다음: 「${p.step}」승인 대기`),
-  "approval.desc.nextWaitingNth": sentence(["n"], (p) => `다음: 「${p.n}차 승인」승인 대기`),
-  "approval.desc.nextWaitingDefault": fixed("다음: 「다음」승인 대기"),
-  "approval.desc.needed": sentence(["step"], (p) => `「${p.step}」승인이 필요합니다.`),
-  "approval.desc.neededNth": sentence(["n"], (p) => `「${p.n}차 승인」승인이 필요합니다.`),
-  "approval.desc.neededDefault": fixed("「다음」승인이 필요합니다."),
-  "approval.desc.returned": sentence(["step"], (p) => `결재가 「${p.step}」단계로 돌아갔습니다.`),
-  "approval.desc.returnedNth": sentence(["n"], (p) => `결재가 「${p.n}차 승인」단계로 돌아갔습니다.`),
-  "approval.desc.returnedDefault": fixed("결재가 「이전 단계」단계로 돌아갔습니다."),
-  "approval.desc.withdrawn": sentence(["step"], (p) => `「${p.step}」승인 요청이 철회되었습니다.`),
-  "approval.desc.withdrawnNth": sentence(["n"], (p) => `「${p.n}차 승인」승인 요청이 철회되었습니다.`),
-  "approval.desc.withdrawnDefault": fixed("「다음」승인 요청이 철회되었습니다."),
+  "approval.desc.nextWaiting": sentence(["step"], (p) => `다음: 「${p.step}」 단계 대기`),
+  "approval.desc.nextWaitingNth": sentence(["n"], (p) => `다음: 「${p.n}차 승인」 단계 대기`),
+  "approval.desc.nextWaitingDefault": fixed("다음 단계 결재 대기"),
+  "approval.desc.needed": sentence(["step"], (p) => `「${p.step}」 단계의 결재가 필요합니다.`),
+  "approval.desc.neededNth": sentence(["n"], (p) => `「${p.n}차 승인」 단계의 결재가 필요합니다.`),
+  "approval.desc.neededDefault": fixed("결재가 필요합니다."),
+  "approval.desc.returned": sentence(["step"], (p) => `결재가 「${p.step}」 단계로 돌아갔습니다.`),
+  "approval.desc.returnedNth": sentence(["n"], (p) => `결재가 「${p.n}차 승인」 단계로 돌아갔습니다.`),
+  "approval.desc.returnedDefault": fixed("결재가 이전 단계로 돌아갔습니다."),
+  "approval.desc.withdrawn": sentence(["step"], (p) => `「${p.step}」 단계의 결재 요청이 철회되었습니다.`),
+  "approval.desc.withdrawnNth": sentence(["n"], (p) => `「${p.n}차 승인」 단계의 결재 요청이 철회되었습니다.`),
+  "approval.desc.withdrawnDefault": fixed("결재 요청이 철회되었습니다."),
 
   "form.reminder.title": sentence(["formTitle"], (p) => `${p.formTitle} - 응답 요청`),
   "form.reminder.description": fixed("아직 응답하지 않은 양식이 있습니다."),
@@ -114,10 +115,10 @@ const asIs = (text) => ({ text });
  * 결재 단계 이름이 들어가는 문장. 이름이 없으면 기본 낱말 문장(…Default), 순서로 붙은 이름(「N차 승인」·"Approval step N",
  * utils/autoStepLabel.js)이면 …Nth, 그 밖에는 지은 이름을 값으로.
  * 영어 꼴 이름은 저장되는 글을 바꾸지 않는다(이름이 든 옛 글 그대로). 키만 …Nth로 붙여 다른 언어로 그릴 때 그 언어의 기본 이름이 된다.
- * `noDefault`인 문장은 이름이 없을 때도 옛 글과 같게 만들고 키만 뺀다.
+ * 단계 이름은 「담임」일 수도 「1차 승인」일 수도 있어 뒤에 「승인」을 붙이지 않고 「단계」로 받는다(「1차 승인」승인을 요청…이 됐다).
  */
-const stepSay = (base, label, extra = {}, { noDefault = false } = {}) => {
-  if (!label && !noDefault) return say(`${base}Default`, extra);
+const stepSay = (base, label, extra = {}) => {
+  if (!label) return say(`${base}Default`, extra);
   const auto = parseAutoStepLabel(label);
   const named = say(base, { ...extra, step: label });
   if (!auto) return named;
@@ -170,7 +171,7 @@ export const notices = Object.freeze({
 
   /** 제출 직후 첫 승인자에게. */
   approvalRequestedBy: ({ form, rowData, userName, stepLabel }) =>
-    fields({ category: approvalCat(), title: approvalTitleSay(form, rowData, "request"), description: stepSay("approval.desc.requestedBy", stepLabel, { userName }, { noDefault: true }) }),
+    fields({ category: approvalCat(), title: approvalTitleSay(form, rowData, "request"), description: stepSay("approval.desc.requestedBy", stepLabel, { userName }) }),
   circulated: ({ form, rowData, userName }) =>
     fields({ category: say("cat.circulation"), title: approvalTitleSay(form, rowData, "circulation"), description: say("approval.desc.circulated", { userName }) }),
   /** 최종 승인·반려. 사유는 쓴 사람의 글이다. */

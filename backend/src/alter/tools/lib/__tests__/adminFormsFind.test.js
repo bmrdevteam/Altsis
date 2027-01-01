@@ -33,6 +33,11 @@ describe("이름이 맞는 관리자 양식을 모두 준다(#1242 21라운드)"
     ];
     const out = await adminFormElsewhere({ academyId: "a", user: { _id: "u1", auth: "member", schools: [] }, deps: { findAdminForms: async () => rows } }, "[Muse 시험]");
     expect(out).toBeNull();
+    // 계정은 멤버여도 학교에서 관리자로 정한 사람은 양식 화면을 연다. 다른 학교 양식은 여전히 뺀다.
+    const head = { _id: "u2", auth: "member", schools: [{ school: "own", schoolAuth: "manager" }] };
+    const found = await adminFormElsewhere({ academyId: "a", user: head, deps: { findAdminForms: async () => rows } }, "[Muse 시험]");
+    expect(found.summary).toContain("신청 양식 2");
+    expect(found.summary).not.toContain("다른 학교");
     const mine = await adminFormElsewhere({ academyId: "a", user: admin, deps: { findAdminForms: async () => rows.slice(0, 1) } }, "[Muse 시험]");
     expect(mustSayLines(mine.mustSay)).toEqual([]);
   });

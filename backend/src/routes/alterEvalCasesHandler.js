@@ -6,16 +6,16 @@
 import { EVAL_CASE_SETS } from "../alter/eval/live/cases/index.js";
 import { FAMILIES } from "../alter/eval/live/cases/baseline.js";
 import { checkCase, judgePacket, summarizeQuality } from "../alter/eval/live/qualityScore.js";
+import { isOwnerOrAnySchoolManager } from "../utils/schoolManager.js";
 
 const MAX_RUNS = 200;
-const canMeasure = (user) => ["owner", "admin", "manager"].includes(user?.auth);
 const setOf = (name) => {
   const key = String(name || "haetsal");
   return Object.prototype.hasOwnProperty.call(EVAL_CASE_SETS, key) ? EVAL_CASE_SETS[key] : null;
 };
 
 export const listEvalCases = (req, res) => {
-  if (!canMeasure(req.user)) return res.status(403).send({ message: "PERMISSION_DENIED" });
+  if (!isOwnerOrAnySchoolManager(req.user)) return res.status(403).send({ message: "PERMISSION_DENIED" });
   const set = setOf(req.query?.set);
   if (!set) return res.status(404).send({ message: "CASES_NOT_FOUND" });
   return res.status(200).send({ cases: set.cases });
@@ -26,7 +26,7 @@ export const listEvalCases = (req, res) => {
  * 여러 턴 문제는 마지막 done과 턴 합(tokens·toolSteps)을 보낸다.
  */
 export const scoreEvalRun = (req, res) => {
-  if (!canMeasure(req.user)) return res.status(403).send({ message: "PERMISSION_DENIED" });
+  if (!isOwnerOrAnySchoolManager(req.user)) return res.status(403).send({ message: "PERMISSION_DENIED" });
   const set = setOf(req.body?.set);
   if (!set) return res.status(404).send({ message: "CASES_NOT_FOUND" });
   const runs = Array.isArray(req.body?.runs) ? req.body.runs.slice(0, MAX_RUNS) : [];
