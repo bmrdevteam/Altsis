@@ -165,6 +165,7 @@
     "requestsN": "Requests {{n}}",
     "issuesN": "Issued {{n}}",
     "cancelRequest": "Cancel request",
+    "cancelRequestConfirm": "Cancel this request?",
     "issueAgain": "Issue again",
     "issueNo": "No. {{no}}",
     "editionDate": "Ed. {{edition}} · {{date}}",
