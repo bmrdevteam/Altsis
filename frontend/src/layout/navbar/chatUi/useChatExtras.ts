@@ -75,7 +75,7 @@ export function useChatExtrasSocket(opts: {
   socket?: Socket | null;
   roomId?: string | null;
   setMessages: Dispatch<SetStateAction<TChatMessage[]>>;
-  onRoomRead?: (userId: string, lastReadAt: string) => void;
+  onRoomRead?: (userId: string, lastReadAt: string, user?: string) => void;
 }) {
   const { socket, roomId, setMessages, onRoomRead } = opts;
 
@@ -96,11 +96,12 @@ export function useChatExtrasSocket(opts: {
     const handleRoomRead = (data: {
       room: string;
       userId: string;
+      user?: string;
       lastReadAt: string;
     }) => {
       if (String(data.room) !== String(roomId)) return;
       if (!data.userId || !data.lastReadAt) return;
-      onRoomRead?.(data.userId, data.lastReadAt);
+      onRoomRead?.(data.userId, data.lastReadAt, data.user);
     };
 
     const handleEdited = (data: {

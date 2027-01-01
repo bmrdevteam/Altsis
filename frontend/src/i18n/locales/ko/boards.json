@@ -300,6 +300,8 @@
     "writers": "작성 권한",
     "noWriters": "선택된 작성자가 없습니다.",
     "pickMembersFirst": "먼저 멤버를 선택해주세요.",
+    "parentsSeeMembers": "학부모에게 멤버 명단 보이기",
+    "parentsSeeMembersHint": "끄면 학부모에게는 교직원만 보입니다. 켜도 아이디는 보이지 않습니다.",
     "notifTitle": "알림 설정",
     "chatTitle": "채팅 설정",
     "chatOn": "채팅 활성화"
