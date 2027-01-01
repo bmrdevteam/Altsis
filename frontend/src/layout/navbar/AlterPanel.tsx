@@ -60,6 +60,8 @@ import type { TAlterNotice } from "contexts/alterPending";
 import { redeemConfirmation, waitForConfirmationResult } from "./alterUi/confirmationApi";
 import { resumeLabelShown, useConfirmationResume } from "./alterUi/useConfirmationResume";
 import { useAskConfirm } from "./alterUi/useAskConfirm";
+import { useNavbarPanelOpen } from "./useNavbarPanel";
+import useEscapeLayer from "components/popup/useEscapeLayer";
 import { useTaskResume } from "./alterUi/useTaskResume";
 import OpenTasksChip, { tasksRefreshKey } from "./alterUi/OpenTasksChip";
 import { takeCarriedAsk } from "./alterUi/carriedAsk";
@@ -239,6 +241,7 @@ type Props = {
 
 const AlterPanel = ({ onClose }: Props) => {
   const [isExpanded, setIsExpanded] = useState(false);
+  const besideChat = useNavbarPanelOpen("chat"); // 크게 연 메시지 옆: 자리를 나눠 쓰니 「크게」가 없고, 메시지를 바로 누르게 바깥 누름 받이도 없다
   const navigate = useAppNavigate();
   const {
     currentSeason,
@@ -3829,7 +3832,7 @@ const AlterPanel = ({ onClose }: Props) => {
   // 상단 채팅과 같은 세 가지 크기: 팝업, 크게(옆으로 넓게), 전체 화면(상단바 아래 가득).
   const sizeControls = {
     isExpanded,
-    onToggleExpand: isFullscreen ? undefined : () => setIsExpanded((v) => !v),
+    onToggleExpand: isFullscreen || besideChat ? undefined : () => setIsExpanded((v) => !v),
     isFullscreen,
     onToggleFullscreen: toggleFullscreen,
   };
@@ -4859,10 +4862,11 @@ const AlterPanel = ({ onClose }: Props) => {
 
   return (
     <ChatPanelShell
-      variant={isFullscreen ? "fullscreen" : isExpanded ? "expanded" : "default"}
+      variant={isFullscreen ? "fullscreen" : isExpanded && !besideChat ? "expanded" : "default"}
       tone="assistant"
       // 상단 채팅과 같은 팝업이다. 다른 곳을 누르면 닫힌다(하던 일은 닫혀도 이어지고, 다시 열면 그대로다).
       onOverlayClick={onClose}
+      showOverlay={!besideChat}
       // 팝업(학기·사용자 자세히)이 열려 있어도 그 위에 보이고 눌린다(#965). 바깥 누름 받이도 함께 올린다.
       className={`${chatUiStyle.panelAboveDialogs}${isFullscreen ? ` ${style.panelWide}` : ""}`}
       overlayClassName={chatUiStyle.overlayAboveDialogs}

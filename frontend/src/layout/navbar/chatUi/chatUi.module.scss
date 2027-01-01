@@ -1182,6 +1182,17 @@
   width: 100vw;
 }
 
+/* Alter와 함께 열린 메시지는 Alter(오른쪽 8px, 너비 520px)의 왼쪽에 선다. 나란히 설 너비가 없으면 메시지가 닫힌다(Chat.tsx). */
+:global(:root) .panel.panelBesideAlter {
+  right: 536px;
+  max-width: calc(100vw - 536px);
+
+  &.panelFullscreen {
+    right: 536px;
+    width: auto;
+  }
+}
+
 /* 좁은 화면에서는 크게 보기가 이미 화면 전체라 전체 화면 버튼을 숨긴다 */
 @media (max-width: 719px) {
   .fullscreenBtn {

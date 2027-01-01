@@ -72,6 +72,8 @@ type Props = {
   beside?: boolean;
   /** 지금 목록과 대화를 나란히 둔 큰 창인가(창 밖에서 읽는다) */
   isWideRef?: MutableRefObject<boolean>;
+  /** Alter가 오른쪽에 함께 열려 있다. 그 왼쪽에 선다 */
+  besideAlter?: boolean;
   rooms: TChatRoom[];
   boardRooms?: TChatRoom[];
   archivedRooms?: TChatRoom[];
@@ -83,7 +85,7 @@ type Props = {
   onRoomLeft: () => void;
 };
 
-const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, initialFullscreen, beside, isWideRef, rooms, boardRooms = [], archivedRooms = [], socket, onClose, onRoomSelect, onRoomUpdated, onNewChatCreated, onRoomLeft }: Props) => {
+const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, initialFullscreen, beside, besideAlter, isWideRef, rooms, boardRooms = [], archivedRooms = [], socket, onClose, onRoomSelect, onRoomUpdated, onNewChatCreated, onRoomLeft }: Props) => {
   const { currentUser } = useAuth();
   // 새 디자인 스타일: 크게 보면 목록과 대화를 나란히 둔다
   const compact = useTheme().designStyle === "modern";
@@ -687,6 +689,7 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
         variant={isFullscreen ? "fullscreen" : isExpanded ? "expanded" : "default"}
         onOverlayClick={handleClose}
         showOverlay={!beside || isExpanded || isFullscreen}
+        className={besideAlter ? chatUiStyle.panelBesideAlter : undefined}
       >
         {split ? (
           <div className={`${style.chat_window} ${style.chat_split}`}>
