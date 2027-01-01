@@ -302,6 +302,8 @@ export type TAiUse = {
 };
 export type TAiUsePlace = "search" | "ideas" | "spelling" | "translate";
 
+export type TActivityOutput = { content: string };
+
 export type TAltForm = {
   _id: string;
   board: string;
@@ -323,6 +325,8 @@ export type TAltForm = {
   /** 양식 스코프 결재·회람 그룹 */
   approvalGroups?: TApprovalPersonGroup[];
   settings: TAltFormSettings;
+  /** 출력 양식: 낸 응답을 문서 한 장으로 보이는 글(utils/activityOutput) */
+  output?: TActivityOutput;
   sheet: string;
   isActive: boolean;
   /** 비공개(true): 작성자만 목록·열람 / 공개(false) */
