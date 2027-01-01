@@ -102,7 +102,7 @@ const ownShape = async ({ input, ctx }, kind) => {
 };
 
 /** 종류 이름을 말하지 않은 글(「다친 일을 경위서로」). 판단하는 호출에는 이 이름으로 적는다. */
-const ANY_DOC = "any";
+export const ANY_DOC = "any";
 const ANY_DOC_NAME = "보이거나 나눠 주거나 보낼 글(읽기 자료, 계획, 공문, 경위서, 정산서, 안건 설명, 편지)";
 /** 글에 날짜나 교실이 나오기만 해도 잡히는 갈래. 일정을 넣거나 보드에 올리라는 말은 판단하는 호출이 가린다. */
 const WORDS_ONLY = ["schedule", "classroom", "board"];

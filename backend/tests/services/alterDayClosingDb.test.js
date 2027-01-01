@@ -59,3 +59,17 @@ test("활동 이름을 말하지 않으면 마감이 있고 안 낸 사람이 �
   expect(mine.summary).toContain("되묻지 말고");
   expect(await found("member", me, "2027-06-01T00:00:00Z")).toBeNull();
 });
+
+test("내 활동은 모두 냈는데 학교의 다른 활동에 안 낸 사람이 있으면 관리자에게는 그것을 찾아 준다", async () => {
+  const gaon = String((await User(EVAL_ACADEMY).findOne({ userName: "가온" }))._id);
+  const roles = Board(EVAL_ACADEMY).collection;
+  await roles.updateOne({ _id: scienceBoard }, { $unset: { [`altBoardRole.${gaon}`]: "" } });
+  await roles.updateOne({ _id: koreanBoard }, { $set: { [`altBoardRole.${gaon}`]: "respondent" } });
+  const found = (schoolAuth) => loadMissingActivities({ academyId: EVAL_ACADEMY, school: { _id: school }, user: { _id: me, userId: "t", auth: "member", schools: [{ school, schoolAuth }] }, now: "2026-12-31T05:00:00Z" });
+  const wide = await found("manager");
+  expect(wide.forms.map((row) => [row.form, row.missingNames])).toEqual([["낭송 녹음", ["가온"]]]);
+  expect(wide.summary).toContain("관리자로 볼 수 있는");
+  const narrow = await found("member");
+  expect(narrow.forms).toEqual([]);
+  expect(narrow.summary).toContain("낼 사람이 정해지지 않은");
+});

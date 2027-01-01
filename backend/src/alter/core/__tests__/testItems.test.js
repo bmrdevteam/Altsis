@@ -1,4 +1,4 @@
-import { askedLength, lengthMiss, spokenMinutes, spokenNote } from "../docLength.js";
+import { askedLength, lengthLine, lengthMiss, spokenMinutes, spokenNote } from "../docLength.js";
 import { askedOptions, itemsOnPaper, optionMiss, testItemsNote } from "../testItems.js";
 
 describe("문항과 활동지의 짜임", () => {
@@ -42,7 +42,7 @@ describe("말하는 시간으로 정한 분량", () => {
     const said = "1) 단톡방 안내. 17명\n2) 5분쯤 되는 여는 말 대본. 인사와 약속\n모임은 18시 30분이야";
     expect(spokenMinutes(said)).toBe(5);
     expect(spokenNote(said)).toContain("온전한 문장");
-    expect(lengthMiss(said, "가".repeat(700), "여는 말 대본")).toEqual({ asked: 1500, real: 700 });
+    expect(lengthMiss(said, "가".repeat(700), "여는 말 대본")).toEqual({ asked: 1500, real: 700, aloud: true });
     expect(lengthMiss(said, "가".repeat(700), "단톡방 안내")).toBeNull();
     expect(spokenMinutes("45분 수업 대본 써 줘")).toBe(0);
     expect(spokenMinutes("모임이 18시 30분으로 바뀌었어. 대본 고쳐 줘")).toBe(0);
@@ -53,6 +53,13 @@ describe("말하는 시간으로 정한 분량", () => {
       expect(askedLength(said)).toBe(900);
     }
     expect(spokenMinutes("대본 써 줘, 회의는 3분 뒤야")).toBe(0);
+  });
+  test("시간을 정한 대본은 제목과 무대 지시, 말하는 사람 이름을 빼고 읽을 말만 센다", () => {
+    const script = (size) => `# 개회식 대본\n*낭독 시간: 약 3분*\n\n## 1. 개회 (모두 일어선다)\n**사회자:** ${"가".repeat(size)}\n(잠시 멈춤 ${"나".repeat(300)})\n| 순서 | 시간 |\n|---|---|`;
+    const said = "개회식에서 3분 동안 읽을 대본 써 줘";
+    expect(lengthMiss(said, script(570), "개회식 대본")).toEqual({ asked: 900, real: 570, aloud: true });
+    expect(lengthLine(lengthMiss(said, script(570), "개회식 대본"))).toContain("읽을 말만 570자");
+    expect(lengthMiss(said, script(800), "개회식 대본")).toBeNull();
   });
   test("수업 시간이나 회의 시간은 글의 분량이 아니다", () => {
     expect(askedLength("도입 5분, 읽을 거리 10분으로 수업안 써 줘")).toBe(0);
