@@ -59,9 +59,10 @@ const deny = (code, status) => ({ ok: false, code, status });
 
 /**
  * @param {object} item 학교 기록 양식 항목(School.formArchive[])
- * @param {{ manager?: boolean, self?: boolean, userId?: unknown, studentReg?: object|null, teacher?: boolean }} facts
+ * @param {{ manager?: boolean, self?: boolean, userId?: unknown, studentReg?: object|null, teacher?: boolean, parentAccount?: boolean }} facts
  *   manager: 그 학교 관리자, self: 그 기록이 내 것, studentReg: 그 학생 등록(undefined는 아직 읽지 않음, null은 없음),
- *   teacher: 그 학생 학기에 내가 교사로 등록돼 있음
+ *   teacher: 그 학생 학기에 내가 교사로 등록돼 있음,
+ *   parentAccount: 학부모 전용 계정(전에 담임이어서 등록에 이름이 남아 있어도 교사 길이 없다, services/duty.js)
  * @returns {{ ok: true, path: "manager"|"studentSelf"|"teacherAll"|"teacherMine" }
  *   | { ok: false, code: string, status: number }
  *   | { ok: false, pending: "all"|"mine" }} pending: 학생 등록(과 교사 등록)을 읽은 뒤 다시 부른다.
@@ -76,7 +77,7 @@ export const decideArchiveEdit = (item, facts = {}) => {
 
 /** 교사 경로 판정(보기·쓰기 공통). teacherPath가 ""이면 길이 없다. */
 const decideTeacher = (teacherPath, facts) => {
-  if (!teacherPath) return deny(ARCHIVE_DENIED.NO_PERMISSION_PATH, 400);
+  if (!teacherPath || facts.parentAccount) return deny(ARCHIVE_DENIED.NO_PERMISSION_PATH, 400);
   if (facts.studentReg === undefined) return { ok: false, pending: teacherPath };
   if (!facts.studentReg) return deny(ARCHIVE_DENIED.STUDENT_OUT_OF_SCOPE, 403);
   if (teacherPath === "all") return facts.teacher ? allow("teacherAll") : deny(ARCHIVE_DENIED.NO_PERMISSION_PATH, 403);

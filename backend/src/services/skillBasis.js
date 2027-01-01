@@ -12,6 +12,7 @@ import { basisOf, eventPhrase, listSchoolCalendarEvents, stripMarkdown, wantedBa
 import { isStaffAuth } from "./aiLibraryAcl.js";
 import { maskSensitiveText } from "./aiSafety.js";
 import { boardAccess } from "./boardAccess.js";
+import { isCourseTeacher, isMaker } from "./duty.js";
 import { withPostVisibilityFields } from "./postVisibilityFields.js";
 import { loadBoardMaterial } from "./skillMaterials.js";
 import { dayKey, schoolTimeZone, wallToUtc } from "../utils/schoolTime.js";
@@ -48,7 +49,7 @@ const placeOf = ({ academyId, user, boardId, syllabusId }) => {
     const id = syllabusId || (await place.board())?.syllabus;
     if (!mongoose.isValidObjectId(id)) return null;
     const found = await Syllabus(academyId).findById(id).select("season school user teachers classTitle").lean();
-    const teaches = found && [found.user, ...(found.teachers || []).map(({ _id }) => _id)].some((one) => String(one) === String(user._id));
+    const teaches = found && (isMaker(user, found.user) || isCourseTeacher(user, found));
     return teaches || (found && isStaffAuth(user.auth, user, found.school)) ? found : null;
   };
   const place = { board: () => (board ??= readBoard()), course: () => (course ??= readCourse()) };

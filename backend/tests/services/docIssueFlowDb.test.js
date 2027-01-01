@@ -4,9 +4,10 @@
  * - 신청 → 양식 결재선(담임 고르기 → 교장 지정) → 마지막 승인 때 발급, 발급번호·판·앞 판 바뀜
  * - 반려는 사유 필수, 결재 차례가 아니면 못 누름, 신청자만 결재 전 취소
  */
+jest.mock("../../src/utils/webSocket.js", () => ({ getIoChat: () => null, getIoNotification: () => null }));
 jest.mock("../../src/services/notifications.js", () => ({
+  ...jest.requireActual("../../src/services/notifications.js"),
   sendAutoNotification: jest.fn(async () => []),
-  notifyNotificationsChecked: jest.fn(),
 }));
 
 import mongoose from "mongoose";

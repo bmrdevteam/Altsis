@@ -8,6 +8,7 @@ import { AltForm, AltFormFavorite } from "../models/index.js";
 import { findLiveBoard } from "../services/liveFormBoard.js";
 import { isFormMember } from "../services/altForms.js";
 import { boardAccess } from "../services/boardAccess.js";
+import { isMaker } from "../services/duty.js";
 
 import {
   FIELD_REQUIRED,
@@ -57,7 +58,7 @@ export const create = async (req, res) => {
     const viewer = await boardAccess(req.user.academyId, board, req.user);
 
     if (form.isDraft) {
-      const isCreator = form.creator && form.creator.equals(req.user._id);
+      const isCreator = isMaker(req.user, form.creator);
       if (!isCreator) {
         return res.status(403).send({ message: PERMISSION_DENIED });
       }

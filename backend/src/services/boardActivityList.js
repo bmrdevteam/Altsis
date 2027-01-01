@@ -9,13 +9,12 @@
  * 웹앱(kind "app")은 활동 탭에 나오지 않는다(화면 boardAppVisibility.ts). 응답 API는 웹앱도 돌려주므로 Alter 쪽에서만 거른다.
  */
 import { isFormMember } from "./altForms.js";
-
-const idText = (value) => (value == null ? "" : String(value?._id ?? value));
+import { isMaker } from "./duty.js";
 
 /** 활동 탭 목록에 이 사람에게 보이는 활동인가(웹앱 제외 전). */
 export const isOnBoardActivityList = (form, board, user, schoolRole = null) => {
   if (!form || form.isActive === false) return false;
-  if (form.isDraft) return Boolean(idText(form.creator)) && idText(form.creator) === idText(user?._id);
+  if (form.isDraft) return isMaker(user, form.creator);
   return isFormMember(form, board, user, schoolRole);
 };
 
