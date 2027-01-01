@@ -319,11 +319,7 @@ const Index = (props: Props) => {
           </label>
         </div>
 
-        {props.occurrenceScope === "this" ? (
-          <div className={`${style.row} ${style.note}`}>
-            {i18n.t("common:cal.form.thisOnlyNote")}
-          </div>
-        ) : (
+        {props.occurrenceScope !== "this" && (
         <div className={style.row}>
           <Select
             label={i18n.t("common:cal.form.repeat")}
