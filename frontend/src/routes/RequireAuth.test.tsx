@@ -1,4 +1,6 @@
 /** 관리 화면의 문은 계정 등급이 아니라 소속으로 정한 학교 관리자를 본다(서버 isAdManager와 같은 규칙). */
+import fs from "fs";
+import path from "path";
 import { act, render, screen } from "@testing-library/react";
 import { createMemoryRouter, MemoryRouter, Route, RouterProvider, Routes } from "react-router-dom";
 import RequireAuth from "./RequireAuth";
@@ -80,4 +82,13 @@ test("막힌 주소에서 첫 화면으로 간 뒤 「뒤로」를 누르면 그
   await act(() => router.navigate(-1));
   expect(screen.getByText("보드")).toBeInTheDocument();
   expect(window.alert).toHaveBeenCalledTimes(1);
+});
+
+test("학교 주소의 관리 화면은 모두 감싸개 안에 있다", () => {
+  const source = fs.readFileSync(path.join(__dirname, "RouterPage.tsx"), "utf8");
+  const prefixed = source.slice(source.indexOf('path=":academyId/:schoolId"'));
+  const admin = prefixed.slice(prefixed.indexOf('<Route path="admin">'), prefixed.indexOf('path="forms"', prefixed.indexOf("error routes")));
+  const pages = admin.split(/<Route\b/).filter((one) => one.includes("element={"));
+  expect(pages.length).toBeGreaterThan(10);
+  expect(pages.filter((one) => !/<RequireAuth auth=|<Navigate |<Http404 /.test(one))).toEqual([]);
 });
