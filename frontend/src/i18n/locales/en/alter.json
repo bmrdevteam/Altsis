@@ -2249,7 +2249,8 @@
       "season_period_start": "Season start date",
       "season_period_end": "Season end date",
       "academy_aiDailyUserAlts": "Daily Alt limit per user",
-      "activity_pinned": "Pinned (top of my activity list)"
+      "activity_pinned": "Pinned (top of my activity list)",
+      "activity_period": "Activity dates"
     },
     "grade": {
       "student": "\n— {{name}}:",
