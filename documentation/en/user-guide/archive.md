@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-59063ad9e78727f7 -->
+<!-- guide-source-ko: sha256-99058beb4533f90b -->
 # Student records
 
 This is where learning outside of courses stays with the student: counseling, volunteer work, career hopes. Whoever writes it, it gathers under one student's name and carries on when the grade changes. Course evaluations are kept by subject. Student records are kept by person.
@@ -172,6 +172,6 @@ The records screen has no print button. If your school made a print form that in
 
 ## See also
 
-- [Lesson: Keep student records](../learn/class.md#record)
+- [Lesson: Keep student records](../learn/grade.md#record)
 - [Evaluation](evaluation.md)
 - [Documents](docs.md)

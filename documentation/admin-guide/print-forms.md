@@ -223,4 +223,4 @@
 - [문서 발급](../user-guide/docs.md): 학생을 골라 발급하고 인쇄하기
 - [학생 기록 양식](record-forms.md): 이름과 인적 사항을 담을 기록 항목
 - [결재선과 회람](approval-lines.md): 보드에서 받는 신청서의 결재
-- 따라 하기: [성적표와 생활기록부 양식](../learn/forms.md#printform), [평가와 기록을 문서에 잇기](../learn/forms.md#databind), [성적표 발급하기](../learn/class.md#print)
+- 따라 하기: [성적표와 생활기록부 양식](../learn/forms.md#printform), [평가와 기록을 문서에 잇기](../learn/forms.md#databind), [성적표 발급하기](../learn/grade.md#print)

@@ -67,6 +67,16 @@ const PlayRun = ({ lesson, play }: { lesson: TLesson; play: TStep[] }) => {
 /** 차례대로 할 일. 화면이 있는 강의는 눌러 보고, 나머지는 읽는다 */
 const LessonRun = ({ lesson }: { lesson: TLesson }) => {
   if (lesson.play) return <PlayRun key={lesson.id} lesson={lesson} play={lesson.play} />;
+  if (lesson.picture)
+    return (
+      <div className={`${style.run} ${style.run_only}`}>
+        <figure className={style.picture}>
+          <img src={lesson.picture.src} alt={lesson.picture.caption} />
+          <figcaption aria-hidden="true">{lesson.picture.caption}</figcaption>
+        </figure>
+        <StepList steps={lesson.steps} />
+      </div>
+    );
   return (
     <div className={`${style.run} ${lesson.still ? style.run_read : style.run_only}`}>
       <StepList steps={lesson.steps} />

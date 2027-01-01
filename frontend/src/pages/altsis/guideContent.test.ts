@@ -1,12 +1,12 @@
 /** 따라 하기와 기능 문서(documentation/)가 화면이 읽는 모양인지, 가리키는 화면·장면·강의가 모두 있는지 본다. */
-import { readFileSync } from "fs";
+import { existsSync, readFileSync } from "fs";
 import { join } from "path";
 import { SCENES } from "components/screenDemo/scenes";
 import { unpackScreens } from "components/screenDemo/screens";
 import { GUIDE_DOCS, GUIDE_DOCS_BY_LOCALE } from "pages/guide/guideDocs.generated";
 import { resolveGuideHref } from "pages/guide/guidePath";
 import { readFeatures } from "./featureDoc";
-import { lessonsFor, readChapters } from "./lessonDoc";
+import { groupsOf, lessonsFor, QUICK, readChapters, ROLES, seenBy } from "./lessonDoc";
 import { NEWS } from "./news.generated";
 import { newsIn } from "./newsList";
 
@@ -25,6 +25,23 @@ test("장마다 이름과 소개가 있고 강의의 이름은 겹치지 않는�
   expect(new Set(ids(lessons)).size).toBe(lessons.length);
 });
 
+test("장 안에서 강의는 여섯 개까지 묶이고, 같은 묶음은 이어져 있다", () => {
+  chapters.forEach(({ lessons: own }) => {
+    const groups = groupsOf(own);
+    expect(new Set(groups.map(({ name }) => name)).size).toBe(groups.length);
+    groups.forEach(({ name, lessons: list }) => {
+      expect(name).toBeTruthy();
+      expect(list.length).toBeLessThanOrEqual(6);
+    });
+  });
+});
+
+test.each(ROLES)("빠르게 시작하기(%s)의 강의가 모두 있고 그 사람이 보는 강의다", (role) => {
+  const own = ids(lessons.filter(seenBy(role)));
+  QUICK[role].forEach((id) => expect(own).toContain(id));
+  expect(QUICK[role].length).toBeLessThanOrEqual(7);
+});
+
 test.each(lessons.map((lesson) => [lesson.id, lesson] as const))("강의 %s: 빈칸이 없고 화면의 누를 곳이 있다", (id, lesson) => {
   expect(id).toMatch(/^[a-z]+$/);
   [lesson.title, lesson.goal, lesson.check].forEach((text) => expect(text).toBeTruthy());
@@ -34,6 +51,7 @@ test.each(lessons.map((lesson) => [lesson.id, lesson] as const))("강의 %s: 빈
     [screen, ...via].forEach((name) => expect(Object.keys(screens)).toContain(name));
     if (press) expect(screens[screen].r).toHaveProperty([press]);
   });
+  if (lesson.picture) ["", "en/"].forEach((locale) => expect(existsSync(join(__dirname, "../../../public", lesson.picture!.src.replace("/guide-images/", `/guide-images/${locale}`)))).toBe(true));
   if (lesson.still) expect(Object.keys(screens)).toContain(lesson.still.screen);
   expect(ids(features)).toContain(lesson.feature?.id);
   expect(GUIDE_DOCS).toHaveProperty([resolveGuideHref(`learn/${lesson.chapter}.md`, lesson.doc?.path || "", new Set(Object.keys(GUIDE_DOCS)))]);
@@ -71,7 +89,7 @@ describe("영어판", () => {
 
   test.each(pages)("%s: 한국어판과 짜임이 같고 한글이 없다", (key) => {
     // 이름, 화면, 누를 곳, 링크는 그대로이고 글만 다르다
-    const marks = (text: string) => Array.from(text.matchAll(/<!--\s*(?:\S+\s+(?=[a-z]+(?:-\d+)?:))?([^:]*?(?:via:[^ ]+)?)(?::\s[^>]*)?\s*-->|\]\(([^)]+)\)/g), ([, mark, link]) => mark ?? link);
+    const marks = (text: string) => Array.from(text.matchAll(/<!--\s*(?:\S+\s+(?=[a-z]+(?:-\d+)?:))?([^:]*?(?:via:[^ ]+)?)(?::\s[^>]*)?\s*-->|\]\(([^)]+)\)/g), ([, mark, link]) => mark ?? link.replace("/guide-images/en/", "/guide-images/"));
     expect(english[key]).toBeTruthy();
     expect(english[key]).not.toMatch(HANGUL);
     expect(marks(english[key])).toEqual(marks(GUIDE_DOCS[key]));
@@ -79,8 +97,8 @@ describe("영어판", () => {
 
   test("강의와 기능의 빈칸이 없고 이름표가 모두 읽힌다", () => {
     const own = { ...GUIDE_DOCS, ...english };
-    const shape = ({ title, goal, check, who, training, steps, notes, play, still, path }: ReturnType<typeof lessonsFor>[number]) => ({
-      filled: Boolean(title && goal && check),
+    const shape = ({ title, goal, check, who, training, steps, notes, play, still, picture, path, group }: ReturnType<typeof lessonsFor>[number]) => ({
+      filled: Boolean(title && goal && check && group),
       who,
       training: training.replace(/\D+/g, "-"),
       steps: steps.length,
@@ -88,6 +106,7 @@ describe("영어판", () => {
       path: path.length,
       play,
       still: still?.screen,
+      picture: Boolean(picture?.caption),
     });
     expect(lessonsFor(readChapters(own), "all").map(shape)).toEqual(lessons.map(shape));
     const list = ({ id, who, path, does, notes, lessons: links }: (typeof features)[number]) => [id, Boolean(who), path.length, does.length, notes.length, links.length];

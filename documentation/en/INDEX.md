@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-ef01e968ee4d07c6 -->
+<!-- guide-source-ko: sha256-a7d4e1601b112380 -->
 <p align="center">
   <img width="100px" src="https://github.com/user-attachments/assets/5ca2ed76-8aca-400c-900e-97d065690102" alt="Altsis Logo" />
   <h1 align="center">Altsis Documentation</h1>
@@ -11,7 +11,7 @@
 
 Altsis is a school information system made at an alternative school. Courses and evaluations, student records, boards, approvals: the school's work happens in one place. Here you find how to use the screens, how to set up a school, and how to install the server and change it.
 
-If you are new, press along with the short [lessons](learn/open.md) and learn as you go. If you already know what you want to do, look it up in the [Quick guide to menus](user-guide/where-to-find.md).
+If you are new, press along with the short [lessons](learn/first.md) and learn as you go. If you already know what you want to do, look it up in the [Quick guide to menus](user-guide/where-to-find.md).
 
 ## Who should start where
 

@@ -164,4 +164,4 @@ Altsis에는 학생과 보호자의 개인정보 동의를 받아 보관하는 �
 - [백업과 복구](backup.md)
 - [AI와 사용량](ai-settings.md)
 - [드라이브와 외부 공유](../user-guide/drive.md)
-- [따라 하기: 파일을 학교 밖으로 보내기](../learn/share.md#external)
+- [따라 하기: 파일을 학교 밖으로 보내기](../learn/files.md#external)
