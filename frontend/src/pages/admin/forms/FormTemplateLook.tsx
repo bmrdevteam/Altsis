@@ -9,6 +9,8 @@
 import type { CSSProperties } from "react";
 import { chosenOf, namedExample } from "components/samples/examples/examples";
 import type { TExamples } from "components/samples/examples/types";
+import { dividerStyle, frameStyle } from "editor/functions/paperLook";
+import { issueDateExamples, parseIssueLocation } from "editor/functions/issueFields";
 import style from "components/template/look.module.scss";
 import { cellText, linkedPieces, plainText } from "./formTemplates";
 
@@ -17,7 +19,7 @@ type TCell = { key: string; cell: any; colSpan: number; rowSpan: number };
 /** 테두리를 없앤 칸의 모양. 다른 칸은 미리 보기의 표 모양 그대로다 */
 export const bareCellStyle = (cell: any): CSSProperties | undefined =>
   cell?.borderStyle === "none"
-    ? { border: "none", textAlign: cell.align, fontSize: cell.fontSize, fontWeight: cell.fontWeight, padding: "12px 8px" }
+    ? { border: "none", textAlign: cell.align ?? "left", fontSize: cell.fontSize, fontWeight: cell.fontWeight, padding: "12px 8px" }
     : undefined;
 
 const spanOf = (value: unknown) => Math.max(1, Math.floor(Number(value)) || 1);
@@ -47,6 +49,15 @@ export const visibleCells = (table: unknown): TCell[][] => {
 /** 직접 쓴 글이 없는 칸(입력 칸, 자료 연결)의 이름은 옅게 적는다 */
 const isNamedCell = (cell: any) => !plainText(cell?.data?.text);
 
+const ISSUE_NO = "2027-018";
+/** 발급할 때 채워지는 자리의 예시. 서명 자리는 비운다. 발급 정보가 아니면 undefined */
+const issueExample = (location: unknown, { school }: TExamples): string | undefined => {
+  const issue = parseIssueLocation(location);
+  if (!issue || issue.sign !== undefined) return issue ? "" : undefined;
+  const known: Record<string, string> = { ...issueDateExamples(), no: ISSUE_NO, school };
+  return known[issue.field];
+};
+
 /** 칸에 적을 글과, 예시를 몰라 이름만 적는지 */
 const shownCell = (cell: any, examples: TExamples) => {
   const name = cellText(cell);
@@ -56,7 +67,9 @@ const shownCell = (cell: any, examples: TExamples) => {
   const pieces = linkedPieces(cell);
   // 「성명: (자료) 성별: (자료)」처럼 글과 자료가 섞인 칸은 조각마다 채운다
   if (pieces.length > 1 && pieces.some(({ isData }) => isData))
-    return { text: plainText(pieces.map(({ text, isData }) => (isData ? (namedExample(examples, text) ?? text) : text)).join(" ")) };
+    return { text: pieces.map(({ text, isData, location }) => (!isData ? text : location ? (issueExample(location, examples) ?? namedExample(examples, text) ?? text) : "\n")).join("") };
+  const issued = issueExample(pieces[0]?.location, examples);
+  if (issued !== undefined) return { text: issued };
   const text = namedExample(examples, name) ?? chosenOf(cell)[0];
   return text === undefined ? { text: name, isName: true } : { text };
 };
@@ -69,8 +82,9 @@ const FormTemplateLook = ({
   examples: TExamples;
 }) => {
   const blocks: any[] = Array.isArray(payload?.data) ? payload.data : [];
+  const frame = frameStyle(blocks);
   return (
-    <div className={style.look}>
+    <div className={frame ? `${style.look} ${style.lookFramed}` : style.look} style={frame}>
       {blocks.map((block, index) => {
         const key = String(block?.id ?? index);
         if (Array.isArray(block?.data?.table))
@@ -101,9 +115,10 @@ const FormTemplateLook = ({
               </table>
             </div>
           );
+        if (block?.type === "divider") return <div key={key} style={dividerStyle(block.data)} />;
         const text = plainText(block?.data?.text);
         return text ? (
-          <p key={key} className={style.lookHeading}>
+          <p key={key} className={style.lookHeading} style={{ fontSize: block.data.fontSize, textAlign: block.data.textAlign, fontWeight: block.data.fontWeight }}>
             {text}
           </p>
         ) : null;

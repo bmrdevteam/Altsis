@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import React from "react";
 import useEditorStore from "../store/useEditorStore";
 import style from "../editor.module.scss";
@@ -43,6 +44,8 @@ const Block = (props: Props) => {
         return <TableBlock blockId={block.id} index={props.index} />;
       case "divider":
         return <DividerBlock blockId={block.id} index={props.index} />;
+      case "frame":
+        return mode === "edit" ? <div className={style.frame_tag}>{i18n.t("editor:frame.name")}</div> : null;
       case "timetable":
         return <TimeTableBlock index={props.index} />;
       case "input":

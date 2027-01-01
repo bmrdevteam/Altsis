@@ -1,6 +1,7 @@
 import { isArray } from "lodash";
 import { useEffect, useRef } from "react";
 import ParsedBlock from "./parser/blocks/ParsedBlock";
+import { frameStyle } from "./functions/paperLook";
 import style from "./editor.module.scss";
 
 type Props = {
@@ -20,9 +21,12 @@ const EditorParser = (props: Props) => {
   const returnData = useRef<any>({});
   returnData.current = props.defaultValues || {};
 
+  const frame = frameStyle(props?.data?.data);
+
   return (
     <div
-      className={style.editor_parser_container}
+      className={frame ? `${style.editor_parser_container} ${style.framed}` : style.editor_parser_container}
+      style={frame}
       onInput={() => {
         props.onChange && props.onChange(returnData.current);
       }}

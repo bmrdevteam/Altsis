@@ -52,3 +52,16 @@ test("활동이 함께 든 템플릿이면 결재선 칸은 예시가 아니라 
   expect(shown).toContain("| 수리 | 수리 요청 |  |");
   expect(shown).toContain("| 그 밖 | 없는 활동 |  |");
 });
+
+test("이름과 값의 표는 표 그대로 두고 빈 칸에만 예시를 채우며, 스타일을 입히면 그 스타일의 이름 줄이 된다", () => {
+  const cells = (label: string, value = "") => `<th colspan="1" style="background-color: rgb(1, 2, 3);"><p>${label}</p></th><td colspan="3"><p>${value}</p></td>`;
+  const table = (...rows: string[]) => `<table style="width: 656px;"><colgroup><col></colgroup><tbody>${rows.map((row) => `<tr>${row}</tr>`).join("")}</tbody></table>`;
+  const doc = table(cells("장소"), cells("참가", "☐ 합니다"));
+  const place = EXAMPLES.facts["장소"];
+  expect(previewDoc(doc, "안내", null, EXAMPLES)).toBe(table(cells("장소", place), cells("참가", "☐ 합니다")));
+  expect(previewDoc(doc, "안내", "indigo", EXAMPLES)).toContain(place);
+  expect(styledDoc(doc, "안내", "indigo")).not.toContain(place);
+  // 짝이 아닌 칸이 섞인 표는 그대로 둔다
+  const mixed = table(`${cells("장소")}<td><p>비고</p></td>`);
+  expect(previewDoc(mixed, "안내", null, EXAMPLES)).toBe(mixed);
+});

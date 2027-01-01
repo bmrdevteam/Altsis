@@ -616,6 +616,17 @@ const TableCellPanel = () => {
               step={1}
             />
           </div>
+          <div className={style.grid_item}>
+            <label>{i18n.t("editor:cell.rowHeight")}</label>
+            <NumberSelect
+              value={data.rowHeight ?? 28}
+              onChange={(v) => updateBlockData(blockId, { rowHeight: v })}
+              options={[28, 32, 36, 44, 56, 72, 96]}
+              min={20}
+              max={300}
+              step={1}
+            />
+          </div>
         </SubSection>
       )}
 
@@ -639,6 +650,12 @@ const TableCellPanel = () => {
                 step={1}
               />
             </div>
+            {cell.type === "data" && (
+              <div className={style.grid_item}>
+                <label>{i18n.t("editor:cell.levelMax")}</label>
+                <NumberSelect value={cell.levelMax ?? 0} onChange={(v) => updateCellProp({ levelMax: v })} options={[0, 3, 4, 5]} min={0} max={10} step={1} />
+              </div>
+            )}
           </SubSection>
 
           <SubSection label={i18n.t("editor:cell.rowsCols")}>

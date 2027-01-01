@@ -15,6 +15,7 @@ export const ADDABLE_BLOCKS: {
   { type: "paragraph", label: "editor:block.text", icon: "text" },
   { type: "table", label: "editor:c.table", icon: "table" },
   { type: "divider", label: "editor:c.divider", icon: "minus" },
+  { type: "frame", label: "editor:frame.name", icon: "file" },
   { type: "image", label: "editor:c.image", icon: "image" },
   { type: "chart", label: "editor:block.chart", icon: "analyze" },
 ];

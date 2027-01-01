@@ -4,6 +4,8 @@ export type TPattern = readonly [head: string, tail: string, make: (part: string
 export type TExamples = {
   /** 낸 사람과 결재하는 사람 */
   people: readonly string[];
+  /** 학교 이름 */
+  school: string;
   /** 칸 이름 → 사람마다의 답 */
   fields: Record<string, readonly string[]>;
   /** 이름을 모르는 칸: 종류 → 사람마다의 답(AI 챗봇, 응답 문서) */

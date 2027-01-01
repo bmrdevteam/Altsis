@@ -562,6 +562,8 @@
     "bg": "배경",
     "bgColor": "배경색",
     "removeImage": "이미지 삭제",
+    "rowHeight": "줄 높이",
+    "levelMax": "단계 네모",
     "widthPct": "너비 (%)",
     "cell": "셀",
     "ratio": "비율",
@@ -1066,6 +1068,12 @@
     "header": "머리글",
     "footer": "바닥글"
   },
+  "frame": {
+    "name": "종이 테두리",
+    "double": "두 줄",
+    "solid": "한 줄",
+    "none": "없음"
+  },
   "issue": {
     "title": "발급 정보",
     "no": "문서번호",
@@ -1074,6 +1082,7 @@
     "month": "월",
     "day": "일",
     "signOf": "서명: {{name}}",
+    "school": "학교 이름",
     "signBroken": "서명을 불러오지 못했습니다: {{name}}"
   },
   "conflict": {

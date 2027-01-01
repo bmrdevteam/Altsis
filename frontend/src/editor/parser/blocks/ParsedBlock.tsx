@@ -2,6 +2,7 @@ import React from "react";
 import DOMPurify from "dompurify";
 import style from "../../editor.module.scss";
 import { imageMargin } from "../../functions/blockLook";
+import { dividerStyle } from "../../functions/paperLook";
 import ParsedTableBlock from "./ParsedTableBlock";
 import ParsedChartBlock from "./ParsedChartBlock";
 type Props = {
@@ -22,7 +23,7 @@ const ParsedBlock = (props: Props) => {
     case "paragraph":
       return (
         <div
-          className={style.parsed_block}
+          className={`${style.parsed_block} ${style.text_block}`}
           style={{
             width: `${props.blockData.data?.width ?? 100}%`,
           }}
@@ -34,6 +35,7 @@ const ParsedBlock = (props: Props) => {
               fontWeight: props.blockData.data?.fontWeight,
               fontFamily: props.blockData.data?.fontFamily,
               textAlign: props.blockData.data?.textAlign,
+              color: props.blockData.data?.color,
             }}
             dangerouslySetInnerHTML={{
               __html: DOMPurify.sanitize(props.blockData.data?.text ?? ""),
@@ -62,9 +64,11 @@ const ParsedBlock = (props: Props) => {
           className={`${style.parsed_block} ${style.line}`}
           style={{ width: `${props.blockData.data?.width ?? 100}%` }}
         >
-          <div className={style.line}></div>
+          <div className={style.line} style={dividerStyle(props.blockData.data)}></div>
         </div>
       );
+    case "frame": // 종이에 그린다(EditorParser)
+      return null;
     case "image":
       return props.blockData.data?.src ? (
         <div

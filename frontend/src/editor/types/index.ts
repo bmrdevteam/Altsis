@@ -3,9 +3,11 @@
 // =====================================================
 
 import type { ChartBlockData } from "./chart";
+import type { DividerBlockData, FrameBlockData } from "./paper";
 import type { DataRepeatConfig, FilterConfig, OrderConfig, TSubjectItemEmpty } from "./dataConnection";
 
 export * from "./chart";
+export * from "./paper";
 export * from "./dataConnection";
 
 // Block types
@@ -13,6 +15,7 @@ export type BlockType =
   | "paragraph"
   | "table"
   | "divider"
+  | "frame"
   | "input"
   | "image"
   | "timetable"
@@ -102,6 +105,8 @@ export interface CellData extends StyleProps {
   options?: SelectOption[];
   // data
   dataText?: DataTextElement[];
+  /** 수를 네모로도 보인다: 4면 「3」이 ■■■□ 3. 없으면 글만 */
+  levelMax?: number;
   // file: "any" = 모든 파일, "image" = 이미지만
   fileAccept?: "any" | "image";
   // file: 셀 하나에 첨부할 수 있는 최대 개수 (기본 5)
@@ -118,6 +123,7 @@ export interface ParagraphBlockData {
   fontWeight?: number;
   fontFamily?: string;
   textAlign?: TextAlign;
+  color?: string;
   width?: number;
 }
 
@@ -133,12 +139,10 @@ export interface TableBlockData extends StyleProps {
   dataCellFilter?: FilterConfig[];
   dataOrder?: OrderConfig[];
   subjectItemEmpty?: TSubjectItemEmpty;
+  /** 한 줄의 가장 낮은 높이(px). 없으면 기본 */
+  rowHeight?: number;
   /** 표 전체에 고른 칸 배경 그림. 칸이 backgroundImage를 갖지 않으면 이것을 쓴다. */
   cellsImage?: string;
-}
-
-export interface DividerBlockData {
-  width?: number;
 }
 
 export interface InputBlockData {
@@ -177,6 +181,7 @@ export type BlockData =
   | ParagraphBlockData
   | TableBlockData
   | DividerBlockData
+  | FrameBlockData
   | InputBlockData
   | ImageBlockData
   | DataTableBlockData

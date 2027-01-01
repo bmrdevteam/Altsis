@@ -2,14 +2,14 @@ import i18n from "i18n";
 import { schoolTimeZone, zonedParts } from "i18n/schoolTime";
 
 /**
- * 발급 정보 — 날짜·문서번호·서명 자리. 기록·평가처럼 표의 「데이터」 칸이 `학교//issue//date`로 읽는다.
+ * 발급 정보 — 날짜·문서번호·학교 이름·서명 자리. 기록·평가처럼 표의 「데이터」 칸이 `학교//issue//date`로 읽는다.
  * 값은 서버가 만든다(backend/src/services/docIssueInfo.js). 아직 발급하지 않은 문서에는 번호와 서명이 없어 이름만 흐리게 보인다.
  */
 const SECTION = "issue";
 const SIGN = "sign";
 
 /** 고를 수 있는 순서대로. 서버의 ISSUE_FIELDS와 같다. */
-export const ISSUE_FIELDS = ["no", "date", "dateDot", "dateEn", "year", "month", "day"] as const;
+export const ISSUE_FIELDS = ["no", "school", "date", "dateDot", "dateEn", "year", "month", "day"] as const;
 export type TIssueField = (typeof ISSUE_FIELDS)[number];
 
 export type TIssueSignValue = { key: string; originalName: string; height?: number };
@@ -28,6 +28,7 @@ export const parseIssueLocation = (location: unknown): TIssueLocation | null => 
 
 const FIELD_LABEL = {
   no: "editor:issue.no",
+  school: "editor:issue.school",
   date: "editor:issue.date",
   dateDot: "editor:issue.date",
   dateEn: "editor:issue.date",
@@ -49,7 +50,7 @@ export const issueLabelOf = (location: unknown): string | undefined => {
 const MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 /** 오늘 발급하면 찍힐 날짜 글자. 서버의 issueDates와 같은 꼴이고, 화면 언어를 따르지 않는다. */
-export const issueDateExamples = (at: Date = new Date()): Record<Exclude<TIssueField, "no">, string> => {
+export const issueDateExamples = (at: Date = new Date()): Record<Exclude<TIssueField, "no" | "school">, string> => {
   const { year, month, day } = zonedParts(at, schoolTimeZone());
   return {
     date: `${year}년 ${month}월 ${day}일`,
