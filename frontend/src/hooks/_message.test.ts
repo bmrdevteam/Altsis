@@ -1,5 +1,5 @@
 import i18n from "i18n";
-import { alertErrorText, messageFromBody, messageFromError, messageFromResponse, messageFromResponseOrError } from "./_message";
+import { alertErrorText, alertReason, messageFromBody, messageFromError, messageFromResponse, messageFromResponseOrError } from "./_message";
 
 describe("messageFromError", () => {
   test("maps axios response codes such as ACTIVE_USER_LIMIT", () => {
@@ -178,5 +178,31 @@ describe("messageFromBody — 응답 본문 하나(일괄 처리의 실패 항�
         expect(messageFromBody(data, "기본", 400)).toBe(messageFromResponse({ response: { status: 400, data } }, "기본"));
       }
     }
+  });
+});
+
+describe("alertReason — 서버가 보낸 까닭만", () => {
+  const shown = (data: unknown) => {
+    const spy = jest.spyOn(window, "alert").mockImplementation(() => {});
+    alertReason({ response: { status: 400, data } });
+    const text = spy.mock.calls[0][0];
+    spy.mockRestore();
+    return text;
+  };
+  afterEach(async () => {
+    await i18n.changeLanguage("ko");
+  });
+
+  test("한국어 문장은 그 문장만, 나머지는 전과 같다", async () => {
+    await i18n.changeLanguage("ko");
+    expect(shown({ message: "결재선을 지정해 주세요." })).toBe("결재선을 지정해 주세요.");
+    expect(shown({ message: "USER_NOT_FOUND" })).toBe("사용자를 찾을 수 없습니다.");
+    for (const data of [{ message: "SOMETHING_ODD" }, { message: "Cannot read properties of undefined" }, {}]) {
+      expect(shown(data)).toBe(alertErrorText({ response: { status: 400, data } }));
+    }
+  });
+  test("영어 화면에는 한국어 문장을 보이지 않는다", async () => {
+    await i18n.changeLanguage("en");
+    expect(shown({ message: "결재선을 지정해 주세요." })).toBe("The request could not be completed.");
   });
 });
