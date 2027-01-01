@@ -15,7 +15,7 @@ const TALK: Record<"wide" | "phone", TRect> = { wide: [336, 310, 812, 308], phon
 
 /** 좁은 칸의 아래쪽에서 누르는 곳을 얼마나 크게 보이는지. 휴대폰에서 글자가 읽히는 크기 */
 const LENS = 2.3;
-/** 장면이 정한 배율을 얼마나 따를지. 다 따르면 화면이 잘려 무슨 기능인지 보이지 않는다 */
+/** 좁은 칸에서 장면이 정한 배율을 얼마나 따를지. 넓은 칸은 다가가지 않고 화면을 다 보인다(잘리면 무슨 기능인지 모른다) */
 const CLOSER = 0.4;
 /** 손이 없는 장면에서 크게 보일 자리 */
 const LENS_REST: TPoint = [420, 440];
@@ -84,7 +84,7 @@ export const lookAt = (ctx: CanvasRenderingContext2D, width: number, height: num
   const fill = Math.max(width / screen.w, height / screen.h);
   const narrow = isNarrow(width, height, screen);
   const [cx, cy, near] = camera;
-  const zoom = fill * (1 + (near - 1) * CLOSER);
+  const zoom = fill * (narrow ? 1 + (near - 1) * CLOSER : 1);
   const [halfW, halfH] = [width / zoom / 2, height / zoom / 2];
   const x = clamp(narrow && near === 1 ? Math.min(cx, 470) : cx, halfW, screen.w - halfW);
   const y = clamp(cy, halfH, screen.h - halfH);

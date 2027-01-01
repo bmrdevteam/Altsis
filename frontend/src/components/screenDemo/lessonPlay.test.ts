@@ -57,11 +57,11 @@ test("「다음」은 손이 가서 누른 뒤 넘어가고, 끝에서는 처음
 });
 
 test("비춘 곳을 직접 누르면 넘어가고, 다른 곳은 넘어가지 않는다", () => {
-  // 누를 곳(125, 110)이 왼쪽 위라 화면은 구석에 붙어 1.32배로 보인다
+  // 넓은 칸은 다가가지 않고 화면을 제 크기로 다 보인다
   play.touch(900, 400);
   run(1);
   expect(onStep).not.toHaveBeenCalled();
-  play.touch(125 * 1.32, 110 * 1.32);
+  play.touch(125, 110);
   run(1);
   expect(onStep).toHaveBeenLastCalledWith(1);
 });
