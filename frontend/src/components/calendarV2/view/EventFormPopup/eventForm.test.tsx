@@ -60,3 +60,8 @@ test("「저장」은 내용을 내리지 않아도 보이게 제목 옆에 있�
   fireEvent.click(button);
   expect(save).toHaveBeenCalledWith(expect.objectContaining({ title: "회의" }));
 });
+
+test("날짜와 시각 칸에 저마다 이름이 있다", () => {
+  open();
+  for (const name of ["시작 날짜", "시작 시각", "종료 날짜", "종료 시각"]) expect(screen.getByLabelText(name)).toBeInTheDocument();
+});

@@ -154,6 +154,7 @@ const MarkdownEditor = ({
     immediatelyRender: false,
     shouldRerenderOnTransaction: false,
     editorProps: {
+      attributes: { "aria-label": i18n.t("editor:md.body") },
       clipboardTextSerializer: serializeClipboardPlainText,
       transformPastedHTML: (html) => flattenPastedTableStyles(html),
       handlePaste: (view, event, slice) => {
@@ -693,6 +694,7 @@ const MarkdownEditor = ({
         <div className={style.splitView} style={{ minHeight }}>
           <textarea
             className={style.splitTextarea}
+            aria-label={i18n.t("editor:md.body")}
             value={value}
             onChange={handleSourceChange}
             placeholder={placeholder}

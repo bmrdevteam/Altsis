@@ -6,6 +6,8 @@ type Props = {
   value?: string;
   placeholder?: string;
   label?: string;
+  /** 보이는 label이 없을 때의 접근성 이름 */
+  ariaLabel?: string;
   type?: string;
   required?: boolean;
   disabled?: boolean;
@@ -39,6 +41,7 @@ const Input = (props: Props) => {
       )}
       <input
         id={id}
+        aria-label={props.ariaLabel}
         autoComplete={props.autoComplete}
         ref={props.ref}
         type={props.type ? props.type : "text"}

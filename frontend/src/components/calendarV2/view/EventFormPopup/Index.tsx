@@ -366,6 +366,7 @@ const Index = (props: Props) => {
                 <div className={style.dateRow}>
                   <span className={style.dateLabel}>{i18n.t("common:cal.form.start")}</span>
                   <Input
+                    ariaLabel={i18n.t("common:cal.form.startTime")}
                     type="time"
                     value={startTime}
                     onChange={(e: any) => moveStartTime(e.target.value)}
@@ -374,6 +375,7 @@ const Index = (props: Props) => {
                 <div className={style.dateRow}>
                   <span className={style.dateLabel}>{i18n.t("common:cal.form.end")}</span>
                   <Input
+                    ariaLabel={i18n.t("common:cal.form.endTime")}
                     type="time"
                     value={endTime}
                     onChange={(e: any) => setEndTime(e.target.value)}
@@ -387,12 +389,14 @@ const Index = (props: Props) => {
             <div className={style.dateRow}>
               <span className={style.dateLabel}>{i18n.t("common:cal.form.start")}</span>
               <Input
+                ariaLabel={i18n.t("common:cal.form.startDate")}
                 type="date"
                 value={startDate}
                 onChange={(e: any) => moveStartDate(e.target.value)}
               />
               {!isAllDay && (
                 <Input
+                  ariaLabel={i18n.t("common:cal.form.startTime")}
                   type="time"
                   value={startTime}
                   onChange={(e: any) => moveStartTime(e.target.value)}
@@ -402,6 +406,7 @@ const Index = (props: Props) => {
             <div className={style.dateRow}>
               <span className={style.dateLabel}>{i18n.t("common:cal.form.end")}</span>
               <Input
+                ariaLabel={i18n.t("common:cal.form.endDate")}
                 type="date"
                 value={endDate}
                 onChange={() => {}}
@@ -409,6 +414,7 @@ const Index = (props: Props) => {
               />
               {!isAllDay && (
                 <Input
+                  ariaLabel={i18n.t("common:cal.form.endTime")}
                   type="time"
                   value={endTime}
                   onChange={(e: any) => setEndTime(e.target.value)}
@@ -421,12 +427,14 @@ const Index = (props: Props) => {
             <div className={style.dateRow}>
               <span className={style.dateLabel}>{i18n.t("common:cal.form.start")}</span>
               <Input
+                ariaLabel={i18n.t("common:cal.form.startDate")}
                 type="date"
                 value={startDate}
                 onChange={(e: any) => moveStartDate(e.target.value)}
               />
               {!isAllDay && (
                 <Input
+                  ariaLabel={i18n.t("common:cal.form.startTime")}
                   type="time"
                   value={startTime}
                   onChange={(e: any) => moveStartTime(e.target.value)}
@@ -436,12 +444,14 @@ const Index = (props: Props) => {
             <div className={style.dateRow}>
               <span className={style.dateLabel}>{i18n.t("common:cal.form.end")}</span>
               <Input
+                ariaLabel={i18n.t("common:cal.form.endDate")}
                 type="date"
                 value={endDate}
                 onChange={(e: any) => setEndDate(e.target.value)}
               />
               {!isAllDay && (
                 <Input
+                  ariaLabel={i18n.t("common:cal.form.endTime")}
                   type="time"
                   value={endTime}
                   onChange={(e: any) => setEndTime(e.target.value)}
