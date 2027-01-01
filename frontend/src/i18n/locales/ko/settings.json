@@ -228,7 +228,7 @@
   "routine": {
     "event": {
       "approval_requested": "결재 요청",
-      "form_submitted": "양식 제출",
+      "form_submitted": "활동 제출",
       "form_posted": "양식 게시",
       "calendar_created": "학교 일정",
       "dm_received": "1:1 메시지"
@@ -455,8 +455,8 @@
         "description": "리마인더 시간이 되면 알림을 받습니다"
       },
       "newPost": {
-        "label": "새 게시글",
-        "description": "보드에 새 게시글이 등록되었을 때 알림을 받습니다"
+        "label": "새 글",
+        "description": "보드에 새 글이 올라왔을 때 알림을 받습니다"
       },
       "boardInvitation": {
         "label": "보드 초대",
@@ -476,14 +476,14 @@
       },
       "chatMessage": {
         "label": "채팅 메시지",
-        "description": "새 채팅 메시지가 오면 잠금화면 알림을 받습니다 (잠금화면 알림 ON 필요)"
+        "description": "새 채팅 메시지를 「잠금화면 알림」을 켠 기기에 띄웁니다"
       }
     },
     "group": {
       "class": "수업",
       "schedule": "일정 · 리마인더",
-      "board": "보드 · 게시글",
-      "altForm": "Alt 폼",
+      "board": "보드 · 글",
+      "altForm": "활동",
       "chat": "채팅"
     },
     "reminder": {
@@ -515,8 +515,8 @@
     "offAtSchool": "학교에서 꺼짐",
     "title": "알림 설정",
     "loading": "불러오는 중…",
-    "intro": "유형별 설정은 앱 안 알림과 잠금화면 알림에 동일하게 적용됩니다. 잠금화면 알림을 켜면, 아래에서 허용한 유형이 벨 알림과 같이 잠금화면에도 표시됩니다.",
-    "introEmail": " 이메일 알림은 기본으로 켜져 있으며, 아카데미가 메일로 보내는 유형만 같은 토글로 받습니다.",
+    "intro": "앱 안 알림과 잠금화면 알림에 똑같이 적용됩니다.",
+    "introEmail": " 메일은 아카데미가 정한 유형만 갑니다.",
     "general": "일반",
     "reminderDefaults": "리마인더 기본값",
     "reminderTime": "기본 리마인더 시간",

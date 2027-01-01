@@ -743,7 +743,7 @@ FormArchiveItem과 동일한 구조에 `deletedAt`(휴지통에 넣은 때)과 `
 | `classApproval` | `Boolean` | `true` | 수업 승인 알림 |
 | `classApprovalCancel` | `Boolean` | `true` | 수업 승인 취소 알림 |
 | `scheduleStart` | `Boolean` | `true` | 일정 시작 알림 |
-| `newPost` | `Boolean` | `true` | 새 게시글 알림 |
+| `newPost` | `Boolean` | `true` | 새 글 알림 |
 | `directMessage` | `Boolean` | `true` | 직접 메시지 알림 |
 | `soundEnabled` | `Boolean` | `true` | 알림음 활성화 |
 | `reminder` | `Boolean` | `true` | 리마인더 알림 |

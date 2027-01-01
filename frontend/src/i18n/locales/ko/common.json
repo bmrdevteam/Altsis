@@ -49,7 +49,7 @@
       "expand": "목표 펼치기",
       "collapse": "목표 접기",
       "off": "꺼짐",
-      "hidden": "구성원에게는 보이지 않습니다.",
+      "hidden": "멤버에게는 보이지 않습니다.",
       "empty": "표시할 항목이 없습니다.",
       "reEnableShort": "설정에서 다시 켜기",
       "pick": "항목 고르기"
@@ -587,7 +587,7 @@
       "before1440": "1일 전",
       "schoolWide": "학교 전체 알림",
       "schoolOff": "학교에서 꺼짐",
-      "schoolWideNote": "켜면 학교 구성원에게도 일정 시작·리마인더가 갈 수 있습니다. 각자 알림 설정을 따릅니다.",
+      "schoolWideNote": "켜면 학교 멤버에게도 일정 시작·리마인더가 갈 수 있습니다. 각자 알림 설정을 따릅니다.",
       "desc": "설명",
       "descPlaceholder": "일정 설명 (선택)"
     },
@@ -770,7 +770,7 @@
     "courseApproval": "수업 승인",
     "courseApprovalCancel": "수업 승인 취소",
     "board": "보드",
-    "newPost": "새 게시글",
+    "newPost": "새 글",
     "boardInvite": "보드 초대",
     "approvalRequest": "승인·회람",
     "approvalResult": "승인 결과",

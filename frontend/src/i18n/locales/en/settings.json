@@ -228,7 +228,7 @@
   "routine": {
     "event": {
       "approval_requested": "Approval request",
-      "form_submitted": "Form submitted",
+      "form_submitted": "Activity submitted",
       "form_posted": "Form posted",
       "calendar_created": "School event",
       "dm_received": "Direct message"
@@ -476,14 +476,14 @@
       },
       "chatMessage": {
         "label": "Chat message",
-        "description": "Get a lock-screen notification for new chat messages (lock-screen notifications must be on)"
+        "description": "Shows new chat messages on devices with “Lock-screen notifications” on"
       }
     },
     "group": {
       "class": "Courses",
       "schedule": "Events · Reminders",
       "board": "Boards · Posts",
-      "altForm": "Alt Forms",
+      "altForm": "Activities",
       "chat": "Chat"
     },
     "reminder": {
@@ -515,8 +515,8 @@
     "offAtSchool": "Turned off by school",
     "title": "Notification settings",
     "loading": "Loading…",
-    "intro": "Per-type settings apply to both in-app and lock-screen notifications. With lock-screen notifications on, the types allowed below also appear on your lock screen, just like bell notifications.",
-    "introEmail": " Email notifications are on by default, and only the types the academy sends by email follow the same toggles.",
+    "intro": "Applies to both in-app and lock-screen notifications.",
+    "introEmail": " Email goes out only for the types the academy chose.",
     "general": "General",
     "reminderDefaults": "Reminder defaults",
     "reminderTime": "Default reminder time",

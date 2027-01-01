@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-58d1768677e60193 -->
+<!-- guide-source-ko: sha256-cfaf535cdbc5c95a -->
 # Writing posts and documents
 
 In a board's “Docs” tab, you write notices, budgets, and slides, and everyone reads them in the same place. Nobody has to send files back and forth by email, because you all look at the same page. Choose one of five types: document, sheet, slides, Hangul, or web page.

@@ -248,8 +248,8 @@
         "desc": "Notify the submitter on each step and on final approval or rejection"
       },
       "formDeadlineCalendar": {
-        "label": "Form due dates on calendar",
-        "desc": "Add form due dates to members' calendars"
+        "label": "Activity due dates on calendar",
+        "desc": "Add activity due dates to members' calendars"
       }
     },
     "nameRequired": "Enter a board name.",

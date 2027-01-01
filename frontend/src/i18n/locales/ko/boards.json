@@ -58,7 +58,7 @@
       "name": "이름순",
       "updatedAt": "최근 활동순",
       "createdAt": "생성일순",
-      "postCount": "게시글 많은순",
+      "postCount": "글 많은순",
       "creatorName": "생성자순"
     },
     "searchPlaceholder": "키워드 검색 (이름, 설명, 생성자)",
@@ -232,8 +232,8 @@
   "manage": {
     "notif": {
       "newPost": {
-        "label": "새 게시글 알림",
-        "desc": "새 게시글 등록 시 멤버에게 알림"
+        "label": "새 글 알림",
+        "desc": "새 글이 올라오면 멤버에게 알림"
       },
       "boardInvitation": {
         "label": "보드 초대 알림",
@@ -241,15 +241,15 @@
       },
       "altFormApprovalRequest": {
         "label": "승인·회람 알림",
-        "desc": "양식 제출 시 승인자·회람자, 다음 단계 시 승인자에게 알림"
+        "desc": "활동 제출 시 승인자·회람자, 다음 단계 시 승인자에게 알림"
       },
       "altFormApprovalResult": {
         "label": "승인 결과 알림",
         "desc": "단계·최종 승인/반려 시 제출자에게 알림"
       },
       "formDeadlineCalendar": {
-        "label": "양식 마감 일정 등록",
-        "desc": "양식 마감일을 멤버 캘린더에 등록"
+        "label": "활동 마감 일정 등록",
+        "desc": "활동 마감일을 멤버 캘린더에 등록"
       }
     },
     "nameRequired": "보드 이름을 입력해주세요.",
@@ -292,7 +292,7 @@
     "scopeSeasonOf": "학기 ({{year}} {{term}})",
     "scopeSeason": "학기",
     "scopeAll": "학기 구분 없음",
-    "scopeNote": "생성 후 범위는 변경할 수 없습니다. 범위는 쓰는 기간이고, 누가 볼 수 있는지는 구성원이 정합니다.",
+    "scopeNote": "생성 후 범위는 변경할 수 없습니다. 범위는 쓰는 기간이고, 누가 볼 수 있는지는 멤버가 정합니다.",
     "scopeSeasonNote": " 해당 학기 등록자만 초대·접근할 수 있습니다.",
     "desc": "설명 (선택)",
     "descPlaceholder": "보드에 대한 설명을 입력하세요",
@@ -316,7 +316,7 @@
     "selectedCount": "{{n}}명 선택됨",
     "noMembers": "선택된 멤버가 없습니다.",
     "writers": "작성 권한",
-    "writersNote": "이 보드에 게시글을 작성할 수 있는 사람을 설정합니다.",
+    "writersNote": "이 보드에 글을 쓸 수 있는 사람을 설정합니다.",
     "noWriters": "선택된 작성자가 없습니다.",
     "pickMembersFirst": "먼저 멤버를 선택해주세요.",
     "notifTitle": "알림 설정",
@@ -335,8 +335,8 @@
     "creating": "생성 중...",
     "create": "생성",
     "scopeSeasonOnly": "이번 학기만",
-    "seasonNote": "{{season}}에 등록된 구성원만 사용할 수 있습니다. 생성 후 범위를 바꿀 수 없습니다.",
-    "allNote": "학기가 바뀌어도 계속 쓰는 보드입니다. 누가 볼 수 있는지는 구성원으로 정합니다.",
+    "seasonNote": "{{season}}에 등록된 사람만 사용할 수 있습니다. 생성 후 범위를 바꿀 수 없습니다.",
+    "allNote": "학기가 바뀌어도 계속 쓰는 보드입니다. 누가 볼 수 있는지는 멤버로 정합니다.",
     "viewDefault": "기본값은 테이블(카드형 목록)입니다.",
     "coverOptional": "커버 (선택)",
     "coverNote": "플레이스홀더 색상을 고르지 않으면 보드 이름 기준으로 자동 지정됩니다."
@@ -409,8 +409,8 @@
     "targetTitle": "대상",
     "done": "완료",
     "restrict": "읽기 권한 지정",
-    "restrictOn": "선택한 대상만 이 게시글을 볼 수 있으며 알림을 받습니다.",
-    "restrictOff": "보드 멤버 전체가 이 게시글을 볼 수 있으며 알림을 받습니다.",
+    "restrictOn": "선택한 대상만 이 글을 볼 수 있으며 알림을 받습니다.",
+    "restrictOff": "보드 멤버 전체가 이 글을 볼 수 있으며 알림을 받습니다.",
     "pickUsers": "대상 사용자 지정",
     "userSearch": "이름 또는 아이디로 검색",
     "addLink": "링크 추가",
@@ -427,7 +427,7 @@
     "deleted": "삭제되었습니다.",
     "draftConfirm": "이 문서를 비공개로 전환할까요? 작성자만 볼 수 있게 됩니다.",
     "commentDeleteConfirm": "댓글을 삭제하시겠습니까?",
-    "loadingPost": "게시글을 불러오는 중...",
+    "loadingPost": "글을 불러오는 중...",
     "print": "인쇄 / 미리보기",
     "downloadMd": ".md 다운로드",
     "duplicate": "복제",
@@ -713,7 +713,7 @@
     "firstComment": "첫 번째 댓글을 작성해보세요.",
     "replyPlaceholder": "답글을 입력하세요...",
     "commentPlaceholder": "댓글을 입력하세요...",
-    "empty": "게시글이 없습니다.",
+    "empty": "글이 없습니다.",
     "prev": "이전",
     "next": "다음"
   },
@@ -990,8 +990,8 @@
     "goMine": "드라이브로 가기",
     "retryLoad": "다시 불러오기",
     "loadFailed": "드라이브를 불러오지 못했습니다",
-    "readersOne": "구성원 {{n}}명이 봅니다",
-    "readersMany": "구성원 {{n}}명이 봅니다",
+    "readersOne": "멤버 {{n}}명이 봅니다",
+    "readersMany": "멤버 {{n}}명이 봅니다",
     "dropTitle": "여기에 놓으면 「{{where}}」에 업로드됩니다",
     "dropDesc": "파일 하나에 50MB까지, 한 번에 100개까지",
     "tooMany": "한 번에 {{max}}개까지 업로드할 수 있습니다. 앞의 {{max}}개만 업로드합니다.",

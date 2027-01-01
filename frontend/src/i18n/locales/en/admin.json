@@ -478,7 +478,7 @@
   },
   "bm": {
     "createPerm": "Who can create boards",
-    "deadline": "Form due dates on calendar",
+    "deadline": "Activity due dates on calendar",
     "total": "{{n}} in total",
     "filteredPart": " · {{n}} match the filter",
     "filteredPartOne": " · {{n}} matches the filter",
