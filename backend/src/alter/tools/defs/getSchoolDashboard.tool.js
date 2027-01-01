@@ -64,11 +64,16 @@ const featureLabel = async (ctx) => {
   return (await import("../../../services/schoolDashboard.js")).aiFeatureLabel;
 };
 
-/** AI를 많이 쓴 사람(이름 Alt). 사람 이름이라 summary가 아니라 topUsers 칸에 두고, MCP는 이 칸을 지운다(mcpRedact). */
-export const topUsersLine = (dashboard, parts) =>
-  parts.includes("ai")
-    ? ((dashboard?.aiUsage?.topUsers || []).slice(0, TOP_USERS).map((row) => `${row.userName} ${alt(row.totalAlts)} Alt`).join(", "))
-    : "";
+/**
+ * AI를 많이 쓴 사람(이름 Alt). 사람 이름이라 summary가 아니라 topUsers 칸에 두고, MCP는 이 칸을 지운다(mcpRedact).
+ * 학교 관리자에게는 그 학교 사람만 오므로 아카데미 순위로 말하지 않게 범위를 적는다.
+ */
+export const topUsersLine = (dashboard, parts) => {
+  const { topUsers = [], topUsersScope } = dashboard?.aiUsage || {};
+  if (!parts.includes("ai") || !topUsers.length) return "";
+  const names = topUsers.slice(0, TOP_USERS).map((row) => `${row.userName} ${alt(row.totalAlts)} Alt`).join(", ");
+  return topUsersScope === "school" ? `이 학교 사람 가운데: ${names}` : names;
+};
 
 /** 대시보드 객체 → 부분마다 한 줄. 모델은 이 문장을 그대로 전한다. */
 export const dashboardLines = (dashboard, { parts, period, scope, label = (feature) => feature }) => {
@@ -132,7 +137,7 @@ export default defineTool({
     const period = args.period || 7;
     const scope = args.scope || "school";
     const parts = (args.parts || []).length ? args.parts : DEFAULT_PARTS;
-    const dashboard = await loadDashboard(ctx, schoolId, { period, scope, withStorage: parts.includes("storage") });
+    const dashboard = await loadDashboard(ctx, schoolId, { period, scope, viewer: ctx.user, withStorage: parts.includes("storage") });
     const lines = dashboardLines(dashboard, { parts, period, scope, label: await featureLabel(ctx) });
     const topUsers = topUsersLine(dashboard, parts);
     return {

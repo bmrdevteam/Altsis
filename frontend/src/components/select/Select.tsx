@@ -154,6 +154,8 @@ const Select = (props: Props) => {
       ref={selectRef}
       className={`${style.select} ${props.appearence === "flat" && style.flat} ${props.className ? props.className: ''}`}
       style={props.style}
+      // 목록은 body에 떠 있어 창(aria-modal) 밖이다. 이 부품에 딸린 것이라고 알린다. 단추에 딸리면 고른 글이 단추 이름에 한 번 더 들어간다.
+      aria-owns={edit ? `${baseId}-list` : undefined}
     >
       {props.label && (
         <label className={style.label} id={`${baseId}-name`}>
@@ -168,8 +170,6 @@ const Select = (props: Props) => {
         tabIndex={0}
         aria-haspopup="listbox"
         aria-expanded={edit}
-        // 목록은 body에 떠 있어 창(aria-modal) 밖이다. 이 칸에 딸린 것이라고 알린다.
-        aria-owns={edit ? `${baseId}-list` : undefined}
         aria-activedescendant={edit ? optionId(active) : undefined}
         aria-label={props.label ? undefined : props.ariaLabel && `${props.ariaLabel}: ${props.options[selected]?.text ?? ""}`}
         aria-labelledby={props.label ? `${baseId}-name ${baseId}-value` : undefined}

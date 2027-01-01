@@ -12,14 +12,22 @@ type Props = {
   /** 표에 찾아 둔 글 */
   keyword: string;
   colSpan: number;
-  /** 화면이 정한 안내. 없으면 찾은 줄이 없을 때만 짧게 알린다 */
+  /** 화면이 정한 안내. 없으면 짧게 한 줄만 알린다 */
   state?: TTableEmptyState;
+  /** 찾는 글이 없을 때의 한 줄도 두지 않는다: 아직 받는 중이거나, 새 줄을 쓰는 칸이 이미 보인다 */
+  quiet?: boolean;
   onClear: () => void;
 };
 
 /** 보이는 줄이 없을 때의 안내 줄 */
-const TableEmpty = ({ keyword, colSpan, state, onClear }: Props) => {
-  if (!state && !keyword) return null;
+const TableEmpty = ({ keyword, colSpan, state, quiet, onClear }: Props) => {
+  if (!state && !keyword) {
+    return quiet || colSpan === 0 ? null : (
+      <tr>
+        <td colSpan={colSpan} className={style.empty_line}>{i18n.t("common:ui.table.empty")}</td>
+      </tr>
+    );
+  }
   const description = keyword ? state && i18n.t("common:ui.table.tryOther") : state?.description;
   return (
     <tr>

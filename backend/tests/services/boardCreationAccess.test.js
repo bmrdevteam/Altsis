@@ -12,6 +12,7 @@ jest.mock("../../src/services/academyTimeZone.js", () => ({
   loadSchoolTimeZone: async () => "Asia/Seoul",
 }));
 
+import mongoose from "mongoose";
 import { boardCreationAccess } from "../../src/services/boardTransfer.js";
 
 const [asTeacher, asStudent, left, elsewhere, unknown] = [1, 2, 3, 4, 5].map((n) => String(n).repeat(24));
@@ -38,6 +39,14 @@ test("학기마다 역할이 다르면 보고 있는 학기의 역할을 따른�
 
 test("그 학기에 교사로 등록되어 있지 않으면 만들 수 없다", async () => {
   for (const season of [left, elsewhere, unknown]) expect(await allowed(season)).toBe(false);
+});
+
+test("학부모는 만들 수 없다: 저장된 문서의 parent 함수를 허락으로 읽지 않는다", async () => {
+  mockRegistrations.splice(0, Infinity, registration(asTeacher, "parent"));
+  const Stored = mongoose.model("QaBoardCreation", new mongoose.Schema({ boardCreationPermission: { type: { teacher: Boolean, student: Boolean } } }));
+  const { boardCreationPermission } = new Stored({ boardCreationPermission: { teacher: true, student: true } });
+  expect(typeof boardCreationPermission.parent).toBe("function");
+  expect((await boardCreationAccess("academy", user, { ...school, boardCreationPermission }, asTeacher)).allowed).toBe(false);
 });
 
 test("학기 id가 아닌 값은 거절하고, 학기가 없으면 지금 학기의 역할로 본다", async () => {

@@ -44,6 +44,7 @@ describe("등록하지 않은 화면 읽기(#806 #812)", () => {
   test("읽을 것이 없으면 null, 제목 없으면 탭만", () => {
     expect(readScreenSnapshot(mount("<div></div>"), "")).toBeNull();
     expect(screenHeading(mount("<div>표</div>"), "#사용자")).toBe("사용자");
+    expect(screenHeading(mount("<h2>대시보드</h2>"), "#대시보드")).toBe("대시보드");
   });
 });
 

@@ -862,7 +862,7 @@ export const dashboard = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("school") });
     }
 
-    const dashboard = await buildSchoolDashboard(academyId, schoolId, { period, scope });
+    const dashboard = await buildSchoolDashboard(academyId, schoolId, { period, scope, viewer: req.user });
     return res.status(200).send({ dashboard });
   } catch (err) {
     logger.error(err.message);

@@ -86,7 +86,7 @@ When a teacher leaves, there is work to do before you deactivate the account. On
 
 1. Have them move the files others will take over from My drive to a board drive.
 2. Put someone else in their approval lines, homeroom, and courses ([Season management](season-management.md), [Approval lines and circulation](approval-lines.md)).
-3. If they were an admin, take back their admin “Grade” and “Admin of this school”.
+3. If they were an admin, take back their admin “Role” and “Admin of this school”.
 4. On the last day, check the box in front of their name in **Academy admin › Users** and press “Deactivate selected”.
 
 When a student graduates or transfers, look at the guardian's account too. If a younger sibling is still at the school, leave it as it is. How long to keep what remains, and when to destroy it, is for you and the privacy officer to decide under your school's rules.

@@ -2,9 +2,9 @@ import i18n from "i18n";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import SiteView from "components/sitePage/SiteView";
+import BookReader, { useOpenBook } from "./BookReader";
 import { innerHref } from "./altsisPath";
 import { readFrontSite, TFrontSlot } from "./frontSite";
-import { downloadGuideBook } from "./guideBooks";
 import { NEWS } from "./news.generated";
 import { latestNews, newsIn } from "./newsList";
 import { fillNews } from "./siteNews";
@@ -19,6 +19,7 @@ const NEWS_COUNT = 5;
  */
 const FrontPage = ({ base, slot }: { base: string; slot: TFrontSlot }) => {
   const navigate = useNavigate();
+  const openBook = useOpenBook();
   const [html, setHtml] = useState<string>();
   const [failed, setFailed] = useState(false);
 
@@ -36,11 +37,11 @@ const FrontPage = ({ base, slot }: { base: string; slot: TFrontSlot }) => {
 
   const go = useCallback(
     (href: string) => {
-      if (downloadGuideBook(href)) return;
+      if (openBook(href)) return;
       const to = innerHref(base, href);
       if (to) navigate(to);
     },
-    [base, navigate],
+    [base, navigate, openBook],
   );
 
   const filled = useMemo(() => html && fillNews(html, latestNews(newsIn(i18n.language, NEWS), NEWS_COUNT)), [html]);
@@ -52,7 +53,12 @@ const FrontPage = ({ base, slot }: { base: string; slot: TFrontSlot }) => {
       </p>
     );
   }
-  return <div className={shell.frame}>{filled && <SiteView html={filled} title={title} fill onGo={go} />}</div>;
+  return (
+    <div className={shell.frame}>
+      {filled && <SiteView html={filled} title={title} fill onGo={go} />}
+      <BookReader />
+    </div>
+  );
 };
 
 export default FrontPage;

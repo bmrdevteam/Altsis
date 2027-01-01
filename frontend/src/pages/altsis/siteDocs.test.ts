@@ -5,7 +5,7 @@ import { SCENES } from "components/screenDemo/scenes";
 import { GUIDE_DOCS } from "pages/guide/guideDocs.generated";
 import { innerHref } from "./altsisPath";
 import { readFeatures } from "./featureDoc";
-import { guideBookName } from "./guideBooks";
+import { guideBookOf } from "./guideBooks";
 import { lessonsFor, readChapters } from "./lessonDoc";
 
 const SITE = join(__dirname, "../../../altsis-site");
@@ -23,7 +23,7 @@ test.each(["home.html", "start.html", "en/home.html", "en/start.html"])("%s", (n
   all(html, "src").forEach((src) => expect(existsSync(join(SITE, dirname(name), src))).toBe(true));
   all(html, "href").forEach((href) => {
     if (href.startsWith("#")) return expect(all(html, "id")).toContain(href.slice(1));
-    if (href.startsWith("/guide-books/")) return expect(guideBookName(href)).not.toBe("");
+    if (href.startsWith("/guide-books/")) return expect(guideBookOf(href)).not.toBe("");
     if (href.startsWith("mailto:")) return expect(html).toContain(`>${href.slice(7)}</a>`); // 메일 앱이 없어도 주소가 보인다
     if (href.startsWith("https://")) return expect(href).toMatch(/^https:\/\/github\.com\/bmrdevteam\/altsis/);
     expect(innerHref("/guide", href)).not.toBeNull();

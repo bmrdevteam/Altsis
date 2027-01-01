@@ -138,4 +138,14 @@ describe("manage_school_user(#1159 P0-3)", () => {
     expect(tool.include({})).toBe(false);
     expect(tool.include({ schoolLevelWriter: false })).toBe(false);
   });
+
+  test("학교 관리자에게는 아카데미 관리자에게 부탁하라는 말을 준다", async () => {
+    const denied = "아카데미 관리자에게 부탁해 주세요.";
+    expect(tool.disabledHint({ schoolUserReader: true, schoolLevelWriter: false, mode: "chat" })).toContain(denied);
+    expect(tool.disabledHint({ schoolUserReader: true, schoolLevelWriter: true, mode: "chat" })).toBe("");
+    expect(tool.disabledHint({ schoolUserReader: true, mode: "schedule" })).toBe("");
+    expect(tool.disabledHint({ mode: "chat" })).toBe("");
+    const plan = await tool.propose(ctx(manager), { level: "manager", people: ["kim"] });
+    expect(plan).toMatchObject({ error: "FORBIDDEN", summary: expect.stringContaining(denied) });
+  });
 });

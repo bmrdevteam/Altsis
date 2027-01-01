@@ -51,3 +51,14 @@ test("점수로 줄을 세워도 점수를 안 쓴 학생이 표에서 사라지
   fireEvent.click(screen.getByRole("button", { name: "점수" }));
   expect(screen.getAllByText(/김하늘|이바다|박노을/).map((one) => one.textContent)).toEqual(["이바다", "박노을", "김하늘"]);
 });
+
+test("줄을 고르는 칸은 누구를 고르는지 읽히고 눌린 상태가 바뀐다", () => {
+  const onChange = jest.fn();
+  render(<MentoringTable type="object-array" data={data} header={[{ text: "checkbox", key: "checkbox", type: "checkbox" }, ...header]} onChange={onChange} />);
+  const box = screen.getByRole("checkbox", { name: "김하늘" });
+  expect(box).toHaveAttribute("aria-checked", "false");
+  fireEvent.click(box);
+  expect(screen.getByRole("checkbox", { name: "김하늘" })).toHaveAttribute("aria-checked", "true");
+  fireEvent.click(screen.getByRole("checkbox", { name: "전체 선택" }));
+  expect(screen.getByRole("checkbox", { name: "김하늘" })).toHaveAttribute("aria-checked", "false");
+});

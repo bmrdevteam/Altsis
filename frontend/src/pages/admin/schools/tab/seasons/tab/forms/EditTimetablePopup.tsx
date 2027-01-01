@@ -47,7 +47,7 @@ type Props = {
 const Index = (props: Props) => {
   const { FormAPI, SeasonAPI } = useAPIv2();
 
-  const [forms, setForms] = useState<{ _id: string; title: string }[]>([]);
+  const [forms, setForms] = useState<{ _id: string; title: string }[]>();
 
   useEffect(() => {
     FormAPI.RForms({ query: { type: "timetable", archived: false } })

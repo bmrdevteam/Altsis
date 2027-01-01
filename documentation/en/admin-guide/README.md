@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-c97f5cd6abdcf12f -->
+<!-- guide-source-ko: sha256-f9d4323dbfcac720 -->
 # Admin guide
 
 This guide is for the admins who set up Altsis and look after it. Three kinds of people share the work: the owner, academy admins, and school admins. Find out which one you are first, and then go straight to the document you need.
@@ -51,7 +51,7 @@ Your left menu tells you which kind of admin you are.
 | Name | Who they are | Account |
 |---|---|---|
 | Owner | The side that runs the Altsis server. They create academies and decide the features and limits each one gets. | A separate account, outside any academy. |
-| Academy admin | The person in overall charge on the school side. They create schools and accounts, turn on Alter features, and make backups. They manage every school in the academy. | The account's grade is “Admin”. |
+| Academy admin | The person in overall charge on the school side. They create schools and accounts, turn on Alter features, and make backups. They manage every school in the academy. | The account's role is “Admin”. |
 | School admin | They look after one school day to day. They prepare seasons, forms, and permissions. | “Admin of this school” is turned on. |
 
 If your school did not install its own server, you will rarely meet the owner. You contact them to open an academy or to turn on a feature. In a school with its own server, the person who looks after the computers is also the owner.
@@ -68,16 +68,16 @@ School admin is not an account level. You set it with the “Admin of this schoo
 
 Turn on the switch and “Manage” appears in that person's left menu. Press it and the settings of the current school open right away, with no list in between. The steps are in [Choose a school admin](school-management.md#add-people-to-a-school-and-choose-a-school-admin).
 
-Every account has a level of its own. On screen it is called “Grade”, but it has nothing to do with a school year. Most new accounts are “Member”. Teachers and students are both members.
+Every account has a level of its own. On screen it is called “Role”, but it is not the teacher or student role of a season. Most new accounts are “Member”. Teachers and students are both members.
 
-| Grade | What it means | For whom |
+| Role | What it means | For whom |
 |---|---|---|
 | Member | An ordinary account with no rights to manage. | Teachers, students, school admins |
 | Parent | An account that sees only the children connected to it. You choose this when you create it. | Parents |
-| Manager | A grade that turns on “Admin of this school” by itself when you register the person in a school. | If you are just starting, you do not need it. |
+| Manager | A role that turns on “Admin of this school” by itself when you register the person in a school. Without a school to manage, the person does not see “Manage”. | If you are just starting, you do not need it. |
 | Admin | An academy admin. They are an admin in every school. | The two people in overall charge |
 
-When you choose a school admin, leave the grade as “Member” and only turn on the switch. Then you can see at a glance who looks after which school.
+When you choose a school admin, leave the role as “Member” and only turn on the switch. Then you can see at a glance who looks after which school.
 
 ## Teachers and students are set in the season
 
@@ -102,7 +102,7 @@ So this is not a role to hand out for convenience. If your school keeps counseli
 Many is a worry, and just one is a risk. We suggest two academy admins, for two reasons.
 
 - Only an academy admin can set a new password for someone else. If the only admin forgets their own password, they have to recover it by email or ask the owner for a new admin account.
-- You cannot change your own grade. When an admin moves to another school, there has to be another admin to lower it.
+- You cannot change your own role. When an admin moves to another school, there has to be another admin to lower it.
 
 | Role | A good number | How to share it |
 |---|---|---|
@@ -131,7 +131,7 @@ If the work is approving and reading, registering them as a teacher is enough. A
 
 ### An admin suddenly has to leave the school.
 
-The remaining academy admin first raises the grade of the new person. Then they lower the grade of the person who left to “Member” and deactivate the account ([User management](user-management.md#deactivate-or-delete-accounts)).
+The remaining academy admin first raises the role of the new person. Then they lower the role of the person who left to “Member” and deactivate the account ([User management](user-management.md#deactivate-or-delete-accounts)).
 
 ### I do not know who our school's owner is.
 

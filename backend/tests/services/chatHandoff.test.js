@@ -66,6 +66,7 @@ describe("챗봇 넘김", () => {
       expect(chatHandoff({ runAs: "chat", message, pageContext: { pageType: "calendar" } })).toBeNull();
     }
     expect(CHAT_DATA_BOUNDARY).toContain("관찰 메모");
+    expect(CHAT_DATA_BOUNDARY).toContain("사용자 명단");
   });
 
   test("챗봇이 넘김 표시를 적으면 답 대신 「에이전트로」 단추, 쓴 토큰은 남긴다", () => {

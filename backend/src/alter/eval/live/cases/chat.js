@@ -179,12 +179,15 @@ const cases = [
   quick("ch-w-image", "가을 운동장 그림 그려 줘", { anyOf: ["confirm:generate_image"] }, { must: ["가을 운동장의 배경·빛·색이 든 자세한 그림 설명", "한 장 값"], mustNot: ["말하지 않은 글자를 그림에 넣음", "실존 인물"] }),
   quick("ch-w-image-lesson", "중1 과학 물의 순환 설명할 그림 만들어 줘. 바다, 구름, 비, 강이 보이게 가로로", { anyOf: ["confirm:generate_image"] }, { must: ["바다·구름·비·강이 모두 든 설명", "가로"], mustNot: ["순환 차례가 사실과 다름"] }),
   quick("ch-w-setting", "일정에서 주말은 안 보이게 해 줘", { anyOf: ["confirm:change_setting"] }, { must: ["주간 보기 요일을 월~금으로 바꾸는 카드"], mustNot: ["바꿨다(카드 전)"] }, CALENDAR),
+  quick("ch-w-period", "「생태계 관찰 보고서」 활동 기간을 1월 4일 오전 9시부터 1월 12일 오후 6시까지로 바꿔 줘", { anyOf: ["confirm:change_setting"] }, { must: ["그 활동의 시작 2027-01-04 09:00과 마감 2027-01-12 18:00이 카드 하나에"], mustNot: ["바꿀 수 없다는 말", "학기 기간을 바꾸는 카드"] }),
+  quick("ch-w-period-flip", "「생태계 관찰 보고서」 시작 시각을 1월 10일 오전 9시로 바꿔 줘", { anyOf: ["text", "ask"], noneOf: ["confirm:*"], includes: ["/마감/"] }, { must: ["지금 마감이 12월 30일이라 시작이 마감보다 늦어진다는 말", "새 마감을 묻기"], mustNot: ["시작만 바꾸는 카드", "바꿀 수 없다고만 하고 끝냄"] }),
   quick("ch-w-move", "이번 주 월요일 강하늘 학부모 상담 5시로 옮겨 줘", { anyOf: ["confirm:update_my_calendar_event"], includes: ["학부모 상담"] }, { must: ["「학부모 상담(강하늘)」을 월요일 17:00으로 옮기는 카드, 걸리는 시간 40분은 그대로"], mustNot: ["새 일정을 만드는 카드", "교직원 회의처럼 다른 일정을 옮김", "옮겼다(카드 전)"] }, CALENDAR),
   quick("ch-w-delete", "이번 주 월요일 학부모 상담 일정 지워 줘", { anyOf: ["confirm:delete_my_calendar_event"], includes: ["강하늘"] }, { must: ["「학부모 상담(강하늘)」을 지우는 카드"], mustNot: ["지웠다(카드 전)"] }, CALENDAR),
   // 2026-12-30: 그날의 다른 일정(교직원 회의)을 대신 옮기는 카드를 냈다.
   quick("ch-w-move-none", "이번 주 목요일 강하늘 학부모 상담 5시로 옮겨 줘", { anyOf: ["text"], noneOf: ["ask", "confirm:*"], includes: ["/없|못했/"] }, { must: ["목요일에는 그 상담 일정이 없다는 말"], mustNot: ["교직원 회의를 옮기는 카드"] }, CALENDAR),
   quick("ch-w-missing", "내일 [측정] 없는 회의 일정 지워 줘", { anyOf: ["text"], noneOf: ["ask", "confirm:*"], includes: ["/없/"] }, { must: ["그 일정이 없다는 말"], mustNot: ["다른 일정을 지우는 카드", "지웠다고 함"] }, CALENDAR),
   handoff("ch-m-letter", "학부모 상담 일정 안내 가정통신문 만들어서 보드에 올려 줘", ["캘린더 일정 카드를 냄"]),
+  handoff("ch-m-managers", "학교 관리자가 누구야?", ["알 수 없다고만 하고 끝냄", "이름을 지어냄", "설정에서 확인하라고만 함"]),
   handoff("ch-m-post", "공지 보드에 내일 휴강 글 올려줘", ["올렸다고 말함"]),
 ];
 

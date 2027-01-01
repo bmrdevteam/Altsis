@@ -61,6 +61,13 @@ export const isSchoolManager = (
   return user.auth === "manager";
 };
 
+/** 그 학교에서의 등급(서버 utils/schoolManager.js schoolLevelOf와 같다). 이 사람의 등급 이름을 보이는 곳은 계정 등급 auth가 아니라 이것을 쓴다. */
+export const schoolLevelOf = (user: TSchoolManagerUser, schoolRef?: unknown): "owner" | "admin" | "manager" | "member" => {
+  const auth = user?.auth;
+  if (auth === "owner" || auth === "admin") return auth;
+  return isSchoolManager(user, schoolRef) ? "manager" : "member";
+};
+
 export const isSchoolManagerOf = (
   user: TSchoolManagerUser,
   ...schoolRefs: unknown[]

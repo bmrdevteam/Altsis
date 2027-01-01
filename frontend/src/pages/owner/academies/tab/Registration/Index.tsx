@@ -85,7 +85,7 @@ const Registration = (props: Props) => {
         type="object-array"
         control
         defaultPageBy={50}
-        data={documentList || []}
+        data={documentList}
         header={[
           {
             text: "🗗",

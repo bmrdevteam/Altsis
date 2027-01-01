@@ -165,6 +165,7 @@
     "requestsN": "신청 {{n}}",
     "issuesN": "발급본 {{n}}",
     "cancelRequest": "신청 취소",
+    "cancelRequestConfirm": "이 신청을 취소할까요?",
     "issueAgain": "다시 발급",
     "issueNo": "제 {{no}} 호",
     "editionDate": "{{edition}}판 · {{date}}",
@@ -400,6 +401,13 @@
     "byKey": "키로 고르기",
     "path": "가는 길",
     "notes": "알아 두기",
+    "book": {
+      "large": "크게",
+      "get": "받기",
+      "window": "새 창",
+      "page": "{{count}}쪽 가운데 {{at}}쪽",
+      "failed": "책을 펼치지 못했습니다. 「받기」로 내려받아 보세요."
+    },
     "who": {
       "all": "모두",
       "admin": "관리자",

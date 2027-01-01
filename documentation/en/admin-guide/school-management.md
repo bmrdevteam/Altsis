@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-6554ad867ed2fbf2 -->
+<!-- guide-source-ko: sha256-648b65908fbf3a4b -->
 # School management
 
 Here you create a school inside the academy, choose the people who will look after it with you, and turn the school's features on and off. You do not need every feature on the first day of a new school. Turning one off does not delete any data, so start light, with two or three.
@@ -48,11 +48,11 @@ Sometimes you create a school, and its name is not at the top of the left menu, 
 You choose the people who will help you in the same window. They need an account first ([User management](user-management.md)).
 
 1. In the user list, press “Details” for that person and open “Schools”.
-2. If the school is already registered, turn on ④ “Admin of this school” in its row. It is saved the moment you press it.
+2. If the school is already registered, turn on ④ “Admin of this school” in its row. You are asked to confirm, and then it is saved.
 3. If it is not registered yet, choose the school in ①, turn on ②, and press “Register”.
 4. Ask that person to refresh the screen. “Manage” appears in their left menu.
 
-To take it back, turn the switch off. The account stays as it is, and only “Manage” goes away. Do not mix this up with “Delete”, which takes the person out of the school altogether. To see who is a school admin, look in “Users” on the school's settings screen for people whose grade says “Manager”.
+To take it back, turn the switch off. The account stays as it is, and only “Manage” goes away. Do not mix this up with “Delete”, which takes the person out of the school altogether. To see who is a school admin, look in “Users” on the school's settings screen for people whose role says “Manager”.
 
 ## A look around the school's settings screen
 
@@ -71,7 +71,7 @@ Press “Details” in the list of schools and that school's settings screen ope
 
 On a phone, only the menu shows first. Press an item to go to its screen, and use the arrow at the top to come back.
 
-“Users” is a list for looking only. An academy admin adds and removes people in **Academy admin › Users**. In “Dashboard”, you choose a period and a scope and see visits, storage, AI usage, and the number of courses and enrollments in each season.
+“Users” is a list for looking only. An academy admin adds and removes people in **Academy admin › Users**. In “Dashboard”, you choose a period and a scope and see visits, storage, AI usage, and the number of courses and enrollments in each season. Someone registered in two active seasons is counted once.
 
 ### Find the school name and school ID
 
@@ -198,7 +198,7 @@ So to close a web page, open the document and turn off sharing or make it privat
 
 ## Drive storage and features found elsewhere
 
-You want to turn on the drive, and it is not among the six in “On and off”. The owner turns on the drive in the academy's “On and off”. For English screens, the owner turns on “Language switch” in the academy's “Basic info”. It changes the menus and buttons, not the text people have written.
+You want to turn on the drive, and it is not among the seven in “On and off”. The owner turns on the drive in the academy's “On and off”. For English screens, the owner turns on “Language switch” in the academy's “Basic info”. It changes the menus and buttons, not the text people have written.
 
 When the drive is on, “Drive storage” appears under “Usage” on the school's settings screen. Set how big each person's My drive can be, separately for teachers and students, and press “Save”. At first it is 5GB for teachers and 1GB for students.
 
@@ -255,7 +255,7 @@ See whether it has a hyphen, an underscore, Korean letters, or a space in it. Yo
 
 ### We have two schools. Can we turn on different things in each?
 
-Yes. The six switches, notifications, who can create boards, and drive storage are separate for each school. Turning on the drive and English screens applies to the whole academy. If a parent has children in two schools of one academy, and even one of them has turned off “Course list for parents”, that parent cannot see the course list.
+Yes. The seven switches, notifications, who can create boards, and drive storage are separate for each school. Turning on the drive and English screens applies to the whole academy. If a parent has children in two schools of one academy, and even one of them has turned off “Course list for parents”, that parent cannot see the course list.
 
 ### I turned it on, but teachers do not see it.
 

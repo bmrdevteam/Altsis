@@ -101,7 +101,7 @@ const Season = (props: Props) => {
         type="object-array"
         control
         defaultPageBy={50}
-        data={!isLoading ? documentList : []}
+        data={!isLoading ? documentList : undefined}
         header={[
           {
             text: "🗗",

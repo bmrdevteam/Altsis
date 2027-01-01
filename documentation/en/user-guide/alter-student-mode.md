@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-f281b67b35741343 -->
+<!-- guide-source-ko: sha256-33ef48d51769bf73 -->
 # Alter for students
 
 This opens Alter on students' screens too. It is not the same Alter that teachers have. Students use it to add their own events and reminders, and to ask how to use Altsis.
@@ -38,6 +38,7 @@ As with teachers, a card comes first before anything is saved or deleted. Studen
 
 - It does not answer questions about other people's information, or about grades, evaluations, and records.
 - It does not write the answers to assignments or tests. It shows students how to work them out on their own.
+- It does not submit answers to an activity the teacher marked “AI not allowed”. It says why and tells the student to write on the response screen.
 - It does not send direct messages, search the web, or make pictures.
 - It cannot create school events or events for other people.
 

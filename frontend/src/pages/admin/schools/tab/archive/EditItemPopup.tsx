@@ -153,7 +153,7 @@ function Index(props: Props) {
         ) : null,
     },
     ...(isArray ? sums : []),
-    { ...small, text: i18n.t("admin:c.edit"), type: "rowEdit" },
+    { ...small, text: i18n.t("admin:c.delete"), type: "rowEdit" },
   ];
 
   return (
@@ -204,7 +204,7 @@ function Index(props: Props) {
                 type: "text",
               },
               {
-                text: i18n.t("admin:c.edit"),
+                text: i18n.t("admin:c.delete"),
                 fontSize: "12px",
                 fontWeight: "600",
                 type: "rowEdit",

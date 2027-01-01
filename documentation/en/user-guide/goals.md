@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-fb41b3f70647ffad -->
+<!-- guide-source-ko: sha256-64f77288fc2292e9 -->
 # Goals
 
 Goals shows, in numbers and bars, how far along you are with credits, evaluations, and to-dos on your boards. It does not compare you with anyone. It shows only what is yours. Your school decides what can appear, and you choose which of those stay in your menu.
@@ -17,7 +17,7 @@ Halfway through the season, are you short of credits? Look at “Goals” near t
 | Fold and unfold | Press the word “Goals”. Even when it is folded, you can see how many are left. |
 | Open the Goals screen | Press the “View all goals” button beside the word. |
 
-The small number next to a name is how many are left. When the left menu is folded, the icon carries the total.
+The small number next to a name is how many are left. An activity that opens on set days of the week is not counted while it has no round to submit. When two items share a name, the group name goes in front, as in “Courses taught · Total credits”. When the left menu is folded, the icon carries the total.
 
 ## Choose what shows in the menu
 

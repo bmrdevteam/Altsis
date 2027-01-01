@@ -1,5 +1,5 @@
 import { expectCardSaid } from "./helpers/cardSaid.js";
-import { afterSchoolRedo, lastClassOn, dayShapeFromForm, pickTimeWord, saysAfterSchool, weekdayOf } from "../lib/afterSchool.js";
+import { afterSchoolRedo, lastClassOn, dayShapeFromForm, formTimeRows, pickTimeWord, saysAfterSchool, weekdayOf } from "../lib/afterSchool.js";
 import createCalendarEvent from "../defs/createCalendarEvent.tool.js";
 import { dayEventsLine, clashNote } from "../lib/timeClash.js";
 import { say, sayJoin, saidOf } from "../../core/say.js";
@@ -53,6 +53,17 @@ describe("방과 후 일정은 종일로 넣지 않는다(2026-12-12: 보충수�
     expect(dayShapeFromForm(boarding)).toEqual({ afterStart: "16:30", afterLabel: "방과후 1교시", regularEnd: "16:25", regularLabel: "8교시" });
     expect(dayShapeFromForm(plain)).toEqual({ afterStart: "", afterLabel: "", regularEnd: "15:35", regularLabel: "7교시" });
     expect(dayShapeFromForm([])).toBeNull();
+  });
+
+  test("두 줄을 합친 「1/2교시」는 1교시와 2교시로 나누고, 수가 맞지 않으면 이름을 그대로 둔다(174묶음)", () => {
+    expect(formTimeRows(boarding).slice(0, 4)).toEqual([
+      { label: "기상시간", start: "06:30", end: "07:00" },
+      { label: "1교시", start: "09:05", end: "09:50" },
+      { label: "2교시", start: "09:50", end: "10:35" },
+      { label: "8교시", start: "15:40", end: "16:25" },
+    ]);
+    const wide = [{ type: "table", data: { table: [row("09:00", "10:30", "1/2교시"), row("10:40", "11:00", "쉬는 시간", { rowSpan: 2 }), row("11:00", "11:20", null)] } }];
+    expect(formTimeRows(wide).map((one) => one.label)).toEqual(["1/2교시", "쉬는 시간", "쉬는 시간"]);
   });
 
   test("양식에 방과후 행이 있으면 그 시작을, 없으면 마지막 정규 교시 뒤를 코드가 채우고, 개설 수업으로만 짐작할 땐 되돌린다", async () => {

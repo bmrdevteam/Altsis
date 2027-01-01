@@ -1,5 +1,5 @@
 /**
- * PDF를 그리는 라이브러리(pdfjs-dist)를 public/pdf-lib/<버전>/에 둔다. 쓰는 곳은 components/drive/file/pdfThumb.ts.
+ * PDF를 그리는 라이브러리(pdfjs-dist)를 public/pdf-lib/<버전>/에 둔다. 쓰는 곳은 components/pdf/pdfLib.ts.
  * Run from frontend via prestart / prebuild / pretest. 만든 파일은 저장소에 넣지 않는다.
  *
  * - 필요할 때만 받도록 앱 묶음에 넣지 않는다. 글꼴이 들지 않은 한글 PDF는 cmaps·standard_fonts도 있어야 글자가 나온다.
