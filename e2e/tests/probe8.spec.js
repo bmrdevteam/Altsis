@@ -46,6 +46,6 @@ test("저장 안 될 때 알림", async ({ openAs }) => {
   await page.locator("tr,[class*=row]").filter({ hasText: title }).last().getByText("발급", { exact: true }).click(); await page.waitForTimeout(600);
   await page.getByLabel("신청", { exact: true }).evaluate((e) => e.click()); await page.getByText("지정", { exact: true }).first().click(); await page.getByText("저장", { exact: true }).last().click(); await page.waitForTimeout(800);
   await page.context().request.delete(`${API}/forms/${form._id}`).catch(() => {});
-  const gone = await create(page, unique("사라진"), "print", [para]); await open(page, gone); await page.route("**/api/forms/**", (r) => r.request().method() === "PUT" ? r.fulfill({ status: 400, contentType: "application/json", headers: { "access-control-allow-origin": "http://localhost:3000", "access-control-allow-credentials": "true" }, body: JSON.stringify({ message: "이미 같은 이름의 양식이 있습니다." }) }) : r.continue());
+  const gone = await create(page, unique("사라진"), "print", [para]); await open(page, gone); await page.route("**/api/forms/**", (r) => r.request().method() === "PUT" ? r.fulfill({ status: 400, contentType: "application/json", headers: { "access-control-allow-origin": "http://localhost:3030", "access-control-allow-credentials": "true" }, body: JSON.stringify({ message: "이미 같은 이름의 양식이 있습니다." }) }) : r.continue());
   await page.locator("#editorPage [contenteditable=true]").first().click(); await page.keyboard.type("x"); await page.keyboard.press("Control+s"); await page.waitForTimeout(800);
 });
