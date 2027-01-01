@@ -38,3 +38,15 @@ test("쓰던 일정이 있으면 Esc로 닫기 전에 묻는다", () => {
   expect(ask).toHaveBeenCalledTimes(1);
   expect(setOpen).not.toHaveBeenCalled();
 });
+
+test("알림·리마인더·색만 바꿔도 닫기 전에 묻는다", () => {
+  const ask = jest.spyOn(window, "confirm").mockReturnValue(false);
+  for (const name of ["일정 시작 알림", "리마인더"]) {
+    ask.mockClear();
+    const { unmount } = render(<EventForm setPopupActive={setOpen} onSave={jest.fn()} mode="edit" />);
+    fireEvent.click(screen.getByLabelText(name));
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(ask).toHaveBeenCalledTimes(1);
+    unmount();
+  }
+});
