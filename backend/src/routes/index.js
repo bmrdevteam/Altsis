@@ -32,6 +32,7 @@ import { router as registrations } from "./registrations.js";
 
 import { router as schools } from "./schools.js";
 import { router as seasons } from "./seasons.js";
+import { router as guests } from "./guests.js";
 import { router as shares } from "./shares.js";
 import { router as sites } from "./sites.js";
 import { router as surveyResponses } from "./surveyResponses.js";
@@ -188,6 +189,7 @@ export const routers = [
 
   { label: "schools", routes: schools },
   { label: "seasons", routes: seasons },
+  { label: "guests", routes: guests },
   { label: "shares", routes: shares },
   { label: "sites", routes: sites },
   { label: "survey-responses", routes: surveyResponses },

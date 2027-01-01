@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useTranslation } from "react-i18next";
 import UserTextTrans from "i18n/UserTextTrans";
 import { formatDateTime, withSchoolZone } from "i18n/format";
@@ -13,6 +14,9 @@ import { useTheme } from "contexts/themeContext";
 import { objectDownloadAsJson } from "functions/functions";
 import Button from "components/button/Button";
 import Popup from "components/popup/Popup";
+import useCanGuest from "components/share/useCanGuest";
+import FormIcon from "./FormIcon";
+import GuestLinkDialog from "./guest/GuestLinkDialog";
 import Svg from "assets/svg/Svg";
 import SlotMaker from "./SlotMaker";
 import useEscapeLayer from "components/popup/useEscapeLayer";
@@ -165,6 +169,9 @@ const AltFormList = ({
   const { currentUser, currentSchool, currentRegistration, currentSeason } =
     useAuth();
 
+  // 계정 없이 내는 링크 창을 연 활동
+  const canGuest = useCanGuest();
+  const [guestFormId, setGuestFormId] = useState<string | null>(null);
   const [comboForm, setComboForm] = useState<TAltForm | null>(null);
   const [deleteForm, setDeleteForm] = useState<TAltForm | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -756,6 +763,19 @@ const AltFormList = ({
                       {t("activity.copyLink")}
                     </div>
                   )}
+                  {canGuest && canEditForm && !form.isDraft && !form.settings?.directInputMode && (
+                    <div
+                      className={style.formActionItem}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setGuestFormId(form._id);
+                        setActionMenu(null);
+                      }}
+                    >
+                      <FormIcon name="ios_share" size={16} />
+                      {i18n.t("forms:guest.title")}
+                    </div>
+                  )}
                   <div
                     className={style.formActionItem}
                     onClick={(e) => {
@@ -1083,6 +1103,7 @@ const AltFormList = ({
       </section>
       )}
 
+      {guestFormId && <GuestLinkDialog formId={guestFormId} onClose={() => setGuestFormId(null)} />}
       {comboForm && (
         <SlotMaker
           form={comboForm}

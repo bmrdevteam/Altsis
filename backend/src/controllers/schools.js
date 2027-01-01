@@ -537,6 +537,9 @@ export const updateFeatureFlags = async (req, res) => {
     if (typeof req.body.shareEnabled === "boolean") {
       updateData.shareEnabled = req.body.shareEnabled;
     }
+    if (typeof req.body.guestSubmitEnabled === "boolean") {
+      updateData.guestSubmitEnabled = req.body.guestSubmitEnabled;
+    }
     /* 학부모에게 수업 목록을 열지 */
     if (typeof req.body.parentCoursesEnabled === "boolean") {
       updateData["parentAccess.courses"] = req.body.parentCoursesEnabled;
@@ -545,7 +548,7 @@ export const updateFeatureFlags = async (req, res) => {
     if (Object.keys(updateData).length === 0) {
       return res.status(400).send({
         message: FIELD_REQUIRED(
-          "chatEnabled|boardEnabled|aiEnabled|goalsEnabled|shareEnabled|parentCoursesEnabled"
+          "chatEnabled|boardEnabled|aiEnabled|goalsEnabled|shareEnabled|guestSubmitEnabled|parentCoursesEnabled"
         ),
       });
     }
@@ -566,6 +569,7 @@ export const updateFeatureFlags = async (req, res) => {
         aiEnabled: await isSchoolAiOn(req.user.academyId, school),
         goalsEnabled: school.goalsEnabled !== false,
         shareEnabled: school.shareEnabled === true,
+        guestSubmitEnabled: school.guestSubmitEnabled === true,
         parentCoursesEnabled: parentCoursesOpen(school),
       },
     });
