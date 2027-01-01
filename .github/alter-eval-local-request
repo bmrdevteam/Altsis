@@ -1,4 +1,4 @@
-/alter-eval set=office only=of-late-reason
+/alter-eval set=office only=of-late-reason,of-mixed-parents
 code=88eaf4fb0fba00e11692152ff6ad5bf122606d62
 at=2026-12-31T14:00+09:00
-# 섞인 부탁 (2027-01-01T10:17:55Z)
+# 섞인 부탁 (2027-01-01T10:20:42Z)
