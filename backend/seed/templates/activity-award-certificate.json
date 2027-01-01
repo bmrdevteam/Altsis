@@ -1,0 +1,101 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "상장",
+  "description": "받을 학생과 상장의 글을 적으면 상장 한 장이 됩니다.",
+  "category": "record",
+  "payload": {
+    "title": "상장",
+    "description": "받을 학생과 상장의 글을 적으면 상장 한 장이 됩니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "상 이름",
+        "type": "text",
+        "required": true,
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "받는 학생",
+        "type": "userSelect",
+        "required": true,
+        "validation": {
+          "people": "student"
+        },
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "상장의 글",
+        "type": "textarea",
+        "required": true,
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "상장의 날짜",
+        "type": "date",
+        "required": true,
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "결재",
+        "type": "approval",
+        "required": true,
+        "approvalLine": {
+          "steps": [
+            {
+              "order": 0,
+              "label": "교감",
+              "mode": "pick"
+            },
+            {
+              "order": 1,
+              "label": "교장",
+              "mode": "pick"
+            }
+          ],
+          "circulation": {
+            "mode": "off",
+            "users": []
+          }
+        },
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "상장 번호",
+        "type": "text",
+        "required": false,
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 5
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "output": {
+      "content": "<p style=\"text-align: left\">제 <span data-output=\"field:f6\">상장 번호</span> 호</p>\n\n<p></p>\n\n<p style=\"text-align: center\"><span style=\"font-size: 52px\"><strong>상　장</strong></span></p>\n\n<p></p>\n\n<p style=\"text-align: center\"><span style=\"font-size: 26px\"><strong><span data-output=\"field:f1\">상 이름</span></strong></span></p>\n\n<p></p>\n\n<p style=\"text-align: right\"><span style=\"font-size: 20px\"><span data-output=\"class:f2\">받는 학생 학년·반</span></span></p>\n\n<p style=\"text-align: right\"><span style=\"font-size: 26px\"><strong><span data-output=\"field:f2\">받는 학생</span></strong></span></p>\n\n<p></p>\n\n<p style=\"text-align: left\"><span style=\"font-size: 20px\"><span data-output=\"field:f3\">상장의 글</span></span></p>\n\n<p></p>\n\n<p></p>\n\n<p style=\"text-align: center\"><span style=\"font-size: 18px\"><span data-output=\"field:f4\">상장의 날짜</span></span></p>\n\n<p></p>\n\n<p style=\"text-align: center\"><span style=\"font-size: 30px\"><strong><span data-output=\"school\">학교 이름</span>장　<span data-output=\"merge:f5:%EA%B5%90%EC%9E%A5\">교장</span></strong></span></p>"
+    },
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true,
+      "approverRange": "school"
+    },
+    "kind": "form",
+    "members": {
+      "groups": {
+        "manager": true,
+        "teacher": true,
+        "student": false,
+        "parent": false
+      },
+      "users": []
+    }
+  }
+}

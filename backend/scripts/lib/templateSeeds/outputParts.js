@@ -27,6 +27,13 @@ const fill = (text, { idOf, locale }) =>
 const paragraph = (align) => (text) => (to) => `<p style="text-align: ${align}">${fill(text, to)}</p>`;
 /** 가운데 글(「위와 같이 신고합니다.」) */
 export const say = paragraph("center");
+export const left = paragraph("left");
+/** 크기를 정한 글(상장처럼 표가 없는 문서). `**굵게**`는 줄을 통째로 감쌀 때만 쓴다 */
+export const text = (size, words, align = "center") => (at) => {
+  const bold = words.startsWith("**");
+  const inside = fill(bold ? words.slice(2, -2) : words, at);
+  return `<p style="text-align: ${align}"><span style="font-size: ${size}px">${bold ? `<strong>${inside}</strong>` : inside}</span></p>`;
+};
 /** 오른쪽 글(서명 줄) */
 export const sign = paragraph("right");
 export const heading = (text) => () => `### ${text}`;

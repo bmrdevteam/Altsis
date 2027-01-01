@@ -1,8 +1,9 @@
 /**
- * 기본 활동 템플릿의 「출력」. 서류로 남거나 결재받는 활동에만 둔다(설문·예약·수업 쪽지에는 두지 않는다).
+ * 기본 활동 템플릿의 「출력」. 서류로 남거나 결재받는 활동에만 둔다(설문·수업 쪽지에는 두지 않는다).
  * 활동을 정의한 파일과 이름(파일 이름)으로 잇는다.
  */
 import { gap, heading, lines, optionalLines, rows, rule, say, sign, stamps, titled, to, whole } from "./outputParts.js";
+import { OFFICE_OUTPUTS } from "./outputsOffice.js";
 import { ENGLISH_OUTPUTS } from "./outputsEnglish.js";
 
 const DATE = say("{@submittedAt}");
@@ -262,5 +263,6 @@ export const ACTIVITY_OUTPUTS = Object.freeze({
     ...ending("위와 같이 지원을 신청합니다.", "보호자 {보호자 서명}"),
   ],
 
+  ...OFFICE_OUTPUTS,
   ...ENGLISH_OUTPUTS,
 });

@@ -67,8 +67,16 @@ describe("보드 활동 템플릿", () => {
     expect(one([{ label: "가", type: "radio", options: ["예"] }, { label: "나", type: "text", when: { name: "가", answers: ["아니오"] } }])).toThrow(/없는 답/);
   });
 
+  test("교감, 교장, 행정실장이 결재하는 활동은 결재자를 학교 전체에서 고른다", () => {
+    const leaders = ["교감", "교장", "행정실장", "Principal"];
+    for (const { title, payload } of activities()) {
+      const asks = payload.fields.some(({ approvalLine }) => approvalLine?.steps.some(({ label }) => leaders.includes(label)));
+      expect([title, payload.settings.approverRange]).toEqual([title, asks ? "school" : undefined]);
+    }
+  });
+
   test("교직원만 적는 기록은 학생과 학부모에게 보이지 않는다", () => {
-    for (const title of ["상담 기록", "보건실 방문 기록"]) {
+    for (const title of ["상담 기록", "보건실 방문 기록", "물품 검수 조서", "회의록", "상장"]) {
       expect(activities().find((file) => file.title === title).payload.members).toEqual({ groups: { manager: true, teacher: true, student: false, parent: false }, users: [] });
     }
   });
@@ -76,7 +84,7 @@ describe("보드 활동 템플릿", () => {
   test("이어 쓰는 활동은 같은 보드에 있고, 옮길 답은 다음 활동의 칸 이름을 가리킨다", () => {
     const byTitle = new Map(activities().map(({ title, payload }) => [title, payload]));
     const linked = [...byTitle].filter(([, { settings }]) => settings.next);
-    expect(linked.map(([title, { settings }]) => [title, settings.next.title]).sort()).toEqual([["교외체험학습 신청서", "교외체험학습 보고서"], ["지출 품의", "지출 정산"]]);
+    expect(linked.map(([title, { settings }]) => [title, settings.next.title]).sort()).toEqual([["교외체험학습 신청서", "교외체험학습 보고서"], ["상장 추천", "상장"], ["지출 품의", "지출 정산"]]);
     for (const [title, { settings, fields }] of linked) {
       const target = byTitle.get(settings.next.title).fields;
       for (const { from, toLabel } of settings.next.map) {
@@ -94,13 +102,14 @@ describe("보드 활동 템플릿", () => {
 describe("보드 템플릿", () => {
   test("담는 활동과 문서", () => {
     expect(BOARD_TEMPLATE_FILES.map((name) => [seedOf(name).title, titles(seedOf(name).payload.activities), titles(seedOf(name).payload.posts)])).toEqual([
-      ["교무 행정 보드", ["기안", "지출 품의", "지출 정산", "근무 신청", "시설·기자재 예약", "고장 수리 요청", "안전사고 보고"], ["업무 안내", "회의록"]],
+      ["교무 행정 보드", ["기안", "지출 품의", "지출 정산", "근무 신청", "시설·기자재 예약", "고장 수리 요청", "안전사고 보고", "상장 추천", "상장"], ["업무 안내", "회의록"]],
       ["학급 운영 보드", ["학생 기초 조사", "결석 신고서", "조퇴·외출 신청", "교외체험학습 신청서", "교외체험학습 보고서", "상담 신청"], ["학급 규칙", "가정통신문"]],
       ["교과 수업 보드", ["수행평가 제출", "AI와 배우기", "교과 활동 자기평가서", "수업 설문"], ["수업 안내"]],
       ["프로젝트 수업 보드", ["프로젝트 활동 일지", "수행평가 제출", "교과 활동 자기평가서"], ["프로젝트 안내", "프로젝트 계획서"]],
       ["Family Board", ["Absence Note", "Field Trip Permission", "Health and Emergency Information", "Medication Authorization", "Conference Sign-Up", "Family Volunteer Sign-Up"], ["Family Newsletter"]],
       ["Staff Board", ["Staff Leave Request", "Expense Reimbursement", "Work Order Request", "Incident Report", "Student Support Referral"], ["Meeting Notes"]],
       ["학부모 소통 보드", ["학부모 상담 예약", "민원·건의", "행사·체험학습 참가 동의서", "투약 의뢰서", "증명서 발급 신청"], ["가정통신문"]],
+      ["입학 보드", ["입학 설명회 신청", "학교 방문 신청", "입학 원서"], ["신입생 모집 안내"]],
       ["보건·안전 보드", ["시설 안전 점검", "고장 수리 요청", "안전사고 보고", "보건실 방문 기록"], ["회의록"]],
     ]);
   });

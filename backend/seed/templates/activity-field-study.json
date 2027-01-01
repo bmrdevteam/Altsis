@@ -130,6 +130,7 @@
       "allowResubmit": true,
       "allowMultipleResponses": true,
       "showOwnResponse": true,
+      "approverRange": "school",
       "next": {
         "title": "교외체험학습 보고서",
         "label": "보고서 쓰기",
