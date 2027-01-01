@@ -303,6 +303,26 @@
   min-width: 0;
 }
 
+/* 줄을 여는 단추. 초점 테두리는 줄 전체에 두른다 */
+button.listTitle {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: none;
+  }
+}
+
+.listRow:has(button.listTitle:focus-visible) {
+  outline: 2px solid var(--primary-color);
+  outline-offset: -2px;
+}
+
 .listTitleInput {
   flex: 1;
   min-width: 0;
