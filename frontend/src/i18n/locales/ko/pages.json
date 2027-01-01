@@ -412,7 +412,8 @@
       "all": "모두",
       "admin": "관리자",
       "teacher": "교사",
-      "student": "학생"
+      "student": "학생",
+      "parent": "학부모"
     },
     "start": {
       "name": "도입"
@@ -427,24 +428,25 @@
     },
     "learn": {
       "name": "따라 하기",
-      "title": "아카데미 첫 세팅부터,\n차례대로 {{n}}강.",
-      "intro": "마음이 급하신가요? 1장과 3장만 해도 첫 학기를 열 수 있습니다.",
+      "quick": "빠르게 시작하기",
+      "all": "전체 강의",
+      "mode": "보는 방법",
       "who": "누구에게 맞는 강의",
-      "toc": "강의 목록",
-      "chapter": "{{n}}장 {{title}}",
-      "number": "{{n}}강",
+      "find": "강의 찾기",
+      "quickFor": "{{who}} 빠르게 시작하기",
+      "step": "{{n}} / {{all}}",
+      "ready": "준비가 끝났어요",
+      "readyText": "이제 바로 쓸 수 있습니다. 더 알고 싶을 때 전체 강의에서 하나씩 찾아보세요.",
+      "nothing": "맞는 강의가 없습니다. 다른 낱말로 찾아보세요.",
       "training": "연수 {{n}}차시",
-      "progress": "마친 강의",
-      "count": "{{n}} / {{all}}강",
-      "start": "1강부터 시작하기",
-      "goOn": "이어서 배우기",
-      "previous": "이전",
-      "next": "다음",
-      "again": "처음부터",
       "check": "되면 맞아요",
       "markDone": "마쳤어요로 표시",
       "done": "마쳤어요",
-      "finish": "마치고 다음 강의"
+      "nextLesson": "다음: {{title}}",
+      "finish": "마치기",
+      "previous": "이전",
+      "next": "다음",
+      "again": "처음부터"
     },
     "news": {
       "name": "새 소식",

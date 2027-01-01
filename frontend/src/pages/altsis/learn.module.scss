@@ -1,138 +1,284 @@
-.pick {
-  margin-top: 32px;
+.top {
+  padding: 34px var(--side) 32px;
+  background: var(--brand-deep);
+  color: var(--on);
+
+  h1 {
+    margin-bottom: 18px;
+    font-size: clamp(1.5rem, 1.2rem + 1.2cqw, 2rem);
+    font-weight: 800;
+  }
 }
 
-.progress {
+.modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  max-width: 620px;
+
+  button {
+    min-height: 62px;
+    padding: 12px 18px 10px;
+    border: 0;
+    border-bottom: 6px solid var(--edge);
+    border-radius: 12px;
+    background: var(--dim);
+    color: var(--on);
+    font-size: 1.1875rem;
+    font-weight: 740;
+    line-height: 1.3;
+
+    &[aria-pressed="true"] {
+      border-bottom-color: var(--press-edge);
+      background: var(--press);
+      color: var(--on-press);
+    }
+  }
+}
+
+.tools {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 18px;
-  margin-top: 28px;
+  gap: 10px 14px;
+  margin-top: 18px;
 
-  progress {
+  input {
     flex: 1;
-    min-width: 140px;
-    max-width: 380px;
-    height: 10px;
-    overflow: hidden;
+    min-width: 200px;
+    max-width: 340px;
+    padding: 11px 16px;
     border: 0;
-    border-radius: 10px;
-    background: var(--dim);
-    appearance: none;
+    border-radius: 8px;
+    background: white;
+    color: var(--ink);
+    font-size: 1rem;
+  }
+}
 
-    &::-webkit-progress-bar {
-      background: var(--dim);
+.course {
+  padding-top: 38px;
+  padding-bottom: 72px;
+}
+
+.number {
+  flex: none;
+  min-width: 36px;
+  padding: 7px 8px 6px;
+  border-bottom: 4px solid var(--edge);
+  border-radius: 8px;
+  background: var(--dim);
+  color: var(--on);
+  font-size: 0.9375rem;
+  font-weight: 760;
+  line-height: 1.2;
+  text-align: center;
+
+  &[data-done] {
+    border-bottom-color: var(--press-edge);
+    background: var(--press);
+    color: var(--on-press);
+  }
+}
+
+.quick {
+  display: grid;
+  grid-template-columns: 290px minmax(0, 1fr);
+  gap: 48px;
+  align-items: start;
+
+  nav {
+    position: sticky;
+    top: 24px;
+
+    h2 {
+      margin-bottom: 14px;
+      font-size: var(--large);
+      font-weight: 780;
     }
 
-    &::-webkit-progress-value {
+    ol {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    li {
+      position: relative;
+
+      + li::before {
+        position: absolute;
+        top: -8px;
+        left: 24px;
+        width: 4px;
+        height: 16px;
+        background: var(--dim);
+        content: "";
+      }
+    }
+
+    button {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+      min-height: 58px;
+      padding: 8px 10px 8px 8px;
+      border: 0;
       border-radius: 10px;
-      background: var(--press);
-      transition: width 0.5s;
-    }
+      background: none;
+      color: var(--ink);
+      font-size: 1rem;
+      font-weight: 620;
+      line-height: 1.4;
+      text-align: left;
 
-    &::-moz-progress-bar {
-      border-radius: 10px;
-      background: var(--press);
+      &:hover {
+        background: var(--band-hover);
+      }
+
+      &[aria-current] {
+        background: var(--band);
+        color: var(--brand);
+        font-weight: 740;
+      }
     }
+  }
+}
+
+.finished {
+  padding: 34px;
+  border-radius: 12px;
+  background: var(--brand-deep);
+  color: var(--on);
+
+  h2 {
+    font-size: 1.75rem;
+    font-weight: 800;
+  }
+
+  p {
+    margin: 10px 0 24px;
+    font-family: var(--body);
   }
 }
 
 .go {
   padding: 13px 22px 11px;
+  border: 0;
   border-bottom: 5px solid var(--press-edge);
   border-radius: 9px;
   background: var(--press);
   color: var(--on-press);
-  font-weight: 650;
+  font-size: 1rem;
+  font-weight: 680;
   line-height: 1.2;
-  text-decoration: none;
 }
 
-.course {
+.chapters {
   display: grid;
-  grid-template-columns: 270px minmax(0, 1fr);
-  gap: 40px;
-  align-items: start;
-  padding-top: 44px;
-  scroll-margin-top: 0;
-}
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 
-.toc {
-  position: sticky;
-  top: 24px;
-  max-height: calc(100dvh - 160px);
-  overflow-y: auto;
-  font-size: var(--small);
-  scrollbar-width: thin;
-
-  details {
-    border-bottom: 1px solid var(--line);
-  }
-
-  summary {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 13px 0;
+  button {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 6px 14px;
+    align-content: start;
+    width: 100%;
+    height: 100%;
+    padding: 20px;
+    border: 0;
+    border-bottom: 5px solid var(--edge);
+    border-radius: 12px;
+    background: var(--band);
+    color: var(--ink);
     font-size: 1rem;
-    font-weight: 740;
-    line-height: 1.4;
-    list-style: none;
-    cursor: pointer;
-
-    &::-webkit-details-marker {
-      display: none;
-    }
-
-    > span {
-      padding: 5px 8px 6px;
-      border-radius: 6px;
-      font-size: 0.6875rem;
-    }
-  }
-
-  ol {
-    margin: 0 0 12px;
-    padding: 0;
-    list-style: none;
-  }
-
-  a {
-    position: relative;
-    display: block;
-    padding: 7px 12px 7px 30px;
-    border-radius: 6px;
-    color: var(--muted);
-    line-height: 1.45;
-    text-decoration: none;
-
-    &::before {
-      position: absolute;
-      top: 12px;
-      left: 9px;
-      width: 9px;
-      height: 9px;
-      border: 2px solid var(--pale);
-      border-radius: 3px;
-      content: "";
-    }
+    text-align: left;
 
     &:hover {
       background: var(--band-hover);
-      color: var(--ink);
     }
 
-    &[aria-current] {
-      background: var(--band);
-      color: var(--brand);
-      font-weight: 720;
+    > strong {
+      align-self: center;
+      font-size: 1.1875rem;
+      font-weight: 760;
+      line-height: 1.35;
+    }
+
+    > span {
+      display: grid;
+      grid-column: 2;
+      color: var(--muted);
+      line-height: 1.65;
     }
   }
+}
 
-  .toc_done::before {
-    border-color: var(--press);
-    background: var(--press);
+.back {
+  margin: -10px 0 12px -8px;
+  padding: 10px 8px;
+  border: 0;
+  background: none;
+  color: var(--brand);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.chapter_name {
+  font-size: clamp(1.625rem, 1.2rem + 1.4cqw, 2.25rem);
+  font-weight: 800;
+}
+
+.groups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 38px 48px;
+  margin-top: 26px;
+
+  h3 {
+    padding-bottom: 10px;
+    border-bottom: 3px solid var(--brand);
+    font-size: 1.1875rem;
+    font-weight: 760;
   }
+}
+
+.list {
+  max-width: 800px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  button {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    min-height: 60px;
+    padding: 10px 4px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    background: none;
+    color: var(--ink);
+    font-size: 1rem;
+    font-weight: 620;
+    line-height: 1.4;
+    text-align: left;
+
+    &:hover {
+      background: var(--band-hover);
+    }
+  }
+}
+
+.nothing {
+  padding: 30px 0;
+  color: var(--muted);
 }
 
 .lesson {
@@ -201,6 +347,14 @@
     border: 8px solid var(--ink);
     border-radius: 32px;
   }
+}
+
+.picture img {
+  display: block;
+  max-width: 100%;
+  max-height: 520px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
 }
 
 .screen {
@@ -355,16 +509,84 @@
 }
 
 @container (max-width: 760px) {
-  .course {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 28px;
-    padding: 28px 20px 0;
+  .top {
+    padding: 22px var(--side) 20px;
   }
 
-  .toc {
-    position: static;
-    order: 1; // 휴대폰에서는 강의가 먼저, 목록은 그 아래
-    max-height: none;
+  .modes button {
+    padding: 10px 8px 8px;
+    font-size: 1.0625rem;
+  }
+
+  .tools input {
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  .course {
+    padding-top: 26px;
+    padding-bottom: 48px;
+  }
+
+  .chapters,
+  .groups {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  // 휴대폰에서는 걸음을 번호 한 줄로 두고 강의가 바로 보인다
+  .quick {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+
+    nav {
+      position: static;
+
+      ol {
+        display: flex;
+        gap: 6px;
+      }
+
+      li {
+        flex: 1;
+
+        + li::before {
+          top: 20px;
+          left: -6px;
+          width: 6px;
+          height: 4px;
+        }
+      }
+
+      button {
+        min-height: 44px;
+        padding: 0;
+
+        &,
+        &:hover,
+        &[aria-current] {
+          background: none;
+        }
+
+        &[aria-current] .number {
+          border-bottom-color: var(--ink);
+          background: var(--press-edge);
+          color: var(--on-press);
+        }
+
+        > span {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip-path: inset(50%);
+        }
+      }
+
+      .number {
+        flex: 1;
+        min-width: 0;
+      }
+    }
   }
 
   .run_phone {
