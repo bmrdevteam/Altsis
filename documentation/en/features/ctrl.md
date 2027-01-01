@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-e0d522b16a8a61bf -->
+<!-- guide-source-ko: sha256-67b45866a38db434 -->
 # Alter, your AI assistant
 
 ## Alter chats and drafts <!-- alter alter -->
@@ -15,6 +15,7 @@ Alter reads the screen you are on and writes a draft.
 - You choose the type and the sources to read before it writes.
 - Drafts come as cards. Nothing goes on your screen until you press “Apply”.
 - You can undo it after you add it.
+- Press the microphone and ask by voice.
 - Ask once to find who has not submitted and write a text to their parents.
 - Ask how to do something, and it answers from the guide and opens the screen you name.
 

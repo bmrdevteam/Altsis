@@ -1,10 +1,12 @@
-import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
+import { forwardRef, MutableRefObject, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import ribbon from "components/editorRibbon/ribbon.module.scss";
 import { useRibbonHost } from "components/editorRibbon/ribbonHost";
+import useVoiceDocument from "components/voice/useVoiceDocument";
 import { useTheme } from "contexts/themeContext";
 import HwpCover from "./HwpCover";
 import { hwpBytes, THwpFile } from "./hwpFile";
+import { hwpVoiceTarget, THwpDesk } from "./hwpVoice";
 import { readStudio, startStudio, studioColors, studioUrl, THwpStudio } from "./hwpStudio";
 import style from "./hwp.module.scss";
 
@@ -31,6 +33,17 @@ const HwpEditor = forwardRef<THwpEditorHandle, Props>(({ file, onEdit, onClose }
   const [turn, setTurn] = useState({ file, at: 0 });
   if (turn.file !== file) setTurn({ file, at: turn.at + 1 });
   const desk = useRef<THwpEditorHandle | null>(null);
+  const open = useRef<THwpDesk>({ frame: null, studio: null });
+  const [ready, setReady] = useState(false);
+  const [stuck, setStuck] = useState(false);
+  const target = useMemo(() => hwpVoiceTarget(() => open.current, setStuck), []);
+  const speaking = useVoiceDocument({ target, on: ready, stuck });
+  // 말을 넣을 자리를 누르면 기다리던 말을 넣는다
+  useEffect(() => {
+    const page = stuck ? open.current.frame?.contentDocument : null;
+    page?.addEventListener("click", target.flush);
+    return () => page?.removeEventListener("click", target.flush);
+  }, [stuck, target]);
   // 다 열리지 않았으면 받은 문서 그대로
   useImperativeHandle(
     ref,
@@ -43,14 +56,18 @@ const HwpEditor = forwardRef<THwpEditorHandle, Props>(({ file, onEdit, onClose }
   );
   return (
     <div className={style.editor} data-hwp-editor>
-      <div className={`${ribbon.ribbon} ${style.bar}`}>
-        <div className={ribbon.tools} role="toolbar" aria-label={t("ribbon.file")}>
-          {host.file}
-          <span className={ribbon.spacer} />
-          {host.trail}
+      {speaking.strip}
+      <div className={style.stage}>
+        <div className={`${ribbon.ribbon} ${style.bar}`}>
+          <div className={ribbon.tools} role="toolbar" aria-label={t("ribbon.file")}>
+            {host.file}
+            <span className={ribbon.spacer} />
+            {host.trail}
+            {speaking.button}
+          </div>
         </div>
+        <Desk key={turn.at} ref={desk} open={open} onReady={setReady} file={turn.file} onEdit={onEdit} onClose={onClose} onRetry={() => setTurn({ file, at: turn.at + 1 })} />
       </div>
-      <Desk key={turn.at} ref={desk} file={turn.file} onEdit={onEdit} onClose={onClose} onRetry={() => setTurn({ file, at: turn.at + 1 })} />
     </div>
   );
 });
@@ -58,7 +75,9 @@ HwpEditor.displayName = "HwpEditor";
 
 type TState = "loading" | "ready" | "failed" | "locked";
 
-const Desk = forwardRef<THwpEditorHandle, Props & { onRetry: () => void }>(({ file, onEdit, onClose, onRetry }, ref) => {
+type TDeskProps = Props & { open: MutableRefObject<THwpDesk>; onReady: (ready: boolean) => void; onRetry: () => void };
+
+const Desk = forwardRef<THwpEditorHandle, TDeskProps>(({ file, onEdit, onClose, onRetry, open: shared, onReady }, ref) => {
   const { t, i18n } = useTranslation("editor");
   const { darkModeActive, resolvedTheme, customColors } = useTheme();
   const { onPrint } = useRibbonHost();
@@ -89,6 +108,7 @@ const Desk = forwardRef<THwpEditorHandle, Props & { onRetry: () => void }>(({ fi
       await opened.open(bytes, "document");
       if (!live) return;
       studio.current = opened;
+      shared.current = { frame: frame.current, studio: opened };
       opened.onEdit(() => {
         edited.current = true;
         latest.current.onEdit?.();
@@ -99,6 +119,7 @@ const Desk = forwardRef<THwpEditorHandle, Props & { onRetry: () => void }>(({ fi
         KeyP: () => latest.current.onPrint?.(),
       });
       setState("ready");
+      onReady(true);
     };
     open().catch((error) => {
       if (!live) return;
@@ -109,6 +130,8 @@ const Desk = forwardRef<THwpEditorHandle, Props & { onRetry: () => void }>(({ fi
       live = false;
       const { current } = studio;
       studio.current = null;
+      shared.current = { frame: null, studio: null };
+      onReady(false);
       if (!current || !edited.current) return;
       try {
         latest.current.onClose?.(readStudio(current));
@@ -116,7 +139,7 @@ const Desk = forwardRef<THwpEditorHandle, Props & { onRetry: () => void }>(({ fi
         console.error(error);
       }
     };
-  }, [file]);
+  }, [file, shared, onReady]);
 
   // 화면 자판이 떠 화면이 낮아지면 고치던 칸이 가려지지 않게 데려온다. 그 안에서 글 쓰던 자리는 편집기가 데려온다.
   useEffect(() => {

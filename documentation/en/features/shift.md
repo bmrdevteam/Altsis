@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-89018fa3dea6aa3e -->
+<!-- guide-source-ko: sha256-4d38032bee6f53f0 -->
 # Work together
 
 ## Activities and sign-ups <!-- activity board -->
@@ -81,6 +81,7 @@ Work on files on the screen without downloading them.
 - Sheets have formulas, charts, filters, and conditional colors, and download as Excel.
 - Slides have a presenter view with notes and download as PowerPoint. Alter can write what to say for each slide in the notes.
 - Hangul files open just as they look and save in the same format.
+- Write by voice in documents and Hangul, and turn what was said in a meeting into minutes.
 - Web pages can have several pages and a short address.
 - Start from samples such as letters home, summary tables, and slides.
 
@@ -88,6 +89,7 @@ Work on files on the screen without downloading them.
 
 - Files up to 20MB open.
 - Hangul documents with a password cannot be edited.
+- Writing by voice downloads 39MB the first time. Your voice never leaves your device.
 
 Lessons: [Edit docs, sheets, and slides](../learn/files.md#docs), [Get a draft notice](../learn/alter.md#draft)
 
@@ -128,6 +130,7 @@ Talk on boards and one to one.
 - Boards have a general chat for everyone and team rooms for invited people.
 - See your 1:1 chats in one message window. Press a board member to open your conversation.
 - Send replies, emoji, pictures, and files.
+- Press the microphone and write by voice, then edit and send.
 - The number beside a message shows how many people have not read it yet.
 - Pin the chats you use most, and see shared files in one place.
 
