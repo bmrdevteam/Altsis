@@ -109,6 +109,8 @@ describe("read_activity 연 보드 목록(#1724)", () => {
       judge: async () => ({ allowed: true, role: "teacher" }),
     });
     expect(visible.map((pair) => pair.form.title)).toEqual(["내 초안"]);
+    const given = await boardActivityPairs({ academyId: "a", user: me, boards: [board], judge: async () => ({ allowed: true, role: "teacher" }) });
+    expect(given.visible).toHaveLength(1);
     jest.dontMock("../../../models/index.js");
   });
 });

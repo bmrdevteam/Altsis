@@ -18,13 +18,14 @@ const idText = (value) => (value == null ? "" : String(value?._id ?? value));
 /**
  * @param {Object} args
  * @param {(board: Object) => Promise<{ allowed: boolean, role: string|null }>} [args.judge] 보드 판정(시험에서 바꿔 끼운다)
+ * @param {Object[]} [args.boards] 이 보드들만 본다(이미 읽은 보드). 없으면 학교의 보드 모두.
  */
-export const boardActivityPairs = async ({ academyId, user, schoolId, judge = boardAccessJudge(academyId, user) }) => {
-  if (!schoolId) return { visible: [] };
-  const boards = await Board(academyId)
+export const boardActivityPairs = async ({ academyId, user, schoolId, judge = boardAccessJudge(academyId, user), boards: given }) => {
+  if (!given && !schoolId) return { visible: [] };
+  const boards = given || (await Board(academyId)
     .find({ school: schoolId, isActive: { $ne: false } })
     .limit(400)
-    .lean();
+    .lean());
   if (!boards?.length) return { visible: [] };
   const boardById = new Map(boards.map((board) => [idText(board._id), board]));
   const forms = await AltForm(academyId)
