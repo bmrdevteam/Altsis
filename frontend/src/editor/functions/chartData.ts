@@ -214,11 +214,13 @@ export function foldForPie(data: ChartData, maxSlices: number): ChartData {
   };
 }
 
-function niceStep(rough: number): number {
+/** 눈금 간격. whole이면 정수만(개수에 0.5나 2.5가 나오지 않게). */
+function niceStep(rough: number, whole = false): number {
+  if (whole && rough <= 1) return 1;
   const exp = Math.floor(Math.log10(rough));
   const base = Math.pow(10, exp);
   const f = rough / base;
-  const nice = f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10;
+  const nice = f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 && !(whole && base < 10) ? 2.5 : f <= 5 ? 5 : 10;
   return nice * base;
 }
 
@@ -226,7 +228,8 @@ function niceStep(rough: number): number {
 export function niceScale(
   min: number,
   max: number,
-  tickCount = 5
+  tickCount = 5,
+  whole = false
 ): { min: number; max: number; ticks: number[] } {
   let lo = min;
   let hi = max;
@@ -239,7 +242,7 @@ export function niceScale(
     else if (hi > 0) lo = 0;
     else hi = 0;
   }
-  const step = niceStep((hi - lo) / Math.max(1, tickCount - 1));
+  const step = niceStep((hi - lo) / Math.max(1, tickCount - 1), whole);
   const niceMin = Math.floor(lo / step) * step;
   const niceMax = Math.ceil(hi / step) * step;
   const ticks: number[] = [];
@@ -248,6 +251,13 @@ export function niceScale(
   }
   return { min: niceMin, max: niceMax, ticks };
 }
+
+/** What the chart settings say about the value axis, for valueDomain. */
+export const axisSettings = ({ min, max, aggregate }: Pick<ChartBlockData, "min" | "max" | "aggregate">) => ({
+  min,
+  max,
+  whole: aggregate === "count",
+});
 
 /**
  * Value range to draw. Bars and areas always include 0 (they grow from the
@@ -259,6 +269,8 @@ export function valueDomain(
   opts: {
     stacked?: boolean;
     includeZero?: boolean;
+    /** 개수처럼 정수뿐인 값: 눈금도 정수로 */
+    whole?: boolean;
     min?: number;
     max?: number;
   }
@@ -283,7 +295,9 @@ export function valueDomain(
   if (opts.includeZero) values.push(0);
   const scale = niceScale(
     values.length ? Math.min(...values) : 0,
-    values.length ? Math.max(...values) : 1
+    values.length ? Math.max(...values) : 1,
+    undefined,
+    opts.whole
   );
   const hasMin = typeof opts.min === "number" && Number.isFinite(opts.min);
   const hasMax = typeof opts.max === "number" && Number.isFinite(opts.max);
@@ -292,7 +306,7 @@ export function valueDomain(
   const hi = hasMax ? (opts.max as number) : scale.max;
   if (hi <= lo) return scale;
   // Keep the user's exact bounds; ticks still land on clean values.
-  const inner = niceScale(lo, hi);
+  const inner = niceScale(lo, hi, undefined, opts.whole);
   return {
     min: lo,
     max: hi,

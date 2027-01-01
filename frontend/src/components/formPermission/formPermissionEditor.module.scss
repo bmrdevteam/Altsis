@@ -1,0 +1,78 @@
+.title {
+  margin-bottom: 12px;
+  font-weight: 600;
+}
+
+.search {
+  margin-bottom: 16px;
+}
+
+.none {
+  padding: 8px 0;
+  font-size: 14px;
+  color: var(--accent-3);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background-color: var(--background-color-2);
+}
+
+.actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.state,
+.remove {
+  border: none;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+  }
+}
+
+/* 글자는 바탕 글자색 그대로 두고(어느 테마에서도 읽힌다) 허용·차단은 바탕과 테두리로 가른다 */
+.state {
+  padding: 2px 8px;
+  border: 1px solid;
+  border-radius: 4px;
+  font-size: 12px;
+  color: var(--accent-1);
+}
+
+.allowed {
+  border-color: var(--status-success);
+  background-color: var(--status-success-bg);
+}
+
+.denied {
+  border-color: var(--status-error);
+  background-color: var(--status-error-bg);
+}
+
+.remove {
+  padding: 0;
+  font-size: 14px;
+  color: var(--accent-3);
+}

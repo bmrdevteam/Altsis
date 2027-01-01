@@ -158,7 +158,8 @@ export const sanitizeIssueSettings = (raw) => {
     const label = String(step.label || "").trim().slice(0, LABEL_MAX) || `${i + 1}차 승인`;
     const mode = step.mode === "fixed" ? "fixed" : "pick";
     const approver = mode === "fixed" ? cleanPerson(step.approver) : undefined;
-    if (mode === "fixed" && !approver) {
+    // 신청을 껐으면 결재선은 쓰이지 않고 화면에도 없다. 사람을 아직 안 정한 단계가 저장을 막지 않게 한다.
+    if (request && mode === "fixed" && !approver) {
       return { ok: false, ...sentence("issueStepApproverRequired", { label }) };
     }
     steps.push({ order: i, label, mode, ...(approver ? { approver } : {}) });
@@ -176,7 +177,7 @@ export const sanitizeIssueSettings = (raw) => {
   if (circUsers.length > MAX_GROUP_MEMBERS) {
     return { ok: false, ...sentence("issueCirculationMax", { n: MAX_GROUP_MEMBERS }) };
   }
-  if (circMode === "fixed" && circUsers.length === 0) {
+  if (request && circMode === "fixed" && circUsers.length === 0) {
     return { ok: false, ...sentence("issueCirculationRequired") };
   }
 
