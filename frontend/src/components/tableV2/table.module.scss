@@ -476,9 +476,17 @@
   font: inherit;
   cursor: pointer;
 
-  .checkbox > & {
+  .checkbox > &,
+  .item_container > & {
     width: 100%;
   }
+}
+
+/* 눌러서 여는 글 칸(수업명). 칸의 정렬과 줄 바꿈을 그대로 따른다 */
+.text_button {
+  display: block;
+  width: 100%;
+  text-align: inherit;
 }
 
 /* ─── 새 디자인 스타일(베타): 둥근 카드 표, 옅은 머리 줄, 알약 모양 상태 ─── */

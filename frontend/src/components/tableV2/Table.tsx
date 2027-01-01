@@ -11,6 +11,7 @@ import React, {
 } from "react";
 import style from "./table.module.scss";
 import { cellInkStyle } from "./cellInk";
+import { ariaSort, isSortable, nameColumnOf } from "./columnRole";
 import { isArray, isBoolean, isNumber } from "lodash";
 import { sortRowsBy } from "./naturalSort";
 import { addRowIsBlank } from "./addRowIsBlank";
@@ -160,8 +161,7 @@ type Props = {
 };
 
 const Table = (props: Props) => {
-  /** 줄을 가리키는 이름: 카드의 제목 칸, 없으면 첫 글 칸 */
-  const nameColumn = props.header.find(({ card }) => card === "title") ?? props.header.find(({ type, key }) => type === "text" && key && key !== "tableRowIndex");
+  const nameColumn = nameColumnOf(props.header);
   const nameOfRow = (row: any) => String(row[`${nameColumn?.key}`] ?? row.tableRowIndex);
   const [tableSettings, setTableSettings] = useState<{
     pageBy: number;
@@ -565,16 +565,18 @@ const Table = (props: Props) => {
                       </button>
                     </th>
                   );
-                default:
+                default: {
+                  const Label = isSortable(val) ? "button" : "div";
                   return (
                     <th
+                      aria-sort={ariaSort(val.key, tableData)}
                       // 최대 너비는 두지 않는다: 머리글은 줄을 바꾸지 않으므로, 정한 너비보다 긴 글(영어)이면 칸이 글에 맞춰 넓어지고 표가 옆으로 넘겨진다(#2725).
                       style={{ textAlign: val.textAlign, minWidth: val.width ?? val.minWidth, width: val.width }}
                       className={style.item_container}
                       key={index}
                       onClick={() => handleHeaderOnClick(val)}
                     >
-                      <div className={style.item}>
+                      <Label type={isSortable(val) ? "button" : undefined} className={`${style.item} ${isSortable(val) ? style.cell_button : ""}`}>
                         <span className={style.icon}>
                           {tableData.orderBy === val.key &&
                             tableData.order === "asc" && (
@@ -588,9 +590,10 @@ const Table = (props: Props) => {
                               <Svg type="chevronDown" />
                             )}
                         </span>
-                      </div>
+                      </Label>
                     </th>
                   );
+                }
               }
             })}
           </tr>}
@@ -1172,7 +1175,8 @@ const Table = (props: Props) => {
                           </td>
                         );
 
-                      default:
+                      default: {
+                        const content = val.render ? val.render(row[`${val.key}`], row) : row[`${val.key}`];
                         return (
                           <td
                             style={{
@@ -1187,9 +1191,10 @@ const Table = (props: Props) => {
                             key={index}
                             onClick={(_e) => { if(typeof(val.onClick) !== 'undefined') val.onClick(rowForHandler(row)) }}
                           >
-                            {val.render ? val.render(row[`${val.key}`], row) : row[`${val.key}`]}
+                            {val.onClick && content ? <button type="button" className={`${style.cell_button} ${style.text_button}`}>{content}</button> : content}
                           </td>
                         );
+                      }
                     }
                   })}
                 </tr>

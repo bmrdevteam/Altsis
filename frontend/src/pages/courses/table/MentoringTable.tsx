@@ -21,6 +21,7 @@ import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
 import Button from "components/button/Button";
 import NumberField from "components/numberField/NumberField";
 import useColumnWidths from "components/columnWidths/useColumnWidths";
+import { ariaSort, isSortable } from "components/tableV2/columnRole";
 import useStickyEnd from "components/stickyEnd/useStickyEnd";
 import TablePager from "components/tablePager/TablePager";
 import ClampTextCell from "./ClampTextCell";
@@ -482,9 +483,11 @@ const Table = (props: Props) => {
                       </span>
                     </th>
                   );
-                default:
+                default: {
+                  const Label = isSortable(val) ? "button" : "div";
                   return (
                     <th
+                      aria-sort={ariaSort(val.key, tableData)}
                       style={{
                         textAlign: val.textAlign,
                         ...(resizable
@@ -501,7 +504,7 @@ const Table = (props: Props) => {
                         handleHeaderOnClick(val);
                       }}
                     >
-                      <div className={style.item}>
+                      <Label type={isSortable(val) ? "button" : undefined} className={`${style.item} ${isSortable(val) ? style.sort_button : ""}`}>
                         <span className={style.icon}>
                           {tableData.orderBy === val.key &&
                             tableData.order === "asc" && (
@@ -515,7 +518,7 @@ const Table = (props: Props) => {
                               <Svg type="chevronDown" />
                             )}
                         </span>
-                      </div>
+                      </Label>
                       {resizable && index < props.header.length - 1 && (
                         <span
                           className={style.grip}
@@ -527,6 +530,7 @@ const Table = (props: Props) => {
                       )}
                     </th>
                   );
+                }
               }
             })}
           </tr>
