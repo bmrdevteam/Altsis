@@ -60,7 +60,7 @@ export const download = async (req, res) => {
  * @param {string} req.body.school - 보드를 만들 학교의 _id
  * @param {Object} req.body.file - 파일을 JSON으로 읽은 값
  * @param {string} [req.body.name] - 보드 이름. 없으면 파일에 적힌 이름
- * @param {string} [req.body.season] - AI 대화 칸을 쓸 수 있는지 볼 학기
+ * @param {string} [req.body.season] - 화면이 보고 있는 학기(만들 권한과 AI 대화 칸을 쓸 수 있는지 본다)
  * @param {Object} res.board
  * @param {{ activities: number, posts: number }} res.counts
  */
@@ -71,7 +71,7 @@ export const upload = async (req, res) => {
     if (body.name !== undefined && (typeof body.name !== "string" || body.name.trim().length > 120)) return send(res, 400, FIELD_INVALID("name"));
     const school = isId(body.school) ? await School(req.user.academyId).findById(body.school).select("schoolId schoolName boardCreationPermission").lean() : null;
     if (!school) return send(res, 404, __NOT_FOUND("school"));
-    const { allowed, isManager } = await boardCreationAccess(req.user.academyId, req.user, school);
+    const { allowed, isManager } = await boardCreationAccess(req.user.academyId, req.user, school, body.season);
     if (!allowed) return send(res, 403, PERMISSION_DENIED);
     const read = readTemplateFile(body.file);
     if (read.kind !== BOARD) return send(res, 400, FIELD_INVALID("file"));

@@ -301,7 +301,7 @@ export const apply = async (req, res) => {
       const school = isId(body.school) ? await School(req.user.academyId).findById(body.school).select("schoolId schoolName boardCreationPermission").lean() : null;
       if (!school) return send(res, 404, __NOT_FOUND("school"));
       // 보드 만들기와 같은 권한
-      const { allowed, isManager } = await boardCreationAccess(req.user.academyId, req.user, school);
+      const { allowed, isManager } = await boardCreationAccess(req.user.academyId, req.user, school, body.season);
       if (!allowed) return send(res, 403, PERMISSION_DENIED);
       const made = await receiveBoard({ user: req.user, school, isManager, portable: template.payload, name: title, zone: await requestTimeZone(req), seasonId: body.season });
       await store.countTemplateUse(template._id);

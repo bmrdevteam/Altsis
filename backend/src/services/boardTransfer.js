@@ -14,7 +14,8 @@ import { receiveBoardActivity, refusalOfConverterError } from "./boardActivityTr
 import { exportForTransfer, importFromTransfer } from "./templateConverter/index.js";
 
 const refusal = (status, message) => ({ error: { status, body: { message } } });
-const isIdList = (value) => Array.isArray(value) && value.every((id) => typeof id === "string" && mongoose.isValidObjectId(id));
+const isId = (value) => typeof value === "string" && mongoose.isValidObjectId(value);
+const isIdList = (value) => Array.isArray(value) && value.every(isId);
 const memberOf = (user) => ({ user: user._id, userId: user.userId, userName: user.userName });
 
 /** 커버 색을 정하지 않은 보드의 색(이름으로 고른다). */
@@ -31,11 +32,14 @@ export const presetBoardColor = (name) => {
  * @param {string} academyId
  * @param {object} user
  * @param {{ _id: unknown, schoolId: string, boardCreationPermission?: object }} school
+ * @param {unknown} [seasonId] 화면이 보고 있는 학기(요청에서 온 값). 학기마다 역할이 다를 수 있어 그 학기의 활성 등록으로 본다.
+ *   id 글자가 아니면 거절한다. 없으면 지금 학기의 역할로 본다
  * @returns {Promise<{ allowed: boolean, isManager: boolean }>}
  */
-export const boardCreationAccess = async (academyId, user, school) => {
+export const boardCreationAccess = async (academyId, user, school, seasonId) => {
   if (isSchoolManager(user, school._id)) return { allowed: true, isManager: true };
-  const role = await getUserRoleInSeason(academyId, school.schoolId, user);
+  if (seasonId && !isId(seasonId)) return { allowed: false, isManager: false };
+  const role = await getUserRoleInSeason(academyId, school.schoolId, user, seasonId);
   const permission = school.boardCreationPermission || { teacher: false, student: false };
   return { allowed: !!role && !!permission[role], isManager: false };
 };

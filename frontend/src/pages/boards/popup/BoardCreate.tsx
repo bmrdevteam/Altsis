@@ -101,7 +101,7 @@ const BoardCreatePopup = ({ setState, onSuccess }: Props) => {
           coverColor: resolvedCoverColor,
           contentViewMode,
           scope,
-          ...(scope === "season" ? { season: seasonId } : {}),
+          season: seasonId, // 만들 권한도 보고 있는 학기의 역할로 본다
         },
       });
 
