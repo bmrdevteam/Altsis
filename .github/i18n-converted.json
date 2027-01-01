@@ -181,6 +181,7 @@
     "frontend/src/pages/owner/keys/",
     "frontend/src/components/table/Table.tsx",
     "frontend/src/components/tableV2/Table.tsx",
+    "frontend/src/components/tableV2/TableControls.tsx",
     "frontend/src/components/timePicker/TimePicker.tsx",
     "frontend/src/components/timePicker/timeValue.ts",
     "frontend/src/components/userActivation/UserActiveControls.tsx",

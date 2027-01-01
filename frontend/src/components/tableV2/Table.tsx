@@ -23,11 +23,10 @@ import {
   objectDownloadAsJson,
   unflattenObject,
 } from "functions/functions";
-import useOutsideClick from "hooks/useOutsideClick";
 import useNarrow from "hooks/useNarrow";
 import useStickyEnd from "components/stickyEnd/useStickyEnd";
-import TablePager from "components/tablePager/TablePager";
 import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
+import TableControls from "./TableControls";
 import TableCards, { hasCards, TCardSlot } from "./TableCards";
 
 /** 행 수와 행 id 집합. 순서만 바뀐 경우는 같은 값이다. id가 없는 행(글자 표)은 수로만 가른다. */
@@ -120,6 +119,8 @@ export type TTableHeader = {
   /** "toggle" 칸: 새 줄에서 켜진 채로 시작한다 */
   defaultOn?: boolean;
   render?: (value: any, row: any) => React.ReactNode;
+  /** 표가 옆으로 넘칠 때 줄 끝에 붙여 둔다(components/stickyEnd). 단추 칸은 적지 않아도 붙는다 */
+  stickyEnd?: boolean;
   /** 휴대폰의 카드 보기에서 놓일 자리(TableCards). "title"인 칸이 있는 표만 휴대폰에서 카드가 된다 */
   card?: TCardSlot;
   /** 이름 앞의 그림(카드 보기) */
@@ -190,7 +191,6 @@ const Table = (props: Props) => {
         return acc;
       }, {})
   );
-  const moreOutSideClick = useOutsideClick();
   const tableRef = useRef<HTMLTableElement>(null);
   useStickyEnd(tableRef, props.header);
 
@@ -467,171 +467,55 @@ const Table = (props: Props) => {
       }
     }
   }
+
+  /** 내려받을 줄: 지금 거른 줄의, 표에 있는 칸만 */
+  const shownRows = () => {
+    const keys = props.header.map((column) => column.key).filter(Boolean);
+    return filteredData().map((row: any) =>
+      unflattenObject(Object.fromEntries(Object.entries(row).filter(([key]) => keys.includes(key))))
+    );
+  };
+
+  const ownPlaceholder = i18n.t("common:ui.table.searchOf", { name: tableData.searchParamName });
+  const search = props.onSearchChange
+    ? {
+        icon: true,
+        value: props.searchValue ?? "",
+        placeholder: props.searchPlaceholder || i18n.t("common:ui.table.courseSearch"),
+        onChange: (value: string) => {
+          props.onSearchChange?.(value);
+          setTableSettings((prev) => ({ ...prev, pageIndex: 1 }));
+        },
+      }
+    : props.hideSearch
+    ? undefined
+    : { icon: !!props.searchIcon, value: tableData.searchParam, placeholder: ownPlaceholder, onChange: setSearchParam };
+
   return (
-    <div className={`${style.table_container} ${asCards ? style.as_cards : ""}`}>
+    <div className={`${style.table_box} ${asCards ? style.as_cards : ""}`}>
+      {props.control && (
+        <TableControls
+          search={search}
+          extra={props.controlExtra}
+          pager={{
+            pageIndex: tableSettings.pageIndex,
+            pageCount,
+            pageBy: tableSettings.pageBy,
+            hidden: asCards && pageCount <= 1,
+            onPage: (pageIndex) => setTableSettings((prev) => ({ ...prev, pageIndex })),
+            onPageBy: (pageBy) => setTableSettings({ pageBy, pageIndex: 1 }),
+          }}
+          menus={
+            props.menus ?? [
+              { label: i18n.t("common:ui.table.csvDownload"), onClick: () => objectDownloadAsCSV(shownRows()) },
+              { label: i18n.t("common:ui.table.jsonDownload"), onClick: () => objectDownloadAsJson(shownRows()) },
+            ]
+          }
+        />
+      )}
+      <div className={style.table_container}>
       <table ref={tableRef} className={style.table}>
         <thead className={style.header}>
-          {props.control && (
-            <>
-              <tr>
-                <td colSpan={props.header.length}>
-                  <div
-                    className={`${style.control}${
-                      props.hideSearch && !props.onSearchChange
-                        ? ` ${style.control_pager_only}`
-                        : ""
-                    }`}
-                  >
-                    {props.onSearchChange ? (
-                      <div className={style.search_wrap}>
-                        <span className={style.search_icon} aria-hidden>
-                          <Svg type="search" width="16px" height="16px" />
-                        </span>
-                        <input
-                          className={style.search_external}
-                          type="search"
-                          placeholder={
-                            props.searchPlaceholder ||
-                            i18n.t("common:ui.table.courseSearch")
-                          }
-                          value={props.searchValue ?? ""}
-                          onChange={(e) => {
-                            props.onSearchChange?.(e.target.value);
-                            setTableSettings((prev) => ({
-                              ...prev,
-                              pageIndex: 1,
-                            }));
-                          }}
-                          aria-label={i18n.t("common:ui.table.search")}
-                        />
-                      </div>
-                    ) : !props.hideSearch && props.searchIcon ? (
-                      <div className={style.search_wrap}>
-                        <span className={style.search_icon} aria-hidden>
-                          <Svg type="search" width="16px" height="16px" />
-                        </span>
-                        <input
-                          className={style.search_external}
-                          type="search"
-                          placeholder={i18n.t("common:ui.table.searchOf", { name: tableData.searchParamName })}
-                          value={tableData.searchParam}
-                          onChange={(e) => setSearchParam(e.target.value)}
-                          aria-label={i18n.t("common:ui.table.search")}
-                        />
-                      </div>
-                    ) : !props.hideSearch ? (
-                      <input
-                        className={style.search}
-                        type="text"
-                        placeholder={i18n.t("common:ui.table.searchOf", { name: tableData.searchParamName })}
-                        value={tableData.searchParam}
-                        onChange={(e) => setSearchParam(e.target.value)}
-                      />
-                    ) : null}
-                    {props.controlExtra}
-                    <TablePager
-                      pageIndex={tableSettings.pageIndex}
-                      pageCount={pageCount}
-                      pageBy={tableSettings.pageBy}
-                      hidden={asCards && pageCount <= 1}
-                      onPage={(pageIndex) => setTableSettings((prev) => ({ ...prev, pageIndex }))}
-                      onPageBy={(pageBy) => setTableSettings({ pageBy, pageIndex: 1 })}
-                    />
-                    <div
-                      className={style.more}
-                      ref={moreOutSideClick.RefObject}
-                      onClick={moreOutSideClick.handleOnClick}
-                    >
-                      <Svg type={"horizontalDots"} width="20px" height="20px" />
-                      {moreOutSideClick.active &&
-                        (!props.menus ? (
-                          <div className={style.menu_container}>
-                            <div
-                              className={style.menu_item}
-                              onClick={() => {
-                                const headers = props.header
-                                  .map((o) => {
-                                    return o.key;
-                                  })
-                                  .filter((o) => {
-                                    if (o) {
-                                      return true;
-                                    }
-                                    return false;
-                                  });
-
-                                objectDownloadAsCSV(
-                                  filteredData().map((o: any) => {
-                                    return unflattenObject(
-                                      Object.fromEntries(
-                                        Object.entries(o).filter(([key]) =>
-                                          headers.includes(key)
-                                        )
-                                      )
-                                    );
-                                  })
-                                );
-                              }}
-                            >
-                              {i18n.t("common:ui.table.csvDownload")}
-                            </div>
-                            <div
-                              className={style.menu_item}
-                              onClick={() => {
-                                const headers = props.header
-                                  .map((o) => {
-                                    return o.key;
-                                  })
-                                  .filter((o) => {
-                                    if (o) {
-                                      return true;
-                                    }
-                                    return false;
-                                  });
-                                objectDownloadAsJson(
-                                  filteredData().map((o: any) => {
-                                    return unflattenObject(
-                                      Object.fromEntries(
-                                        Object.entries(o).filter(([key]) =>
-                                          headers.includes(key)
-                                        )
-                                      )
-                                    );
-                                  })
-                                );
-                              }}
-                            >
-                              {i18n.t("common:ui.table.jsonDownload")}
-                            </div>
-                          </div>
-                        ) : (
-                          <div className={style.menu_container}>
-                            {props.menus.map((menu) => (
-                              <div
-                                className={style.menu_item}
-                                onClick={menu.onClick}
-                              >
-                                {menu.label}
-                              </div>
-                            ))}
-                          </div>
-                        ))}
-                    </div>
-                  </div>
-                </td>
-              </tr>
-              <tr>
-                <td
-                  colSpan={props.header.length}
-                  style={{
-                    padding: 0,
-                    background: "var(--border-default-color)",
-                    height: "1px",
-                  }}
-                />
-              </tr>
-            </>
-          )}
           {!asCards && <tr>
             {props.header.map((val, index) => {
               switch (val.type) {
@@ -1359,6 +1243,7 @@ const Table = (props: Props) => {
           )}
         </tbody>
       </table>
+      </div>
       {asCards && (
         <TableCards
           header={props.header}
