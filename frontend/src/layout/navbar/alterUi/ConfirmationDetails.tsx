@@ -41,7 +41,7 @@ const ConfirmationDetails = ({ details, shownText = "", card }: Props) => (
               <tr key={field.label}>
                 <td colSpan={2}>
                   <div className={style.longLabel}>{confirmLabel(field.label, card, group.title, field.i18n?.label)}</div>
-                  <div className={style.long} tabIndex={0}><MarkdownViewer content={longCardText(field.value)} escapeRawHtml singleTilde={false} /></div>
+                  <div className={style.long} tabIndex={0}><MarkdownViewer content={longCardText(field.value)} escapeRawHtml singleTilde={false} outsideMedia="link" /></div>
                 </td>
               </tr>
             ) : (
