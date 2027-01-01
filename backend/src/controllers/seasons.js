@@ -3,6 +3,7 @@
  * @namespace APIs.SeasonAPI
  * @see TSeason in {@link Models.Season}
  */
+import { removeKeptEvaluations } from "../services/keptEvaluation.js";
 import { logger } from "../log/logger.js";
 import {
   Season,
@@ -1274,6 +1275,7 @@ export const remove = async (req, res) => {
           })
         : Promise.resolve(),
       Enrollment(admin.academyId).deleteMany({ season: season._id }),
+      removeKeptEvaluations(admin.academyId, { season: season._id }),
       Syllabus(admin.academyId).deleteMany({ season: season._id }),
       Registration(admin.academyId).deleteMany({ season: season._id }),
     ]);

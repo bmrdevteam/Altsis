@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-61a92a15e26874ab -->
+<!-- guide-source-ko: sha256-f6d77c3373de3f4c -->
 # A student's season
 
 In a school where you choose your own courses, you are the one who makes your timetable. Handing in work, writing self-evaluations, and checking your report card are also up to you. This guide follows a season, which is one school term, from the first week to the last, and shows which screen to open when.
@@ -23,7 +23,7 @@ If “Enrollment” is not in the left menu, it is not enrollment time yet. It a
 
 > [!WARNING]
 > **If you drop a course during the season**
-> When you cancel an enrollment, the evaluations written for that course are deleted with it. Your own self-evaluation goes too. Talk with the course teacher before you press the button.
+> When you cancel an enrollment, the evaluations written for that course and your own self-evaluation disappear from the screen. They come back if you enroll in the same course again. Talk with the course teacher before you press the button.
 
 ## See your schedule and to-dos
 

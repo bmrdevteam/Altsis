@@ -4,6 +4,7 @@
  * @see TEnrollment in {@link Models.Enrollment}
  */
 
+import { dropKeptEvaluation, keepEvaluation, restoreEvaluation } from "../services/keptEvaluation.js";
 import { Enrollment, Syllabus, Registration, CalendarEvent, Board, Season } from "../models/index.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import { getIoEnrollment } from "../utils/webSocket.js";
@@ -225,7 +226,9 @@ const exec = async (req) => {
         enrollment.evaluation[obj.label] = eTerm.evaluation[obj.label] || "";
       }
     }
+    await restoreEvaluation(req.user.academyId, enrollment);
     await enrollment.save();
+    await dropKeptEvaluation(req.user.academyId, enrollment);
     syllabus.count = syllabus.count + 1;
     await syllabus.save();
 
@@ -749,6 +752,7 @@ export const remove = async (req, res) => {
       userName: enrollment.studentName,
     };
 
+    await keepEvaluation(req.user.academyId, enrollment); // 다시 신청하면 되살린다(#2552)
     await enrollment.remove();
     await Syllabus(req.user.academyId).findByIdAndUpdate(enrollment.syllabus, {
       $inc: { count: -1 },
