@@ -4,6 +4,7 @@
  */
 import { FIELD_INVALID, FIELD_REQUIRED, PERMISSION_DENIED } from "../messages/index.js";
 import { emitChatEvent } from "./chatMessageExtras.js";
+import { lastMessagePreview, withoutQuote } from "./chatPreview.js";
 
 /** 고친 본문 최대 길이 (보내기와 같은 말풍선에 들어가는 정도) */
 export const MAX_EDIT_LENGTH = 5000;
@@ -35,13 +36,13 @@ export const getEditError = ({ message, room, userId, content }) => {
   return null;
 };
 
-/** 공지·목록 미리보기에 쓸 본문 */
+/** 공지 띠에 쓸 본문 */
 export const messagePreview = (message) => {
   if (message.messageType === "image") return "[이미지]";
   if (message.messageType === "file") {
     return `[파일] ${message.attachment?.fileName || ""}`.trim();
   }
-  return String(message.content || "").slice(0, NOTICE_CONTENT_LENGTH);
+  return withoutQuote(message.content).slice(0, NOTICE_CONTENT_LENGTH);
 };
 
 /**
@@ -92,7 +93,7 @@ export const syncNoticeWithMessage = (room, message) => {
  */
 export const syncLastMessageWithEdit = (room, message, latestMessageId) => {
   if (!room?.lastMessage || !sameId(message?._id, latestMessageId)) return false;
-  room.lastMessage.content = String(message.content).substring(0, 100);
+  room.lastMessage.content = lastMessagePreview(message);
   return true;
 };
 
