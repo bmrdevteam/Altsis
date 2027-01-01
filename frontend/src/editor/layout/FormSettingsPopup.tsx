@@ -5,8 +5,10 @@ import { useAppNavigate } from "hooks/useAppNavigate";
 import Popup from "components/popup/Popup";
 import Button from "components/button/Button";
 import Input from "components/input/Input";
-import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import useAPIv2 from "hooks/useAPIv2";
+import { alertReason } from "hooks/_message";
 import { objectDownloadAsJson } from "functions/functions";
+import { formListPath } from "pages/admin/forms/formTabs";
 import useEditorStore from "../store/useEditorStore";
 
 type Props = {
@@ -36,7 +38,7 @@ const FormSettingsPopup = ({ setState }: Props) => {
       .then(({ form }) => {
         if (form.permissionView) setPermission(form.permissionView);
       })
-      .catch((err) => ALERT_ERROR(err));
+      .catch(alertReason);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [formId]);
 
@@ -50,9 +52,9 @@ const FormSettingsPopup = ({ setState }: Props) => {
       const { title, blocks } = useEditorStore.getState();
       await FormAPI.CCopyForm({ params: { _id: formId }, data: { title: title.trim(), data: blocks } });
       alert(i18n.t("editor:form.copied"));
-      navigate("/admin/forms");
+      navigate(formListPath(formType));
     } catch (err) {
-      ALERT_ERROR(err);
+      alertReason(err);
     }
   };
 
@@ -60,9 +62,9 @@ const FormSettingsPopup = ({ setState }: Props) => {
     try {
       await FormAPI.UArchiveForm({ params: { _id: formId } });
       alert(i18n.t("editor:form.archived"));
-      navigate("/admin/forms");
+      navigate(formListPath(formType));
     } catch (err) {
-      ALERT_ERROR(err);
+      alertReason(err);
     }
   };
 
@@ -72,7 +74,7 @@ const FormSettingsPopup = ({ setState }: Props) => {
       objectDownloadAsJson(form);
       alert(i18n.t("editor:form.downloaded"));
     } catch (err) {
-      ALERT_ERROR(err);
+      alertReason(err);
     }
   };
 

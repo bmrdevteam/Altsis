@@ -27,6 +27,12 @@ export const formTabOfHash = (hash: string): TFormTab | null => {
 export const newFormTypeOf = (tab: TFormTab | null) =>
   tab === "timetable" || tab === "syllabus" || tab === "print" ? tab : "other";
 
+/** 그 종류 양식이 보이는 목록 탭의 주소. 편집기에서 돌아갈 때 쓴다. 기타 양식은 전체 탭에만 있다. */
+export const formListPath = (type: string): string => {
+  const tab = type in FORM_TAB_HASH && type !== "archived" ? (type as TFormTab) : "all";
+  return `/admin/forms#${FORM_TAB_HASH[tab]}`;
+};
+
 /** Alter가 읽는 화면 문맥(화면 문구 아님): 양식 목록의 이름과 열린 탭 이름. */
 export const FORM_LIST_ALTER_LABEL = "양식 목록";
 export const formTabAlterName = (hash: string): string =>

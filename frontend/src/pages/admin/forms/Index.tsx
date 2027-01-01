@@ -54,7 +54,8 @@ import { useAuth } from "contexts/authContext";
 import { hasAnySchoolManagerRole } from "utils/schoolManager";
 import Svg from "assets/svg/Svg";
 import useOutsideClick from "hooks/useOutsideClick";
-import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import useAPIv2 from "hooks/useAPIv2";
+import { alertReason } from "hooks/_message";
 import useRegisterAlterForm from "hooks/useRegisterAlterForm";
 import FormPermissionPopup from "./FormPermissionPopup";
 import FormIssuePopup from "./FormIssuePopup";
@@ -118,9 +119,7 @@ const Forms = (props: Props) => {
   const [templateSource, setTemplateSource] = useState<any>(null);
 
   const [inputFormTitle, setInputFormTitle] = useState<string>("");
-  const [selectFormType, setSelectFormType] = useState<
-    "timetable" | "syllabus" | "print" | "other"
-  >("timetable");
+  const [selectFormType, setSelectFormType] = useState<"timetable" | "syllabus" | "print" | "other">("timetable");
   const navigate = useAppNavigate();
 
   // Alter가 확인 카드로 양식을 보관·복원·복사·고치면(refresh "forms") 목록을 다시 읽는다(#1260).
@@ -186,13 +185,13 @@ const Forms = (props: Props) => {
           alert(i18n.t("admin:forms.importDone", { title }));
           getForms();
         } catch (err) {
-          ALERT_ERROR(err);
+          alertReason(err);
         }
       };
 
       // 파일 읽기 오류 처리
       reader.onerror = (err) => {
-        ALERT_ERROR(err);
+        alertReason(err);
         setJsonData(null);
       };
 
@@ -213,7 +212,7 @@ const Forms = (props: Props) => {
       setIsLoaded(true);
       return forms;
     } catch (err) {
-      ALERT_ERROR(err);
+      alertReason(err);
     }
   }
 
@@ -225,7 +224,7 @@ const Forms = (props: Props) => {
         alert(SUCCESS_MESSAGE);
         getForms();
       })
-      .catch((err) => ALERT_ERROR(err));
+      .catch(alertReason);
   };
 
   /**
@@ -247,7 +246,7 @@ const Forms = (props: Props) => {
       getForms();
       setAddFormPopupActive(false);
     } catch (err) {
-      ALERT_ERROR(err);
+      alertReason(err);
       setAddFormPopupActive(false);
     }
   }
@@ -345,7 +344,7 @@ const Forms = (props: Props) => {
                             getForms();
                           })
                           .catch((err) => {
-                            ALERT_ERROR(err);
+                            alertReason(err);
                           });
                       }}
                     >
@@ -360,7 +359,7 @@ const Forms = (props: Props) => {
                             getForms();
                           })
                           .catch((err) => {
-                            ALERT_ERROR(err);
+                            alertReason(err);
                           });
                       }}
                     >
@@ -374,7 +373,7 @@ const Forms = (props: Props) => {
                             objectDownloadAsJson(form);
                             alert(SUCCESS_MESSAGE);
                           } catch (err) {
-                            ALERT_ERROR(err);
+                            alertReason(err);
                           }}
                       }
                     >
@@ -421,7 +420,7 @@ const Forms = (props: Props) => {
                             getForms();
                           })
                           .catch((err) => {
-                            ALERT_ERROR(err);
+                            alertReason(err);
                           });
                       }}
                     >
@@ -435,7 +434,7 @@ const Forms = (props: Props) => {
                             objectDownloadAsJson(form);
                             alert(SUCCESS_MESSAGE);
                           } catch (err) {
-                            ALERT_ERROR(err);
+                            alertReason(err);
                           }}
                       }
                     >
@@ -605,7 +604,7 @@ const Forms = (props: Props) => {
                                 getForms();
                               })
                               .catch((err) => {
-                                ALERT_ERROR(err);
+                                alertReason(err);
                               });
                           },
                           width: "80px",
@@ -624,7 +623,7 @@ const Forms = (props: Props) => {
                                 getForms();
                               })
                               .catch((err) => {
-                                ALERT_ERROR(err);
+                                alertReason(err);
                               });
                           },
                           width: "80px",
@@ -641,7 +640,7 @@ const Forms = (props: Props) => {
                                 objectDownloadAsJson(form);
                                 alert(SUCCESS_MESSAGE);
                               } catch (err) {
-                                ALERT_ERROR(err);
+                                alertReason(err);
                               }
                           },
                           width: "100px",
@@ -699,7 +698,7 @@ const Forms = (props: Props) => {
                                 getForms();
                               })
                               .catch((err) => {
-                                ALERT_ERROR(err);
+                                alertReason(err);
                               });
                           },
                           width: "80px",
@@ -718,7 +717,7 @@ const Forms = (props: Props) => {
                                 getForms();
                               })
                               .catch((err) => {
-                                ALERT_ERROR(err);
+                                alertReason(err);
                               });
                           },
                           width: "80px",
@@ -735,7 +734,7 @@ const Forms = (props: Props) => {
                                 objectDownloadAsJson(form);
                                 alert(SUCCESS_MESSAGE);
                               } catch (err) {
-                                ALERT_ERROR(err);
+                                alertReason(err);
                               }
                           },
                           width: "100px",
@@ -821,7 +820,7 @@ const Forms = (props: Props) => {
                                 getForms();
                               })
                               .catch((err) => {
-                                ALERT_ERROR(err);
+                                alertReason(err);
                               });
                           },
                           width: "80px",
@@ -840,7 +839,7 @@ const Forms = (props: Props) => {
                                 getForms();
                               })
                               .catch((err) => {
-                                ALERT_ERROR(err);
+                                alertReason(err);
                               });
                           },
                           width: "80px",
@@ -857,7 +856,7 @@ const Forms = (props: Props) => {
                                 objectDownloadAsJson(form);
                                 alert(SUCCESS_MESSAGE);
                               } catch (err) {
-                                ALERT_ERROR(err);
+                                alertReason(err);
                               }
                           },
                           width: "100px",
@@ -915,7 +914,7 @@ const Forms = (props: Props) => {
                                 getForms();
                               })
                               .catch((err) => {
-                                ALERT_ERROR(err);
+                                alertReason(err);
                               });
                           },
                           width: "80px",
@@ -934,7 +933,7 @@ const Forms = (props: Props) => {
                                 getForms();
                               })
                               .catch((err) => {
-                                ALERT_ERROR(err);
+                                alertReason(err);
                               });
                           },
                           width: "80px",
@@ -951,7 +950,7 @@ const Forms = (props: Props) => {
                                 objectDownloadAsJson(form);
                                 alert(SUCCESS_MESSAGE);
                               } catch (err) {
-                                ALERT_ERROR(err);
+                                alertReason(err);
                               }
                           },
                           width: "100px",
@@ -1018,7 +1017,7 @@ const Forms = (props: Props) => {
                                 getForms();
                               })
                               .catch((err) => {
-                                ALERT_ERROR(err);
+                                alertReason(err);
                               });
                           },
                           width: "80px",
@@ -1035,7 +1034,7 @@ const Forms = (props: Props) => {
                                 objectDownloadAsJson(form);
                                 alert(SUCCESS_MESSAGE);
                               } catch (err) {
-                                ALERT_ERROR(err);
+                                alertReason(err);
                               }
                           },
                           width: "100px",
