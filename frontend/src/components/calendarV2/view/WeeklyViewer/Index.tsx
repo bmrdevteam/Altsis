@@ -201,9 +201,9 @@ const Event = ({
   );
 };
 
+/** 지금 시각의 선. 오늘 칸에만 그린다 */
 const CurrentTime = () => {
   const [, update] = useState({});
-  const currentTimeRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -214,18 +214,7 @@ const CurrentTime = () => {
     };
   }, []);
 
-  const currentTime = hoursIntoDay();
-
-  return (
-    <div
-      ref={currentTimeRef}
-      className={style.current_time}
-      style={{ top: `${currentTime * 80}px` }}
-    >
-      <div className={style.time}>{``}</div>
-      <div className={style.indicator}></div>
-    </div>
-  );
+  return <div className={style.current_time} data-now style={{ top: `${hoursIntoDay() * 80}px` }} />;
 };
 
 const RowGrid = () => {
@@ -283,6 +272,7 @@ function WeeklyView(props: Props) {
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const calendarRef = useRef<HTMLDivElement>(null);
+  const nowRef = useRef<HTMLDivElement>(null);
 
   // Scroll to reference time or current time after layout
   useEffect(() => {
@@ -301,11 +291,8 @@ function WeeklyView(props: Props) {
           scrollContainer.scrollTo({ top: timeOffset, behavior: "smooth" });
         }
       } else {
-        // Scroll to current time indicator
-        const indicator = calendarRef.current?.querySelector(
-          `.${style.current_time}`
-        );
-        if (indicator) centerInScrollParent(indicator as HTMLElement);
+        // 오늘이 아닌 날도 지금 시각 언저리부터 보인다
+        if (nowRef.current) centerInScrollParent(nowRef.current);
       }
     }, 100);
     return () => clearTimeout(timer);
@@ -499,7 +486,7 @@ function WeeklyView(props: Props) {
 
       <div className={style.calendar} ref={calendarRef}>
         {TimeLabels()}
-        <CurrentTime />
+        <div ref={nowRef} className={style.now_place} style={{ top: `${hoursIntoDay() * 80}px` }} />
         <div className={style.grid} ref={scrollRef}>
           {props.dayList.map((day, idx) => {
             const dateText = eventMapKeys?.[idx] || "";
@@ -511,6 +498,7 @@ function WeeklyView(props: Props) {
                 }`}
               >
                 <RowGrid />
+                {dateText === todayString && <CurrentTime />}
                 {eventMapKeys && (
                   <EventContainer dateText={eventMapKeys[idx]} />
                 )}
