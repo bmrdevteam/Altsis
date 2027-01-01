@@ -67,10 +67,27 @@ describe("보드 활동 템플릿", () => {
     expect(one([{ label: "가", type: "radio", options: ["예"] }, { label: "나", type: "text", when: { name: "가", answers: ["아니오"] } }])).toThrow(/없는 답/);
   });
 
-  test("교사만 적는 「상담 기록」은 직접 입력이고, 응답자에게 보이는 칸이 없다", () => {
-    const { settings, fields } = activities().find((file) => file.title === "상담 기록").payload;
-    expect(settings.directInputMode).toBe(true);
-    expect(fields.filter((field) => field.permission !== "owner" || field.visibleToRespondent)).toEqual([]);
+  test("교직원만 적는 기록은 학생과 학부모에게 보이지 않는다", () => {
+    for (const title of ["상담 기록", "보건실 방문 기록"]) {
+      expect(activities().find((file) => file.title === title).payload.members).toEqual({ groups: { manager: true, teacher: true, student: false, parent: false }, users: [] });
+    }
+  });
+
+  test("이어 쓰는 활동은 같은 보드에 있고, 옮길 답은 다음 활동의 칸 이름을 가리킨다", () => {
+    const byTitle = new Map(activities().map(({ title, payload }) => [title, payload]));
+    const linked = [...byTitle].filter(([, { settings }]) => settings.next);
+    expect(linked.map(([title, { settings }]) => [title, settings.next.title]).sort()).toEqual([["교외체험학습 신청서", "교외체험학습 보고서"], ["지출 품의", "지출 정산"]]);
+    for (const [title, { settings, fields }] of linked) {
+      const target = byTitle.get(settings.next.title).fields;
+      for (const { from, toLabel } of settings.next.map) {
+        const [source, into] = [fields.find(({ _id }) => _id === from), target.find(({ label }) => label === toLabel)];
+        expect([title, toLabel, into?.type]).toEqual([title, toLabel, source.type]);
+      }
+      for (const name of BOARD_TEMPLATE_FILES) {
+        const inside = titles(seedOf(name).payload.activities);
+        if (inside.includes(title)) expect([name, inside]).toEqual([name, expect.arrayContaining([settings.next.title])]);
+      }
+    }
   });
 });
 

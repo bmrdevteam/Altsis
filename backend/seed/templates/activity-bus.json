@@ -20,9 +20,12 @@
       },
       {
         "_id": "f2",
-        "label": "학생 이름과 반",
-        "type": "text",
+        "label": "학생",
+        "type": "userSelect",
         "required": true,
+        "validation": {
+          "people": "student"
+        },
         "order": 1
       },
       {

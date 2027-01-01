@@ -11,6 +11,7 @@
  * | sheet_1_createdAt_-1           | COMPOUND          |
  * | form_1                         |                   |
  * | _respondent_1_createdAt_-1     | COMPOUND          |
+ * | _from.row_1                    | SPARSE            |
  * | _guest.keyHash_1               | SPARSE            |
  * | _guest.eraseAt_1               | SPARSE            |
  */
@@ -29,6 +30,7 @@ import { conn } from "../_database/mongodb/index.js";
  * @prop {string} _respondentId - 응답자 userId
  * @prop {string} _respondentName - 응답자 userName
  * @prop {{grade: string, group: string}} [_respondentClass] - 낼 때의 학년과 반. 학생이 올라가도 낸 서류는 그대로다
+ * @prop {{row: ObjectId, form: ObjectId, formTitle: string, title: string}} [_from] - 이어 쓴 앞 응답(services/activityNext.js)
  * @prop {Map<string, Mixed>} data - 필드별 데이터 (필드 _id → 값)
  * @prop {Date} _submittedAt - 최초 제출 시각 (초안은 비움)
  * @prop {Date} _updatedAt - 마지막 수정 시각
@@ -46,6 +48,8 @@ const altSheetRowSchema = mongoose.Schema(
     _respondentId: String,
     _respondentName: String,
     _respondentClass: { type: mongoose.Schema({ grade: String, group: String }, { _id: false }), default: undefined },
+
+    _from: { type: mongoose.Schema({ row: mongoose.Types.ObjectId, form: mongoose.Types.ObjectId, formTitle: String, title: String }, { _id: false }), default: undefined },
 
     data: {
       type: Map,
@@ -87,6 +91,7 @@ altSheetRowSchema.index({ sheet: 1, createdAt: -1 });
 altSheetRowSchema.index({ form: 1 });
 altSheetRowSchema.index({ "_guest.keyHash": 1 }, { sparse: true });
 altSheetRowSchema.index({ "_guest.eraseAt": 1 }, { sparse: true });
+altSheetRowSchema.index({ "_from.row": 1 }, { sparse: true });
 altSheetRowSchema.index({ form: 1, createdAt: 1 });
 altSheetRowSchema.index({ form: 1, _respondent: 1, isDraft: 1 });
 // 자료 모아보기(#2386): 내가 낸 응답을 최근 순으로 읽는다.

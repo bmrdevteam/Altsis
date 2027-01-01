@@ -13,7 +13,11 @@ const isEmpty = (value) => value === undefined || value === null || value === ""
 /** 출력 양식의 글이 가리키는 칸 번호(utils/activityOutput.js) */
 const OUTPUT_IDS = /(data-output=")([a-z]+):[^":]+|(data-output-approval=")[^"]+/g;
 
+/** 자동 계산과 이어 쓰기가 가리키는 칸 번호: 넣으면 UUID, 저장소의 파일에는 f1 */
+const FIELD_ID = /^(f\d+|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$/;
+
 const bare = (value) => {
+  if (typeof value === "string" && FIELD_ID.test(value)) return "*";
   if (typeof value === "string") return value.includes("data-output") ? value.replace(OUTPUT_IDS, (_all, head, kind, approval) => (approval ? approval : `${head}${kind}`)) : value;
   if (Array.isArray(value)) return value.map(bare);
   if (value === null || typeof value !== "object") return value;

@@ -16,6 +16,7 @@ import { depositOf, movePrices, withoutAccount } from "../depositAccount.js";
 import { optionIdsOf } from "../optionIds.js";
 import { withoutFileUrls } from "./fileUrls.js";
 import { outputOf, remapOutput } from "../../utils/activityOutput.js";
+import { remapCalc } from "../../utils/activityCalc.js";
 
 /** 칸에서 옮기는 키. 칸 id(`_id`)는 따로 다룬다(받을 때마다 새로 붙인다). */
 export const FIELD_KEYS = Object.freeze([
@@ -61,6 +62,7 @@ export const SETTING_KEYS = Object.freeze([
   "showOwnResponse",
   "aiUse",
   "approverRange",
+  "next",
   "openAt",
   "closeAt",
   "weekdaySchedule",
@@ -74,7 +76,8 @@ const DATE_RANGE_KEYS = ["minDate", "maxDate"];
  * 쓰임마다 싣는 것.
  *  - clone(복제): 같은 학원 안이라 전부 싣는다.
  *  - file(내려받기): 사람 정보와 받는 계좌를 뺀다. 첨부와 날짜는 같은 학원에 다시 올릴 수 있게 둔다.
- *  - template(템플릿): 사람 정보, 받는 계좌, 첨부 파일과 안내 글 속 그림의 파일 주소, 날짜, 공개 범위(비공개·멤버·작성 권한)를 뺀다.
+ *  - template(템플릿): 사람 정보, 받는 계좌, 첨부 파일과 안내 글 속 그림의 파일 주소, 날짜, 비공개와 작성 권한을 뺀다.
+ *    멤버는 역할 묶음만 남긴다: 교직원만 보는 활동이 템플릿을 거쳐 학생에게 열리지 않게.
  * 응답(기록 행)은 어느 쓰임에도 싣지 않는다.
  */
 const CARRIES = Object.freeze({
@@ -159,6 +162,12 @@ const exportField = (source, carries, notes) => {
   return field;
 };
 
+/** 이어 쓸 활동은 이름으로만 옮긴다: 번호는 그 보드의 것이라 새 보드에서는 다른 활동을 가리키거나 없다 */
+const exportNext = (source) => {
+  const { title, label, when, map = [] } = source.settings.next;
+  return { title, label, when, map: map.map(({ from, toLabel }) => ({ from, toLabel })) };
+};
+
 /** 멤버·작성 권한 목록에서 역할 묶음만 남긴다. 사람을 빼서 제한이 사라지면 알린다. */
 const exportAccess = (access, carries, notes) => {
   if (!isRecord(access)) return undefined;
@@ -189,7 +198,7 @@ export const exportBoardActivity = (form, purpose) => {
   for (const key of SETTING_KEYS) {
     if (!carries.dates && DATE_SETTING_KEYS.includes(key)) continue;
     const value = source.settings?.[key];
-    if (value !== undefined && value !== null) settings[key] = withoutInnerIds(value);
+    if (value !== undefined && value !== null) settings[key] = key === "next" ? exportNext(source) : withoutInnerIds(value);
   }
 
   const exported = {
@@ -204,9 +213,9 @@ export const exportBoardActivity = (form, purpose) => {
   const output = outputOf(source.output);
   // 문서에 박힌 그림도 안내 칸의 그림과 같이 주소만 비운다
   if (output) exported.output = carries.attachments ? output : { content: withoutFileUrls(output.content) };
-  if (!carries.access) return exported;
-
   const members = exportAccess(source.members, carries, notes);
+  if (!carries.access) return members ? { ...exported, members } : exported;
+
   const writers = exportAccess(source.writers, carries, notes);
   if (members) exported.members = members;
   if (writers) exported.writers = writers;
@@ -313,6 +322,7 @@ export const importBoardActivity = (portable, options = {}) => {
       if (source[key] !== undefined && source[key] !== null) field[key] = source[key];
     }
     if (field.displayCondition) field.displayCondition = remapDisplayCondition(field.displayCondition, newIds);
+    if (field.validation?.calc) field.validation = remapCalc(field.validation, newIds);
     const attachments = importAttachments(source.attachments, { academyId: options.academyId, trusted });
     const links = importLinks(source.links, { trusted });
     if (attachments) field.attachments = attachments;
@@ -332,6 +342,7 @@ export const importBoardActivity = (portable, options = {}) => {
     if (value !== undefined && value !== null) settings[key] = value;
   }
   if (settings.aiUse) settings.aiUse = aiUseOf(settings.aiUse);
+  if (settings.next) settings.next = { ...settings.next, map: (Array.isArray(settings.next.map) ? settings.next.map : []).filter((one) => newIds.has(String(one?.from))).map((one) => ({ from: newIds.get(String(one.from)), toLabel: one.toLabel })) };
   const output = outputOf(portable.output);
 
   return {

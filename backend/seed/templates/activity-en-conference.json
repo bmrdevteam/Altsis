@@ -12,9 +12,12 @@
     "fields": [
       {
         "_id": "f1",
-        "label": "Student name and grade",
-        "type": "text",
+        "label": "Student",
+        "type": "userSelect",
         "required": true,
+        "validation": {
+          "people": "student"
+        },
         "order": 0
       },
       {

@@ -156,6 +156,15 @@
             "type": "docResponse",
             "required": true,
             "content": "| 품목 | 규격 | 수량 | 단가 | 금액 |\n| --- | --- | --- | --- | --- |\n|   |   |   |   |   |\n|   |   |   |   |   |\n|   |   |   |   |   |\n|   |   |   |   |   |",
+            "validation": {
+              "table": {
+                "product": {
+                  "left": "수량",
+                  "right": "단가",
+                  "target": "금액"
+                }
+              }
+            },
             "order": 4
           },
           {
@@ -163,7 +172,14 @@
             "label": "합계(원)",
             "type": "number",
             "required": true,
-            "order": 5
+            "order": 5,
+            "validation": {
+              "calc": {
+                "op": "sum",
+                "field": "f5",
+                "column": "금액"
+              }
+            }
           },
           {
             "_id": "f7",
@@ -253,7 +269,26 @@
         "settings": {
           "allowResubmit": true,
           "allowMultipleResponses": true,
-          "showOwnResponse": true
+          "showOwnResponse": true,
+          "next": {
+            "title": "지출 정산",
+            "label": "정산 쓰기",
+            "when": "approved",
+            "map": [
+              {
+                "from": "f1",
+                "toLabel": "품의 제목"
+              },
+              {
+                "from": "f5",
+                "toLabel": "쓴 내역"
+              },
+              {
+                "from": "f6",
+                "toLabel": "품의한 금액(원)"
+              }
+            ]
+          }
         },
         "kind": "form"
       },
@@ -277,55 +312,81 @@
           },
           {
             "_id": "f3",
-            "label": "품의한 금액(원)",
-            "type": "number",
+            "label": "쓴 내역",
+            "type": "docResponse",
             "required": true,
+            "content": "| 품목 | 규격 | 수량 | 단가 | 금액 |\n| --- | --- | --- | --- | --- |\n|   |   |   |   |   |\n|   |   |   |   |   |\n|   |   |   |   |   |\n|   |   |   |   |   |",
+            "validation": {
+              "table": {
+                "product": {
+                  "left": "수량",
+                  "right": "단가",
+                  "target": "금액"
+                }
+              }
+            },
             "order": 2
           },
           {
             "_id": "f4",
-            "label": "쓴 금액(원)",
+            "label": "품의한 금액(원)",
             "type": "number",
             "required": true,
             "order": 3
           },
           {
             "_id": "f5",
-            "label": "품의와 견주면",
-            "type": "radio",
+            "label": "쓴 금액(원)",
+            "type": "number",
             "required": true,
-            "options": [
-              "같아요",
-              "덜 썼어요",
-              "더 썼어요"
-            ],
-            "order": 4
+            "order": 4,
+            "validation": {
+              "calc": {
+                "op": "sum",
+                "field": "f3",
+                "column": "금액"
+              }
+            }
           },
           {
             "_id": "f6",
+            "label": "남은 금액(원)",
+            "type": "number",
+            "required": false,
+            "order": 5,
+            "validation": {
+              "calc": {
+                "op": "minus",
+                "left": "f4",
+                "right": "f5"
+              }
+            }
+          },
+          {
+            "_id": "f7",
             "label": "금액이 달라진 까닭",
             "type": "textarea",
             "required": true,
-            "order": 5,
+            "order": 6,
             "displayCondition": {
               "enabled": true,
-              "logic": "or",
+              "logic": "and",
               "conditions": [
                 {
-                  "fieldId": "f5",
-                  "operator": "equals",
-                  "value": "덜 썼어요"
+                  "fieldId": "f6",
+                  "operator": "isNotEmpty",
+                  "value": ""
                 },
                 {
-                  "fieldId": "f5",
-                  "operator": "equals",
-                  "value": "더 썼어요"
+                  "fieldId": "f6",
+                  "operator": "notEquals",
+                  "value": "0"
                 }
               ]
             }
           },
           {
-            "_id": "f7",
+            "_id": "f8",
             "label": "결제 방법",
             "type": "radio",
             "required": true,
@@ -334,20 +395,20 @@
               "계좌 이체",
               "먼저 내고 돌려받기"
             ],
-            "order": 6
+            "order": 7
           },
           {
-            "_id": "f8",
+            "_id": "f9",
             "label": "돌려받을 사람",
             "type": "text",
             "required": true,
-            "order": 7,
+            "order": 8,
             "displayCondition": {
               "enabled": true,
               "logic": "or",
               "conditions": [
                 {
-                  "fieldId": "f7",
+                  "fieldId": "f8",
                   "operator": "equals",
                   "value": "먼저 내고 돌려받기"
                 }
@@ -355,14 +416,14 @@
             }
           },
           {
-            "_id": "f9",
+            "_id": "f10",
             "label": "영수증",
             "type": "file",
             "required": true,
-            "order": 8
+            "order": 9
           },
           {
-            "_id": "f10",
+            "_id": "f11",
             "label": "결재",
             "type": "approval",
             "required": true,
@@ -384,10 +445,10 @@
                 "users": []
               }
             },
-            "order": 9
+            "order": 10
           },
           {
-            "_id": "f11",
+            "_id": "f12",
             "label": "정산 상태",
             "type": "select",
             "required": false,
@@ -398,13 +459,13 @@
             ],
             "permission": "owner",
             "visibleToRespondent": true,
-            "order": 10
+            "order": 11
           }
         ],
         "rubrics": [],
         "approvalGroups": [],
         "output": {
-          "content": "<div data-output-approval=\"f10\"></div>\n\n<h1 style=\"text-align: center\">지출 결의서</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>품의 제목</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f1\">품의 제목</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>쓴 날</p></th><td colwidth=\"228\"><p><span data-output=\"field:f2\">쓴 날</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>결제 방법</p></th><td colwidth=\"228\"><p><span data-output=\"field:f7\">결제 방법</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>품의한 금액</p></th><td colwidth=\"228\"><p><span data-output=\"field:f3\">품의한 금액(원)</span>원</p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>쓴 금액</p></th><td colwidth=\"228\"><p><span data-output=\"field:f4\">쓴 금액(원)</span>원</p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>품의와 견주면</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f5\">품의와 견주면</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>달라진 까닭</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f6\">금액이 달라진 까닭</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>돌려받을 사람</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f8\">돌려받을 사람</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>붙임</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f9\">영수증</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\">위와 같이 정산합니다.</p>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">정산한 사람 <span data-output=\"submitter\">낸 사람</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+          "content": "<div data-output-approval=\"f11\"></div>\n\n<h1 style=\"text-align: center\">지출 결의서</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>품의 제목</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f1\">품의 제목</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>쓴 날</p></th><td colwidth=\"228\"><p><span data-output=\"field:f2\">쓴 날</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>결제 방법</p></th><td colwidth=\"228\"><p><span data-output=\"field:f8\">결제 방법</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>품의한 금액</p></th><td colwidth=\"228\"><p><span data-output=\"field:f4\">품의한 금액(원)</span>원</p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>쓴 금액</p></th><td colwidth=\"228\"><p><span data-output=\"field:f5\">쓴 금액(원)</span>원</p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>남은 금액</p></th><td colwidth=\"228\"><p><span data-output=\"field:f6\">남은 금액(원)</span>원</p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>돌려받을 사람</p></th><td colwidth=\"228\"><p><span data-output=\"field:f9\">돌려받을 사람</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>달라진 까닭</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f7\">금액이 달라진 까닭</span></p></td></tr></tbody></table>\n\n### 쓴 내역\n\n<span data-output=\"field:f3\">쓴 내역</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>합계 금액</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p>금 <span data-output=\"field:f5\">쓴 금액(원)</span>원 (금<span data-output=\"won:f5\">쓴 금액(원)</span>원)</p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>붙임</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f10\">영수증</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\">위와 같이 정산합니다.</p>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">정산한 사람 <span data-output=\"submitter\">낸 사람</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
         },
         "settings": {
           "allowResubmit": true,
