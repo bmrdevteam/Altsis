@@ -24,7 +24,7 @@
     "studentsChangeMany": "{{n}} students · Change",
     "removeOf": "Remove {{name}}",
     "listViewSettings": "Record list view settings",
-    "searchNameField": "Search name or field value",
+    "searchNameField": "Search name, content",
     "search": "Search",
     "select": "Select",
     "gradeFilter": "Student grade filter",
@@ -384,7 +384,7 @@
     "alreadyInstalledDesc": "You opened it from the Home Screen icon. Turn on lock screen notifications in Settings.",
     "lockNoti": "Lock-screen notifications",
     "lockNotiIos": "On iPhone / iPad, add it to the Home Screen, open it from that icon, then turn on “Lock screen notifications” in Settings → Notifications.",
-    "lockNotiOther": "Per-type delivery and lock screen notifications are turned on in Settings → Notifications. This screen only guides you; the switches are in Settings.",
+    "lockNotiOther": "Per-type delivery and lock screen notifications are turned on in Settings → Notifications.",
     "openNotiSettings": "Turn on notifications in Settings"
   },
   "altsis": {

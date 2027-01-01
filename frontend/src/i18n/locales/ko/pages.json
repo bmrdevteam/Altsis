@@ -24,7 +24,7 @@
     "studentsChangeMany": "학생 {{n}}명 · 변경",
     "removeOf": "{{name}} 제거",
     "listViewSettings": "기록 목록 보기 설정",
-    "searchNameField": "이름, 필드값 검색",
+    "searchNameField": "이름, 내용 검색",
     "search": "검색",
     "select": "선택",
     "gradeFilter": "학생 학년 필터",
@@ -384,7 +384,7 @@
     "alreadyInstalledDesc": "홈 화면 아이콘으로 열린 상태입니다. 잠금화면 알림은 설정에서 켤 수 있습니다.",
     "lockNoti": "잠금화면 알림",
     "lockNotiIos": "iPhone / iPad는 홈 화면에 추가한 뒤, 그 아이콘으로 열고 설정 → 알림에서 「잠금화면 알림」을 켜야 합니다.",
-    "lockNotiOther": "유형별 수신과 잠금화면 알림은 설정 → 알림에서 켭니다. 이 화면에서는 안내만 하고, 스위치는 설정에 있습니다.",
+    "lockNotiOther": "유형별 수신과 잠금화면 알림은 설정 → 알림에서 켭니다.",
     "openNotiSettings": "설정에서 알림 켜기"
   },
   "altsis": {
