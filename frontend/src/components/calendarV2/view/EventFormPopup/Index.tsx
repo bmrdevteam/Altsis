@@ -294,6 +294,7 @@ const Index = (props: Props) => {
             label={i18n.t("common:cal.form.title")}
             type="text"
             required
+            autoFocus={props.mode !== "edit"}
             defaultValue={title}
             onChange={(e: any) => setTitle(e.target.value)}
             placeholder={i18n.t("common:cal.form.titlePlaceholder")}
