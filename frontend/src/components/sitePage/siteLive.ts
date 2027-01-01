@@ -14,9 +14,21 @@ export const SITE_GO = "altsisSiteGo";
 
 const SCRIPT_URL = /^\s*javascript:/i;
 
-/** 스크립트가 있어 떼어 놓고 돌려야 하는 문서인가 */
-export const isLiveSite = (html: string): boolean =>
-  /<script[\s>]|<[a-z][^>]*\s(?:on[a-z]+\s*=|[a-z:]+\s*=\s*["']?\s*javascript:)/i.test(html);
+const SCRIPT_TAG = /<script[\s>]/i;
+const ACTION = /\s(?:on[a-z]+\s*=|[a-z:]+\s*=\s*(?:["']\s*)?javascript:)/i;
+
+/** 스크립트가 있어 떼어 놓고 돌려야 하는 문서인가. 서버의 isLive(backend/src/_s3/sendSiteDoc.js)와 같다: 태그 하나(첫 ">"까지)씩 본다. */
+export const isLiveSite = (html: string): boolean => {
+  if (SCRIPT_TAG.test(html)) return true;
+  const tag = /<[a-z]/gi;
+  for (let open = tag.exec(html); open; open = tag.exec(html)) {
+    const close = html.indexOf(">", open.index);
+    const end = close < 0 ? html.length : close;
+    if (ACTION.test(html.slice(open.index, end))) return true;
+    tag.lastIndex = end;
+  }
+  return false;
+};
 
 /**
  * 떼어 놓은 iframe에서 달라지는 것을 메운다.

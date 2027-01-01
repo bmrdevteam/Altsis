@@ -22,20 +22,24 @@ import {
   weekDates,
 } from "./timetableSlots.js";
 import { isDatePart, partOf, rowWord, sharedPipe, splitMergeName } from "./mergeValue.js";
+import { createBudget, isSpent, spend } from "./mergeBudget.js";
+import { firstMergeTag, replaceMergeBlocks, replaceMergeEach, replaceMergeTags, replaceMergeVariables } from "./mergeTags.js";
 import { DEFAULT_TIME_ZONE, dateOnlyKey, zonedParts } from "./schoolTime.js";
 
 export const MERGE_MAX_ROWS = 2000;
 export const MERGE_MAX_OUTPUT = 1_000_000; // 1MB chars
+/** 조건(#filter)·정렬(#sort)은 이만큼만 쓴다. */
+const MAX_CONDITIONS = 100;
 
 /**
  * @param {string} content
  * @returns {{ sheetName: string|null, body: string }}
  */
 export function parseSheetDeclaration(content) {
-  const match = content.match(/\{\{#sheet\s+(.+?)\}\}/);
-  if (!match) return { sheetName: null, body: content };
-  const sheetName = match[1].trim();
-  const body = content.replace(/\{\{#sheet\s+.+?\}\}\s*/, "").trim();
+  const tag = firstMergeTag(content, "sheet");
+  if (!tag) return { sheetName: null, body: content };
+  const sheetName = tag.arg.trim();
+  const body = `${content.slice(0, tag.start)}${content.slice(tag.end).trimStart()}`.trim();
   return { sheetName, body };
 }
 
@@ -44,25 +48,19 @@ export function parseSheetDeclaration(content) {
  * @returns {{ body: string, stripped: boolean }}
  */
 export function stripUnsupportedMergeTags(body) {
-  let result = body;
-  const before = result;
-  result = result.replace(/\{\{#form\s+.+?\}\}\s*/g, "");
-  result = result.replace(/\{\{#input\s+.+?\}\}/g, "");
+  const gone = () => "";
+  let result = replaceMergeTags(body, "form", gone, { eatSpace: true });
+  result = replaceMergeTags(result, "input", gone);
   // if / else /if (비탐욕, 반복)
-  let safety = 0;
-  while (safety++ < 50 && /\{\{#if\s/.test(result)) {
-    const next = result.replace(
-      /\{\{#if\s+.+?\}\}[\s\S]*?\{\{\/if\}\}/g,
-      ""
-    );
+  for (let round = 0; round < 50; round += 1) {
+    const next = replaceMergeBlocks(result, "if", gone);
     if (next === result) break;
     result = next;
   }
-  result = result.replace(/\{\{#group\s+.+?\}\}[\s\S]*?\{\{\/group\}\}/g, "");
-  result = result.replace(/\{\{#(sum|avg|min|max|unique)\s+.+?\}\}/g, "");
-  result = result.replace(/\{\{_groupValue\}\}/g, "");
-  result = result.replace(/\{\{_groupCount\}\}/g, "");
-  return { body: result, stripped: result !== before };
+  result = replaceMergeBlocks(result, "group", gone);
+  result = replaceMergeTags(result, "sum|avg|min|max|unique", gone);
+  result = result.replaceAll("{{_groupValue}}", "").replaceAll("{{_groupCount}}", "");
+  return { body: result, stripped: result !== body };
 }
 
 /**
@@ -74,7 +72,10 @@ export function renderMerge(body, rows, fields, { zone = DEFAULT_TIME_ZONE } = {
   const labelMap = buildLabelMap(fields || []);
   let activeRows = Array.isArray(rows) ? [...rows] : [];
   let result = cleaned;
-  let truncated = false;
+  // 나오는 글의 한도보다 긴 틀은 어차피 다 보이지 않는다
+  let truncated = result.length > MERGE_MAX_OUTPUT;
+  if (truncated) result = result.slice(0, MERGE_MAX_OUTPUT);
+  const budget = createBudget(MERGE_MAX_OUTPUT);
 
   const { filters, body: afterFilter } = parseFilters(result);
   result = afterFilter;
@@ -91,15 +92,15 @@ export function renderMerge(body, rows, fields, { zone = DEFAULT_TIME_ZONE } = {
 
   result = result.replace(/\{\{_count\}\}/g, () => String(activeRows.length));
 
-  result = processTables(result, activeRows, labelMap);
-  result = processEach(result, activeRows, labelMap, zone);
-  result = processTimetables(result, activeRows, fields || [], labelMap, zone);
+  result = processTables(result, activeRows, labelMap, budget);
+  result = processEach(result, activeRows, labelMap, zone, budget);
+  result = processTimetables(result, activeRows, fields || [], labelMap, zone, budget);
 
   if (activeRows.length > 0) {
     result = replaceVariables(result, activeRows[0], labelMap, undefined, zone);
   }
 
-  if (result.length > MERGE_MAX_OUTPUT) {
+  if (result.length > MERGE_MAX_OUTPUT || isSpent(budget)) {
     result =
       result.slice(0, MERGE_MAX_OUTPUT) +
       "\n\n_(출력이 너무 길어 일부만 표시됩니다.)_";
@@ -113,16 +114,13 @@ export function renderMerge(body, rows, fields, { zone = DEFAULT_TIME_ZONE } = {
  * 머지 실패 시 템플릿 태그 정리
  */
 export function stripMergeTags(body) {
+  const gone = () => "";
   let result = stripUnsupportedMergeTags(body).body;
-  result = result.replace(/\{\{#filter\s+.+?\}\}\s*/g, "");
-  result = result.replace(/\{\{#sort\s+.+?\}\}\s*/g, "");
-  result = result.replace(/\{\{#table\s+.+?\}\}/g, "");
-  result = result.replace(/\{\{#each\}\}[\s\S]*?\{\{\/each\}\}/g, "");
-  result = result.replace(
-    /\{\{#timetable\s+.+?\}\}[\s\S]*?\{\{\/timetable\}\}/g,
-    ""
-  );
-  result = result.replace(/\{\{.+?\}\}/g, "");
+  result = replaceMergeTags(result, "filter|sort", gone, { eatSpace: true });
+  result = replaceMergeTags(result, "table", gone);
+  result = replaceMergeEach(result, gone);
+  result = replaceMergeBlocks(result, "timetable", gone);
+  result = replaceMergeVariables(result, gone);
   return result.trim();
 }
 
@@ -289,11 +287,11 @@ function evaluateCondition(leftValue, operator, rightValue) {
 
 function parseFilters(body) {
   const filters = [];
-  const cleaned = body.replace(/\{\{#filter\s+(.+?)\}\}\s*/g, (_, expr) => {
-    const cond = parseCondition(expr);
+  const cleaned = replaceMergeTags(body, "filter", (expr) => {
+    const cond = filters.length < MAX_CONDITIONS && parseCondition(expr);
     if (cond) filters.push(cond);
     return "";
-  });
+  }, { eatSpace: true });
   return { filters, body: cleaned };
 }
 
@@ -308,13 +306,12 @@ function applyFilters(rows, filters, labelMap) {
 
 function parseSorts(body) {
   const sorts = [];
-  const cleaned = body.replace(
-    /\{\{#sort\s+(.+?)\s+(asc|desc)\}\}\s*/g,
-    (_, field, dir) => {
-      sorts.push({ field: field.trim(), direction: dir });
-      return "";
-    }
-  );
+  const cleaned = replaceMergeTags(body, "sort", (arg) => {
+    const direction = /\s(asc|desc)$/.exec(arg)?.[1];
+    if (!direction) return undefined;
+    if (sorts.length < MAX_CONDITIONS) sorts.push({ field: arg.slice(0, -direction.length).trim(), direction });
+    return "";
+  }, { eatSpace: true });
   return { sorts, body: cleaned };
 }
 
@@ -338,8 +335,9 @@ function applySorts(rows, sorts, labelMap) {
   return sorted;
 }
 
-function processTables(template, rows, labelMap) {
-  return template.replace(/\{\{#table\s+(.+?)\}\}/g, (match, colList) => {
+function processTables(template, rows, labelMap, budget) {
+  return replaceMergeTags(template, "table", (colList) => {
+    if (isSpent(budget)) return "";
     const cols = colList.split(",").map((c) => c.trim());
     if (rows.length === 0) return "(데이터 없음)";
 
@@ -354,24 +352,27 @@ function processTables(template, rows, labelMap) {
     let table = "| " + headers.join(" | ") + " |\n";
     table += "| " + cols.map(() => "---").join(" | ") + " |\n";
 
-    rows.forEach((row, idx) => {
+    for (const [idx, row] of rows.entries()) {
+      if (isSpent(budget)) break;
       const cells = cols.map((col) => {
         if (col === "_index") return String(idx + 1);
         return stringifyValue(getFieldValue(row, col, labelMap));
       });
-      table += "| " + cells.join(" | ") + " |\n";
-    });
+      table += spend(budget, colList.length, "| " + cells.join(" | ") + " |\n");
+    }
 
     return table;
   });
 }
 
-function processEach(template, rows, labelMap, zone) {
-  return template.replace(/\{\{#each\}\}([\s\S]*?)\{\{\/each\}\}/g, (_, inner) => {
-    if (rows.length === 0) return "";
-    return rows
-      .map((row, idx) => replaceVariables(inner, row, labelMap, idx + 1, zone))
-      .join("");
+function processEach(template, rows, labelMap, zone, budget) {
+  return replaceMergeEach(template, (inner) => {
+    const rendered = [];
+    for (const [idx, row] of rows.entries()) {
+      if (isSpent(budget)) break;
+      rendered.push(spend(budget, inner.length, replaceVariables(inner, row, labelMap, idx + 1, zone)));
+    }
+    return rendered.join("");
   });
 }
 
@@ -380,10 +381,12 @@ function processEach(template, rows, labelMap, zone) {
  * 칸템플릿
  * {{/timetable}}
  */
-function processTimetables(template, rows, fields, labelMap, zone) {
-  return template.replace(
-    /\{\{#timetable\s+(.+?)\}\}([\s\S]*?)\{\{\/timetable\}\}/g,
-    (_, attrStr, cellTemplate) => {
+function processTimetables(template, rows, fields, labelMap, zone, budget) {
+  return replaceMergeBlocks(
+    template,
+    "timetable",
+    (attrStr, cellTemplate) => {
+      if (isSpent(budget)) return "";
       const attrs = parseTimetableAttrs(attrStr);
       const { slots, error, periodOrder } = buildTimetableSlots(rows, fields, {
         dateLabel: attrs.dateLabel,
@@ -407,27 +410,21 @@ function processTimetables(template, rows, fields, labelMap, zone) {
 
       return weeks
         .map((week) => {
+          if (isSpent(budget)) return "";
           const { dayCols, grid } = buildWeekGrid(
             slots,
             periodOrder,
             week,
             attrs.dayIndexes
           );
-          return renderTimetableMarkdown(
-            week,
-            dayCols,
-            grid,
-            cellTemplate.trim(),
-            labelMap,
-            zone
-          );
+          return renderTimetableMarkdown(week, dayCols, grid, cellTemplate.trim(), labelMap, zone, budget);
         })
         .join("\n\n");
     }
   );
 }
 
-function renderTimetableMarkdown(weekStart, dayCols, grid, cellTemplate, labelMap, zone) {
+function renderTimetableMarkdown(weekStart, dayCols, grid, cellTemplate, labelMap, zone, budget) {
   const dates = weekDates(weekStart);
   const end = dates[6] || weekStart;
   let md = `**주간 시간표** (${weekStart} ~ ${end})\n\n`;
@@ -437,11 +434,13 @@ function renderTimetableMarkdown(weekStart, dayCols, grid, cellTemplate, labelMa
   md += "| " + headers.map(() => "---").join(" | ") + " |\n";
 
   for (const row of grid) {
+    if (isSpent(budget)) break;
     const cells = row.cells.map((slotList) => {
       if (!slotList.length) return "";
       return slotList
         .map((slot) => {
-          const rendered = replaceVariables(cellTemplate, slot.row, labelMap, undefined, zone);
+          if (isSpent(budget)) return "";
+          const rendered = spend(budget, cellTemplate.length, replaceVariables(cellTemplate, slot.row, labelMap, undefined, zone));
           // markdown table: escape pipes / collapse newlines
           return rendered
             .replace(/\|/g, "\\|")
@@ -449,21 +448,20 @@ function renderTimetableMarkdown(weekStart, dayCols, grid, cellTemplate, labelMa
         })
         .join("<br>---<br>");
     });
-    md +=
-      "| " +
-      [String(row.period).replace(/\|/g, "\\|"), ...cells].join(" | ") +
-      " |\n";
+    const period = String(row.period).replace(/\|/g, "\\|");
+    md += "| " + [period, ...cells].join(" | ") + " |\n";
+    budget.output -= period.length + cells.length * 3; // 빈 칸만 있는 줄도 센다
   }
 
   return md;
 }
 
 function replaceVariables(template, row, labelMap, index, zone) {
-  return template.replace(/\{\{(.+?)\}\}/g, (match, varExpr) => {
+  return replaceMergeVariables(template, (varExpr) => {
     const parts = varExpr.split("|");
     const varName = rowWord(parts[0].trim(), labelMap);
 
-    if (varName.startsWith("#") || varName.startsWith("/")) return match;
+    if (varName.startsWith("#") || varName.startsWith("/")) return undefined;
 
     if (varName === "_index") {
       const val = index != null ? String(index) : "";
@@ -483,6 +481,6 @@ function replaceVariables(template, row, labelMap, index, zone) {
       return parts.length > 1 ? applyPipes(value, parts.slice(1), zone) : stringifyValue(value);
     }
 
-    return match;
+    return undefined;
   });
 }

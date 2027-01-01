@@ -35,7 +35,7 @@ const BIG_TITLE = 28;
 const TITLE_CHARS = 40;
 const SECTION_CHARS = 24;
 
-const plain = (html) => String(html || "").replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
+const plain = (html) => String(html || "").replace(/<[^<>]*>/g, "").replace(/&nbsp;/g, " ").trim();
 const backOf = (cell) => String(cell?.backgroundColor || "").toLowerCase();
 const hasText = (cell) => cell?.type === "paragraph" && Boolean(plain(cell.data?.text));
 const isBare = (cell) => cell?.borderStyle === "none" || cell?.borderWidth === 0;

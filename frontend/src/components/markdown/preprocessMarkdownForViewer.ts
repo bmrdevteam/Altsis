@@ -10,51 +10,7 @@ import {
   preserveMarkdownCode,
   restoreMarkdownCode,
 } from "./preserveMarkdownCode";
-
-const PURIFY_ADD_TAGS = [
-  "iframe",
-  "math",
-  "semantics",
-  "mrow",
-  "mi",
-  "mn",
-  "mo",
-  "msup",
-  "msub",
-  "mfrac",
-  "annotation",
-  "svg",
-  "path",
-];
-
-const PURIFY_ADD_ATTR = [
-  "allow",
-  "allowfullscreen",
-  "frameborder",
-  "scrolling",
-  "sandbox",
-  "referrerpolicy",
-  "style",
-  "data-youtube-video",
-  "data-html-embed",
-  "data-embed-type",
-  "data-embed-content",
-  "data-embed-height",
-  "data-mention",
-  "data-id",
-  "data-color",
-  "data-align",
-  "data-inline-checkbox",
-  "data-checked",
-  "data-callout",
-  "viewBox",
-  "xmlns",
-  "fill",
-  "d",
-  "aria-hidden",
-  "aria-label",
-  "title",
-];
+import { FRAME_REFERRER, FRAME_SANDBOX, isTrustedYouTubeFrame, PURIFY_CONFIG } from "./viewerPolicy";
 
 export type PreprocessMarkdownForViewerOptions = {
   /**
@@ -62,20 +18,6 @@ export type PreprocessMarkdownForViewerOptions = {
    * 문서 뷰어는 false — Tiptap HTML·임베드를 유지한다.
    */
   escapeRawHtml?: boolean;
-};
-
-const isTrustedYouTubeFrame = (src: string): boolean => {
-  try {
-    const url = new URL(src, "https://altsis.invalid");
-    return (
-      url.protocol === "https:" &&
-      (url.hostname === "www.youtube.com" ||
-        url.hostname === "www.youtube-nocookie.com") &&
-      /^\/embed\/[A-Za-z0-9_-]{11}$/.test(url.pathname)
-    );
-  } catch {
-    return false;
-  }
 };
 
 /** 줄 첫머리의 인용 표시. 앞에 들여쓰기와 목록 기호가 올 수 있다. */
@@ -103,6 +45,7 @@ const restoreQuoteMarks = (text: string): string => text.split(QUOTE_TOKEN).join
 /**
  * MarkdownViewer가 ReactMarkdown에 넘기기 전 본문 전처리.
  * 펜스·인라인 코드를 빼 둔 뒤 sanitizer를 돌려, `` `<a>` ``가 링크로 열리지 않게 한다.
+ * 빼 둔 곳은 여기서 거르지 않는다. 마지막에 무엇을 그릴지는 rehypeViewerPolicy가 정한다.
  */
 export const preprocessMarkdownForViewer = (
   content: string,
@@ -138,21 +81,15 @@ export const preprocessMarkdownForViewer = (
       node.remove();
       return;
     }
-    node.setAttribute(
-      "sandbox",
-      "allow-scripts allow-same-origin allow-presentation"
-    );
-    node.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+    node.setAttribute("sandbox", FRAME_SANDBOX);
+    node.setAttribute("referrerpolicy", FRAME_REFERRER);
   };
   DOMPurify.addHook("uponSanitizeAttribute", styleHook);
   DOMPurify.addHook("afterSanitizeAttributes", iframeHook);
 
   let sanitized = "";
   try {
-    sanitized = DOMPurify.sanitize(preserveQuoteMarks(withCallouts), {
-      ADD_TAGS: PURIFY_ADD_TAGS,
-      ADD_ATTR: PURIFY_ADD_ATTR,
-    });
+    sanitized = DOMPurify.sanitize(preserveQuoteMarks(withCallouts), PURIFY_CONFIG);
   } finally {
     DOMPurify.removeHook("uponSanitizeAttribute", styleHook);
     DOMPurify.removeHook("afterSanitizeAttributes", iframeHook);

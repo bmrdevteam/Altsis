@@ -9,6 +9,7 @@ import {
   isAdmin,
   isOwAdmin,
 } from "../middleware/auth.js";
+import { loginDevice } from "../middleware/loginDevice.js";
 import { sentence } from "../messages/sentences.js";
 
 const loginLimiter = rateLimit({
@@ -32,7 +33,7 @@ const passwordResetLimiter = rateLimit({
 //=================================
 
 // ____________ Authentication ____________
-router.post("/login/local", loginLimiter, forceNotLoggedIn, users.loginLocal);
+router.post("/login/local", loginLimiter, forceNotLoggedIn, loginDevice, users.loginLocal);
 router.post("/login/google", loginLimiter, forceNotLoggedIn, users.loginGoogle);
 router.get("/logout", isLoggedIn, users.logout);
 

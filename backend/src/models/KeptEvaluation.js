@@ -10,8 +10,8 @@
  * | syllabus_1_student_1 | UNIQUE; COMPOUND |
  */
 import mongoose from "mongoose";
-import encrypt from "mongoose-encryption";
 import { conn } from "../_database/mongodb/index.js";
+import { encryptedFieldsPlugin } from "../utils/encryptedFields.js";
 
 const keptEvaluationSchema = mongoose.Schema(
   {
@@ -26,10 +26,6 @@ const keptEvaluationSchema = mongoose.Schema(
 
 keptEvaluationSchema.index({ syllabus: 1, student: 1 }, { unique: true });
 
-keptEvaluationSchema.plugin(encrypt, {
-  encryptionKey: process.env["ENCKEY_E"],
-  signingKey: process.env["SIGKEY_E"],
-  encryptedFields: ["evaluation"],
-});
+keptEvaluationSchema.plugin(encryptedFieldsPlugin, { keySet: "E", encryptedFields: ["evaluation"] });
 
 export const KeptEvaluation = (dbName) => conn[dbName].model("KeptEvaluation", keptEvaluationSchema);

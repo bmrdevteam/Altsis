@@ -12,9 +12,13 @@ const PERSON_PARTS = { 이름: "name", name: "name", 학년: "grade", grade: "gr
 const DATE_WORDS = ["날짜", "date"];
 const WORDS_PIPES = ["words", "한글"];
 
+/** 이보다 긴 이름은 나눠 읽지 않는다. 점이 수만 개인 이름을 점마다 나눠 보면 오래 걸린다 */
+const MAX_SPLIT_NAME = 500;
+
 /** 「결재.교장」 → { label: "결재", part: "교장" }. 아는 문항이 아니면 null */
 export const splitMergeName = (name, isLabel) => {
   if (isLabel(name)) return { label: name, part: "" };
+  if (name.length > MAX_SPLIT_NAME) return null;
   for (let at = name.lastIndexOf("."); at > 0; at = name.lastIndexOf(".", at - 1)) {
     if (isLabel(name.slice(0, at).trim())) return { label: name.slice(0, at).trim(), part: name.slice(at + 1).trim() };
   }

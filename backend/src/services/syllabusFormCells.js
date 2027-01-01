@@ -15,7 +15,7 @@ const tablesOf = (data) =>
 
 const plainText = (cell) =>
   String(cell?.data?.text ?? "")
-    .replace(/<[^>]*>/g, " ")
+    .replace(/<[^<>]*>/g, " ")
     .replace(/&nbsp;/g, " ")
     .replace(/\s+/g, " ")
     .trim();

@@ -25,3 +25,17 @@ test("바깥에서 불러오는 주소는 화면의 규칙과 같다", () => {
   const allowed = hosts(siteDocCsp("<script></script>"));
   expect([...hosts(screen)].sort()).toEqual([...allowed].sort());
 });
+
+test("낱말이 비슷할 뿐이면 스크립트가 아니다", () => {
+  for (const html of ['<p>onclick= 은 이름이다</p><img alt="online" src="a.png">', "<b> onclick=x", "1 < 2 onclick="]) {
+    expect(siteDocCsp(html)).not.toContain("sandbox");
+  }
+  expect(siteDocCsp("<b onclick=x")).toContain("sandbox");
+});
+
+test.each(["<a", "<a ", " a=", "<a a= ", "<a a=" + " ".repeat(1000)])("%j가 가득한 큰 문서도 곧바로 판정한다", (piece) => {
+  const html = `<b ${piece.repeat(Math.ceil(5_000_000 / piece.length))}`;
+  const start = Date.now();
+  siteDocCsp(html);
+  expect(Date.now() - start).toBeLessThan(3000);
+});

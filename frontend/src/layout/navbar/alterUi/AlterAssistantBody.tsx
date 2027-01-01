@@ -12,7 +12,7 @@ type MarkdownProps = { content: string; className?: string; /** 답이 HTML 문�
 
 /** Alter가 쓴 글을 그리는 한 가지 방법(대화·활동 속 대화·전체 보기가 함께 쓴다) */
 export const AlterMarkdown = ({ content, className, raw = false, rehypeExtra }: MarkdownProps) => (
-  <MarkdownViewer content={content} className={className || style.mdContent} escapeRawHtml={!raw} singleTilde={false} rehypeExtra={rehypeExtra} />
+  <MarkdownViewer content={content} className={className || style.mdContent} escapeRawHtml={!raw} singleTilde={false} outsideMedia="link" rehypeExtra={rehypeExtra} />
 );
 
 /** 기능 단추 없이 글만 그린다(활동 속 AI 대화 칸). Alter 대화의 답은 AnswerMessage가 그린다. */

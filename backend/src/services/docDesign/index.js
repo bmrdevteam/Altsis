@@ -11,10 +11,10 @@ import { isNumbered, lineShape, lineText, writeLine } from "./inline.js";
 import { pairBlocks } from "./pair.js";
 import { readRows, readTable, tableText, writeTable } from "./table.js";
 
-const ALIGNED = /^(<(p|h[1-6])\b[^>]*>)([\s\S]*)(<\/\2>)\s*$/i;
+const ALIGNED = /^(<(p|h[1-6])\b[^<>]*>)([\s\S]*)(<\/\2>)\s*$/i;
 const HEADING = /^(\s*#{1,6}\s+)([\s\S]*)$/;
 const ITEM = /^(\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?|\s*>\s?)(.*)$/;
-const STYLED = /<table\b|<(?:p|h[1-6]|span)\b[^>]*style=/i;
+const STYLED = /<table\b|<(?:p|h[1-6]|span)\b[^<>]*style=/i;
 
 /** 이보다 긴 문서는 한 번에 다시 쓰는 일이 없다. 짝짓기 비용도 여기서 묶인다 */
 const MAX_BLOCKS = 1500;
