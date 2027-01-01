@@ -123,7 +123,7 @@ import {
 } from "./formBuilderPresets";
 import leavesFieldCard from "./leavesFieldCard";
 import { formBuilderAlterLabel } from "./boardAlterContext";
-import useLeaveGuard, { leaveMessage, leavesTab } from "hooks/useLeaveGuard";
+import useActivityLeave from "./useActivityLeave";
 import ConditionOptionSelect from "./ConditionOptionSelect";
 import DateWindowEditor from "./DateWindowEditor";
 
@@ -341,7 +341,7 @@ const AltFormBuilder = ({
   const [isDirty, setIsDirty] = useState(false);
   if (source) source.dirty.current = isDirty;
   // 저장하지 않고 뒤로·다른 탭·다른 화면으로 가면 묻는다(#2583: 고친 양식이 묻지 않고 사라졌다)
-  useLeaveGuard(() => isDirty, true, undefined, leavesTab); const leaveBuilder = () => (!isDirty || window.confirm(leaveMessage())) && onBack();
+  const { confirmLeave, exit, leave: leaveBuilder } = useActivityLeave(() => isDirty, onBack);
   /** 비공개(true) / 공개(false). 신규는 비공개 */
   const [isDraft, setIsDraft] = useState(!formId);
   const [restrictMembers, setRestrictMembers] = useState(false);
@@ -891,7 +891,7 @@ const AltFormBuilder = ({
     try {
       await AltFormAPI.DAltForm({ params: { _id: currentFormId } });
       setShowDeleteConfirm(false);
-      onBack();
+      exit();
     } catch (err) {
       ALERT_ERROR(err);
     } finally {
@@ -2757,7 +2757,7 @@ const AltFormBuilder = ({
           type="button"
           className={style.formCardIconBtn}
           title={t("builder.action.respond")}
-          onClick={() => (!isDirty || window.confirm(leaveMessage())) && onRespondForm(currentFormId)} // ?mode=만 바뀌어 길잡이가 못 봄(#2605)
+          onClick={() => confirmLeave() && onRespondForm(currentFormId)} // ?mode=만 바뀌어 길잡이가 못 봄(#2605)
         >
           <Svg type="edit" width="20px" height="20px" />
         </button>
