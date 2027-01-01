@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-d6804c5e3a391823 -->
+<!-- guide-source-ko: sha256-691e96c795634f1f -->
 # Chat
 
 In Altsis, chat sits right where the work is. You talk about camp on the camp board and about class on the class board. The members of a board are the people in its chat, so there is no need to gather anyone. When you have something to say to just one person, send it in a 1:1 chat.
@@ -105,13 +105,15 @@ Some things are hard to say in a room where everyone is. Press the speech bubble
 2. Search by name or ID and choose one person. You find people who are registered this season, which is Altsis's word for a school term.
 3. Press “Start chat”. If you have talked before, that room opens.
 
-This window is the one place for 1:1 chats. When you press a member's name on a board, your conversation with that person opens here too. You can keep using the board while the window is open.
+This window is the one place for 1:1 chats. When you press a member's name on a board, your conversation with that person opens here too. You can keep using the board while the window is open. On a phone, the window fills the screen.
+
+If you press “Large” and then open Alter, the two windows stand side by side, so you can ask Alter while you look at a conversation. On a narrow screen, only one stays open.
 
 ### Pin and archive a chat
 
 For the rooms you use most, choose “Pinned” in their menu in the list. When a conversation is over, choose “Archive”. Archived rooms are at the very bottom, when you expand “Archive”. Press “Unarchive” there, and the room goes back to the list.
 
-Archiving clears the room from your list only. The other person's list and everything you said stay as they are. When a new message comes to an archived room, the room stays under “Archive” and the number on the speech bubble icon does not count it, so do not archive a room where you are waiting for an answer.
+There is no “Leave chat” in a 1:1 chat. Archiving clears the room from your list only. The other person's list and everything you said stay as they are. When a new message comes to an archived room, the room stays under “Archive” and the number on the speech bubble icon does not count it, so do not archive a room where you are waiting for an answer.
 
 ## Read counts and chat notifications
 

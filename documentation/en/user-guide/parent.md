@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-25bca2a0dba87c66 -->
+<!-- guide-source-ko: sha256-97c96276371a2d53 -->
 # What parents see
 
 With a parent account, you can see the school schedule, read your child's records and report cards, and hand in forms. You do not see everything. You see what the school has opened to you. This guide covers both what you can do and what you cannot.
@@ -19,6 +19,8 @@ Once you have it, there are four things to do.
 2. Change your password in **Settings › Profile**.
 3. Add your email address on the same screen. You will need it if you forget your password.
 4. Look at **Settings › Install app** and put Altsis on the home screen of your phone ([A look around the screen](README.md)).
+
+If your school has turned on English screens, you can change to English under “Language” in **Settings › Profile**.
 
 Do not share one account in the family. A student can have up to six guardians connected, so if someone else wants to look too, ask the school for another account. How the school makes accounts is in [User management](../admin-guide/user-management.md).
 
@@ -92,7 +94,7 @@ A form that asks you to send money also shows a bank account. Press “Copy” t
 
 ## Read school posts and reach the teacher
 
-You read the school's posts in **Boards**. The list shows only the notice board and the boards the school added parents to. If you can comment on a post, remember that everyone on that board reads it.
+You read the school's posts in **Boards**. The list shows only the notice board and the boards the school added parents to. If you can comment on a post, remember that everyone on that board reads it. In an academy that uses Drive, press “⋮” at the top right of a board and choose “Received files” to see the files shared in its posts and chats.
 
 There is no direct message on the parent screen. If something is urgent, a phone call reaches the teacher faster than the screen.
 

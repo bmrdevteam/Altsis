@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-2861b3bdb485b753 -->
+<!-- guide-source-ko: sha256-434c020e7765297b -->
 # Schedule
 
 This is the first screen you see when you sign in. Your courses are already there without your writing them down, and school events and your own plans sit beside them. Things without a set time go into notes.
@@ -23,7 +23,7 @@ The schedule opens on one week. You can change it to a day or a month, and that 
 
 ### Hide the weekend and set the starting time
 
-If you have no courses on Saturday and Sunday, press the gear and turn those two days off in “Days shown in week view”. The other days get wider. At least one day has to stay on. Set “Start position” to “Fixed time”, and whenever you open the schedule it starts from the time you set, such as 9 in the morning.
+If you have no courses on Saturday and Sunday, press the gear and turn those two days off in “Days shown in week view”. The other days get wider. At least one day has to stay on. Day and week views open where you can see the current time or the first event. Set “Start position” to “Fixed time”, and whenever you open the schedule it starts from the time you set, such as 9 in the morning.
 
 ## Add, edit, and delete events
 
@@ -51,7 +51,7 @@ For an event that lasts several days, enter different dates for the start and th
 
 “Default” for a reminder is 15 minutes before, to begin with. Change it in “Default reminder time” under **Settings › Notifications** ([Notifications](notifications.md)). The new time also applies to events you have already set to “Default”.
 
-To change or delete an event, press it and choose “Edit” or “Delete”. You cannot drag an event to another place. You cannot bring back a deleted event.
+To change or delete an event, press it and choose “Edit” or “Delete” next to the title. If you close the window without saving your changes, you are asked once. You cannot drag an event to another place. You cannot bring back a deleted event.
 
 ## Create a repeating event
 

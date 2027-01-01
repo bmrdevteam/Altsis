@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-d14499dd17d84440 -->
+<!-- guide-source-ko: sha256-920e7a9c261fd536 -->
 # Work together
 
 ## Activities and sign-ups <!-- activity board -->
@@ -13,6 +13,7 @@ Make surveys, sign-up forms, and worksheets, and get the results in a table.
 - Choose from fields such as short text, number, date, file, checkbox, rating, and signature.
 - Take sign-ups with no limit, first come, by seat booking, or in set slots.
 - Let people choose a fee and show them the bank account.
+- People without an account can apply through a link and get a receipt.
 - Set how far students may use AI in each activity.
 - Edit responses like a spreadsheet and export them as CSV.
 - Remind people who have not submitted.
@@ -20,6 +21,7 @@ Make surveys, sign-up forms, and worksheets, and get the results in a table.
 **Good to know**
 
 - Others see it only after you publish it. To delete it, make it private first.
+- “Accept without an account” is off at first. A school admin turns it on.
 
 Lessons: [Create a board](../learn/share.md#board), [Run surveys and sign-ups](../learn/share.md#signup), [Sign up on a phone](../learn/share.md#apply)
 
@@ -53,9 +55,11 @@ Approve absence notes and requests in order.
 **What it does**
 
 - Set first and second steps, with approvers chosen ahead or at submission.
+- Choose approvers from the whole school, such as a vice principal who is not on the board.
 - Add people who only need to read it to the circulation.
 - See only what is waiting for you, and process up to 50 at once.
-- Print many together.
+- Make a “Print form”, and each response shows as a one-page document with its approval box. Print many together.
+- Add approved responses straight to student records.
 
 **Good to know**
 
@@ -121,7 +125,8 @@ Talk on boards and one to one.
 
 **What it does**
 
-- Boards have a general chat, team rooms for invited people, and 1:1 chats.
+- Boards have a general chat for everyone and team rooms for invited people.
+- See your 1:1 chats in one message window. Press a board member to open your conversation.
 - Send replies, emoji, pictures, and files.
 - The number beside a message shows how many people have not read it yet.
 - Pin the chats you use most, and see shared files in one place.
