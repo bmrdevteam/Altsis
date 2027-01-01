@@ -163,7 +163,7 @@ const Users = (props: Props) => {
           <Tab
             dontUsePaths
             items={[
-              { key: "basic", label: i18n.t("admin:users.edit.tabBasic"), element: <Basic userData={user} /> },
+              { key: "basic", label: i18n.t("admin:users.edit.tabBasic"), element: <Basic userData={user} schoolData={props.schoolData} /> },
               { key: "registrations", label: i18n.t("admin:schools.regInfo"), element: (
                 <Registrations userData={user} schoolData={props.schoolData} />
               ) },
