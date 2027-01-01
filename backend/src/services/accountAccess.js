@@ -11,14 +11,16 @@
 import { Academy, User } from "../models/index.js";
 import { hasAcademyConnection } from "../_database/mongodb/index.js";
 import { sessionMatchesUser } from "../utils/authVersion.js";
+import { settleParentAccount } from "./parentAccounts.js";
 import { ROOT_ACADEMY_ID } from "../utils/ownerBootstrap.js";
 
-/** 활성 계정이면 academyId를 채운 사용자 문서, 지웠거나 비활성이거나 학원 DB가 없으면 null. */
+/** 활성 계정이면 academyId를 채우고 학부모 전용 표시를 등록에 맞춘 사용자 문서, 지웠거나 비활성이거나 학원 DB가 없으면 null. */
 export const findActiveAccount = async (academyId, userId) => {
   if (!hasAcademyConnection(academyId)) return null;
   const user = await User(academyId).findById(userId);
   if (!user || user.isActive === false) return null;
   user.academyId = academyId;
+  await settleParentAccount(academyId, user);
   return user;
 };
 

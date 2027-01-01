@@ -1,9 +1,11 @@
 /**
- * 1:1 메시지 받는 사람 찾기. 이번 학기에 등록된 사람(교사·학생) 중 본인을 뺀 사람만.
+ * 1:1 메시지 받는 사람 찾기. 이번 학기에 등록된 사람 중 본인과 학부모 전용 계정을 뺀 사람만.
+ * 학부모 전용 계정은 1:1 메시지를 쓰지 않는다. 채팅 화면의 사람 찾기(services/chatPeople.js)와 같은 판정이다.
  * 이름이나 아이디가 정확히 같으면 그 사람, 아니면 이름 일부가 맞는 사람을 후보로 돌려준다.
  */
 
 import { Registration, User } from "../../../models/index.js";
+import { findParentAccountIds } from "../../../services/parentAccounts.js";
 import { CANDIDATE_LIST_LIMIT } from "./candidates.js";
 import { clip } from "./compact.js";
 
@@ -11,6 +13,15 @@ import { clip } from "./compact.js";
 const CANDIDATE_LIMIT = CANDIDATE_LIST_LIMIT;
 
 const escapeRegex = (text) => String(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const PERSON_FIELDS = "_id userId userName profile isParent auth schools";
+
+/** 1:1 메시지를 쓰는 사람들의 계정(학부모 전용 계정을 뺀다). */
+const loadMessagePeople = async (academyId, userIds) => {
+  const users = await User(academyId).find({ _id: { $in: userIds } }).select(PERSON_FIELDS).lean();
+  const parents = await findParentAccountIds(academyId, users);
+  return users.filter((user) => !parents.has(String(user._id)));
+};
 
 const roleLabel = (role) => (role === "teacher" ? "교사" : role === "student" ? "학생" : "");
 
@@ -51,23 +62,22 @@ export const findRecipient = async ({ academyId, seasonId, senderId, query }) =>
     .find({
       season: seasonId,
       user: { $ne: senderId },
-      role: { $ne: "parent" }, // 학부모는 1:1 메시지를 쓰지 않는다(services/parentAccess.js)
       $or: [{ userId: text }, { userName: { $regex: escapeRegex(text), $options: "i" } }],
     })
     .select("user userId userName role grade")
     .sort({ userName: 1, _id: 1 })
-    .limit(CANDIDATE_LIMIT + 1)
     .lean();
-  return pickPerson(rows, text);
+  const people = new Set((await loadMessagePeople(academyId, rows.map((row) => row.user))).map((user) => String(user._id)));
+  return pickPerson(rows.filter((row) => people.has(String(row.user))), text);
 };
 
 /** 확인 카드를 누를 때: 카드의 그 사람이 아직 이번 학기에 등록되어 있는가. */
 export const reloadRecipient = async ({ academyId, seasonId, senderId, userObjectId }) => {
   if (!userObjectId || String(userObjectId) === String(senderId)) return null;
   const registration = await Registration(academyId)
-    .findOne({ season: seasonId, user: userObjectId, role: { $ne: "parent" } })
+    .findOne({ season: seasonId, user: userObjectId })
     .select("user")
     .lean();
   if (!registration) return null;
-  return User(academyId).findById(registration.user).select("_id userId userName profile").lean();
+  return (await loadMessagePeople(academyId, [registration.user]))[0] || null;
 };

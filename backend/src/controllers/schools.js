@@ -22,6 +22,7 @@ import { aiRoleWithoutSeason } from "../services/schoolRole.js";
 import { schoolForViewer } from "../services/schoolView.js";
 import { normalizeSchoolLinks } from "../services/schoolLinks.js";
 import { parentCoursesOpen } from "../services/parentAccess.js";
+import { syncParentAccountFlags } from "../services/parentAccounts.js";
 import { logger } from "../log/logger.js";
 import _ from "lodash";
 import {
@@ -807,6 +808,7 @@ export const remove = async (req, res) => {
       }
     }
     await Promise.all(users.map((user) => user.save()));
+    const registeredIds = await Registration(admin.academyId).distinct("user", { school: school._id });
     await Promise.all([
       Enrollment(admin.academyId).deleteMany({ school: school._id }),
       removeKeptEvaluations(admin.academyId, { school: school._id }),
@@ -816,6 +818,7 @@ export const remove = async (req, res) => {
       Archive(admin.academyId).deleteMany({ school: school._id }),
       removeArchiveHistory(admin.academyId, school._id),
     ]);
+    await syncParentAccountFlags(admin.academyId, [...users, ...registeredIds]);
     await school.delete();
 
     return res.status(200).send();

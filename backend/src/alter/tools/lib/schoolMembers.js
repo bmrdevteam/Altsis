@@ -2,6 +2,7 @@
  * 학기 없이 학교에서 여는 턴(core/place.js)에서 이름으로 사람을 찾는다. 학기 등록 대신 이 학교 소속 계정에서 찾는다.
  * 찾은 줄의 모양은 학기 등록과 같다({ user, userId, userName }).
  */
+import { findParentAccountIds } from "../../../services/parentAccounts.js";
 import { pickPerson } from "./directRecipients.js";
 import { loadSchoolUserRows } from "./schoolUsers.js";
 
@@ -10,7 +11,8 @@ export const loadSchoolMembers = async (ctx) => {
   const schoolId = ctx.school?._id || ctx.schoolId;
   if (!schoolId) return [];
   const { rows } = await loadSchoolUserRows(ctx, schoolId);
-  return rows.filter((row) => row.isParent !== true).map((row) => ({ user: row._id, userId: row.userId, userName: row.userName }));
+  const parents = await findParentAccountIds(ctx.academyId, rows);
+  return rows.filter((row) => !parents.has(String(row._id))).map((row) => ({ user: row._id, userId: row.userId, userName: row.userName }));
 };
 
 /** findRecipient와 같은 답({ match, candidates, more }). 본인은 뺀다. */
