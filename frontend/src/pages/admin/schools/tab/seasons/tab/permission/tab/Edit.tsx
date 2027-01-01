@@ -293,6 +293,7 @@ function Basic(props: Props) {
                 key: "delete",
                 type: "button",
                 onClick: (e: any) => {
+                  if (!window.confirm(i18n.t("admin:ai.exceptionRemoveConfirm", { name: e.userName || e.userId }))) return;
                   exceptions.splice(e.tableRowIndex - 1, 1);
                   SeasonAPI.DSeasonPermissionException({
                     params: { _id: props._id, type: props.type },

@@ -21,6 +21,7 @@ import {
 } from "../messages/index.js";
 import { logger } from "../log/logger.js";
 import { fail } from "../messages/sentences.js";
+import { isParentAccount } from "../services/parentAccess.js";
 
 /**
  * @memberof APIs.FileAPI
@@ -212,15 +213,13 @@ export const signArchive = async (req, res) => {
         if (!registrationTeacher) {
           return res.status(403).send({ message: PERMISSION_DENIED });
         }
-      } else if (teacherScope === "mine") {
-        const registrationStudent = await Registration(req.user.academyId)
-          .findOne({
-            school: archive.school,
-            user: archive.user,
-            $or: [{ teacher: req.user._id }, { subTeacher: req.user._id }],
-          })
-          .lean();
-        if (!registrationStudent) {
+      } else if (teacherScope === "mine" && !isParentAccount(req.user)) {
+        const isMine = await Registration(req.user.academyId).exists({
+          school: archive.school,
+          user: archive.user,
+          $or: [{ teacher: req.user._id }, { subTeacher: req.user._id }],
+        });
+        if (!isMine) {
           return res.status(403).send({ message: PERMISSION_DENIED });
         }
       } else {

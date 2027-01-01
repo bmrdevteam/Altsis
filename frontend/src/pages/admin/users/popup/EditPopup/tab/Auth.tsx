@@ -108,6 +108,8 @@ function Auth(props: Props) {
   };
 
   const onClickDisconnectHandler = async () => {
+    const name = props.user.userName || i18n.t("admin:users.edit.thisUser");
+    if (!window.confirm(i18n.t("admin:users.edit.googleRemoveConfirm", { name }))) return;
     try {
       const { snsId } = await UserAPI.DGoogleAuth({
         params: { uid: props.user._id },

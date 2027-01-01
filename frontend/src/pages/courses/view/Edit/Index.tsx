@@ -32,6 +32,7 @@ import { useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import { useAuth } from "contexts/authContext";
+import { isMaker } from "utils/duty";
 import { isCourseMentor } from "utils/evaluationForm";
 import { seasonStatus } from "utils/seasonStatus";
 import style from "style/pages/courses/course.module.scss";
@@ -172,7 +173,7 @@ const CoursePid = (props: Props) => {
     SyllabusAPI.RSyllabus({ params: { _id: pid } })
       .then(({ syllabus }) => {
         if (cancelled) return;
-        const mine = syllabus.user === currentUser._id || isCourseMentor(currentUser, syllabus, currentSchool?._id);
+        const mine = isMaker(currentUser, syllabus.user) || isCourseMentor(currentUser, syllabus, currentSchool?._id);
         // 다른 학기의 수업을 지금 학기의 양식·강의실로 고치면 쓴 값이 빠진다
         if (!mine || syllabus.season !== currentSeason._id) {
           navigate(courseListPath(COURSE_LIST_TAB.created), { replace: true });

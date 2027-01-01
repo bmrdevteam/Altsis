@@ -62,6 +62,7 @@ function Schools(props: Props) {
     props.user?.auth === "manager"
   );
 
+  const userName = props.user.userName || i18n.t("admin:users.edit.thisUser");
   const isManagerOf = (membership: any) =>
     resolveSchoolAuth(membership.schoolAuth, props.user.auth) === "manager";
 
@@ -85,7 +86,11 @@ function Schools(props: Props) {
     }
   };
 
+  /** 소속을 빼면 학교 관리자 지정도 함께 없어지므로 그것까지 적어 묻는다 */
   const onClickRemoveHandler = async (sid: string) => {
+    const membership = props.user.schools.find((one: any) => String(one.school) === String(sid));
+    const question = isManagerOf(membership) ? "admin:users.edit.schoolRemoveManagerConfirm" : "admin:users.edit.schoolRemoveConfirm";
+    if (!window.confirm(i18n.t(question, { name: userName, school: membership.schoolName }))) return;
     try {
       const { schools } = await UserAPI.DUserSchool({
         params: { uid: props.user._id },
@@ -102,9 +107,8 @@ function Schools(props: Props) {
 
   /** 학교 관리자 권한을 주거나 뺀다. 권한이라 누르는 순간 저장하지 않고 묻는다(계정 등급과 같게) */
   const onToggleSchoolManager = async (membership: any, on: boolean) => {
-    const name = props.user.userName || i18n.t("admin:users.edit.thisUser");
     const question = on ? "admin:users.edit.managerOnConfirm" : "admin:users.edit.managerOffConfirm";
-    if (!window.confirm(i18n.t(question, { name, school: membership.schoolName }))) return;
+    if (!window.confirm(i18n.t(question, { name: userName, school: membership.schoolName }))) return;
     setIsSaving(true);
     try {
       const { schools } = await UserAPI.UUserSchool({

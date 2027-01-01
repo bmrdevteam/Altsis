@@ -13,6 +13,7 @@ import { sendAutoNotification, isBoardNotificationEnabled } from "../../src/serv
 jest.mock("../../src/services/notifications.js", () => ({
   sendAutoNotification: jest.fn(),
   isBoardNotificationEnabled: jest.fn(),
+  withdrawApprovalRequestNotices: jest.fn(),
 }));
 jest.mock("../../src/log/logger.js", () => ({ logger: { error: jest.fn(), warn: jest.fn(), info: jest.fn() } }));
 

@@ -22,6 +22,7 @@ import {
 import { canViewAllRows, getAltBoardRole, isFormMember } from "./altForms.js";
 import { truncateSummary } from "./alterScheduleTime.js";
 import { boardAccess } from "./boardAccess.js";
+import { settleParentAccount } from "./parentAccounts.js";
 
 const EXCERPT = 180;
 
@@ -47,7 +48,9 @@ const safeId = (value) => {
 const ownerOf = async (academyId, routine) => {
   if (routine.owner) return routine.owner;
   // schools 가 있어야 학교 관리자·학교 소속 판정이 화면과 같게 나온다.
-  return User(academyId).findById(routine.user).select("_id userId userName auth schools").lean();
+  const user = await User(academyId).findById(routine.user).select("_id userId userName auth isParent schools").lean();
+  if (user) await settleParentAccount(academyId, user);
+  return user;
 };
 
 const boardOf = async (academyId, boardId) => {

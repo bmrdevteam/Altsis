@@ -56,6 +56,13 @@ test("계정에 딸린 것을 한 화면에 차례로 보인다", () => {
   );
 });
 
+test("학부모 전용 계정의 등급은 「학부모」다", () => {
+  mockUser = { ...mockUser, isParent: true };
+  open();
+  expect(screen.getByText("학부모")).toBeTruthy();
+  expect(screen.queryByText("멤버")).toBeNull();
+});
+
 test("구글 연결이 없으면 없다고 적고, 언어를 끈 학원과 학교가 없는 계정은 그 묶음이 없다", () => {
   mockUser = { ...mockUser, snsId: undefined, schools: [] };
   mockLanguageOn = false;

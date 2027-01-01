@@ -53,6 +53,7 @@ import useSyllabusAltBoard from "pages/courses/tab/Mentoring/useSyllabusAltBoard
 import useDriveEnabled from "components/drive/useDriveEnabled";
 import { courseBoardTabs } from "../courseBoardTabs";
 import { COURSE_LIST_TAB, COURSE_TAB, courseListPath, courseTab, courseTabOfHash, isLegacyRecordsTab } from "pages/courses/courseTabKeys";
+import { canReadRoster } from "pages/courses/rosterAccess";
 import { BOARD_TAB } from "utils/boardTabs";
 import useAltBoardBadges from "pages/boards/altBoard/useAltBoardBadges";
 
@@ -80,6 +81,7 @@ const CourseEnrollment = (props: Props) => {
   const location = useLocation();
   const { EnrollmentAPI, SyllabusAPI } = useAPIv2();
   const seasonState = seasonStatus(currentRegistration, currentSeason);
+  const rosterReadable = canReadRoster(false, currentRegistration?.role);
 
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isLoadingEvaluation, setIsLoadingEvaluation] =
@@ -287,6 +289,7 @@ const CourseEnrollment = (props: Props) => {
             ? "fullyConfirmed"
             : "semiConfirmed"
         );
+        if (!rosterReadable) return;
         EnrollmentAPI.REnrollments({
           query: { syllabus: enrollment.syllabus },
         }).then(({ enrollments }) => {
@@ -371,7 +374,7 @@ const CourseEnrollment = (props: Props) => {
             ...(boardFeatureEnabled && altBoard
               ? courseBoardTabs(altBoard, isChatEnabled, driveEnabled)
               : []),
-            courseTab(COURSE_TAB.users, <UsersTab syllabusId={enrollmentData?.syllabus ?? ""} rows={enrollments ?? NO_ROWS} />),
+            ...(rosterReadable ? [courseTab(COURSE_TAB.users, <UsersTab syllabusId={enrollmentData?.syllabus ?? ""} rows={enrollments ?? NO_ROWS} />)] : []),
             courseTab(COURSE_TAB.evaluation,
               <>
                 <div className={style.title} style={{ marginTop: "16px", marginBottom: "12px" }}>{i18n.t("courses:tab.evaluation")}</div>

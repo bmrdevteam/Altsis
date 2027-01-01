@@ -1,6 +1,7 @@
 import i18n from "i18n";
 import { useAuth } from "contexts/authContext";
 import { skipForAlter } from "utils/archiveKeptFromAi";
+import { isParentAccount } from "utils/duty";
 import { useParams } from "react-router-dom";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import style from "style/pages/archive.module.scss";
@@ -29,9 +30,11 @@ const ArchiveField = (props: Props) => {
     if (isLoading) {
       // 본인 기록(/myArchive)은 authStudent 권한만 보면 된다.
       // 교사·매니저도 본인 기록을 채울 수 있으므로 role===student 제한을 두지 않는다.
+      // 학부모 전용 계정에는 본인 기록이 없다(자녀의 기록은 /childArchive).
       const auth = formArchive().authStudent;
       if (
         !currentRegistration ||
+        isParentAccount(currentUser) ||
         !auth ||
         auth === "undefined"
       ) {

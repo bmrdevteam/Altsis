@@ -73,6 +73,7 @@ const tree = (path: string) => (
     <Routes>
       <Route path="/" element={<p>첫 화면</p>} />
       <Route path="/courses" element={<Course />} />
+      <Route path="/courses/list" element={<p>전체 목록</p>} />
       <Route path="/courses/classrooms" element={<Classrooms />} />
       <Route path="/courses/edit/:pid" element={<EditPid />} />
       <Route path="/courses/created/:pid" element={<CreatedPid />} />
@@ -155,4 +156,40 @@ test("강의실 현황: 등록한 학기가 없으면 첫 화면으로 보낸다
   render(tree("/courses/classrooms"));
   expect(await screen.findByText("첫 화면")).toBeInTheDocument();
   expect(window.alert).toHaveBeenCalledTimes(1);
+});
+
+describe("학부모", () => {
+  const parent = { _id: "mom", userId: "mom", auth: "member", schools: [], isParent: true };
+  const asParent = { currentUser: parent, currentSchool: school, currentRegistration: registration("parent"), currentSeason: season };
+
+  test("내 수업 화면 대신 전체 목록이 열린다", async () => {
+    mockAuth = asParent;
+    render(tree("/courses#created"));
+    expect(await screen.findByText("전체 목록")).toBeInTheDocument();
+    expect(where()).toBe("/courses/list");
+  });
+
+  test("담당 명단에 이름이 남은 수업도 계획서만 보이고, 인원은 수업에 적힌 수다", async () => {
+    const mine = { _id: "mom", userId: "mom", userName: "김보호", confirmed: true };
+    mockSyllabus.mockResolvedValue({ syllabus: { ...syllabus, user: "mom", teachers: [mine], count: 7 } });
+    const tabs = () => screen.getAllByRole("tab").map((tab) => tab.textContent);
+    mockAuth = asParent;
+    const view = render(tree("/courses/mentoring/c1"));
+    expect(await screen.findByText("7/20")).toBeInTheDocument();
+    expect(tabs()).toEqual(["계획서"]);
+    view.unmount();
+
+    mockAuth = { ...asParent, currentUser: { ...parent, isParent: false }, currentRegistration: registration("teacher") };
+    render(tree("/courses/mentoring/c1"));
+    await waitFor(() => expect(tabs()).toEqual(["계획서", "사용자", "평가"]));
+  });
+
+  test("전에 들은 수업의 수강 화면에는 「사용자」가 없다", async () => {
+    mockEnrollment = { ...syllabus, _id: "e1", syllabus: "c1", student: "mom" };
+    mockAuth = asParent;
+    render(tree("/courses/enrolled/e1"));
+    expect((await screen.findAllByText("텃밭과 생태")).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("tab", { name: "사용자" })).toBeNull();
+    expect(screen.getByRole("tab", { name: "평가" })).toBeInTheDocument();
+  });
 });

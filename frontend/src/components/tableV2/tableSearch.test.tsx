@@ -17,7 +17,12 @@ const data = [
 const names = () => screen.queryAllByText(/한지우|윤서준|최하람/).map((one) => one.textContent);
 const find = (value: string) => fireEvent.change(screen.getByPlaceholderText("검색"), { target: { value } });
 
-beforeEach(() => render(<Table type="object-array" control data={data} header={header} />));
+const table = (rows: typeof data, keepView?: boolean) => <Table type="object-array" control keepView={keepView} data={rows} header={header} />;
+let rerender: (ui: JSX.Element) => void;
+
+beforeEach(() => {
+  ({ rerender } = render(table(data)));
+});
 
 test("찾은 뒤 다른 칸으로 줄을 세워도 찾은 줄은 그대로이고 순서만 바뀐다", () => {
   find("admin");
@@ -41,4 +46,19 @@ test("찾은 줄이 없으면 알리고, 검색을 지우면 모두 돌아온다
   expect(screen.getByText("검색 결과가 없습니다")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "검색 지우기" }));
   expect(names()).toHaveLength(3);
+});
+
+test("다른 목록이 오면 찾은 말을 비운다", () => {
+  find("admin");
+  rerender(table([data[2]]));
+  expect(screen.getByPlaceholderText("검색")).toHaveValue("");
+  expect(names()).toEqual(["최하람"]);
+});
+
+test("keepView면 줄이 늘거나 줄어도 찾은 말과 정렬이 그대로다", () => {
+  find("admin");
+  fireEvent.click(screen.getByRole("button", { name: "학교" }));
+  rerender(table([...data, { _id: "66gh", userName: "한지우", userId: "admin03", auth: "member", school: "가람고" }], true));
+  expect(screen.getByPlaceholderText("검색")).toHaveValue("admin");
+  expect(names()).toEqual(["한지우", "윤서준", "한지우"]);
 });

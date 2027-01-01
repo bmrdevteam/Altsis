@@ -34,6 +34,7 @@ import { aiUseOf } from "../utils/formAiUse.js";
 import { isBoardNotificationEnabled } from "../services/notifications.js";
 import { emitDomainEvent } from "../events/domainEvents.js";
 import { boardAccess } from "../services/boardAccess.js";
+import { isMaker } from "../services/duty.js";
 import { requestTimeZone } from "../services/academyTimeZone.js";
 import {
   submittedSheetRowFilter,
@@ -405,9 +406,7 @@ export const find = async (req, res) => {
       const viewer = await boardAccess(req.user.academyId, board, req.user);
       const role = getAltBoardRole(board, req.user, viewer);
       if (form.isDraft) {
-        const isCreator =
-          form.creator && form.creator.equals(req.user._id);
-        if (!isCreator) {
+        if (!isMaker(req.user, form.creator)) {
           return res.status(403).send({ message: PERMISSION_DENIED });
         }
       } else if (!isFormMember(form, board, req.user, viewer)) {

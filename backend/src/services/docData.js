@@ -15,7 +15,7 @@ import {
 } from "../models/index.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import { archiveViewableLabels } from "./archiveAuthority.js";
-import { isParentOf } from "./parentAccess.js";
+import { isParentAccount, isParentOf } from "./parentAccess.js";
 import {
   formArchiveRenderSchema,
   groupEvaluationRows,
@@ -50,7 +50,7 @@ export const docViewerFacts = async (academyId, user, studentReg) => {
   // 학부모: 이 학생 등록에 학부모로 연결돼 있으면 학생 본인이 보는 만큼 본다(#2363). 발급·신청 자리는 아니다.
   const parent = !self && isParentOf(studentReg, user._id);
   if (!self && !manager && !teacher && !parent) return null;
-  return { self, manager, teacher, parent, userId: user._id, studentReg };
+  return { self, manager, teacher, parent, parentAccount: isParentAccount(user), userId: user._id, studentReg };
 };
 
 /** 문서 자료의 원천(기록·수강)이 마지막으로 바뀐 때. 발급본의 「바뀜」 판정에 쓴다. */

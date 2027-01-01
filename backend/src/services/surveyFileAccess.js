@@ -11,6 +11,7 @@ import { isAcademyFileKey } from "../utils/academyFileKey.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import { boardAccess } from "./boardAccess.js";
 import { canUserSeePost } from "./boards.js";
+import { isMaker } from "./duty.js";
 import { findLiveBoard } from "./liveFormBoard.js";
 import { loadLivePostBoard } from "./livePostBoard.js";
 
@@ -56,7 +57,7 @@ const boardOfPost = (user, post) => findLiveBoard(user.academyId, post.board);
 export const canViewSurveyResults = async (user, post, survey) => {
   const board = await boardOfPost(user, post);
   if (!board) return false;
-  if (idText(post.author) === idText(user._id)) return true;
+  if (isMaker(user, post.author)) return true;
   if (isSchoolManager(user, board.school || board.schoolId)) return true;
 
   if (survey?.settings?.showResults === "afterResponse") {

@@ -4,6 +4,7 @@ import { TBoard } from "types/board";
 import { TChatParticipant, TChatRoom } from "types/chat";
 import { useAuth } from "contexts/authContext";
 import useAPIv2 from "hooks/useAPIv2";
+import { isMaker } from "utils/duty";
 import containerStyle from "./boardChatContainer.module.scss";
 import MemberInvitePicker from "./MemberInvitePicker";
 import ChatPortal from "layout/navbar/chatUi/ChatPortal";
@@ -143,7 +144,7 @@ const BoardTeamRoomMembersModal = ({
             {participants.map((p) => {
               const isSelf = p.user === currentUser?._id;
               const canRemove =
-                isSelf || canManageMembers || room?.creator === currentUser?._id;
+                isSelf || canManageMembers || isMaker(currentUser, room?.creator);
               return (
                 <div key={p.user} className={containerStyle.member_row}>
                   <span>{p.userName}</span>

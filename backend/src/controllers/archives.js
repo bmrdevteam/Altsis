@@ -5,7 +5,7 @@
  */
 
 import { logger } from "../log/logger.js";
-import { isParentOf } from "../services/parentAccess.js";
+import { isParentAccount, isParentOf } from "../services/parentAccess.js";
 import { Archive } from "../models/Archive.js";
 import { School } from "../models/School.js";
 import { Registration } from "../models/Registration.js";
@@ -69,6 +69,7 @@ const archiveViewFacts = async (user, studentRegistration, needTeacher) => {
     userId: user._id,
     studentReg: studentRegistration,
     teacher,
+    parentAccount: isParentAccount(user),
   };
 };
 
@@ -275,6 +276,7 @@ export const updateByRegistration = async (req, res) => {
         formArchiveItem.authStudent === "viewAndEdit" &&
         archive.user.equals(user._id),
       userId: user._id,
+      parentAccount: isParentAccount(user),
     };
     let decision = decideArchiveEdit(formArchiveItem, facts);
     if (decision.pending) {

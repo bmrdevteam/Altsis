@@ -1,6 +1,7 @@
 /**
  * 보드 시즌 스코프 관련 순수 헬퍼
  */
+import { isMaker } from "../services/duty.js";
 import { isSchoolManager } from "./schoolManager.js";
 
 /**
@@ -18,15 +19,7 @@ export const isSeasonScopedBoard = (board) =>
  * @returns {boolean}
  */
 export const canBypassSeasonRegistration = (board, user) => {
-  if (isSchoolManager(user, board?.school || board?.schoolId)) return true;
-  if (board.creator && board.creator.equals?.(user._id)) return true;
-  if (
-    board.creator &&
-    board.creator.toString?.() === user._id?.toString?.()
-  ) {
-    return true;
-  }
-  return false;
+  return isSchoolManager(user, board?.school || board?.schoolId) || isMaker(user, board.creator);
 };
 
 /**

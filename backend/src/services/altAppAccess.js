@@ -7,6 +7,7 @@ import { AltApp } from "../models/AltApp.js";
 import { AltAppRecord } from "../models/AltAppRecord.js";
 import { Board } from "../models/Board.js";
 import { resolveAltBoardRole } from "./boards.js";
+import { isMaker } from "./duty.js";
 import { decideAction, isStaffRole, isWriteOpen } from "./altAppPolicy.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 
@@ -31,9 +32,9 @@ export async function loadAppContext(academyId, formId, user) {
   const role = user ? await loadBoardRole(academyId, board, user) : null;
   const isStaff = isStaffRole(role)
     || !!(user && isSchoolManager(user, board.school || board.schoolId))
-    || !!(user && form.creator && String(form.creator) === String(user._id));
+    || isMaker(user, form.creator);
   if (user && !role && !isStaff) throw fail(403, "권한이 없습니다.", "FORBIDDEN");
-  if (form.isDraft && user && String(form.creator) !== String(user._id) && role !== "admin") {
+  if (form.isDraft && user && !isMaker(user, form.creator) && role !== "admin") {
     throw fail(403, "권한이 없습니다.", "FORBIDDEN");
   }
   return { form, board, app, role, isStaff };

@@ -4,6 +4,7 @@
  * @param {string|ObjectId} userId
  * @returns {boolean}
  */
+import { boardRoleFor, isMaker } from "../services/duty.js";
 import { isSchoolManager } from "./schoolManager.js";
 
 export const isRoomParticipant = (room, userId) => {
@@ -21,15 +22,16 @@ export const isRoomParticipant = (room, userId) => {
 export const canManageBoardChatRooms = (board, user) => {
   if (!user) return false;
   if (isSchoolManager(user, board?.school || board?.schoolId)) return true;
-  if (board.creator?.toString?.() === user._id.toString()) return true;
-  if (String(board.creator) === String(user._id)) return true;
+  if (isMaker(user, board.creator)) return true;
 
   const userOid = user._id.toString();
   if (board.altBoardRole) {
-    const altRole =
+    const altRole = boardRoleFor(
+      user,
       typeof board.altBoardRole.get === "function"
         ? board.altBoardRole.get(userOid)
-        : board.altBoardRole[userOid];
+        : board.altBoardRole[userOid]
+    );
     if (altRole === "admin" || altRole === "writer") return true;
   }
   return false;
