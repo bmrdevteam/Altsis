@@ -25,7 +25,7 @@ const AMOUNT_SAID_RE = /\d[\d,.]*\s*(?:원|만|천)|[일이삼사오육칠팔구
 const slotLabel = (text, slot) => {
   const lineStart = text.lastIndexOf("\n", slot.start - 1) + 1;
   const before = text.slice(lineStart, slot.start).replace(PLACEHOLDER_RE, " ");
-  const cells = before.split(/\||<\/t[dh]>/i).map((cell) => cell.replace(/<[^>]*>/g, " ").replace(/[*#>:\s\d.]+/g, " ").trim());
+  const cells = before.split(/\||<\/t[dh]>/i).map((cell) => cell.replace(/<[^<>]*>/g, " ").replace(/[*#>:\s\d.]+/g, " ").trim());
   return { cell: cells.filter(Boolean).pop() || "", own: String(slot.label || "").trim().split(/\s+/)[0] || "" };
 };
 
@@ -57,7 +57,7 @@ export const missingDocFacts = (bases = [], said = "", now = new Date()) => {
   return items.length ? items.slice(0, MAX_ITEMS) : null;
 };
 
-const letters = (value) => String(value || "").replace(/<[^>]*>/g, "").replace(/[^\p{L}\p{N}]/gu, "");
+const letters = (value) => String(value || "").replace(/<[^<>]*>/g, "").replace(/[^\p{L}\p{N}]/gu, "");
 /**
  * 이미 쓴 글을 다듬는가(빈 양식 원본이 그대로 든 칸은 아니다). 다듬는 말에는 새 사실이 필요 없다.
  * 「금액: 225000」이 적힌 기안을 다듬어 달라는데 금액을 되물었다(2026-12-26 스킬 측정).

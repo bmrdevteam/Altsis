@@ -10,6 +10,8 @@ const mock_syllabusFindById = jest.fn();
 const mock_syllabusFindOne = jest.fn();
 const mock_syllabusCreate = jest.fn();
 const mock_registrationFindOne = jest.fn();
+// 학기의 교사 등록(role: "teacher"). find·exists는 이 명단에서 찾는다.
+const mockSeasonTeachers = [];
 const mock_enrollmentFind = jest.fn();
 
 jest.mock("../../src/log/logger.js", () => ({
@@ -49,17 +51,27 @@ jest.mock("../../src/models/index.js", () => ({
   }),
   Registration: () => ({
     findOne: (...args) => mock_registrationFindOne(...args),
+    find: ({ role, user }) => {
+      const rows = role === "teacher" ? mockSeasonTeachers.filter((row) => user.$in.includes(String(row.user))) : [];
+      return { select: () => ({ lean: async () => rows }) };
+    },
+    exists: async ({ role, user }) =>
+      role === "teacher" && mockSeasonTeachers.some((row) => String(row.user) === String(user)),
   }),
   Enrollment: () => ({
     find: (...args) => mock_enrollmentFind(...args),
   }),
 }));
 
-import { create, updateV2 } from "../../src/controllers/syllabuses.js";
+import { confirm, create, importEvaluationFromCsvHandler, updateV2 } from "../../src/controllers/syllabuses.js";
 
 const kooId = new mongoose.Types.ObjectId();
 const choId = new mongoose.Types.ObjectId();
 const authorId = new mongoose.Types.ObjectId();
+mockSeasonTeachers.push(
+  { user: kooId, userId: "koo", userName: "구본길" },
+  { user: choId, userId: "cho", userName: "조은길" }
+);
 
 const baseBody = {
   classTitle: "공통국어로 하나가 되자",
@@ -212,5 +224,53 @@ describe("create teachers", () => {
     expect(mock_syllabusCreate.mock.calls[0][0].teachers[0].confirmed).toBe(
       false
     );
+  });
+});
+
+/** 수업을 개설할 수 있는 학생이 담당 교사 자리로 명부와 평가에 닿지 못하게 한다. */
+describe("only a teacher of the season holds the teacher seat", () => {
+  const student = { _id: authorId, academyId: "academy-1", auth: "member", schools: [] };
+  const asTeacher = { _id: String(authorId), userId: "stu", userName: "나학생" };
+  const call = async (handler, { params = {}, body = {} }) => {
+    const res = httpMocks.createResponse();
+    await handler(httpMocks.createRequest({ method: "POST", params, body, user: student }), res);
+    return res;
+  };
+
+  test.each([[[asTeacher]], [[pickedKoo, asTeacher]]])("create rejects %j", async (teachers) => {
+    mock_registrationFindOne.mockResolvedValue({ season: "season-1", permissionSyllabusV2: true, getSubdocument: () => ({}) });
+    const res = await call(create, { body: { ...baseBody, season: "season-1", teachers } });
+    expect([res._getStatusCode(), res._getData().message]).toEqual([400, "TEACHERS_INVALID"]);
+    expect(mock_syllabusCreate).not.toHaveBeenCalled();
+  });
+
+  test("create still lets a student pick a teacher", async () => {
+    mock_registrationFindOne.mockResolvedValue({ season: "season-1", permissionSyllabusV2: true, getSubdocument: () => ({}) });
+    mock_syllabusFindOne.mockResolvedValue(null);
+    mock_syllabusCreate.mockImplementation(async (doc) => doc);
+    const res = await call(create, { body: { ...baseBody, season: "season-1", teachers: [pickedKoo] } });
+    expect(res._getStatusCode()).toBe(200);
+  });
+
+  test("the author cannot add themself later", async () => {
+    const syllabus = makeSyllabus({ teachers: [{ _id: kooId, userId: "koo", userName: "구본길", confirmed: false }] });
+    const res = await runUpdate(student, syllabus, [pickedKoo, asTeacher]);
+    expect([res._getStatusCode(), res._getData().message]).toEqual([400, "TEACHERS_INVALID"]);
+    expect(syllabus.save).not.toHaveBeenCalled();
+  });
+
+  test("a name already on the list does not approve without a teacher registration", async () => {
+    const syllabus = makeSyllabus({ teachers: [{ ...asTeacher, _id: authorId, confirmed: false }] });
+    mock_syllabusFindById.mockResolvedValue(syllabus);
+    const res = await call(confirm, { params: { _id: String(syllabus._id) } });
+    expect(res._getStatusCode()).toBe(403);
+    expect(syllabus.teachers[0].confirmed).toBe(false);
+  });
+
+  test("opening a course is not a seat to write evaluations", async () => {
+    mock_syllabusFindById.mockResolvedValue(makeSyllabus());
+    mock_registrationFindOne.mockResolvedValue({ permissionEvaluationV2: true, formEvaluation: [] });
+    const res = await call(importEvaluationFromCsvHandler, { params: { _id: "x" }, body: { rows: [{ studentId: "a" }] } });
+    expect(res._getStatusCode()).toBe(403);
   });
 });

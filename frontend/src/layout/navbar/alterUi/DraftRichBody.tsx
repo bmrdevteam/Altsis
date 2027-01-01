@@ -1,4 +1,5 @@
 import { MarkdownWysiwygView } from "components/markdown";
+import { linkOutsideMedia } from "components/markdown/outsideMedia";
 import { redactImagesForPreview } from "utils/formResponseSlots";
 import style from "../Alter.module.scss";
 
@@ -8,7 +9,7 @@ type Props = {
 };
 
 const DraftRichBody = ({ content, className }: Props) => {
-  const text = redactImagesForPreview(content || "");
+  const text = linkOutsideMedia(redactImagesForPreview(content || ""));
   if (!text) return null;
   return (
     <div

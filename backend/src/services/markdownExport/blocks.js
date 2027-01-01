@@ -15,10 +15,18 @@
 import { htmlToMarkdown, looksLikeHtmlDocument } from "./html.js";
 
 const FENCE = /^\s*(```+|~~~+)\s*([\w-]*)\s*$/;
-const HEADING = /^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/;
+const HEADING = /^\s{0,3}(#{1,6})\s+(.*)$/;
+/** 제목 끝의 닫는 #과 공백을 뗀다. */
+const headingText = (text) => {
+  const body = text.trimEnd();
+  let end = body.length;
+  while (body[end - 1] === "#") end -= 1;
+  return body.slice(0, end).trimEnd();
+};
 const LIST_ITEM = /^(\s*)([-*+]|\d{1,3}[.)])\s+(.*)$/;
 const RULE = /^\s{0,3}([-*_])(\s*\1){2,}\s*$/;
-const TABLE_DELIM = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
+/** 앞뒤 공백을 뗀 줄에 쓴다. */
+const TABLE_DELIM = /^\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?$/;
 const QUOTE = /^\s{0,3}>\s?(.*)$/;
 
 // 화면에서 앱으로 도는 코드 블록(html-app 등)은 문서에 넣을 글이 아니다.
@@ -40,7 +48,7 @@ export const parseInline = (source) => {
   const text = String(source || "");
   const push = (value, style = {}) => {
     if (!value && !style.break) return;
-    const decoded = style.code ? value : decodeEntities(value.replace(/<\/?[a-z][^>]*>/gi, ""));
+    const decoded = style.code ? value : decodeEntities(value.replace(/<\/?[a-z][^<>]*>/gi, ""));
     if (!decoded && !style.break) return;
     const last = runs[runs.length - 1];
     if (last && !style.break && !last.break && sameStyle(last, style)) {
@@ -50,7 +58,7 @@ export const parseInline = (source) => {
     runs.push(style.break ? { text: "", break: true } : { text: decoded, ...style });
   };
   const walk = (part, style) => {
-    const pattern = /(`+)([\s\S]*?[^`])\1(?!`)|\*\*([\s\S]+?)\*\*|__([\s\S]+?)__|\*(?!\s)([\s\S]+?)\*|~~([\s\S]+?)~~|\[([^\]]+)\]\(([^)\s]+)(?:\s+"[^"]*")?\)|<br\s*\/?>|\\([\\`*_{}[\]()#+\-.!|~>])/gi;
+    const pattern = /(`+)([\s\S]*?[^`])\1(?!`)|\*\*([\s\S]+?)\*\*|__([\s\S]+?)__|\*(?!\s)([\s\S]+?)\*|~~([\s\S]+?)~~|\[([^\]]{1,1000})\]\(([^)\s]{1,2000})(?:\s{1,10}"[^"]{0,300}")?\)|<br\s*\/?>|\\([\\`*_{}[\]()#+\-.!|~>])/gi;
     let last = 0;
     for (let m = pattern.exec(part); m; m = pattern.exec(part)) {
       push(part.slice(last, m.index), style);
@@ -101,7 +109,7 @@ const splitRow = (line) => {
   return cells;
 };
 
-const isTableStart = (lines, i) => lines[i].includes("|") && i + 1 < lines.length && TABLE_DELIM.test(lines[i + 1]) && lines[i + 1].includes("-");
+const isTableStart = (lines, i) => lines[i].includes("|") && i + 1 < lines.length && TABLE_DELIM.test(lines[i + 1].trim()) && lines[i + 1].includes("-");
 
 /**
  * @param {string} content 화면에 보인 답(마크다운 또는 HTML 문서)
@@ -114,7 +122,7 @@ export const parseBlocks = (content) => {
   let para = [];
   const flushPara = () => {
     if (!para.length) return;
-    const runs = parseInline(para.join("\n").replace(/[ \t]*\n[ \t]*/g, "\n"));
+    const runs = parseInline(para.map((line) => line.trim()).join("\n"));
     // 한 문단 안의 줄바꿈은 화면처럼 줄바꿈으로 남긴다(채팅 답은 줄마다 뜻이 다르다).
     const withBreaks = [];
     for (const run of runs) {
@@ -154,7 +162,7 @@ export const parseBlocks = (content) => {
     const heading = line.match(HEADING);
     if (heading) {
       flushPara();
-      blocks.push({ type: "heading", level: heading[1].length, runs: parseInline(heading[2]) });
+      blocks.push({ type: "heading", level: heading[1].length, runs: parseInline(headingText(heading[2])) });
       continue;
     }
     if (RULE.test(line)) {

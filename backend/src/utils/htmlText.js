@@ -3,6 +3,8 @@
  * 글에서 태그·그림을 걷는 곳은 정규식을 새로 쓰지 말고 여기 함수를 부른다.
  */
 
+import { forwardFinder } from "./forwardFinder.js";
+
 const ENTITIES = { nbsp: " ", amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" };
 
 /**
@@ -41,18 +43,6 @@ const withoutHiddenBlocks = (html) => {
 export const replaceTags = (text, instead = " ", tag = /<[^>]*>/g) => {
   const end = text.lastIndexOf(">") + 1;
   return text.slice(0, end).replace(tag, instead) + text.slice(end);
-};
-
-/** 앞에서 뒤로만 찾는 indexOf. 찾은 자리를 기억해, 같은 글자를 찾아 같은 곳을 다시 훑지 않는다. */
-const forwardFinder = (text, char) => {
-  let found = -1;
-  return (from) => {
-    if (found < from && found < text.length) {
-      const next = text.indexOf(char, from);
-      found = next < 0 ? text.length : next;
-    }
-    return found;
-  };
 };
 
 /**

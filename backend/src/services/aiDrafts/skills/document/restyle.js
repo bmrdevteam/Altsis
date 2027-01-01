@@ -42,7 +42,7 @@ export const writeRestyled = async (run, args) => {
 };
 
 /** 글자와 수만 */
-const letters = (text) => String(text || "").replace(/\[\[\d+\]\]/g, "").replace(/<[^>]*>|&\w+;/g, "").replace(/[^\p{L}\p{N}]/gu, "");
+const letters = (text) => String(text || "").replace(/\[\[\d+\]\]/g, "").replace(/<[^<>]*>|&\w+;/g, "").replace(/[^\p{L}\p{N}]/gu, "");
 
 /** 스타일을 입히다 빠진 줄. 카드가 「뺀 것」으로 보인다 */
 export const lostLines = (before, after) => {

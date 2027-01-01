@@ -6,7 +6,7 @@ import { cellAt, plainText } from "./tables.js";
 import { cellName, isSignName } from "./cells.js";
 
 const SP = "(?:[ \\t\\u00a0\\u3000]|&nbsp;)";
-const BLOCK_EDGE = /<\/?(?:p|div|li|ul|ol|h[1-6]|table|tbody|thead|tr|td|th|blockquote)\b[^>]*>|<br\s*\/?>|\n/gi;
+const BLOCK_EDGE = /<\/?(?:p|div|li|ul|ol|h[1-6]|table|tbody|thead|tr|td|th|blockquote)\b[^<>]*>|<br\s*\/?>|\n/gi;
 const BULLET = /^(?:(?:\d{1,2}|\p{Script=Hangul})[.)]|[-*•·○◦※#ㅇ]+)\s*/u;
 const BOX = "[□☐◻▢]|\\[ ?\\]";
 const CHECKED_BOX = /[☑☒■✓✔]|\[[xXvV✓]\]/;

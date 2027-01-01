@@ -70,7 +70,7 @@ const gradingNote = (form, name = "") =>
 /** 활동 안내문(「정기고사 기간에는 신청할 수 없습니다」). 신청을 받아 줄지 묻는 말의 답이 여기 적혀 있는데 응답만 주어, 규정을 찾지 못했다고 답했다(2026-12-31). */
 const GUIDE_CHARS = 400;
 const guideNote = (form) => {
-  const text = clip(String(form.description || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim(), GUIDE_CHARS);
+  const text = clip(String(form.description || "").replace(/<[^<>]*>/g, " ").replace(/\s+/g, " ").trim(), GUIDE_CHARS);
   return text ? `\n활동 안내문: ${text}` : "";
 };
 

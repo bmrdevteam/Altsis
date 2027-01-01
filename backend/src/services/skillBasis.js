@@ -24,7 +24,7 @@ const EVENTS_MAX = 60;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const clip = (text, max) => {
-  const flat = stripMarkdown(String(text ?? "").replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim();
+  const flat = stripMarkdown(String(text ?? "").replace(/<[^<>]*>/g, " ")).replace(/\s+/g, " ").trim();
   return flat.length > max ? `${flat.slice(0, max)}…` : flat;
 };
 /** 종일 일정은 날짜만 UTC 0시로 담겨 있다(utils/schoolTime.js). */

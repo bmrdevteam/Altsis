@@ -125,6 +125,7 @@ Altsis는 AWS 클라우드 인프라를 기반으로 운영되며, GitHub Action
 | `SIGKEY_E` | 평가 데이터 서명 키 | 64바이트 Base64 |
 | `ENCKEY_A` | 학생 기록 암호화 키 | 32바이트 Base64 |
 | `SIGKEY_A` | 학생 기록 서명 키 | 64바이트 Base64 |
+| `ENCKEY_E_OLD` · `SIGKEY_E_OLD` · `ENCKEY_A_OLD` · `SIGKEY_A_OLD` | 키를 바꾸는 동안만 두는 옛 키([바꾸는 순서](security.md#암호화-키-바꾸기)) | 평소에는 비움 |
 | `s3_accessKeyId` | S3 Access Key (프로필) | AWS Access Key |
 | `s3_secretAccessKey` | S3 Secret Key (프로필) | AWS Secret Key |
 | `s3_region` | S3 리전 | `ap-northeast-2` |

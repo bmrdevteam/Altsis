@@ -12,6 +12,9 @@ export const loginFailure = (message) => {
   return err;
 };
 
+/** 잇달아 틀려 잠시 막힌 로그인. 화면에는 틀린 비밀번호가 아니라 기다리라는 말이 간다. */
+export const loginBlocked = () => Object.assign(loginFailure("LOGIN_RATE_LIMITED"), { isRateLimited: true });
+
 /** 입력 칸이 모두 비어 있지 않은 글자인지. 아니면 그 칸의 *_INVALID로 실패한다. */
 export const assertCredentialFields = (fields) => {
   for (const [field, value] of Object.entries(fields)) {

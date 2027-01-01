@@ -444,7 +444,7 @@ export const extractSyllabusInputFields = (formSyllabus) => {
 
 const choiceCellText = (cell) =>
   String(cell?.data?.text ?? cell?.text ?? "")
-    .replace(/<[^>]*>/g, " ")
+    .replace(/<[^<>]*>/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 
