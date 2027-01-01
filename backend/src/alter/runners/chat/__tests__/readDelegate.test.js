@@ -1,5 +1,6 @@
 /** 수업 기록을 읽고 답하는 스킬: 무엇을 맡는지는 코드가, 읽기는 도구가, 답은 짧은 호출이 한다. */
 import { answerFromReads, findReads, readReads, withoutToolNames } from "../readDelegate.js";
+import readDirectMessages from "../../../tools/defs/readDirectMessages.tool.js";
 
 const pairs = [{ board: { name: "국어" }, form: { title: "문제 해결 보고서" } }];
 const deps = { readableFormPairs: async () => ({ visible: pairs }) };
@@ -188,4 +189,34 @@ test("코드가 시간표 한 장을 모은 물음은 길어도 맡고, 더 읽�
 
 test("평가가 왜 비었는지 묻는 말은 「기록」이 들어 있어도 맡는다", async () => {
   expect(await findReads({ prepared: turn("과학 수행평가가 왜 비어 있는지 다른 기록이랑 맞춰 봐 줘") })).not.toBeNull();
+});
+
+describe("안 낸 학생이 보낸 1:1 메시지", () => {
+  const WHY = "2학년 과학 수행평가가 왜 비어 있는지 다른 기록이랑 맞춰 봐 줘";
+  const room = (userName) => ({ id: userName, other: { user: userName, userId: `id-${userName}`, userName } });
+  const ask = async ({ message = WHY, on = true, beside = [{ name: "남구름" }] } = {}) => {
+    const own = { ...deps, directReads: { loadDirectRooms: async () => [room("남구름"), room("이서진")] } };
+    const prepared = turn(message, { ctx: { deps: own } });
+    const found = await findReads({ prepared });
+    const reads = { ...found, tools: on ? [...new Set([...found.tools, readDirectMessages])] : found.tools.filter((tool) => tool !== readDirectMessages) };
+    const ran = [];
+    const run = async (tool, _ctx, args) => {
+      ran.push([tool.name, args]);
+      return tool === readDirectMessages ? { count: 1, summary: "남구름: 사진을 다 못 찍었어요" } : { beside, summary: "빈 학생 1명" };
+    };
+    const { seen, complete } = says('<<<READ>>>\n[{"tool":"get_course_evaluations","args":{"course":"2학년 과학"}}]', "<<<ANSWER>>>\n남구름이 비어 있습니다.");
+    const out = await answerFromReads({ prepared, complete, reads, run });
+    return { ran, out, read: seen[1].messages.at(-1).content };
+  };
+
+  test("까닭을 물으면 그 학생과의 대화만 함께 읽는다", async () => {
+    const { ran, out, read } = await ask();
+    expect(ran.slice(1)).toEqual([["read_direct_messages", { with: "id-남구름", days: 30 }]]);
+    expect(read).toContain("사진을 다 못 찍었어요");
+    expect(out.toolNames).toContain("read_direct_messages");
+  });
+
+  test("학교가 켜지 않았거나, 까닭을 묻지 않았거나, 대화가 없는 학생이면 읽지 않는다", async () => {
+    for (const given of [{ on: false }, { message: "내 수업 평가 현황 알려 줘" }, { beside: [{ name: "문새벽" }] }]) expect((await ask(given)).ran).toHaveLength(1);
+  });
 });
