@@ -109,16 +109,8 @@
 }
 
 .mark {
-  width: 30px;
-  height: 30px;
-  border-bottom: 3px solid var(--amber-edge);
-  border-radius: 7px;
-  background: var(--amber);
-  color: var(--ink);
-  font-size: 15px;
-  font-weight: 850;
-  line-height: 28px;
-  text-align: center;
+  display: block;
+  width: 36px;
 }
 
 .menu {

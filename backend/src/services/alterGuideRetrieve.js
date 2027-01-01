@@ -39,6 +39,8 @@ const KEY_HINTS = [
   { re: /사용자\s*관리|계정/, keys: ["admin-guide/user-management.md"] },
   { re: /권한/, keys: ["admin-guide/permission-settings.md"] },
   { re: /학교\s*관리/, keys: ["admin-guide/school-management.md"] },
+  { re: /도입|연회비|관리자\s*연수/, keys: ["getting-started/adoption.md"] },
+  { re: /책자|안내서|리플릿/, keys: ["getting-started/books.md"] },
   { re: /설치|요구사항|빠른\s*시작/, keys: ["getting-started/README.md"] },
   { re: /Altsis|알트시스|안내/, keys: ["INDEX.md", "user-guide/README.md"] },
 ];
