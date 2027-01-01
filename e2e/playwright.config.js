@@ -43,6 +43,7 @@ export default defineConfig({
   use: {
     baseURL: WEB,
     locale: "ko-KR",
+    actionTimeout: 15000,
     timezoneId: "Asia/Seoul",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
