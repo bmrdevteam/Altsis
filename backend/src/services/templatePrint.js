@@ -10,7 +10,11 @@ const NEW_EACH_TIME = new Set(["_id", "id", "fieldId", "optionId"]);
 
 const isEmpty = (value) => value === undefined || value === null || value === "" || (typeof value === "object" && Object.keys(value).length === 0);
 
+/** 출력 양식의 글이 가리키는 칸 번호(utils/activityOutput.js) */
+const OUTPUT_IDS = /(data-output=")([a-z]+):[^":]+|(data-output-approval=")[^"]+/g;
+
 const bare = (value) => {
+  if (typeof value === "string") return value.includes("data-output") ? value.replace(OUTPUT_IDS, (_all, head, kind, approval) => (approval ? approval : `${head}${kind}`)) : value;
   if (Array.isArray(value)) return value.map(bare);
   if (value === null || typeof value !== "object") return value;
   return Object.fromEntries(

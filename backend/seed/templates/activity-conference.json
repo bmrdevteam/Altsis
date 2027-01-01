@@ -1,0 +1,122 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "학부모 상담 예약",
+  "description": "빈 시간을 골라 바로 예약합니다. 한 시간에 한 가정만 받습니다.",
+  "category": "request",
+  "payload": {
+    "title": "학부모 상담 예약",
+    "description": "빈 시간을 골라 바로 예약합니다. 한 시간에 한 가정만 받습니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "학생 이름",
+        "type": "text",
+        "required": true,
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "날짜",
+        "type": "date",
+        "required": true,
+        "validation": {
+          "allowedDays": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        "duplicateCheck": {
+          "enabled": true,
+          "mode": "free",
+          "allowedCount": 1
+        },
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "시간",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "14:00",
+          "14:30",
+          "15:00",
+          "15:30",
+          "16:00",
+          "16:30",
+          "17:00",
+          "17:30"
+        ],
+        "duplicateCheck": {
+          "enabled": true,
+          "mode": "free",
+          "allowedCount": 1
+        },
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "방법",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "만나서",
+          "전화",
+          "화상"
+        ],
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "전화번호",
+        "type": "text",
+        "required": true,
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "나누고 싶은 이야기",
+        "type": "multiSelect",
+        "required": true,
+        "options": [
+          "공부",
+          "진로·진학",
+          "친구 관계",
+          "생활 습관",
+          "마음 건강",
+          "기타"
+        ],
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "미리 알려 주실 것",
+        "type": "textarea",
+        "required": false,
+        "order": 6
+      },
+      {
+        "_id": "f8",
+        "label": "만날 곳 또는 접속 주소",
+        "type": "text",
+        "required": false,
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 7
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

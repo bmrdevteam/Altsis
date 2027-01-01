@@ -282,6 +282,9 @@
         ],
         "rubrics": [],
         "approvalGroups": [],
+        "output": {
+          "content": "<div data-output-approval=\"f12\"></div>\n\n<h1 style=\"text-align: center\">결석 신고서</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>이름</p></th><td colwidth=\"228\"><p><span data-output=\"submitter\">낸 사람</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>종류</p></th><td colwidth=\"228\"><p><span data-output=\"field:f2\">종류</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>날짜</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f3\">날짜</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>빠진 시간</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f4\">빠진 시간</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>까닭</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f5\">까닭</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>자세한 사유</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f6\">자세한 사유</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>증빙 서류</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f7\">증빙 서류</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>붙임</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f8\">증빙 자료</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\">위와 같이 신고합니다.</p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">학생 <span data-output=\"submitter\">낸 사람</span></p>\n\n<p style=\"text-align: right\">보호자 <span data-output=\"field:f9\">보호자 성명</span>(<span data-output=\"field:f10\">보호자 연락처</span>) <span data-output=\"field:f11\">보호자 서명</span></p>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>출결 처리</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f13\">출결 처리</span></p></td></tr></tbody></table>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+        },
         "settings": {
           "allowResubmit": true,
           "allowMultipleResponses": true,
@@ -384,6 +387,9 @@
         ],
         "rubrics": [],
         "approvalGroups": [],
+        "output": {
+          "content": "<div data-output-approval=\"f8\"></div>\n\n<h1 style=\"text-align: center\">조퇴·외출증</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>이름</p></th><td colwidth=\"228\"><p><span data-output=\"submitter\">낸 사람</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>종류</p></th><td colwidth=\"228\"><p><span data-output=\"boxes:f1\">종류</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>날짜</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f2\">날짜</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>나가는 시각</p></th><td colwidth=\"228\"><p><span data-output=\"field:f3\">나가는 시각</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>돌아올 시각</p></th><td colwidth=\"228\"><p><span data-output=\"field:f4\">돌아오는 시각</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>사유</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f5\">사유</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>보호자</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f6\">보호자에게 알렸나요</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>붙임</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f7\">증빙 자료</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\">위와 같이 허락받아 학교를 나갑니다.</p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span></h2>"
+        },
         "settings": {
           "allowResubmit": true,
           "allowMultipleResponses": true,
@@ -400,7 +406,7 @@
             "label": "안내",
             "type": "content",
             "required": false,
-            "content": "- 떠나기 3일 전까지 냅니다.\n- 허가를 받은 뒤에 떠납니다.\n- 다녀와서 7일 안에 보고서를 냅니다.",
+            "content": "- 떠나기 3일 전까지 냅니다.\n- 허가를 받은 뒤에 떠납니다.\n- 다녀와서 7일 안에 보고서를 냅니다.\n- 5일 이상이면 일주일에 한 번 담임과 통화합니다.",
             "order": 0
           },
           {
@@ -412,20 +418,13 @@
           },
           {
             "_id": "f3",
-            "label": "신청 일수",
+            "label": "올해 이미 쓴 일수",
             "type": "number",
             "required": true,
             "order": 2
           },
           {
             "_id": "f4",
-            "label": "올해 이미 쓴 일수",
-            "type": "number",
-            "required": true,
-            "order": 3
-          },
-          {
-            "_id": "f5",
             "label": "학습 형태",
             "type": "radio",
             "required": true,
@@ -435,81 +434,60 @@
               "답사·견학",
               "체험 활동"
             ],
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "목적지",
+            "type": "text",
+            "required": true,
             "order": 4
           },
           {
             "_id": "f6",
-            "label": "목적지",
+            "label": "숙박 장소",
             "type": "text",
-            "required": true,
+            "required": false,
             "order": 5
           },
           {
             "_id": "f7",
-            "label": "숙박 장소",
-            "type": "text",
-            "required": false,
+            "label": "목적",
+            "type": "textarea",
+            "required": true,
             "order": 6
           },
           {
             "_id": "f8",
-            "label": "목적",
-            "type": "textarea",
-            "required": true,
-            "order": 7
-          },
-          {
-            "_id": "f9",
             "label": "날짜별 계획",
             "type": "docResponse",
             "required": true,
             "content": "| 날짜 | 장소 | 할 일 |\n| --- | --- | --- |\n|   |   |   |\n|   |   |   |\n|   |   |   |\n|   |   |   |",
+            "order": 7
+          },
+          {
+            "_id": "f9",
+            "label": "인솔자(이름, 관계, 연락처)",
+            "type": "text",
+            "required": true,
             "order": 8
           },
           {
             "_id": "f10",
-            "label": "인솔자 이름과 관계",
+            "label": "보호자 성명",
             "type": "text",
             "required": true,
             "order": 9
           },
           {
             "_id": "f11",
-            "label": "인솔자 연락처",
-            "type": "text",
+            "label": "보호자 서명",
+            "type": "signature",
             "required": true,
             "order": 10
           },
           {
             "_id": "f12",
-            "label": "5일 이상이면 일주일에 한 번 담임과 통화합니다",
-            "type": "checkbox",
-            "required": true,
-            "order": 11
-          },
-          {
-            "_id": "f13",
-            "label": "보호자 성명",
-            "type": "text",
-            "required": true,
-            "order": 12
-          },
-          {
-            "_id": "f14",
-            "label": "보호자 연락처",
-            "type": "text",
-            "required": true,
-            "order": 13
-          },
-          {
-            "_id": "f15",
-            "label": "보호자 서명",
-            "type": "signature",
-            "required": true,
-            "order": 14
-          },
-          {
-            "_id": "f16",
             "label": "결재",
             "type": "approval",
             "required": true,
@@ -531,11 +509,14 @@
                 "users": []
               }
             },
-            "order": 15
+            "order": 11
           }
         ],
         "rubrics": [],
         "approvalGroups": [],
+        "output": {
+          "content": "<div data-output-approval=\"f12\"></div>\n\n<h1 style=\"text-align: center\">교외체험학습 신청서</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>이름</p></th><td colwidth=\"228\"><p><span data-output=\"submitter\">낸 사람</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>이미 쓴 일수</p></th><td colwidth=\"228\"><p><span data-output=\"field:f3\">올해 이미 쓴 일수</span>일</p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>기간</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f2\">기간</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학습 형태</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f4\">학습 형태</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>목적지</p></th><td colwidth=\"228\"><p><span data-output=\"field:f5\">목적지</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>숙박 장소</p></th><td colwidth=\"228\"><p><span data-output=\"field:f6\">숙박 장소</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>목적</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f7\">목적</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>인솔자</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f9\">인솔자(이름, 관계, 연락처)</span></p></td></tr></tbody></table>\n\n### 날짜별 계획\n\n<span data-output=\"field:f8\">날짜별 계획</span>\n\n<p style=\"text-align: center\">위와 같이 교외체험학습을 신청합니다.</p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">학생 <span data-output=\"submitter\">낸 사람</span></p>\n\n<p style=\"text-align: right\">보호자 <span data-output=\"field:f10\">보호자 성명</span> <span data-output=\"field:f11\">보호자 서명</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+        },
         "settings": {
           "allowResubmit": true,
           "allowMultipleResponses": true,
@@ -627,6 +608,9 @@
         ],
         "rubrics": [],
         "approvalGroups": [],
+        "output": {
+          "content": "<div data-output-approval=\"f9\"></div>\n\n<h1 style=\"text-align: center\">교외체험학습 보고서</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>이름</p></th><td colwidth=\"228\"><p><span data-output=\"submitter\">낸 사람</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>함께 간 사람</p></th><td colwidth=\"228\"><p><span data-output=\"field:f4\">함께 간 사람</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>제목</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f1\">제목</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>기간</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f2\">기간</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>다녀온 곳</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f3\">다녀온 곳</span></p></td></tr></tbody></table>\n\n### 날짜별로 한 일\n\n<span data-output=\"field:f5\">날짜별로 한 일</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>배우고 느낀 점</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f6\">배우고 느낀 점</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>붙임</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f7\">사진과 증빙</span></p></td></tr></tbody></table>\n\n<p style=\"text-align: center\">위와 같이 교외체험학습을 다녀왔습니다.</p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">학생 <span data-output=\"submitter\">낸 사람</span></p>\n\n<p style=\"text-align: right\">보호자 <span data-output=\"field:f8\">보호자 서명</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+        },
         "settings": {
           "allowResubmit": true,
           "allowMultipleResponses": true,

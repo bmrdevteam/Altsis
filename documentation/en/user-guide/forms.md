@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-f8351d1f8a34d415 -->
+<!-- guide-source-ko: sha256-cd609018fb811e0d -->
 # Activities
 
 With an activity, you write questions, publish them, and read the responses in a table. Club sign-ups, meeting times, field trip fees, short quizzes, and reflection papers are all activities. An activity closes by itself when the seats run out, and it shows you the names of those who have not submitted.
@@ -159,6 +159,28 @@ The amount a respondent chooses appears above the account. Turn on “Allow seve
 > [!WARNING]
 > **Check the payment in your bank account**
 > Altsis does not take the money, and it cannot tell whether anyone has sent it. Check your school's accounting rules first to see which account to use.
+
+## Make a print form
+
+If an activity needs approval or goes into a paper file, it helps to see each response as a one-page document. With a print form, the approver reads the request as it would look on paper instead of going through the answers one by one. Each approval adds a name and a date to the approval box.
+
+1. Press “Edit form” on the activity, and open the “Print form” tab.
+2. Press “Auto-create”. You get a document with the approval box, the title, and a table of questions and answers.
+3. Edit the text and tables as you would in a board document. To place an answer, press the question in the list on the right.
+4. Press “Document” at the top to see it with sample answers.
+5. Press “Save”.
+
+| What you place | What the document shows |
+|---|---|
+| A question | The answer to that question. A “Response document” with a table goes in with its table. |
+| All options | Every option, with the chosen ones checked. |
+| Add total | The sum of a column you choose from a table in a “Response document”. |
+| Approval | The approval box, at the top of the document. |
+| School name, Submitted by, Date submitted | Filled in for you. |
+
+On a wide screen, people see the document fill in beside the questions as they write. On a phone, they switch between “Write” and “Document”. After they submit, “Document” shows first, and “Answers” shows the answer to each question.
+
+If you add or change a print form later, responses you already received also take the new look. Press “Delete” if you no longer need it. The responses stay.
 
 ## Respond to an activity
 

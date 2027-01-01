@@ -1,0 +1,14 @@
+{
+  "format": "altsis-template",
+  "kind": "boardPost",
+  "locale": "en",
+  "version": 1,
+  "title": "Meeting Notes",
+  "description": "Topics, decisions and who does what by when",
+  "payload": {
+    "title": "Meeting Notes",
+    "content": "## Meeting details\n\n- Date and time:\n- Place:\n- Attendees:\n- Notes by:\n\n## Topics and decisions\n\n| Topic | Discussion | Decision |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |\n|  |  |  |\n\n## Next steps\n\n| Task | Owner | Due |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |\n|  |  |  |\n\n## Next meeting\n\n- Date and time:\n- Topics:",
+    "isPinned": false,
+    "category": "Meetings"
+  }
+}

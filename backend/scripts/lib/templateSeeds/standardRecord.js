@@ -31,8 +31,8 @@ const number = (label, extra = {}) => ({ label, type: "input-number", ...extra }
 const select = (label, options) => ({ label, type: "select", options: [...options] });
 const gradeField = () => select("학년", GRADES);
 
-/** 기록 양식의 권한. 학생에게 열지 않는 것이 기본이고(학교가 정한다), 관리자·교사 값도 학교가 정한다. */
-const record = (label, dataType, fields, authStudent = "undefined") => ({ label, dataType, fields, authTeacher: "undefined", authStudent, authParent: "undefined", authManager: "undefined" });
+/** 기록 양식의 권한. 학생에게 열지 않는 것이 기본이고(학교가 정한다), 교사 값도 학교가 정한다. 관리자는 적용한 날 바로 쓸 수 있게 연다. */
+const record = (label, dataType, fields, authStudent = "undefined") => ({ label, dataType, fields, authTeacher: "undefined", authStudent, authParent: "undefined", authManager: "viewAndEdit" });
 
 const PERSON = "인적·학적사항";
 const CLASSES = "학년·반·번호";

@@ -1,0 +1,227 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "시설 안전 점검",
+  "description": "맡은 곳을 같은 항목으로 점검하고 고칠 곳을 바로 알립니다.",
+  "category": "record",
+  "payload": {
+    "title": "시설 안전 점검",
+    "description": "맡은 곳을 같은 항목으로 점검하고 고칠 곳을 바로 알립니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "점검한 날",
+        "type": "date",
+        "required": true,
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "장소",
+        "type": "select",
+        "required": true,
+        "options": [
+          "교실",
+          "복도·계단",
+          "화장실",
+          "과학실·실습실",
+          "체육관·운동장",
+          "급식실",
+          "기숙사",
+          "기타"
+        ],
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "자세한 위치",
+        "type": "text",
+        "required": true,
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "바닥·벽·천장",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "이상 없음",
+          "고쳐야 함",
+          "해당 없음"
+        ],
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "문·창문·난간",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "이상 없음",
+          "고쳐야 함",
+          "해당 없음"
+        ],
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "전기·조명",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "이상 없음",
+          "고쳐야 함",
+          "해당 없음"
+        ],
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "소화기·비상구",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "이상 없음",
+          "고쳐야 함",
+          "해당 없음"
+        ],
+        "order": 6
+      },
+      {
+        "_id": "f8",
+        "label": "가구·기구",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "이상 없음",
+          "고쳐야 함",
+          "해당 없음"
+        ],
+        "order": 7
+      },
+      {
+        "_id": "f9",
+        "label": "고칠 곳이 있나요",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "없어요",
+          "있어요",
+          "바로 막아야 해요"
+        ],
+        "order": 8
+      },
+      {
+        "_id": "f10",
+        "label": "고칠 곳과 상태",
+        "type": "textarea",
+        "required": true,
+        "order": 9,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f9",
+              "operator": "equals",
+              "value": "있어요"
+            },
+            {
+              "fieldId": "f9",
+              "operator": "equals",
+              "value": "바로 막아야 해요"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f11",
+        "label": "사진",
+        "type": "file",
+        "required": true,
+        "order": 10,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f9",
+              "operator": "equals",
+              "value": "있어요"
+            },
+            {
+              "fieldId": "f9",
+              "operator": "equals",
+              "value": "바로 막아야 해요"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f12",
+        "label": "먼저 한 조치",
+        "type": "textarea",
+        "required": true,
+        "order": 11,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f9",
+              "operator": "equals",
+              "value": "바로 막아야 해요"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f13",
+        "label": "확인",
+        "type": "approval",
+        "required": true,
+        "approvalLine": {
+          "steps": [
+            {
+              "order": 0,
+              "label": "안전 담당",
+              "mode": "pick"
+            }
+          ],
+          "circulation": {
+            "mode": "off",
+            "users": []
+          }
+        },
+        "order": 12
+      },
+      {
+        "_id": "f14",
+        "label": "처리 상태",
+        "type": "select",
+        "required": false,
+        "options": [
+          "접수",
+          "고치는 중",
+          "마침"
+        ],
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 13
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "output": {
+      "content": "<div data-output-approval=\"f13\"></div>\n\n<h1 style=\"text-align: center\">시설 안전 점검표</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>점검자</p></th><td colwidth=\"228\"><p><span data-output=\"submitter\">낸 사람</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>점검한 날</p></th><td colwidth=\"228\"><p><span data-output=\"field:f1\">점검한 날</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>장소</p></th><td colwidth=\"228\"><p><span data-output=\"field:f2\">장소</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>자세한 위치</p></th><td colwidth=\"228\"><p><span data-output=\"field:f3\">자세한 위치</span></p></td></tr></tbody></table>\n\n### 점검 결과\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>바닥·벽·천장</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f4\">바닥·벽·천장</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>문·창문·난간</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f5\">문·창문·난간</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>전기·조명</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f6\">전기·조명</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>소화기·비상구</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f7\">소화기·비상구</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>가구·기구</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f8\">가구·기구</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>고칠 곳</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f9\">고칠 곳이 있나요</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>곳과 상태</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f10\">고칠 곳과 상태</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>먼저 한 조치</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f12\">먼저 한 조치</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>붙임</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f11\">사진</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>처리 상태</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f14\">처리 상태</span></p></td></tr></tbody></table>"
+    },
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

@@ -12,50 +12,35 @@
  * 기한은 학교마다 달라 안내 칸에만 적는다(받은 학교가 고친다). 실제 학교·사람 이름은 넣지 않는다.
  */
 
-const REQUIRED = { required: true };
-/** 받는 사람(관리자·교사)이 적는 칸. 응답한 사람에게도 보인다 */
-const REPLY = { permission: "owner", visibleToRespondent: true };
-/** 받는 사람만 보는 칸 */
-const PRIVATE = { permission: "owner", visibleToRespondent: false };
-
-const field = (type, label, extra = {}) => ({ label, type, required: false, ...extra });
-const choice = (type, label, options, extra) => field(type, label, { options, ...extra });
-const guide = (content, label = "안내") => field("content", label, { content });
-const paper = (label, content, extra) => field("docResponse", label, { content, ...extra });
-/** 결재선. 사람은 낼 때 고른다 */
-const approval = (label, ...steps) =>
-  field("approval", label, {
-    ...REQUIRED,
-    approvalLine: { steps: steps.map((name, order) => ({ order, label: name, mode: "pick" })), circulation: { mode: "off", users: [] } },
-  });
-const circulation = () => field("circulation", "회람", { circulation: { mode: "pick", users: [] } });
-
-/** `name` 칸에서 answers 가운데 하나를 골랐을 때만 보인다. 칸 번호는 만들 때 채운다 */
-const when = (name, ...answers) => ({ when: { name, answers } });
-/** 같은 것을 정해진 수까지만 받는다 */
-const limit = (allowedCount) => ({ duplicateCheck: { enabled: true, mode: "free", allowedCount } });
-const WEEKDAYS = { validation: { allowedDays: [1, 2, 3, 4, 5] } };
-const GRADES = ["1학년", "2학년", "3학년"];
-
-const row = (cells) => `| ${cells.join(" | ")} |`;
-const table = (heads, count) => [row(heads), row(heads.map(() => "---")), ...Array.from({ length: count }, () => row(heads.map(() => " ")))].join("\n");
-
-/** 여러 번 내고 고칠 수 있다(신청) */
-const REPEATED = { allowResubmit: true, allowMultipleResponses: true, showOwnResponse: true };
-/** 한 번 내고 고칠 수 있다(조사, 동의) */
-const ONCE = { allowResubmit: true, requiredMode: true, showOwnResponse: true };
-/** 한 학기 동안 이만큼은 낸다(일지) */
-const journal = (requiredResponseCount) => ({ ...REPEATED, requiredResponseCount, requiredMode: true });
-const ASSESSED = { ...ONCE, assessmentMode: true, assessmentSettings: { revealOn: "finalized", finalEvaluation: { mode: "both" } } };
-
-const rubric = (id, title, ...descriptions) => ({
-  id,
-  title,
-  levels: ["잘함", "보통", "노력 필요"].map((label, index) => ({ id: `${id}-l${index + 1}`, label, description: descriptions[index], points: 3 - index })),
-});
-const graded = (...rubricIds) => ({ gradingMethod: "rubric", rubricIds });
-
-const GUARDIAN = [field("text", "보호자 성명", REQUIRED), field("text", "보호자 연락처", REQUIRED), field("signature", "보호자 서명", REQUIRED)];
+import {
+  REQUIRED,
+  REPLY,
+  PRIVATE,
+  field,
+  choice,
+  guide,
+  paper,
+  approval,
+  circulation,
+  when,
+  limit,
+  WEEKDAYS,
+  GRADES,
+  table,
+  REPEATED,
+  ONCE,
+  journal,
+  ASSESSED,
+  rubric,
+  graded,
+  GUARDIAN,
+} from "./fields.js";
+import { OPERATIONS_ACTIVITIES } from "./activitiesOperations.js";
+import { CARE_ACTIVITIES } from "./activitiesCare.js";
+import { ENGLISH_ACTIVITIES } from "./activitiesEnglish.js";
+import { ENGLISH_MORE_ACTIVITIES } from "./activitiesEnglishMore.js";
+import { SCHOOL_LIFE_ACTIVITIES } from "./activitiesSchoolLife.js";
+import { renderOutput } from "./outputParts.js";
 
 /** 파일 이름 → { title, description, category, settings, fields, rubrics } */
 export const ACTIVITY_TEMPLATES = Object.freeze({
@@ -67,7 +52,7 @@ export const ACTIVITY_TEMPLATES = Object.freeze({
     settings: REPEATED,
     fields: [
       field("text", "제목", REQUIRED),
-      paper("기안문", "**수신** 내부 결재\n\n**제목** \n\n---\n\n1. 관련 근거: \n2. 내용: \n3. 요청 사항: \n\n**붙임** 1. \n\n끝.", REQUIRED),
+      paper("기안문", "1. 관련 근거: \n2. 내용: \n3. 요청 사항: ", REQUIRED),
       field("file", "첨부 파일"),
       approval("결재", "부장", "교감", "교장"),
       circulation(),
@@ -82,6 +67,7 @@ export const ACTIVITY_TEMPLATES = Object.freeze({
       field("text", "제목", REQUIRED),
       choice("select", "예산 항목", ["학교 운영비", "교육 활동비", "학생 활동비", "시설비", "기타"], REQUIRED),
       field("date", "필요한 날", REQUIRED),
+      field("text", "구매처"),
       paper("물품과 금액", table(["품목", "규격", "수량", "단가", "금액"], 4), REQUIRED),
       field("number", "합계(원)", REQUIRED),
       field("textarea", "필요한 까닭", REQUIRED),
@@ -184,19 +170,17 @@ export const ACTIVITY_TEMPLATES = Object.freeze({
     category: "request",
     settings: REPEATED,
     fields: [
-      guide("- 떠나기 3일 전까지 냅니다.\n- 허가를 받은 뒤에 떠납니다.\n- 다녀와서 7일 안에 보고서를 냅니다."),
+      guide("- 떠나기 3일 전까지 냅니다.\n- 허가를 받은 뒤에 떠납니다.\n- 다녀와서 7일 안에 보고서를 냅니다.\n- 5일 이상이면 일주일에 한 번 담임과 통화합니다."),
       field("multiDate", "기간", REQUIRED),
-      field("number", "신청 일수", REQUIRED),
       field("number", "올해 이미 쓴 일수", REQUIRED),
       choice("radio", "학습 형태", ["가족 여행", "친인척 방문", "답사·견학", "체험 활동"], REQUIRED),
       field("text", "목적지", REQUIRED),
       field("text", "숙박 장소"),
       field("textarea", "목적", REQUIRED),
       paper("날짜별 계획", table(["날짜", "장소", "할 일"], 4), REQUIRED),
-      field("text", "인솔자 이름과 관계", REQUIRED),
-      field("text", "인솔자 연락처", REQUIRED),
-      field("checkbox", "5일 이상이면 일주일에 한 번 담임과 통화합니다", REQUIRED),
-      ...GUARDIAN,
+      field("text", "인솔자(이름, 관계, 연락처)", REQUIRED),
+      field("text", "보호자 성명", REQUIRED),
+      field("signature", "보호자 서명", REQUIRED),
       approval("결재", "담임", "교감"),
     ],
   },
@@ -343,7 +327,7 @@ export const ACTIVITY_TEMPLATES = Object.freeze({
       field("text", "장소", REQUIRED),
       choice("select", "언제 일어났나요", ["수업 중", "체육 수업", "실험·실습", "쉬는 시간·점심시간", "체험학습·행사", "등하교", "기타"], REQUIRED),
       field("text", "다친 사람", REQUIRED),
-      field("textarea", "다친 곳과 정도", REQUIRED),
+      field("text", "다친 곳과 정도", REQUIRED),
       field("textarea", "사고 경위", REQUIRED),
       choice("multiSelect", "바로 한 조치", ["보건실 처치", "119 신고", "병원 이송", "보호자 연락", "현장 통제"], REQUIRED),
       field("text", "본 사람"),
@@ -400,7 +384,7 @@ export const ACTIVITY_TEMPLATES = Object.freeze({
     fields: [
       field("textarea", "가장 기억에 남는 활동과 내가 한 일", REQUIRED),
       field("textarea", "새로 알게 되거나 할 수 있게 된 것", REQUIRED),
-      field("textarea", "어려웠던 점과 해결한 방법", REQUIRED),
+      field("textarea", "어려웠던 점과 해결한 방법"),
       field("textarea", "더 알고 싶어서 스스로 찾아본 것"),
       field("textarea", "친구와 함께하며 맡은 역할"),
       field("scale", "나의 참여 정도", { ...REQUIRED, validation: { min: 1, max: 5, minLabel: "아쉽다", maxLabel: "만족한다" } }),
@@ -416,9 +400,9 @@ export const ACTIVITY_TEMPLATES = Object.freeze({
     fields: [
       field("date", "활동한 날", REQUIRED),
       field("textarea", "오늘 한 일", REQUIRED),
-      field("textarea", "내가 맡은 역할", REQUIRED),
+      field("textarea", "내가 맡은 역할"),
       field("textarea", "알게 된 것과 막힌 것", REQUIRED),
-      field("textarea", "다음에 할 일", REQUIRED),
+      field("textarea", "다음에 할 일"),
       field("file", "활동 사진"),
       field("textarea", "피드백", REPLY),
     ],
@@ -443,12 +427,22 @@ export const ACTIVITY_TEMPLATES = Object.freeze({
       paper("성찰", "- 가장 어려웠던 점은 무엇이고 어떻게 해결했나요?\n- 새로 알게 된 것은 무엇인가요?\n- AI의 답에서 틀리거나 부족한 곳은 무엇이었나요?", { ...REQUIRED, ...graded("r-reflect") }),
     ],
   },
+
+  ...OPERATIONS_ACTIVITIES,
+  ...CARE_ACTIVITIES,
+  ...SCHOOL_LIFE_ACTIVITIES,
+  ...ENGLISH_ACTIVITIES,
+  ...ENGLISH_MORE_ACTIVITIES,
 });
 
 /** 활동 하나를 옮길 모양으로(templateConverter/boardActivity.js의 「템플릿」 쓰임이 내는 모양). 칸 번호는 순서대로 붙인다 */
-export const buildActivityPayload = ({ title, description, settings, fields, rubrics = [] }) => {
+export const buildActivityPayload = ({ title, description, settings, fields, rubrics = [], locale }, output) => {
   const ids = new Map(fields.map((one, index) => [one.label, `f${index + 1}`]));
   if (ids.size !== fields.length) throw new Error(`「${title}」: 이름이 같은 칸이 있습니다`);
+  const idOf = (label) => {
+    if (!ids.has(label)) throw new Error(`「${title}」의 출력 양식: 「${label}」이라는 칸이 없습니다`);
+    return ids.get(label);
+  };
   return {
     title,
     description,
@@ -464,6 +458,7 @@ export const buildActivityPayload = ({ title, description, settings, fields, rub
     }),
     rubrics,
     approvalGroups: [],
+    ...(output ? { output: renderOutput(output, idOf, locale) } : {}),
     settings,
     kind: "form",
   };
