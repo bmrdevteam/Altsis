@@ -6,6 +6,7 @@
  */
 import { TURN_NOTES, buildTurnNotes } from "../../agent/turnNotes/index.js";
 import { zoneOf } from "../../core/time.js";
+import { SHEET_NOTE, sheetBlock } from "../../tools/lib/schoolSheet.js";
 
 const RUN_CODE = "run_code";
 const FACTS = new Set([
@@ -25,5 +26,7 @@ export const turnFactsFor = (prepared, { priorDoc = null } = {}) => {
   const message = String(input.message || "");
   const turn = { message, input, ctx, priorDoc, mode: "chat", now: ctx.now ? new Date(ctx.now) : new Date(), timeZone: zoneOf(ctx), runnable: [{ name: RUN_CODE }] };
   const lines = NOTES.map((note) => buildTurnNotes(turn, [note]).text.replaceAll(RUN_CODE, "코드")).filter((text) => text && !namesTool(text));
-  return lines.length ? `[이번 말에서 코드가 셈한 사실과 지킬 것]\n${lines.join("\n")}` : "";
+  const sheet = sheetBlock(ctx.schoolSheet);
+  if (sheet) lines.push(SHEET_NOTE);
+  return lines.length ? [`[이번 말에서 코드가 셈한 사실과 지킬 것]\n${lines.join("\n")}`, sheet].filter(Boolean).join("\n\n") : "";
 };

@@ -9,6 +9,7 @@ import { defineTool } from "../defineTool.js";
 import { gateTeacher } from "../lib/readGate.js";
 import { asObjectId, loadSubmissionStatus } from "../lib/submissionStatus.js";
 import { adminFormNoResponses } from "../lib/adminForms.js";
+import { loadMissingActivities } from "../lib/missingActivities.js";
 import { targetAsk } from "../lib/targets.js";
 
 export default defineTool({
@@ -17,7 +18,7 @@ export default defineTool({
   description: "담당 수업과 내가 기록을 보는 교사 보드의 제출·미제출 인원. 양식 이름으로 찾습니다. 답안과 로그인 아이디는 포함하지 않습니다.",
   input: z
     .object({
-      query: z.string().optional().describe("양식 또는 보드 이름"),
+      query: z.string().optional().describe("양식 또는 보드 이름. 사용자가 이름을 말하지 않았으면 비움(안 낸 사람이 있는 활동을 모두 봄)"),
       formId: z.string().optional(),
       boardId: z.string().optional(),
     })
@@ -45,6 +46,8 @@ export default defineTool({
       if (admin) return { ...admin, forms: [] };
     }
     try {
+      const unnamed = formId || boardId || query ? null : await (ctx.loadMissingActivities || loadMissingActivities)(ctx);
+      if (unnamed) return unnamed;
       const load = ctx.loadSubmissionStatus || loadSubmissionStatus;
       const result = await load({
         academyId: ctx.academyId,

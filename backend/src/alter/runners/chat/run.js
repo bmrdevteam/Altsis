@@ -31,6 +31,7 @@ import { findData, findTalk, workOnData } from "./dataDelegate.js";
 import { findFiling, writeFiling } from "./filingDelegate.js";
 import { findGrading, gradeNow } from "./gradeDelegate.js";
 import { addUsage } from "../../core/usage.js";
+import { loadSchoolSheet } from "../../tools/lib/schoolSheet.js";
 import { PANEL_WORDS } from "../../core/panelWords.js";
 import { deepComplete, defaultComplete, planTurn } from "./planTurn.js";
 import { findRecord, writeRecord } from "./recordDelegate.js";
@@ -151,6 +152,8 @@ export const runChatAgent = (args = {}) =>
           },
         }
       : withNote;
+    // 말한 사람·반·수업의 시간표와 쉬는 날을 코드가 한 장으로 모아 모든 스킬과 에이전트에 준다(tools/lib/schoolSheet.js).
+    if (plain) prepared.ctx = { ...prepared.ctx, schoolSheet: await loadSchoolSheet(prepared.ctx, { message, history }) };
     // 새 문서 한 편만 쓰면 끝나는 말은 문서 스킬에 맡긴다(docDelegate.js). 스킬도 두 번 써서 나은 쪽을 고르고, 초안이 안 나오면 아래에서 에이전트가 한다.
     // 기안은 규칙이 응답 초안으로 읽지만 응답 화면이 아니면 위에서 끝나지 않고 내려온다. 낼 양식이 없으면 여기서 맡긴다.
     // 규칙이 짚은 초안 스킬을 이 화면에서 쓸 수 없으면 짚지 않은 말과 같다. 「공지 하나 써 줘」·「회의록 써 줘」가 문서 편집 화면의 스킬로 읽혀 문서 스킬도 고치기 스킬도 건너뛰고 에이전트로 갔다(mixV5 vs-v24 14.6 Alt).
