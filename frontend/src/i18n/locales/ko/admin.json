@@ -92,6 +92,9 @@
       "gradeConfirm": "{{name}}의 등급을 「{{grade}}」(으)로 바꿀까요?",
       "managerOnConfirm": "{{name}}에게 「{{school}}」 관리자 권한을 줄까요?",
       "managerOffConfirm": "{{name}}의 「{{school}}」 관리자 권한을 뺄까요?",
+      "schoolRemoveConfirm": "{{name}}의 「{{school}}」 소속을 뺄까요?",
+      "schoolRemoveManagerConfirm": "{{name}}의 「{{school}}」 소속과 관리자 권한을 뺄까요?",
+      "googleRemoveConfirm": "{{name}}의 구글 로그인을 삭제할까요?",
       "nameRequired": "이름을 입력해주세요.",
       "nameInvalid": "이름 형식에 맞지 않습니다.",
       "emailInvalid": "이메일 형식에 맞지 않습니다.",
@@ -109,7 +112,9 @@
       "title": "학교 일괄 설정",
       "desc": "선택된 아카데미 사용자를 학교에 등록하거나 취소할 수 있습니다.",
       "add": "선택된 학교에 등록",
-      "remove": "선택된 학교 등록 취소"
+      "remove": "선택된 학교 등록 취소",
+      "removeConfirmOne": "{{n}}명의 등록을 취소할까요? ({{schools}})",
+      "removeConfirmMany": "{{n}}명의 등록을 취소할까요? ({{schools}})"
     },
     "schoolBtn": "학교 지정"
   },
@@ -620,6 +625,7 @@
     "allowed": "허용",
     "denied": "비허용",
     "exceptions": "예외 목록",
+    "exceptionRemoveConfirm": "{{name}}의 예외를 삭제할까요?",
     "status": "상태",
     "dailyLimit": "사용자 일일 Alt 한도",
     "dailyLimitDesc": "아카데미의 모든 사용자에게 적용됩니다. 매일 0시(학교 시간)에 다시 채워지고, 다 쓰면 그날은 AI를 쓸 수 없습니다.",
