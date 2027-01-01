@@ -11,6 +11,7 @@
  * turn: { message, input, ctx, skillGate, mode, runnable, reachable?, deps, externalTools, pastedTable,
  *         priorDoc, turnDocNote, now, dateEventsNote, senderNote, progressNote, boardAddressNote, aiUsageNote, otherSchoolNote, moveBoardsNote, screenNote, toolNotes, toolData, nextAskNote }
  */
+import { headTagNote } from "../../core/headTag.js";
 import { tripSumsNote } from "../../core/askedCounts.js";
 import { docCountLine } from "../../core/charCount.js";
 import { docSlipsNote, peopleSumNote } from "../../routing/rules/peopleSums.js";
@@ -154,6 +155,7 @@ export const TURN_NOTES = [
   { id: "school-info", when: "학교 이름·ID를 물음", applies: (t) => !writesDoc(t), text: (t) => schoolInfoNote(t.message, t.ctx.school) },
   { id: "relative-dates", when: "요청에 '다음 주 화요일' 같은 날짜 말이 있음", text: (t) => relativeDatesNote(t.message, t.now, t.timeZone) },
   { id: "given-years", when: "요청에 해 없이 적힌 날짜가 올해가 아님", text: (t) => givenYearsNote(t.message, t.now, t.timeZone) },
+  { id: "head-tag", when: "맨 앞이나 맨 뒤에 「[공지]」 같은 말머리를 붙임(#2847 150~154묶음)", text: (t) => headTagNote(t.message) },
   { id: "wrong-weekday", when: "요청에 적힌 날짜와 요일이 맞지 않음", text: (t) => wrongWeekdayNote(t.message, t.now, t.timeZone) },
   { id: "trip-sums", when: "출장비를 편도·하룻밤 값으로 적음", text: (t) => tripSumsNote(t.message) },
   { id: "given-sums", when: "요청에 적힌 금액의 셈이 맞지 않음", text: (t) => givenSumsNote(t.message) },

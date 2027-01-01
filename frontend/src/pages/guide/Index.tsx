@@ -10,6 +10,7 @@ import {
   clipText,
   finalizeChatSnapshot,
 } from "utils/alterChatSnapshot";
+import { isAltsisPageUrl } from "pages/altsis/altsisPath";
 import GuideToc from "./GuideToc";
 import { GUIDE_DOCS, GUIDE_DOCS_BY_LOCALE } from "./guideDocs.generated";
 import { guideDocsFor } from "./guideLocale";
@@ -144,6 +145,11 @@ const Guide = () => {
     event.preventDefault();
     try {
       const url = new URL(href, window.location.origin);
+      // 앱 안에서 읽던 문서는 두고, 앱과 따로인 Altsis 페이지는 새 창으로 연다
+      if (currentUser && isAltsisPageUrl(url.pathname, url.search)) {
+        window.open(url.href, "_blank", "noopener");
+        return;
+      }
       navigate(`${url.pathname}${url.search}${url.hash || ""}`);
     } catch {
       navigate(href);
@@ -156,7 +162,7 @@ const Guide = () => {
         currentUser ? "" : style.guide_page_full
       }`}
     >
-      <GuideToc base={guideBase} toc={toc} docKey={docKey} onPick={goTo} />
+      <GuideToc inApp={!!currentUser} toc={toc} docKey={docKey} onPick={goTo} />
       <div ref={bodyRef} className={style.body} onClick={onBodyClick}>
         {docKey ? (
           <MarkdownViewer content={shown} className={style.doc} />

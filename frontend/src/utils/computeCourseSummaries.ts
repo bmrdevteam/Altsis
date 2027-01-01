@@ -11,7 +11,13 @@ export type TSummaryItem = {
   total?: number;
   /** 링크용 부가 정보 (예: boardId) */
   meta?: { boardId?: string };
+  /** 남았지만 지금은 할 수 없는 수(다음 회차를 기다리는 활동). 배지에서 뺀다 */
+  waiting?: number;
 };
+
+/** 지금 할 수 있는 남은 수 */
+export const remainingOf = ({ current, total, waiting = 0 }: Pick<TSummaryItem, "current" | "total" | "waiting">): number =>
+  total == null || total <= 0 || current == null ? 0 : Math.max(0, total - current - waiting);
 
 export type TEvaluationCount = {
   label: string;
@@ -241,6 +247,7 @@ export function computeBoardSummary(board?: {
     title: string;
     submitted: number;
     required: number;
+    waiting?: boolean;
   }[];
 } | null): TSummaryItem[] {
   const submitted = board?.submitted ?? 0;
@@ -252,6 +259,7 @@ export function computeBoardSummary(board?: {
       value: `${submitted}/${total}`,
       current: submitted,
       total,
+      waiting: (board?.forms || []).filter((f) => f.waiting).length,
     },
     ...(board?.forms || []).map((f) => ({
       id: `board:form:${f.formId}`,
@@ -259,6 +267,7 @@ export function computeBoardSummary(board?: {
       value: `${f.submitted}/${f.required}`,
       current: f.submitted,
       total: f.required,
+      waiting: f.waiting ? f.required - f.submitted : 0,
       meta: f.boardId ? { boardId: f.boardId } : undefined,
     })),
   ];

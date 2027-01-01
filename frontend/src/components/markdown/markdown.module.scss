@@ -2900,6 +2900,44 @@
   }
 }
 
+/* 일반 에디터의 상자: 인용문에 상자 색만 입힌다. 종류를 정하는 [!TIP] 글자는 고칠 수 있게 흐리게 남긴다 */
+:global(.ProseMirror) blockquote:global(.md-callout-editing) {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  color: var(--accent-1);
+
+  :global(.md-callout-marker) {
+    color: var(--accent-3);
+    font-size: 12px;
+  }
+
+  &:global(.md-callout-note) {
+    border-left-color: var(--status-info);
+    background-color: var(--status-info-bg);
+  }
+
+  &:global(.md-callout-tip) {
+    border-left-color: var(--status-success);
+    background-color: var(--status-success-bg);
+  }
+
+  &:global(.md-callout-important) {
+    border-left-color: var(--primary-color);
+    background-color: var(--primary-background-color);
+  }
+
+  &:global(.md-callout-warning) {
+    border-left-color: var(--status-warning);
+    background-color: var(--status-warning-bg);
+  }
+
+  &:global(.md-callout-caution) {
+    border-left-color: var(--status-error);
+    background-color: var(--status-error-bg);
+  }
+}
+
 /* NOTE는 베이스(.md-callout) 색을 쓰고, 왼쪽 테두리만 강조 */
 :global(.md-callout-note) {
   border-left-color: var(--status-info);

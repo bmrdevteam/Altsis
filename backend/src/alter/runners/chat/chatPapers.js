@@ -6,6 +6,7 @@
 import { paperKindOf } from "../../core/docSkeletons.js";
 import { addUsage } from "../../core/usage.js";
 import { delegableKind, delegatesDoc, editableDoc, FILED, workOnPriorDoc, writeDelegated } from "./docDelegate.js";
+import { letterAnswer } from "./letterAnswer.js";
 import { runBest, triesTwice } from "./pickBest.js";
 
 /** 「가정통신문 첫 인사말 한 문단 써 줘」는 문서가 아니라 채팅에 바로 받을 글이다. */
@@ -32,7 +33,7 @@ export const writePaper = async ({ prepared, skillGate, complete }) => {
   let spent = judged?.usage || null;
   const run = async () => {
     const out = await (doc ? workOnPriorDoc({ prepared, doc, complete, skillGate }) : writeDelegated({ prepared, skillGate, complete, parts: judged.parts }));
-    if (out?.draft || out?.told) return { ...out, toolNames: ["use_skill"], tokenUsage: out.usage };
+    if (out?.draft || out?.told) return { ...letterAnswer(out, prepared.input.message), toolNames: ["use_skill"], tokenUsage: out.usage };
     spent = addUsage(spent, out?.usage);
     throw new Error("document skill made no draft");
   };

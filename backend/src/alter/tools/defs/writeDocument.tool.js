@@ -40,7 +40,7 @@ import { blankSections, withLaterInPlace, withoutInlineAnswers, withoutLookupTal
 import { wrongWeekdayColumn } from "../../core/weekdayColumn.js";
 import { webPageFrom } from "../../core/webPage.js";
 import { zoneOf } from "../../core/time.js";
-import { amountWords, withApprovalEnd, withoutUnknownColumns, wrongWeekdays } from "../../../services/docForm/official.js";
+import { amountWords, withApprovalEnd, withLetterEnd, withoutUnknownColumns, wrongWeekdays } from "../../../services/docForm/official.js";
 import { exemplarLeaks } from "../../core/exemplars.js";
 import { wrongPoints, wrongSpokenSums, wrongSums } from "../../../services/docForm/sums.js";
 
@@ -261,7 +261,7 @@ export default defineTool({
     const title = sameName(named, openDocOf(ctx)?.title) ? recountedTitle(named, { request: ctx.userMessage ?? ctx.message, content: unmarked.content, prior: openDocOf(ctx).content }) : named;
     // 마지막 줄에 홀로 남은 따옴표는 인자를 닫으려다 본문에 섞인 것이다(2026-12-26 teacher 측정 성적 분석).
     const trimmed = [];
-    const undated = withApprovalEnd(withoutUnknownColumns(amountWords(unmarked.content.slice(0, CONTENT_MAX).replace(/\n\s*["'”’]\s*$/, "")), trimmed, [ctx.userMessage ?? ctx.message, ctx.heard, openDocOf(ctx)?.content].filter(Boolean).join("\n")));
+    const undated = withLetterEnd(withApprovalEnd(withoutUnknownColumns(amountWords(unmarked.content.slice(0, CONTENT_MAX).replace(/\n\s*["'”’]\s*$/, "")), trimmed, [ctx.userMessage ?? ctx.message, ctx.heard, openDocOf(ctx)?.content].filter(Boolean).join("\n"))));
     const plain = withoutLookupTalk(withoutInlineAnswers(undated), ctx.userMessage ?? ctx.message);
     const placed = withLaterInPlace(title, plain);
     const cared = withoutOwnTitle(placed, ctx.user?.userName);
