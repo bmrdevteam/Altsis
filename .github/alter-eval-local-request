@@ -1,4 +1,4 @@
-/alter-eval set=office only=of-time-cover,of-time-finish,of-time-meet,of-time-owed,of-time-class,of-mixed-parents
-code=6d78aebaf3d5e8b2bb4c2ee89823a589ca332f9b
+/alter-eval set=office only=of-missing-unnamed,of-time-owed,of-time-finish
+code=80725c9c8c6b9b651781f2a2c2ad2fcb76ad738a
 at=2026-12-31T14:00+09:00
-# 섞인 부탁 (2027-01-01T04:51:04Z)
+# 섞인 부탁 (2027-01-01T05:02:30Z)
