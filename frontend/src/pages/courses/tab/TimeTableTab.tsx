@@ -36,6 +36,7 @@ import style from "style/pages/enrollment.module.scss";
 
 import EditorParser from "editor/EditorParser";
 import Svg from "assets/svg/Svg";
+import { courseIdByTime, courseLabelByTime } from "../courseTimetable";
 
 type Props = { courseList: any[] };
 
@@ -51,39 +52,6 @@ const Timetable = (props: Props) => {
     }
     return () => {};
   }, [currentRegistration]);
-
-  function syllabusLabelByTime(s: any) {
-    let result = {};
-    if (s) {
-      for (let i = 0; i < s.length; i++) {
-        const element = s[i];
-        for (let ii = 0; ii < element.time.length; ii++) {
-          Object.assign(result, {
-            [element.time[ii].label]:
-              element.classTitle + "(" + element.classroom + ")",
-          });
-        }
-      }
-    }
-
-    return result;
-  }
-
-  function syllabusIdByTime(s: any) {
-    let result = {};
-    if (s) {
-      for (let i = 0; i < s.length; i++) {
-        const element = s[i];
-        for (let ii = 0; ii < element.time.length; ii++) {
-          Object.assign(result, {
-            [element.time[ii].label]: element._id,
-          });
-        }
-      }
-    }
-
-    return result;
-  }
 
   return (
     <div className={style.tab_panel}>
@@ -106,8 +74,8 @@ const Timetable = (props: Props) => {
           <EditorParser
             type={"timetable"}
             auth="view"
-            defaultTimetable={syllabusLabelByTime(props.courseList)}
-            idTimetable={syllabusIdByTime(props.courseList)}
+            defaultTimetable={courseLabelByTime(props.courseList)}
+            idTimetable={courseIdByTime(props.courseList)}
             onClickCourse={(id: string) => {
               navigate("/courses/enrolled/" + id);
             }}

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useAuth } from "contexts/authContext";
 import EditorParser from "editor/EditorParser";
 
+import { courseIdByTime, courseLabelByTime } from "pages/courses/courseTimetable";
 import CourseTable from "pages/courses/table/CourseTable";
 import EnrollFilterBar from "pages/courses/EnrollFilterBar";
 import { useCourseListFilter } from "pages/courses/useCourseListFilter";
@@ -48,37 +49,6 @@ const TimeTable = (props: {
   const { currentSeason } = useAuth();
   const [openCourseId, setOpenCourseId] = useState<string>();
 
-  function syllabusToTime(s: any) {
-    let result = {};
-    if (s) {
-      for (let i = 0; i < s.length; i++) {
-        const element = s[i];
-        for (let ii = 0; ii < element.time.length; ii++) {
-          Object.assign(result, {
-            [element.time[ii].label]:
-              element.classTitle + "(" + element.classroom + ")",
-          });
-        }
-      }
-    }
-    return result;
-  }
-
-  function syllabusIdByTime(s: any) {
-    let result = {};
-    if (s) {
-      for (let i = 0; i < s.length; i++) {
-        const element = s[i];
-        for (let ii = 0; ii < element.time.length; ii++) {
-          Object.assign(result, {
-            [element.time[ii].label]: element._id,
-          });
-        }
-      }
-    }
-    return result;
-  }
-
   if (props.selected !== "timeTable") {
     return null;
   }
@@ -88,8 +58,8 @@ const TimeTable = (props: {
       <EditorParser
         type="timetable"
         auth="view"
-        defaultTimetable={syllabusToTime(props.enrolledCourseList)}
-        idTimetable={syllabusIdByTime(props.enrolledCourseList)}
+        defaultTimetable={courseLabelByTime(props.enrolledCourseList)}
+        idTimetable={courseIdByTime(props.enrolledCourseList)}
         onClickCourse={setOpenCourseId}
         data={currentSeason?.formTimetable}
       />
