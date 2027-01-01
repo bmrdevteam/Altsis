@@ -1,4 +1,4 @@
-/** 활동 편집: 첫 저장 뒤에도 「저장」·「공개」의 자리가 그대로다. */
+/** 활동 편집: 첫 저장 뒤에도 「저장」·「공개」의 자리가 그대로이고, 고르는 칸에 이름이 있다. */
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import AltFormBuilder from "./AltFormBuilder";
@@ -33,4 +33,14 @@ test("첫 저장 뒤 「삭제」가 생겨도 「저장」·「공개」는 오
   expect(saveRow()).toEqual(["저장", "공개"]);
   fireEvent.click(within(screen.getByRole("toolbar", { name: "저장" })).getByText("저장"));
   await waitFor(() => expect(saveRow()).toEqual(["삭제", "저장", "공개"]));
+});
+
+test("항목의 종류·입력자와 시작일·마감일 칸에 이름이 있다", () => {
+  open();
+  fireEvent.click(screen.getByRole("button", { name: "항목 추가" }));
+  expect(screen.getByRole("combobox", { name: "항목 종류" })).toBeInTheDocument();
+  expect(screen.getByRole("combobox", { name: "입력하는 사람" })).toBeInTheDocument();
+  fireEvent.click(screen.getAllByText("설정", { selector: "button" }).slice(-1)[0]);
+  expect(screen.getByLabelText("시작일")).toHaveAttribute("type", "datetime-local");
+  expect(screen.getByLabelText("마감일")).toHaveAttribute("type", "datetime-local");
 });
