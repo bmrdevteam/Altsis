@@ -212,9 +212,9 @@ const season = await Season(ACADEMY_ID).create({
   isActivated: true,
   subjects: { label: ["교과", "과목"], data: [["창의융합", "창의융합 프로젝트"]] },
   formEvaluation: [
-    { label: "수행평가", type: "input", combineBy: "term", authOption: "editByTeacher" },
-    { label: "세부 능력 및 특기 사항", type: "input", combineBy: "term", authOption: "editByTeacher" },
-    { label: "점수", type: "input-number", combineBy: "term", authOption: "editByTeacher" },
+    { label: "수행평가", type: "input", combineBy: "term", authOption: "editByTeacher", auth: { edit: { teacher: true, student: false }, view: { teacher: true, student: false } } },
+    { label: "세부 능력 및 특기 사항", type: "input", combineBy: "term", authOption: "editByTeacher", auth: { edit: { teacher: true, student: false }, view: { teacher: true, student: false } } },
+    { label: "점수", type: "input-number", combineBy: "term", authOption: "editByTeacher", auth: { edit: { teacher: true, student: false }, view: { teacher: true, student: false } } },
   ],
   aiSettings: {
     permission: { teacher: true, student: false },

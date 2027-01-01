@@ -105,9 +105,10 @@ for (const [name, width, height] of SIZES) {
     await table.evaluate((node) => node.scrollIntoView({ block: "center" }));
     for (const scroll of [0, 120, "끝"]) {
       const now = await measure(table, scroll);
-      say(`${name} 평가 ${scroll}`, now);
+      const brief = (cells) => cells.map((cell) => `${cell.text || "·"}:${cell.x}~${cell.right}${cell.position === "sticky" ? " 붙음" : ""}${cell.line && ` 선 ${cell.line}`}`).join(" | ");
+      say(`${name} 평가 ${scroll}`, { ...now, head: brief(now.head), body: brief(now.body) });
       const sticky = now.head.findIndex((cell) => cell.text === "이름");
-      for (const index of now.head.keys()) expect(Math.abs(now.head[index].x - now.body[index].x)).toBeLessThanOrEqual(1);
+      for (const index of now.head.keys()) expect.soft(Math.abs(now.head[index].x - now.body[index].x)).toBeLessThanOrEqual(1);
       say(`${name} 평가 ${scroll} 이름 선`, await lineAt(page, table, sticky, "right"));
       say(`${name} 평가 ${scroll} 저장 선`, await lineAt(page, table, -1, "left"));
     }
