@@ -23,6 +23,7 @@ import BoardTransferBar from "./BoardTransferBar";
 import BoardRoleGroups, { TBoardRole } from "./BoardRoleGroups";
 import Popup from "components/popup/Popup";
 import useCloseGuard from "components/popup/useCloseGuard";
+import { PanelButton } from "components/panel/Panel";
 import Input from "components/input/Input";
 import Button from "components/button/Button";
 import Textarea from "components/textarea/Textarea";
@@ -56,7 +57,7 @@ type Props = {
   onDuplicateRequest?: () => void;
 };
 
-/** 알림 설정 줄의 순서. 이름과 설명은 사전(boards:manage.notif)에서 찾는다. */
+/** 알림 설정 줄의 순서. 이름은 사전(boards:manage.notif)에서 찾는다. */
 const NOTIF_KEYS: (keyof TBoardNotificationEvents)[] = [
   "newPost", "boardInvitation", "altFormApprovalRequest", "altFormApprovalResult", "formDeadlineCalendar",
 ];
@@ -643,42 +644,25 @@ const BoardManagePopup = ({
     <Popup
       setState={close}
       title={t("manage.title")}
+      headActions={
+        <>
+          <PanelButton onClick={close}>{t("manage.cancel")}</PanelButton>
+          <PanelButton kind="primary" onClick={handleSubmit} disabled={isSubmitting}>
+            {isSubmitting ? t("manage.saving") : t("manage.save")}
+          </PanelButton>
+        </>
+      }
       closeBtn
       contentScroll
       style={{ maxWidth: "600px", width: "100%" }}
       footer={
-        <div
-          style={{
-            display: "flex",
-            gap: "12px",
-            justifyContent: "space-between",
-          }}
-        >
+        board.isDefault ? undefined : (
           <div>
-            {!board.isDefault && (
-              <Button
-                type="ghost"
-                onClick={handleDelete}
-                disabled={isDeleting}
-                style={{ color: "var(--red)" }}
-              >
-                {isDeleting ? t("manage.deleting") : t("manage.delete")}
-              </Button>
-            )}
-          </div>
-          <div style={{ display: "flex", gap: "12px" }}>
-            <Button type="ghost" onClick={close}>
-              {t("manage.cancel")}
-            </Button>
-            <Button
-              type="ghost"
-              onClick={handleSubmit}
-              disabled={isSubmitting}
-            >
-              {isSubmitting ? t("manage.saving") : t("manage.save")}
+            <Button type="ghost" onClick={handleDelete} disabled={isDeleting} style={{ color: "var(--red)" }}>
+              {isDeleting ? t("manage.deleting") : t("manage.delete")}
             </Button>
           </div>
-        </div>
+        )
       }
     >
       <div>
@@ -739,21 +723,9 @@ const BoardManagePopup = ({
               }}
             />
           ) : (
-            <div>
-              <p
-                style={{
-                  fontSize: 13,
-                  color: "var(--text-color-2)",
-                  marginBottom: 8,
-                  lineHeight: 1.5,
-                }}
-              >
-                {t("manage.link.none")}
-              </p>
-              <Button type="ghost" onClick={() => setShowLinkPicker(true)}>
-                {t("manage.link.button")}
-              </Button>
-            </div>
+            <Button type="ghost" onClick={() => setShowLinkPicker(true)}>
+              {t("manage.link.button")}
+            </Button>
           )}
         </div>
 
@@ -815,19 +787,9 @@ const BoardManagePopup = ({
                   ? t("manage.scopeSeasonOf", { year: board.syllabusMeta.year, term: board.syllabusMeta.term })
                   : t("manage.scopeAll")}
             </p>
-            <p
-              style={{
-                fontSize: "12px",
-                color: "var(--text-color-2)",
-                marginTop: "4px",
-                marginBottom: 0,
-              }}
-            >
-              {t("manage.scopeNote")}
-              {board.scope === "season"
-                ? t("manage.scopeSeasonNote")
-                : ""}
-            </p>
+            {board.scope === "season" && (
+              <p style={{ fontSize: "12px", color: "var(--text-color-2)", marginTop: "4px", marginBottom: 0 }}>{t("manage.scopeSeasonNote")}</p>
+            )}
           </div>
           <div style={{ marginBottom: "16px" }}>
             <Textarea
@@ -868,16 +830,6 @@ const BoardManagePopup = ({
                 {t("manage.blog")}
               </button>
             </div>
-            <p
-              style={{
-                fontSize: "12px",
-                color: "var(--text-color-2)",
-                marginTop: "6px",
-                marginBottom: 0,
-              }}
-            >
-              {t("manage.docsViewNote")}
-            </p>
           </div>
           <div style={{ marginTop: "16px" }}>
             <label
@@ -930,22 +882,13 @@ const BoardManagePopup = ({
         <div style={{ marginBottom: "24px" }}>
           <h4
             style={{
-              marginBottom: "4px",
-              fontSize: "14px",
+              marginBottom: "12px",
+              fontSize: "112px",
               fontWeight: 600,
             }}
           >
             {t("manage.members")}
           </h4>
-          <p
-            style={{
-              fontSize: "12px",
-              color: "var(--text-color-2)",
-              marginBottom: "8px",
-            }}
-          >
-            {t("manage.membersNote")}
-          </p>
           {!board.isDefault && <BoardRoleGroups groups={members.groups} onRemove={(role) => removeRole(role, "members")} />}
 
           <input
@@ -999,22 +942,13 @@ const BoardManagePopup = ({
         <div>
           <h4
             style={{
-              marginBottom: "4px",
-              fontSize: "14px",
+              marginBottom: "12px",
+              fontSize: "112px",
               fontWeight: 600,
             }}
           >
             {t("manage.writers")}
           </h4>
-          <p
-            style={{
-              fontSize: "12px",
-              color: "var(--text-color-2)",
-              marginBottom: "8px",
-            }}
-          >
-            {t("manage.writersNote")}
-          </p>
           {!board.isDefault && <BoardRoleGroups groups={writers.groups} onRemove={(role) => removeRole(role, "writers")} />}
 
           {members.users.length > 0 ? (
@@ -1080,22 +1014,13 @@ const BoardManagePopup = ({
         <div style={{ marginTop: "24px" }}>
           <h4
             style={{
-              marginBottom: "4px",
-              fontSize: "14px",
+              marginBottom: "12px",
+              fontSize: "112px",
               fontWeight: 600,
             }}
           >
             {t("manage.notifTitle")}
           </h4>
-          <p
-            style={{
-              fontSize: "12px",
-              color: "var(--text-color-2)",
-              marginBottom: "12px",
-            }}
-          >
-            {t("manage.notifNote")}
-          </p>
           <div
             style={{
               display: "flex",
@@ -1112,21 +1037,8 @@ const BoardManagePopup = ({
                   justifyContent: "space-between",
                 }}
               >
-                <div>
-                  <div style={{ fontSize: "13px", fontWeight: 500 }}>
-                    {t(`manage.notif.${key}.label`)}
-                  </div>
-                  <div
-                    style={{
-                      fontSize: "11px",
-                      color: "var(--text-color-2)",
-                      marginTop: "2px",
-                    }}
-                  >
-                    {t(`manage.notif.${key}.desc`)}
-                  </div>
-                </div>
-                <ToggleSwitch ariaLabel={t(`manage.notif.${key}.label`)}
+                <div style={{ fontSize: "13px", fontWeight: 500 }}>{t(`manage.notif.${key}`)}</div>
+                <ToggleSwitch ariaLabel={t(`manage.notif.${key}`)}
                   checked={notifEvents[key]}
                   onChange={(v) =>
                     setNotifEvents((prev) => ({ ...prev, [key]: v }))
@@ -1140,10 +1052,7 @@ const BoardManagePopup = ({
         {/* 채팅 설정 */}
         {schoolChatEnabled && (
           <div style={{ marginTop: "24px" }}>
-            <h4 style={{ marginBottom: "4px", fontSize: "14px", fontWeight: 600 }}>{t("manage.chatTitle")}</h4>
-            <p style={{ fontSize: "12px", color: "var(--text-color-2)", marginBottom: "12px" }}>
-              {t("manage.chatNote")}
-            </p>
+            <h4 style={{ marginBottom: "12px", fontSize: "14px", fontWeight: 600 }}>{t("manage.chatTitle")}</h4>
             <div
               style={{
                 display: "flex",
@@ -1151,20 +1060,7 @@ const BoardManagePopup = ({
                 justifyContent: "space-between",
               }}
             >
-              <div>
-                <div style={{ fontSize: "13px", fontWeight: 500 }}>
-                  {t("manage.chatOn")}
-                </div>
-                <div
-                  style={{
-                    fontSize: "11px",
-                    color: "var(--text-color-2)",
-                    marginTop: "2px",
-                  }}
-                >
-                  {t("manage.chatOnNote")}
-                </div>
-              </div>
+              <div style={{ fontSize: "13px", fontWeight: 500 }}>{t("manage.chatOn")}</div>
               <ToggleSwitch ariaLabel={t("manage.chatOn")} checked={chatEnabled} onChange={(v) => setChatEnabled(v)} />
             </div>
             {chatEnabled && (

@@ -32,6 +32,12 @@
       min-width: 0;
     }
 
+    .actions {
+      display: flex;
+      gap: 8px;
+      margin: -4px 12px -4px 8px;
+    }
+
     .x {
       display: block;
       padding: 0;

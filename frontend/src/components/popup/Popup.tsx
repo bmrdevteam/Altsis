@@ -38,6 +38,8 @@ type Props = {
   footer?: JSX.Element | JSX.Element[];
   setState: any;
   title?: ReactNode;
+  /** 제목 옆에 두는 실행 단추(저장·취소). 긴 창에서도 늘 보인다 */
+  headActions?: ReactNode;
   style?: CSSProperties;
   closeBtn?: boolean;
   borderRadius?: string;
@@ -152,6 +154,7 @@ const Popup = (props: Props) => {
           <div className={style.title} id={props.title ? nameId : undefined} data-popup-title>
             {props.title}
           </div>
+          {props.headActions && <div className={style.actions}>{props.headActions}</div>}
           {props.closeBtn && (
             <button
               type="button"
