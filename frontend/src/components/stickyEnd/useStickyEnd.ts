@@ -1,6 +1,7 @@
 /**
  * 표가 상자보다 넓어 옆으로 넘길 때, 줄 끝의 실행 칸(수정·저장·자세히…)을 오른쪽에 붙여 둔다.
  * 붙이기는 표의 data-sticky-end와 stickyEnd.scss가 한다. 넘치지 않는 표는 아무것도 바뀌지 않는다.
+ * 왼쪽에 남는 칸(sticky)은 표의 스타일이 붙이고, 여기서는 그 칸이 다른 칸을 가리는 동안만 data-sticky-start-edge를 단다.
  */
 import { RefObject, useLayoutEffect } from "react";
 import "./stickyEnd.scss";
@@ -10,7 +11,7 @@ const MAX_SHARE = 0.4;
 /** stickyEnd.scss가 아는 칸 수 */
 const MAX_COLUMNS = 4;
 
-type TEndColumn = { type: string; stickyEnd?: boolean };
+type TEndColumn = { type: string; stickyEnd?: boolean; sticky?: boolean };
 
 const isAction = ({ type, stickyEnd }: TEndColumn) => stickyEnd || type === "button" || type === "rowEdit";
 
@@ -34,8 +35,14 @@ export const stickyOffsets = (widths: number[], available: number, content: numb
 export const coversCells = ({ scrollLeft, clientWidth, scrollWidth }: Pick<HTMLElement, "scrollLeft" | "clientWidth" | "scrollWidth">) =>
   scrollLeft + clientWidth < scrollWidth - 1;
 
+const headCells = (table: HTMLTableElement) => Array.from(table.tHead?.rows[table.tHead.rows.length - 1]?.cells ?? []);
+
+/** 왼쪽에 남는 칸이 지금 다른 칸을 가리고 있는가(제자리를 지나 넘겼는가). @param before 그 칸 앞에 있는 칸들의 너비 */
+export const coversFromStart = (scrollLeft: number, before: number[]) =>
+  scrollLeft > before.reduce((sum, width) => sum + width, 0) + 1;
+
 const headWidths = (table: HTMLTableElement, count: number): number[] => {
-  const cells = Array.from(table.tHead?.rows[table.tHead.rows.length - 1]?.cells ?? []);
+  const cells = headCells(table);
   if (cells.length <= count) return []; // 휴대폰의 카드 보기에는 머리 줄이 없다
   return cells.slice(-count).reverse().map((cell) => cell.getBoundingClientRect().width);
 };
@@ -78,6 +85,23 @@ const useStickyEnd = (tableRef: RefObject<HTMLTableElement>, columns: TEndColumn
       table.removeAttribute("data-sticky-end-edge");
     };
   }, [tableRef, count, shape]);
+
+  const start = columns.findIndex(({ sticky }) => sticky);
+  useLayoutEffect(() => {
+    const table = tableRef.current;
+    const box = table?.parentElement;
+    if (!table || !box || start === -1) return;
+    const edge = () => {
+      const before = headCells(table).slice(0, start).map((cell) => cell.getBoundingClientRect().width);
+      table.toggleAttribute("data-sticky-start-edge", coversFromStart(box.scrollLeft, before));
+    };
+    edge();
+    box.addEventListener("scroll", edge, { passive: true });
+    return () => {
+      box.removeEventListener("scroll", edge);
+      table.removeAttribute("data-sticky-start-edge");
+    };
+  }, [tableRef, start]);
 };
 
 export default useStickyEnd;
