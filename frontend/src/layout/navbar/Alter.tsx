@@ -17,7 +17,7 @@ const Alter = () => {
   } = useAlter();
 
   const enabled = useAlterEnabled();
-  useNavbarPanel(isOpen, close);
+  useNavbarPanel("alter", isOpen, () => close());
 
   if (!enabled) return null;
 

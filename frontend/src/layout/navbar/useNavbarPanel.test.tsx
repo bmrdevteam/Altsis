@@ -5,9 +5,11 @@ import { join } from "path";
 import NavbarIconButton from "./NavbarIconButton";
 import useNavbarPanel from "./useNavbarPanel";
 
-const Panel = ({ icon, label }: { icon: "notification" | "chat"; label: string }) => {
+const Panel = ({ icon, label, stays }: { icon: "notification" | "chat"; label: string; stays?: boolean }) => {
   const [open, setOpen] = useState(false);
-  useNavbarPanel(open, () => setOpen(false));
+  useNavbarPanel(label === "Alter" ? "alter" : icon, open, (opener) => {
+    if (!stays || opener !== "alter") setOpen(false);
+  });
   return <NavbarIconButton icon={icon} label={label} count={0} open={open} onClick={() => setOpen((now) => !now)} />;
 };
 
@@ -39,6 +41,21 @@ describe("상단바의 창은 한 번에 하나만 열린다", () => {
     press("알림");
     expect([isOpen("알림"), isOpen("메시지")]).toEqual([true, false]);
   });
+});
+
+it("크게 연 메시지는 Alter를 열어도 남고, 알림을 열면 둘 다 닫힌다", () => {
+  render(
+    <>
+      <Panel icon="notification" label="알림" />
+      <Panel icon="chat" label="메시지" stays />
+      <Panel icon="chat" label="Alter" />
+    </>
+  );
+  press("메시지");
+  press("Alter");
+  expect([isOpen("메시지"), isOpen("Alter")]).toEqual([true, true]);
+  press("알림");
+  expect([isOpen("알림"), isOpen("메시지"), isOpen("Alter")]).toEqual([true, false, false]);
 });
 
 it("안 읽은 수는 단추의 이름에도 들어간다", () => {

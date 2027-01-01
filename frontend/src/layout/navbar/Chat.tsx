@@ -307,7 +307,11 @@ const Chat = () => {
     setChatWindowActive(false);
     if (!options?.skipReload) loadRooms();
   };
-  useNavbarPanel(chatWindowActive, closePanel);
+  // 크게 연 메시지 위에서는 보고 있는 방을 Alter에게 물을 수 있게 남는다.
+  const chatIsWideRef = useRef(false);
+  useNavbarPanel("chat", chatWindowActive, (opener) => {
+    if (opener !== "alter" || !chatIsWideRef.current) closePanel();
+  });
 
   const handleChatIconClick = () => {
     openDirectSeqRef.current += 1;
@@ -355,6 +359,7 @@ const Chat = () => {
           boardRooms={boardRooms}
           archivedRooms={archivedRooms}
           socket={socket}
+          isWideRef={chatIsWideRef}
           onClose={closePanel}
           onRoomSelect={handleRoomSelect}
           onRoomUpdated={(updatedRoom) => {

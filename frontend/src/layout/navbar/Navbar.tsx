@@ -18,7 +18,7 @@ const Navbar = (props: Props) => {
   const { currentUser, currentRegistration, changeRegistration, currentSchool } =
     useAuth();
   const { isOpen, open, close } = useCommandPalette();
-  useNavbarPanel(isOpen, close);
+  useNavbarPanel("search", isOpen, () => close());
 
   const isMac =
     typeof navigator !== "undefined" && /Mac/.test(navigator.userAgent);

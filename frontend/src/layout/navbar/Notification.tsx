@@ -57,7 +57,7 @@ const Notification = () => {
   const [notificationContentActive, setNotificationContentActive] =
     useState(false);
 
-  useNavbarPanel(notificationContentActive, () => setNotificationContentActive(false));
+  useNavbarPanel("notification", notificationContentActive, () => setNotificationContentActive(false));
 
   const [soundEnabled, setSoundEnabled] = useState(true);
 
