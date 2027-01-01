@@ -105,8 +105,8 @@ const open = async (props = {}) => {
 };
 const write = (value: string) =>
   fireEvent.change(screen.getByRole("textbox"), { target: { value } });
-/** 넓은 화면의 단추 줄과 좁은 화면의 안내 카드 단추 줄 */
-const bars = { rail: ".formActionRail", banner: ".reviewBannerActions" };
+/** 기본 디자인의 넓은 화면 단추 줄과 좁은 화면의 안내 카드 단추 줄, 새 디자인의 머리 줄 */
+const bars = { rail: ".formActionRail", banner: ".reviewBannerActions", head: ".head .formActionRail" };
 const buttons = (bar: string) =>
   Array.from(document.querySelectorAll<HTMLButtonElement>(`${bar} button`));
 const words = (bar: string) =>
@@ -132,7 +132,11 @@ beforeEach(() => {
 });
 afterEach(() => jest.restoreAllMocks());
 
-describe.each(Object.entries(bars))("%s", (_name, bar) => {
+describe.each(Object.entries(bars))("%s", (name, bar) => {
+  beforeEach(() => {
+    mockDesignStyle = name === "head" ? "modern" : "basic";
+  });
+
   test("「지우기 확인」 자리를 빠르게 더 눌러도 제출되지 않는다", async () => {
     await open();
     write("쓰던 글");
@@ -175,6 +179,33 @@ describe.each(Object.entries(bars))("%s", (_name, bar) => {
     expect(after).toContain("삭제");
     expect(after[after.length - fromEnd]).toBe("제출");
     expect(buttons(bar)[after.length - fromEnd]).toBeDisabled();
+  });
+});
+
+describe("새 디자인: 단추는 화면 위에 붙는 머리 줄 한 곳에만 있다", () => {
+  const submits = () => screen.getAllByRole("button", { name: /제출/ });
+  const before = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+  beforeEach(() => {
+    mockDesignStyle = "modern";
+  });
+
+  test("뒤로·임시 저장·제출이 첫 문항보다 위에 있고, 저장 상태 글은 문항 위에 남는다", async () => {
+    await open();
+    write("쓰던 글");
+    expect(submits()).toHaveLength(1);
+    const bar = submits()[0].closest(".head") as HTMLElement;
+    expect(bar.parentElement).toHaveClass("rendererContainer"); // 화면 전체를 구르는 동안 붙어 있으려면 가장 바깥에 있어야 한다
+    expect(bar).toContainElement(screen.getByRole("button", { name: "활동 목록으로" }));
+    expect(before(bar, screen.getByRole("textbox"))).toBe(true);
+    expect(await screen.findByText(/이 브라우저에 저장됨/)).toBeInTheDocument();
+  });
+
+  test("낸 응답을 고치는 동안의 취소·제출도 머리 줄에만 있다", async () => {
+    mockRows = [row({ isDraft: false })];
+    await open({ initialViewMode: "review" });
+    await clickAt(bars.head, words(bars.head).indexOf("수정"));
+    expect(words(bars.head)).toEqual(["취소", "삭제", "제출"]);
+    expect(screen.getAllByRole("button", { name: "취소" })).toHaveLength(1);
   });
 });
 

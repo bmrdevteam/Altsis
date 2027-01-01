@@ -7503,8 +7503,7 @@ tbody tr:hover .actionCell {
   }
 
   .rendererHeader,
-  .questionItem,
-  .formActionRail {
+  .questionItem {
     background: var(--card-bg);
     /* 다른 보드 카드처럼 그림자 대신 테두리 */
     border: var(--border-default);
@@ -7825,20 +7824,16 @@ tbody tr:hover .actionCell {
     grid-column: 2;
   }
 
-  .formActionRail {
-    grid-column: 3;
-  }
-
   .rendererOutline {
     grid-column: 1;
     grid-row: 1 / span 2;
     position: sticky;
-    top: 16px;
+    top: var(--builder-stick, 16px);
     align-self: start;
     display: flex;
     flex-direction: column;
     gap: 2px;
-    max-height: calc(100vh - 32px);
+    max-height: calc(100vh - 144px);
     overflow-y: auto;
     padding: 10px;
     border: var(--border-default);
@@ -7973,7 +7968,7 @@ tbody tr:hover .actionCell {
 
   /* 질문 카드: 번호와 지금 보는 질문 */
   .questionWithAssessment {
-    scroll-margin-top: 16px;
+    scroll-margin-top: 72px;
   }
 
   .questionLabel:has(> .fieldNumber) {
@@ -8011,8 +8006,8 @@ tbody tr:hover .actionCell {
 /* ─── 새 디자인 스타일(베타): 보드 하위 화면 맞추기 ───
  * 활동 편집·응답 작성·응답 보기가 문서 화면과 같은 규칙을 쓴다.
  * - 왼쪽 선: 가운데 정렬·안쪽 여백을 빼고 보드 머리 띠와 같은 선에서 시작한다.
- * - 뒤로가기: 테두리 상자·화살표만 대신 「‹ 활동」 글자 단추를 제목 위 줄에 둔다.
- * - 제출: 오른쪽 막대 대신 화면 아래에 붙는 줄에 둔다. 활동 편집의 저장·공개는 위에 붙는 머리 줄에 있다(builderHead.module.scss). */
+ * - 뒤로가기: 테두리 상자·화살표만 대신 「‹ 활동」 글자 단추를 둔다.
+ * - 저장·공개·제출: 뒤로가기와 함께 위에 붙는 머리 줄에 있다(builderHead.module.scss). */
 :global(:root[data-style="modern"]) {
   /* 오른쪽도 머리 띠 끝까지 쓴다(폭 제한을 두면 왼쪽으로 붙인 뒤 오른쪽만 비어 보인다) */
   .builderBody,
@@ -8038,17 +8033,12 @@ tbody tr:hover .actionCell {
     }
   }
 
-  /* 뒤로가기 줄 */
   .rendererHeader,
   .titleCard {
     flex-wrap: wrap;
   }
 
-  .subPageBackRow {
-    flex: 0 0 100%;
-    display: flex;
-  }
-
+  /* 뒤로가기 */
   .rendererCardBack,
   .backBtn.sheetBackBtn {
     display: inline-flex;
@@ -8075,38 +8065,17 @@ tbody tr:hover .actionCell {
     margin-top: 0;
   }
 
-  .builderSaveBar {
+  /* 머리 줄 안의 단추들 */
+  .builderSaveBar,
+  .formActionRail {
+    position: static;
     display: flex;
-    flex-wrap: wrap;
+    flex-flow: row wrap;
     justify-content: flex-end;
     gap: 8px;
-  }
-
-  /* 아래에 붙는 작업 줄 */
-  .formActionRail {
-    position: sticky;
-    top: auto;
-    bottom: 12px;
-    z-index: 5;
-    display: flex;
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 8px;
-    margin-top: 12px;
-    padding: 8px;
-    border: var(--border-default);
-    border-radius: 14px;
-    background: var(--card-bg);
-    /* 본문 위에 떠 있는 줄이라 그림자를 쓴다 */
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
-  }
-
-  .formActionRail {
-    grid-column: 2;
-    grid-row: 3;
-    align-self: end;
+    padding: 0;
+    background: none;
+    box-shadow: none;
   }
 
   .railActionBtn,
