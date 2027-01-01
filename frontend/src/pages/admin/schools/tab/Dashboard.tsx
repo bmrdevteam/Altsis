@@ -428,7 +428,7 @@ const StorageSection = ({ stats }: { stats: TStorageStat[] }) => {
   const maxSize = Math.max(...stats.map((d) => d.totalSize), 1);
 
   return (
-    <section className={style.section} aria-label={i18n.t("admin:dashboard.s3")}>
+    <section className={`${style.section} ${style.storageSection}`} aria-label={i18n.t("admin:dashboard.s3")}>
       <h3 className={style.sectionTitle}>
         {i18n.t("admin:dashboard.s3")}
         <span className={style.sectionSubLabel}>{i18n.t("admin:dashboard.academyWide")}</span>
@@ -474,7 +474,7 @@ const StorageSection = ({ stats }: { stats: TStorageStat[] }) => {
                 }`}
                 aria-hidden
               />
-              <span className={style.storageName}>{storageCategoryLabel(stat.key, stat.name)}</span>
+              <span className={style.storageName} title={storageCategoryLabel(stat.key, stat.name)}>{storageCategoryLabel(stat.key, stat.name)}</span>
             </div>
             <div className={style.storageBarWrap}>
               <div className={style.barTrack}>
