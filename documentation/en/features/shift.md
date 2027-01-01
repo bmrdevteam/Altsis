@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-2cfd9eed6572125f -->
+<!-- guide-source-ko: sha256-733178d37d72af76 -->
 # Work together
 
 ## Activities and sign-ups <!-- activity board -->
@@ -59,7 +59,7 @@ Approve absence notes and requests in order.
 - Add people who only need to read it to the circulation.
 - See only what is waiting for you, and process up to 50 at once.
 - Type quantities and unit prices, and amounts and totals fill in. Once a purchase request is approved, write the expense report straight from it.
-- Make a “Print form”, and each response shows as a one-page document with its approval box. Print many together.
+- Turn on “Output”, and each response shows as a one-page document with its approval box. Print many together.
 - Add approved responses straight to student records.
 
 **Good to know**

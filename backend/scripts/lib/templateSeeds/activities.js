@@ -34,6 +34,7 @@ export const ACTIVITY_TEMPLATES = Object.freeze({
       field("file", "첨부 파일"),
       approval("결재", "부장", "교감", "교장"),
       circulation(),
+      field("text", "문서 번호", REPLY),
     ],
   },
   "activity-purchase.json": {
