@@ -6,6 +6,7 @@ import LookFrame from "components/samples/LookFrame";
 import { readPicture } from "components/deck/picture";
 import usePickPicture from "components/drive/attach/usePickPicture";
 import LinkDialog from "components/editorRibbon/LinkDialog";
+import { canAutoFocusInput } from "utils/touchInput";
 import { TBook } from "./book";
 import type { TBookEngine } from "./bookEngine";
 import { dataUrl } from "./dataUrl";
@@ -38,24 +39,44 @@ export type TSheetEditorHandle = {
 type Props = {
   /** 열 책. 다른 책으로 바뀌면 새로 연다. */
   book: TBook;
+  /** 화면을 혼자 쓰는 시트면, 다 열린 뒤 바로 칠 수 있게 초점을 둔다 */
+  focusOnOpen?: boolean;
   onEdit?: () => void;
+  /** 칸에 치던 글을 Esc로 버렸다. 그 글 때문에 부른 onEdit의 수만큼 없던 일로 친다 */
+  onTakeBack?: (edits: number) => void;
   /** 고친 뒤 칸이 사라질 때 마지막 내용을 넘긴다 */
   onClose?: (book: TBook) => void;
 };
 
 /** 시트를 고치는 칸 */
-const SheetEditor = forwardRef<TSheetEditorHandle, Props>(({ book, onEdit, onClose }, ref) => {
+const SheetEditor = forwardRef<TSheetEditorHandle, Props>(({ book, focusOnOpen = false, onEdit, onTakeBack, onClose }, ref) => {
   const { t } = useTranslation("editor");
   const host = useRef<HTMLDivElement>(null);
   const engine = useRef<TBookEngine | null>(null);
   const onEditRef = useRef(onEdit);
   onEditRef.current = onEdit;
+  const onTakeBackRef = useRef(onTakeBack);
+  onTakeBackRef.current = onTakeBack;
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   const edited = useRef(false);
   const markEdited = () => {
     edited.current = true;
     onEditRef.current?.();
+  };
+  /** 칸에 치는 동안 알린 수와, 치기 전에 고친 것이 있었는지 */
+  const typing = useRef({ marks: 0, before: false });
+  const markTyping = () => {
+    if (!typing.current.marks) typing.current.before = edited.current;
+    typing.current.marks += 1;
+    markEdited();
+  };
+  const endTyping = (kept: boolean) => {
+    const { marks, before } = typing.current;
+    typing.current.marks = 0;
+    if (kept || !marks) return;
+    edited.current = before;
+    onTakeBackRef.current?.(marks);
   };
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
   const [attempt, setAttempt] = useState(0);
@@ -103,11 +124,15 @@ const SheetEditor = forwardRef<TSheetEditorHandle, Props>(({ book, onEdit, onClo
           book,
           colors: readSheetColors(box),
           language: i18n.language === "en" ? "en" : "ko",
+          // 손가락으로 쓰는 기기에서는 화면 키보드가 시트를 덮는다
+          focusOnOpen: focusOnOpen && canAutoFocusInput(),
           onEdit: () => {
+            typing.current.marks = 0;
             onChanged.current();
             markEdited();
           },
-          onTyping: markEdited,
+          onTyping: markTyping,
+          onTypingEnd: endTyping,
         });
         engine.current = mounted;
         setState("ready");
@@ -125,7 +150,7 @@ const SheetEditor = forwardRef<TSheetEditorHandle, Props>(({ book, onEdit, onClo
       if (!edited.current || !report) return closing.dispose();
       closing.read().then(report).catch(console.error).finally(closing.dispose);
     };
-  }, [book, attempt]);
+  }, [book, attempt, focusOnOpen]);
 
   useEffect(() => {
     if (state === "ready" && host.current) {

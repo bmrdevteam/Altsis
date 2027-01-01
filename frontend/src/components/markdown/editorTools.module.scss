@@ -232,7 +232,7 @@
 // 도구에서 일이 실패했을 때의 짧은 알림(파일을 만들지 못함 등)
 .footerError {
   font-size: 12px;
-  color: var(--status-error);
+  color: var(--status-error-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

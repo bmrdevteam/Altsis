@@ -5,16 +5,20 @@
  */
 import { logger } from "../log/logger.js";
 import { AIUsageLog, Registration, RequestStat, Season, Syllabus } from "../models/index.js";
+import { dayKey, startOfDayUtc } from "../utils/schoolTime.js";
 import { sumAcademyStorageBytes } from "./academyStorage.js";
+import { loadSchoolTimeZone } from "./academyTimeZone.js";
 import { LOGGED_ALT_TOKENS, loggedAltTokens, TOKENS_PER_ALT } from "../constants/aiAltRates.js";
 import {
   aggregateAiDaily,
   aggregateAiPeriodDetails,
   aggregateTraffic,
   buildFieldDeltas,
+  countStudentsAndTeachers,
+  countStudentsByGrade,
   getDateKeys,
   getPreviousDateKeys,
-  toDateKey,
+  previousSeasonsOf,
 } from "./schoolDashboard.js";
 
 /**
@@ -38,7 +42,7 @@ export const buildSchoolDashboard = async (academyId, schoolId, { period, scope,
 
   const registrations = await Registration(academyId)
     .find({ season: { $in: allSeasonIds } })
-    .select("season role grade")
+    .select("season user role grade")
     .lean();
 
   const seasonStats = seasons.map((season) => {
@@ -59,23 +63,11 @@ export const buildSchoolDashboard = async (academyId, schoolId, { period, scope,
     activeSeasonIds.some((id) => id.toString() === r.season.toString())
   );
   const summary = {
-    totalStudents: activeRegs.filter((r) => r.role === "student").length,
-    totalTeachers: activeRegs.filter((r) => r.role === "teacher").length,
+    ...countStudentsAndTeachers(activeRegs),
+    studentsByGrade: countStudentsByGrade(activeRegs, activeSeasons),
     totalCourses: 0,
     totalEnrollments: 0,
   };
-
-  // 활성 학기 학생의 학년별 인원. 학년을 적지 않은 학생은 grade가 빈 글자다.
-  const byGrade = new Map();
-  for (const { role, grade } of activeRegs) {
-    if (role !== "student") continue;
-    // 「1」과 「1학년」을 섞어 적은 학교에서 한 학년이 두 줄로 나왔다(2026-12-26 of-school-stats-real).
-    const key = String(grade || "").trim().replace(/^(\d+)\D*$/, "$1");
-    byGrade.set(key, (byGrade.get(key) || 0) + 1);
-  }
-  summary.studentsByGrade = [...byGrade]
-    .map(([grade, count]) => ({ grade, count }))
-    .sort((a, b) => !a.grade - !b.grade || a.grade.localeCompare(b.grade, "ko", { numeric: true }));
 
   const syllabuses = await Syllabus(academyId)
     .find({ season: { $in: activeSeasonIds } })
@@ -88,41 +80,25 @@ export const buildSchoolDashboard = async (academyId, schoolId, { period, scope,
     0
   );
 
-  // Previous season comparison (seasons sorted year desc — next entry is older)
   let previousSummary = null;
-  const comparisonBase = activeSeasons[0] || seasons[0] || null;
-  if (comparisonBase) {
-    const baseIdx = seasons.findIndex(
-      (s) => s._id.toString() === comparisonBase._id.toString()
-    );
-    const prevSeason =
-      baseIdx >= 0 && baseIdx < seasons.length - 1
-        ? seasons[baseIdx + 1]
-        : null;
-
-    if (prevSeason) {
-      const prevRegs = registrations.filter(
-        (r) => r.season.toString() === prevSeason._id.toString()
-      );
-      const prevSyllabuses = await Syllabus(academyId)
-        .find({ season: prevSeason._id })
-        .select("count")
-        .lean();
-      previousSummary = {
-        totalStudents: prevRegs.filter((r) => r.role === "student").length,
-        totalTeachers: prevRegs.filter((r) => r.role === "teacher").length,
-        totalCourses: prevSyllabuses.length,
-        totalEnrollments: prevSyllabuses.reduce(
-          (s, syl) => s + (syl.count || 0),
-          0
-        ),
-      };
-    }
+  const previousIds = previousSeasonsOf(seasons).map((s) => s._id);
+  if (previousIds.length > 0) {
+    const previousKeys = new Set(previousIds.map(String));
+    const prevSyllabuses = await Syllabus(academyId)
+      .find({ season: { $in: previousIds } })
+      .select("count")
+      .lean();
+    previousSummary = {
+      ...countStudentsAndTeachers(registrations.filter((r) => previousKeys.has(String(r.season)))),
+      totalCourses: prevSyllabuses.length,
+      totalEnrollments: prevSyllabuses.reduce((s, syl) => s + (syl.count || 0), 0),
+    };
   }
 
   // ── 2. Traffic Stats (academy-wide; RequestStat has no school field) ──
-  const currentDates = getDateKeys(period);
-  const previousDates = getPreviousDateKeys(period);
+  // 접속은 UTC 하루의 합계로만 쌓여 있어(usage/meter.js usageDay) 학교의 하루로 다시 가를 수 없다.
+  const currentDates = getDateKeys(period, "UTC");
+  const previousDates = getPreviousDateKeys(period, "UTC");
   let trafficStats = [];
   let previousTrafficAgg = null;
   try {
@@ -180,29 +156,30 @@ export const buildSchoolDashboard = async (academyId, schoolId, { period, scope,
   };
   let previousAiAgg = null;
   try {
-    const windowStart = new Date();
-    windowStart.setUTCHours(0, 0, 0, 0);
-    windowStart.setUTCDate(windowStart.getUTCDate() - (period * 2 - 1));
+    // 기록마다 시각이 있으므로 학교의 하루로 묶는다(플랜 화면의 「오늘」과 같다).
+    const zone = await loadSchoolTimeZone(academyId);
+    const aiDates = getDateKeys(period, zone);
+    const previousAiDates = getPreviousDateKeys(period, zone);
 
     const recentLogs = await AIUsageLog(academyId)
-      .find({ createdAt: { $gte: windowStart } })
+      .find({ createdAt: { $gte: startOfDayUtc(previousAiDates[0], zone) } })
       .select(
         "user userId userName feature model provider totalTokens altTokens promptTokens candidatesTokens thoughtsTokens createdAt"
       )
       .lean();
 
     const currentDailyMap = {};
-    for (const key of currentDates) {
+    for (const key of aiDates) {
       currentDailyMap[key] = { date: key, requests: 0, totalTokens: 0, altTokens: 0 };
     }
     const previousDailyMap = {};
-    for (const key of previousDates) {
+    for (const key of previousAiDates) {
       previousDailyMap[key] = { date: key, requests: 0, totalTokens: 0, altTokens: 0 };
     }
 
     const periodLogs = [];
     for (const log of recentLogs) {
-      const key = toDateKey(new Date(log.createdAt));
+      const key = dayKey(log.createdAt, zone);
       if (currentDailyMap[key]) {
         currentDailyMap[key].requests++;
         currentDailyMap[key].totalTokens += log.totalTokens || 0;
@@ -215,9 +192,9 @@ export const buildSchoolDashboard = async (academyId, schoolId, { period, scope,
       }
     }
 
-    aiUsage.daily = currentDates.map((d) => currentDailyMap[d]);
+    aiUsage.daily = aiDates.map((d) => currentDailyMap[d]);
     previousAiAgg = aggregateAiDaily(
-      previousDates.map((d) => previousDailyMap[d])
+      previousAiDates.map((d) => previousDailyMap[d])
     );
 
     const details = aggregateAiPeriodDetails(periodLogs, 10);

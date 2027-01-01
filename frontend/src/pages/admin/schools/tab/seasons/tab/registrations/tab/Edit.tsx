@@ -33,7 +33,7 @@ import style from "style/pages/admin/schools.module.scss";
 // components
 import Input from "components/input/Input";
 import Popup from "components/popup/Popup";
-import Button from "components/button/Button";
+import { PanelButton } from "components/panel/Panel";
 import Select from "components/select/Select";
 
 import _ from "lodash";
@@ -109,14 +109,14 @@ function Basic(props: Props) {
       title={`${props.registrationData.userName}(${props.registrationData.userId})`}
       setState={props.setPopupActive}
       style={{
-        maxWidth: "300px",
+        maxWidth: "360px",
         width: "100%",
       }}
       closeBtn
       contentScroll
-      footer={
-        <Button
-          type={"ghost"}
+      headActions={
+        <PanelButton
+          kind="primary"
           onClick={() => {
             RegistrationAPI.URegistration({
               params: { _id: props.registrationData._id },
@@ -141,8 +141,8 @@ function Basic(props: Props) {
               });
           }}
         >
-          {i18n.t("admin:c.edit")}
-        </Button>
+          {i18n.t("common:action.save")}
+        </PanelButton>
       }
     >
       <div

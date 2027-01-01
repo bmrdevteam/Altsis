@@ -31,7 +31,7 @@ const QuizSettingsPanel = ({ value, onChange }: Props) => {
   const setExam = (patch: Partial<TQuizExamSettings>) => onChange({ ...value, exam: { ...exam, ...patch } });
   const reveal = (name: "scoreReveal" | "answerReveal", choices: string[]) => (
     <Row label={i18n.t(`forms:builder.settings.${name}`)} hint={i18n.t(`forms:builder.settings.${name}Hint`)}>
-      <select className={boardStyle.settingsNestedSelect} value={value[name]} onChange={(e) => onChange({ ...value, [name]: e.target.value } as TQuizSettings)}>
+      <select aria-label={i18n.t(`forms:builder.settings.${name}`)} className={boardStyle.settingsNestedSelect} value={value[name]} onChange={(e) => onChange({ ...value, [name]: e.target.value } as TQuizSettings)}>
         {choices.map((choice) => (
           <option key={choice} value={choice}>
             {i18n.t(`forms:builder.settings.${choice}` as "forms:builder.settings.immediately")}

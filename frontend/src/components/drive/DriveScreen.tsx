@@ -55,7 +55,7 @@ const BoardPicker = ({ boards, onGo }: { boards: TDriveSpace[]; onGo: (id: strin
 const DriveScreen = ({ received }: { received: (canSave: boolean) => ReactNode }) => {
   const { search } = useLocation();
   const { place, go } = useDrivePlace();
-  const { spaces, scope } = useDriveSpaces([BOARDS, RECEIVED, TRASH].includes(place.drive) ? "" : place.drive);
+  const { spaces, failed, reload, scope } = useDriveSpaces([BOARDS, RECEIVED, TRASH].includes(place.drive) ? "" : place.drive);
   const { version, changed } = useDriveChanges();
   const narrow = useNarrow();
   const [lost, setLost] = useState("");
@@ -103,6 +103,17 @@ const DriveScreen = ({ received }: { received: (canSave: boolean) => ReactNode }
       <p className={style.note} role="status">
         {i18n.t("boards:drive.loading")}
       </p>
+    );
+  }
+
+  // 읽지 못한 것을 「볼 수 있는 보드가 없습니다」로 알리지 않는다.
+  if (failed) {
+    return (
+      <DriveEmpty icon="file" title={i18n.t("boards:drive.loadFailed")}>
+        <button type="button" className={style.button} onClick={reload}>
+          {i18n.t("boards:drive.retryLoad")}
+        </button>
+      </DriveEmpty>
     );
   }
 

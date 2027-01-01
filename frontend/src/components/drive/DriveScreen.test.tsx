@@ -88,6 +88,32 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+it("자리를 읽지 못하면 보드가 없다고 하지 않고 다시 불러오게 한다", async () => {
+  api.RSpaces.mockRejectedValueOnce({ response: { status: 504 } });
+  await open();
+  expect(screen.getByText("드라이브를 불러오지 못했습니다")).toBeTruthy();
+  expect(screen.queryByText("볼 수 있는 보드가 없습니다")).toBeNull();
+  await click("다시 불러오기");
+  await settle();
+  expect(screen.queryByText("드라이브를 불러오지 못했습니다")).toBeNull();
+  expect(screen.getByText("상담")).toBeTruthy();
+});
+
+describe("빈 드라이브", () => {
+  const media = (coarse: boolean) =>
+    (window.matchMedia = jest.fn((query: string) => ({ matches: coarse && query === "(pointer: coarse)", addEventListener: jest.fn(), removeEventListener: jest.fn(), addListener: jest.fn(), removeListener: jest.fn() })) as never);
+
+  it.each([
+    [false, "파일을 끌어다 놓거나 업로드하세요. 내 드라이브는 나만 봅니다."],
+    [true, "내 드라이브는 나만 봅니다."],
+  ])("손가락으로 쓰는 기기(%s)에서는 끌어다 놓으라고 하지 않는다", async (coarse, desc) => {
+    media(coarse);
+    api.RItems.mockResolvedValue(inside(ME, []));
+    await open();
+    expect(screen.getByText(desc)).toBeTruthy();
+  });
+});
+
 describe("메뉴는 할 수 있는 일만 보인다", () => {
   it("내 자료", async () => {
     await open();

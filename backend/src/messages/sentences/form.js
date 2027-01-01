@@ -10,6 +10,7 @@ export default {
   combinationClosed: { code: "COMBINATION_CLOSED", ko: () => "이미 마감된 자리입니다." },
   combinationClosedOn: { code: "COMBINATION_CLOSED_ON", ko: ({ date }) => `이미 마감된 자리입니다. (${date})` },
   combinationTaken: { code: "COMBINATION_TAKEN", ko: () => "이미 마감된 자리입니다." },
+  combinationIncomplete: { code: "COMBINATION_INCOMPLETE", ko: ({ fields }) => `자리를 다 고르지 않았습니다: ${fields}` },
   combinationMine: { code: "COMBINATION_MINE", ko: () => "이미 신청한 자리입니다." },
   combinationTakenOn: { code: "COMBINATION_TAKEN_ON", ko: ({ date }) => `이미 마감된 자리입니다. (${date})` },
   combinationMineOn: { code: "COMBINATION_MINE_ON", ko: ({ date }) => `이미 신청한 자리입니다. (${date})` },

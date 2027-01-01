@@ -241,7 +241,7 @@
   flex-shrink: 0;
 
   &:hover {
-    color: var(--status-error, #f44336);
+    color: var(--status-error-text, #f44336);
     background-image: var(--hover-layer);
   }
 }

@@ -57,7 +57,7 @@ import useNarrow from "hooks/useNarrow";
 import { createKeyedQueue } from "utils/keyedQueue";
 import Popup from "components/popup/Popup";
 import Loading from "components/loading/Loading";
-import Svg from "assets/svg/Svg";
+import IconButton from "components/button/IconButton";
 import Tab from "components/tab/Tab";
 
 import EnrollBulkPopup from "./EnrollBulkPopup";
@@ -833,6 +833,7 @@ const CoursePid = (props: Props) => {
         width: "72px",
         textAlign: "center",
         type: "status",
+        stickyEnd: true,
         status: {
           false: { text: i18n.t("courses:c.save"), color: "gray" },
           true: {
@@ -926,24 +927,15 @@ const CoursePid = (props: Props) => {
                         </>
                       )}
                       {canManageAltBoard && altBoard && (
-                        <div
-                          className={`btn ${style.print_btn}`}
+                        <IconButton
+                          className={style.print_btn}
+                          icon="settings"
+                          label={i18n.t("courses:mentoring.boardSettings")}
                           onClick={() => setShowBoardManagePopup(true)}
-                          title={i18n.t("courses:mentoring.boardSettings")}
-                          aria-label={i18n.t("courses:mentoring.boardSettings")}
-                        >
-                          <Svg type="settings" width="20px" height="20px" />
-                        </div>
+                          size="20px"
+                        />
                       )}
-                      <div
-                        className={`btn ${style.print_btn}`}
-                        onClick={() => {
-                          printPage(syllabus?.classTitle);
-                        }}
-                        title={i18n.t("courses:c.print")}
-                      >
-                        <Svg type={"print"} />
-                      </div>
+                      <IconButton className={style.print_btn} icon="print" label={i18n.t("courses:c.print")} onClick={() => printPage(syllabus?.classTitle)} />
                     </div>
                   </div>
                   <div className={style.meta_section}>

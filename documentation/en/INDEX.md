@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-401a5136046eb3b8 -->
+<!-- guide-source-ko: sha256-a500aa4e2438c5e3 -->
 <p align="center">
   <img width="100px" src="https://github.com/user-attachments/assets/5ca2ed76-8aca-400c-900e-97d065690102" alt="Altsis Logo" />
   <h1 align="center">Altsis Documentation</h1>
@@ -132,7 +132,7 @@ For developers who want to take part in building Altsis.
 
 #### Design notes for reference
 
-These are feature designs and manuals that are not part of the index. They can differ from what was built, so read them together with the official guides.
+Designs and manuals written while the features were being built. They can differ from the current screens.
 
 | Document | What it covers |
 |------|------|

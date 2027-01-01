@@ -34,10 +34,12 @@ import style from "style/pages/admin/schools.module.scss";
 
 // components
 import Button from "components/button/Button";
+import { PanelButton } from "components/panel/Panel";
 import Input from "components/input/Input";
 import Select from "components/select/Select";
 import { AccountGrade, PARENT_GRADE, accountFromGrade } from "../parentAccount";
 import Popup from "components/popup/Popup";
+import useCloseGuard from "components/popup/useCloseGuard";
 
 import _ from "lodash";
 import Table from "components/tableV2/Table";
@@ -101,12 +103,12 @@ function Add(props: Props) {
     },
   });
 
+  const { close } = useCloseGuard(props.setPopupAcitve, () => [schools, inputRef.current]);
+
   const addUserSchoolHandler = () => {
     if (selectedSchoolTextRef.current === "") return;
 
-    const { _id, schoolId, schoolName } = JSON.parse(
-      selectedSchoolTextRef.current
-    );
+    const { _id, schoolId, schoolName } = JSON.parse(selectedSchoolTextRef.current);
     if (_.find(schools, (_school) => _school.school === _id)) return;
 
     setSchools([
@@ -134,20 +136,10 @@ function Add(props: Props) {
     const userId = inputRef.current.userId.trim();
     const userName = inputRef.current.userName.trim();
     const password = inputRef.current.password.trim();
-    const tel =
-      inputRef.current.tel.trim() !== ""
-        ? inputRef.current.tel.trim()
-        : undefined;
-    const email =
-      inputRef.current.email.trim() !== ""
-        ? inputRef.current.email.trim()
-        : undefined;
-    const snsId = {
-      google:
-        inputRef.current.snsId.google.trim() !== ""
-          ? inputRef.current.snsId.google.trim()
-          : undefined,
-    };
+    const filled = (text: string) => text.trim() || undefined;
+    const tel = filled(inputRef.current.tel);
+    const email = filled(inputRef.current.email);
+    const snsId = { google: filled(inputRef.current.snsId.google) };
 
     /* validate */
 
@@ -228,10 +220,15 @@ function Add(props: Props) {
 
   return (
     <Popup
-      setState={props.setPopupAcitve}
+      setState={close}
       style={{ maxWidth: "480px", width: "100%" }}
       closeBtn
       title={i18n.t("admin:users.add.title")}
+      headActions={
+        <PanelButton kind="primary" onClick={addUserHandler}>
+          {i18n.t("admin:c.create")}
+        </PanelButton>
+      }
       contentScroll
     >
       <div className={style.popup}>
@@ -277,21 +274,15 @@ function Add(props: Props) {
                 }))
               );
             }}
+            // 너비의 합이 창(432px) 안에 들어야 머리글이 잘리지 않는다
             header={[
-              {
-                text: "No",
-                key: "tableRowIndex",
-                type: "text",
-                textAlign: "center",
-                width: "20px",
-              },
               {
                 text: i18n.t("admin:c.schoolName"),
                 key: "schoolName",
                 fontSize: "12px",
                 fontWeight: "600",
                 textAlign: "center",
-                width: "140px",
+                width: "120px",
                 type: "text",
               },
               {
@@ -300,7 +291,7 @@ function Add(props: Props) {
                 fontSize: "12px",
                 fontWeight: "600",
                 textAlign: "center",
-                width: "140px",
+                width: "100px",
                 type: "text",
               },
               {
@@ -317,7 +308,7 @@ function Add(props: Props) {
                 onClick: (e: any) => {
                   removeUserSchoolHandler(e.school);
                 },
-                width: "80px",
+                width: "72px",
                 textAlign: "center",
                 btnStyle: {
                   border: true,
@@ -405,19 +396,6 @@ function Add(props: Props) {
             }}
           />
         </div>
-
-        <Button
-          type={"ghost"}
-          onClick={addUserHandler}
-          style={{
-            borderRadius: "4px",
-            height: "32px",
-            boxShadow: "rgba(0, 0, 0, 0.1) 0px 1px 2px 0px",
-            marginTop: "24px",
-          }}
-        >
-          {i18n.t("admin:c.create")}
-        </Button>
       </div>
     </Popup>
   );

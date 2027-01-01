@@ -13,7 +13,16 @@ describe("cellInkStyle", () => {
     expect(cellInkStyle(" #000 ").color).toBe("var(--accent-1)");
   });
 
+  it("maps named status colors to the readable theme variants", () => {
+    expect(["green", "blue", "orange", "Red"].map((name) => cellInkStyle(name).color)).toEqual([
+      "var(--status-success-text)",
+      "var(--status-info-text)",
+      "var(--status-warning-text)",
+      "var(--status-error-text)",
+    ]);
+  });
+
   it("keeps other colors as given", () => {
-    expect(cellInkStyle("red")).toEqual({ color: "red", "--cell-ink": "red" });
+    expect(cellInkStyle("#3a44b5")).toEqual({ color: "#3a44b5", "--cell-ink": "#3a44b5" });
   });
 });

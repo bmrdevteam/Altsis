@@ -1,4 +1,5 @@
 import React, { CSSProperties, useId } from "react";
+import { canAutoFocusInput } from "utils/touchInput";
 import style from "./input.module.scss";
 type Props = {
   defaultValue?: string;
@@ -14,6 +15,8 @@ type Props = {
   enterKeyHint?: "enter" | "done" | "go" | "next" | "search" | "send";
   /** 브라우저·비밀번호 관리자가 칸을 알아보는 이름(username, current-password …) */
   autoComplete?: string;
+  /** 그려질 때 커서를 둔다(손가락으로 쓰는 기기에서는 키보드가 올라와 하지 않는다) */
+  autoFocus?: boolean;
   invalid?: boolean;
   ref?: any;
   style?: CSSProperties;
@@ -48,6 +51,7 @@ const Input = (props: Props) => {
         disabled={props.disabled}
         onKeyDown={props.onKeyDown}
         enterKeyHint={props.enterKeyHint}
+        autoFocus={props.autoFocus && canAutoFocusInput()}
         style={props.style}
       />
     </div>

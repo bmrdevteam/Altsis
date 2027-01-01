@@ -67,6 +67,8 @@ export type TDriveVersion = {
 };
 export type TDriveTrashed = Omit<TDriveItem, "can"> & {
   spaceName: string;
+  /** 있던 폴더까지의 길. 그 폴더도 휴지통에 있으면 빈 배열 */
+  path: TDriveStep[];
   trashedAt: string;
   purgeAt: string;
   can: { restore: boolean; purge: boolean };

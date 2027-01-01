@@ -14,6 +14,8 @@
   gap: 4px;
   height: 38px;
   padding: 0 8px;
+  border-top-left-radius: inherit;
+  border-top-right-radius: inherit;
   background: var(--background-color-2);
 }
 
@@ -262,6 +264,19 @@
 
     > * {
       flex-shrink: 0;
+    }
+
+    /* 옆으로 더 있으면 오른쪽 끝을 흐려 알린다. 끝까지 밀면 마지막 도구 뒤의 빈자리로 간다.
+       도구의 펼친 창까지 흐려지지 않게 mask 대신 바탕색을 덮는다 */
+    &::after {
+      content: "";
+      position: sticky;
+      right: 0;
+      z-index: 1;
+      flex: 0 0 28px;
+      align-self: stretch;
+      background: linear-gradient(to right, transparent, var(--background-color));
+      pointer-events: none;
     }
 
     > select {

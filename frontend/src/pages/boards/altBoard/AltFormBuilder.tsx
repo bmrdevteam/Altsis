@@ -89,6 +89,7 @@ import MemberInvitePicker from "./MemberInvitePicker";
 import EditorFieldSettings from "./editorField/EditorFieldSettings";
 import OutputEditor from "./output/OutputEditor";
 import useWideScreen from "./output/useWideScreen";
+import useSchoolApprovers from "./useSchoolApprovers";
 import { editorOf, extraFilesOf, shownTypeOf, withoutEditor } from "./editorField/fieldEditor";
 import DepositSettings from "./deposit/DepositSettings";
 import { DEPOSIT_ICON, depositPatch, fieldKindIcon, fieldKindLabel, isDepositField } from "./deposit/depositAccount";
@@ -123,7 +124,7 @@ import {
 } from "./formBuilderPresets";
 import leavesFieldCard from "./leavesFieldCard";
 import { formBuilderAlterLabel } from "./boardAlterContext";
-import useLeaveGuard, { leaveMessage, leavesTab } from "hooks/useLeaveGuard";
+import useActivityLeave from "./useActivityLeave";
 import ConditionOptionSelect from "./ConditionOptionSelect";
 import DateWindowEditor from "./DateWindowEditor";
 
@@ -244,6 +245,7 @@ type Settings = {
   showOwnerFields: boolean;
   showOwnResponse: boolean;
   aiUse?: TAiUse | null;
+  approverRange?: "board" | "school";
 };
 
 const defaultAssessmentSettings = (): TAssessmentSettings => ({
@@ -341,7 +343,7 @@ const AltFormBuilder = ({
   const [isDirty, setIsDirty] = useState(false);
   if (source) source.dirty.current = isDirty;
   // 저장하지 않고 뒤로·다른 탭·다른 화면으로 가면 묻는다(#2583: 고친 양식이 묻지 않고 사라졌다)
-  useLeaveGuard(() => isDirty, true, undefined, leavesTab); const leaveBuilder = () => (!isDirty || window.confirm(leaveMessage())) && onBack();
+  const { confirmLeave, exit, leave: leaveBuilder } = useActivityLeave(() => isDirty, onBack);
   /** 비공개(true) / 공개(false). 신규는 비공개 */
   const [isDraft, setIsDraft] = useState(!formId);
   const [restrictMembers, setRestrictMembers] = useState(false);
@@ -555,6 +557,7 @@ const AltFormBuilder = ({
       showOwnerFields: form.settings.showOwnerFields || false,
       showOwnResponse: form.settings.showOwnResponse !== false,
       aiUse: form.settings.aiUse ?? null,
+      ...(form.settings.approverRange ? { approverRange: form.settings.approverRange } : {}),
     };
     const nextRubrics = form.rubrics || [];
     const nextApprovalGroups = sanitizeApprovalGroups(form.approvalGroups);
@@ -660,12 +663,11 @@ const AltFormBuilder = ({
     }
     BoardAPI.RBoardMemberList({
       params: { _id: board._id },
-      query: currentSeason?._id ? { season: currentSeason._id } : undefined,
     })
       .then(({ users }) => setBoardMembers(users || []))
       .catch(() => setBoardMembers([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- BoardAPI identity changes
-  }, [board._id, board.circulationCandidates, currentSeason?._id]);
+  }, [board._id, board.circulationCandidates]);
 
   const formWriterDraft = useMemo(
     () =>
@@ -681,9 +683,10 @@ const AltFormBuilder = ({
         : { writers: undefined },
     [restrictWriters, writerGroups, boardMembers, writerIds]
   );
+  const schoolApprovers = useSchoolApprovers(board._id, settings.approverRange === "school");
   const approvalCandidates = useMemo(
-    () => approvalCandidatesForForm(formWriterDraft, board, boardMembers),
-    [formWriterDraft, board, boardMembers]
+    () => approvalCandidatesForForm({ ...formWriterDraft, schoolApprovers }, board, boardMembers),
+    [formWriterDraft, schoolApprovers, board, boardMembers]
   );
 
   useEffect(() => {
@@ -824,6 +827,7 @@ const AltFormBuilder = ({
           showOwnerFields: settings.showOwnerFields,
           showOwnResponse: settings.showOwnResponse,
           aiUse: settings.aiUse ?? null,
+          approverRange: settings.approverRange,
         },
         isDraft: asDraft,
         season: currentSeason?._id,
@@ -892,7 +896,7 @@ const AltFormBuilder = ({
     try {
       await AltFormAPI.DAltForm({ params: { _id: currentFormId } });
       setShowDeleteConfirm(false);
-      onBack();
+      exit();
     } catch (err) {
       ALERT_ERROR(err);
     } finally {
@@ -1214,11 +1218,10 @@ const AltFormBuilder = ({
   };
 
   const addOption = (fieldIndex: number) => {
-    setFields((prev) =>
-      prev.map((f, i) =>
-        i === fieldIndex ? insertOptions(f, f.options?.length || 0, [t("builder.option", { n: (f.options?.length || 0) + 1 })]) : f
-      )
-    );
+    const { _id: fieldId, options = [] } = fields[fieldIndex];
+    const added = [t("builder.option", { n: options.length + 1 })];
+    pendingOptionFocusRef.current = { fieldId, optionIndex: options.length }; // 바로 쓸 수 있게 새 보기로 커서를 옮긴다
+    setFields((prev) => prev.map((f, i) => (i === fieldIndex ? insertOptions(f, options.length, added) : f)));
   };
 
   // 보기를 고치거나 지우면 정답(#2621)과 표시 조건(#2676)도 따라간다
@@ -1307,13 +1310,13 @@ const AltFormBuilder = ({
     onChange: (value: any) => void
   ) => {
     if (["isEmpty", "isNotEmpty"].includes(cond.operator)) return null;
-    const inputStyle = { fontSize: "12px", padding: "3px 6px", flex: 1 };
+    const inputStyle = { fontSize: "12px", padding: "3px 6px", flex: 1, minWidth: "110px" };
 
     if (cond.fieldId === "_system_date") {
       return (
         <input
           className={style.fieldInput}
-          type="date"
+          type="date" aria-label={t("builder.cond.value")}
           style={inputStyle}
           value={cond.value ?? ""}
           onChange={(e) => onChange(e.target.value)}
@@ -1324,7 +1327,7 @@ const AltFormBuilder = ({
       return (
         <input
           className={style.fieldInput}
-          type="time"
+          type="time" aria-label={t("builder.cond.value")}
           style={inputStyle}
           value={cond.value ?? ""}
           onChange={(e) => onChange(e.target.value)}
@@ -1333,9 +1336,9 @@ const AltFormBuilder = ({
     }
     if (cond.fieldId === "_system_day") {
       return (
-        <select
+        <select aria-label={t("builder.cond.value")}
           className={style.selectInput}
-          style={{ ...inputStyle, width: "60px", flex: "0 0 auto" }}
+          style={{ ...inputStyle, minWidth: "60px", flex: "0 0 auto" }}
           value={cond.value ?? ""}
           onChange={(e) => onChange(e.target.value)}
         >
@@ -1382,7 +1385,7 @@ const AltFormBuilder = ({
           <span style={{ fontSize: "12px", color: "var(--text-color-2)" }}>
             {t("builder.cond.logic")}
           </span>
-          <select
+          <select aria-label={t("builder.cond.logic")}
             className={style.selectInput}
             style={{ fontSize: "12px", padding: "3px 6px", width: "70px" }}
             value={dc.logic}
@@ -1401,15 +1404,15 @@ const AltFormBuilder = ({
           <div
             key={ci}
             style={{
-              display: "flex",
+              display: "flex", flexWrap: "wrap", // 좁으면 다음 줄로. 칸이 카드 밖으로 나가지 않게
               gap: "4px",
               alignItems: "center",
               marginBottom: "4px",
             }}
           >
-            <select
+            <select aria-label={t("builder.cond.pickField")}
               className={style.selectInput}
-              style={{ fontSize: "12px", padding: "3px 6px", flex: 1 }}
+              style={{ fontSize: "12px", padding: "3px 6px", flex: 1, minWidth: "110px" }}
               value={cond.fieldId}
               onChange={(e) => {
                 const newConds = [...dc.conditions];
@@ -1438,9 +1441,9 @@ const AltFormBuilder = ({
                 </optgroup>
               )}
             </select>
-            <select
+            <select aria-label={t("builder.cond.operatorAria")}
               className={style.selectInput}
-              style={{ fontSize: "12px", padding: "3px 6px", width: "80px" }}
+              style={{ fontSize: "12px", padding: "3px 6px", minWidth: "80px" }}
               value={cond.operator}
               onChange={(e) => {
                 const newConds = [...dc.conditions];
@@ -1528,7 +1531,7 @@ const AltFormBuilder = ({
         <div className={style.fieldSubPanelTitle}>{t("builder.assess.title")}</div>
         <div className={style.fieldSubPanelRow}>
           <span className={style.fieldSubPanelRowLabel}>{t("builder.assess.method")}</span>
-          <select
+          <select aria-label={t("builder.assess.method")}
             className={style.fieldSubPanelSelect}
             value={method}
             onChange={(e) => {
@@ -1920,7 +1923,7 @@ const AltFormBuilder = ({
               </span>
               <input
                 className={style.fieldInput}
-                type="date"
+                type="date" aria-label={t("builder.date.start")}
                 style={{ fontSize: "12px", padding: "3px 6px", flex: 1 }}
                 value={field.validation?.minDate ?? ""}
                 onChange={(e) =>
@@ -1943,7 +1946,7 @@ const AltFormBuilder = ({
               </span>
               <input
                 className={style.fieldInput}
-                type="date"
+                type="date" aria-label={t("builder.date.end")}
                 style={{ fontSize: "12px", padding: "3px 6px", flex: 1 }}
                 value={field.validation?.maxDate ?? ""}
                 onChange={(e) =>
@@ -2133,7 +2136,7 @@ const AltFormBuilder = ({
                       setSteps(next);
                     }}
                   />
-                  <select
+                  <select aria-label={t("builder.approval.modeAria")}
                     className={style.selectInput}
                     style={{ fontSize: "12px", padding: "4px 8px" }}
                     value={step.mode}
@@ -2252,7 +2255,7 @@ const AltFormBuilder = ({
               {t("builder.circulation.title")}
               <SettingsHint text={t("builder.circulation.hint")} />
             </div>
-            <select
+            <select aria-label={t("builder.circulation.title")}
               className={style.selectInput}
               style={{ fontSize: "12px", padding: "4px 8px" }}
               value={circulation.mode === "off" ? "pick" : circulation.mode}
@@ -2364,7 +2367,7 @@ const AltFormBuilder = ({
           value={field.label}
           onChange={(e) => updateField(index, { label: e.target.value })}
         />
-        <select
+        <select aria-label={t("builder.field.typeAria")}
           className={style.fieldTypeSelectGf}
           value={isDepositField(field) ? "deposit" : shownTypeOf(field)}
           onChange={(e) => {
@@ -2526,7 +2529,7 @@ const AltFormBuilder = ({
                 />
               </label>
               <div className={style.actionDivider} />
-              <select
+              <select aria-label={t("builder.field.inputByAria")}
                 className={style.selectInput}
                 style={{
                   minWidth: "100px",
@@ -2759,7 +2762,7 @@ const AltFormBuilder = ({
           type="button"
           className={style.formCardIconBtn}
           title={t("builder.action.respond")}
-          onClick={() => (!isDirty || window.confirm(leaveMessage())) && onRespondForm(currentFormId)} // ?mode=만 바뀌어 길잡이가 못 봄(#2605)
+          onClick={() => confirmLeave() && onRespondForm(currentFormId)} // ?mode=만 바뀌어 길잡이가 못 봄(#2605)
         >
           <Svg type="edit" width="20px" height="20px" />
         </button>
@@ -2782,9 +2785,22 @@ const AltFormBuilder = ({
     source.bar && createPortal(source.saveButton({ onClick: () => handleSave("keep"), disabled: isSaving || !title.trim() }), source.bar)
   ) : (
     <>
+      {/* 줄이 오른쪽에 붙어 있어 맨 앞에 둔다. 첫 저장 뒤 생겨도 「저장」·「공개」의 자리가 밀리지 않는다 */}
+      {currentFormId && isDraft && (
+        <button
+          type="button"
+          className={`${style.formCardIconBtn} ${style.builderTextAction} ${style.formCardIconBtnDanger}`}
+          title={t("builder.action.delete")}
+          onClick={requestDelete}
+          disabled={isSaving || isDeleting}
+        >
+          <Svg type="trash" width="20px" height="20px" />
+          <span className={style.builderActionLabel}>{t("builder.action.delete")}</span>
+        </button>
+      )}
       <button
         type="button"
-        className={`${style.formCardIconBtn} ${style.builderTextAction} ${
+        className={`${style.formCardIconBtn} ${style.builderTextAction} ${style.builderSaveAction} ${
           isDirty ? style.formCardIconBtnDirty : ""
         }`}
         title={isSaving ? t("builder.action.saving") : t("builder.action.save")}
@@ -2801,7 +2817,7 @@ const AltFormBuilder = ({
           title={isSaving ? t("builder.action.publishing") : t("builder.action.publish")}
           onClick={() => handleSave("public")}
           disabled={isSaving || isDeleting || !title.trim()}
-          style={{ color: "var(--status-success)" }}
+          style={{ color: "var(--status-success-text)" }}
         >
           <Svg type="unarchive" width="20px" height="20px" />
           <span className={style.builderActionLabel}>{t("builder.action.publish")}</span>
@@ -2816,18 +2832,6 @@ const AltFormBuilder = ({
         >
           <Svg type="archive" width="20px" height="20px" />
           <span className={style.builderActionLabel}>{t("builder.action.unpublish")}</span>
-        </button>
-      )}
-      {currentFormId && isDraft && (
-        <button
-          type="button"
-          className={`${style.formCardIconBtn} ${style.builderTextAction} ${style.formCardIconBtnDanger}`}
-          title={t("builder.action.delete")}
-          onClick={requestDelete}
-          disabled={isSaving || isDeleting}
-        >
-          <Svg type="trash" width="20px" height="20px" />
-          <span className={style.builderActionLabel}>{t("builder.action.delete")}</span>
         </button>
       )}
     </>
@@ -3061,7 +3065,7 @@ const AltFormBuilder = ({
                         <SettingsHint text={t("builder.settings.startHint")} />
                       </div>
                       <input
-                        type="datetime-local"
+                        type="datetime-local" aria-label={t("builder.settings.startAt")}
                         className={style.settingsDateInput}
                         value={settings.openAt}
                         onChange={(e) =>
@@ -3083,7 +3087,7 @@ const AltFormBuilder = ({
                         <SettingsHint text={t("builder.settings.dueHint")} />
                       </div>
                       <input
-                        type="datetime-local"
+                        type="datetime-local" aria-label={t("builder.settings.dueAt")}
                         className={style.settingsDateInput}
                         value={settings.closeAt}
                         onChange={(e) =>
@@ -3188,7 +3192,7 @@ const AltFormBuilder = ({
                               </span>
                             </div>
                             <input
-                              type="time"
+                              type="time" aria-label={t("builder.settings.startTime")}
                               className={style.settingsDateInput}
                               value={settings.weekdaySchedule.startTime}
                               onChange={(e) =>
@@ -3237,7 +3241,7 @@ const AltFormBuilder = ({
                                 <span>{t("builder.settings.dayUnit")}</span>
                               </label>
                               <input
-                                type="time"
+                                type="time" aria-label={t("builder.settings.end")}
                                 className={style.settingsDateInput}
                                 value={settings.weekdaySchedule.endTime}
                                 onChange={(e) =>
@@ -3963,6 +3967,24 @@ const AltFormBuilder = ({
                   <SettingsHint text={t("builder.settings.approvalHint")} />
                 </h4>
                 <div className={style.settingsSectionBody}>
+                  <div className={style.settingsItemRow}>
+                    <div className={style.settingsItemText}>
+                      <div className={style.settingsLabelRow}>
+                        <span className={style.settingsLabel}>{t("builder.settings.schoolApprovers")}</span>
+                        <SettingsHint text={t("builder.settings.schoolApproversHint")} />
+                      </div>
+                    </div>
+                    <div className={style.settingsToggle}>
+                      <ToggleSwitch
+                        ariaLabel={t("builder.settings.schoolApprovers")}
+                        checked={settings.approverRange === "school"}
+                        onChange={(on: boolean) => setSettings((s) => ({ ...s, approverRange: on ? "school" : "board" }))}
+                      />
+                      <span className={style.settingsToggleText}>
+                        {settings.approverRange === "school" ? t("builder.settings.on") : t("builder.settings.off")}
+                      </span>
+                    </div>
+                  </div>
                   <ApprovalGroupSettings
                     groups={approvalGroups}
                     approvalCandidates={approvalCandidates}
@@ -4310,7 +4332,7 @@ const AltFormBuilder = ({
                 type="ghost"
                 onClick={handleDeleteConfirm}
                 disabled={isDeleting}
-                style={{ color: "var(--status-error)" }}
+                style={{ color: "var(--status-error-text)" }}
               >
                 {isDeleting ? t("builder.delete.deleting") : t("builder.action.delete")}
               </Button>
@@ -4324,7 +4346,7 @@ const AltFormBuilder = ({
                 padding: "10px 12px",
                 borderRadius: 8,
                 background: "var(--status-error-bg)",
-                color: "var(--status-error)",
+                color: "var(--status-error-text)",
                 fontSize: 13,
                 fontWeight: 600,
               }}

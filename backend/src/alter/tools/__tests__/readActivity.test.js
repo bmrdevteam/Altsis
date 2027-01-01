@@ -70,6 +70,25 @@ describe("read_activity 연 보드 목록(#1724)", () => {
     expect(out.summary).toContain("「45R 활동A」 비공개, 문항 2개");
   });
 
+  const openBoard = (pairs) => ({ ...ctx(pairs), pageContext: { boardId: board._id } });
+  const many = Array.from({ length: 53 }, (_, i) => ({ ...form("a", `활동 ${i + 1}`, { isDraft: i < 3 }), _id: String(i).padStart(24, "0") }));
+
+  test("이름 없이 「이 보드에 활동 몇 개」를 물으면 전체 수를 주고, 목록은 줄였다고 밝힌다", async () => {
+    expect(readActivity.input.safeParse({}).success).toBe(true);
+    const out = await readActivity.handler(openBoard(many), {});
+    expect(out.error).toBeUndefined();
+    expect(out.total).toBe(53);
+    expect(out.summary).toContain("활동 53개(공개 50개, 비공개 3개");
+    expect(out.summary).toContain("앞 40개만");
+    expect(out.boardActivities).toHaveLength(40);
+  });
+
+  test("다른 보드의 활동은 세지 않고, 보드도 이름도 없으면 무엇이 모자란지 말한다", async () => {
+    const elsewhere = { ...ctx(many), pageContext: { boardId: "e".repeat(24) } };
+    expect((await readActivity.handler(elsewhere, {})).error).toContain("0개");
+    expect((await readActivity.handler(ctx(many), {})).error).toContain("이름이 필요합니다");
+  });
+
   test("활동 탭 규칙: 남의 비공개 초안·웹앱은 빼고, 내 초안과 구성원 활동은 읽는다", async () => {
     const me = { _id: "u1" };
     const board = { _id: "b1", school: "s1" };
@@ -90,6 +109,8 @@ describe("read_activity 연 보드 목록(#1724)", () => {
       judge: async () => ({ allowed: true, role: "teacher" }),
     });
     expect(visible.map((pair) => pair.form.title)).toEqual(["내 초안"]);
+    const given = await boardActivityPairs({ academyId: "a", user: me, boards: [board], judge: async () => ({ allowed: true, role: "teacher" }) });
+    expect(given.visible).toHaveLength(1);
     jest.dontMock("../../../models/index.js");
   });
 });

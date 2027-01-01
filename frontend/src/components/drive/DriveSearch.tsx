@@ -17,10 +17,6 @@ type Props = {
   children: (items: TDriveFound[]) => ReactNode;
 };
 
-/** 찾은 자료가 있는 곳. */
-export const foundPlace = ({ spaceName, space, path }: TDriveFound): string =>
-  [space === "me" ? i18n.t("boards:drive.mine") : spaceName, ...path.map(({ name }) => name)].join(" › ");
-
 const DriveSearch = ({ q, space, scope: { school, season }, version, onFound, children }: Props) => {
   const [found, setFound] = useState<{ items: TDriveFound[]; more: boolean } | "failed" | null>(null);
 

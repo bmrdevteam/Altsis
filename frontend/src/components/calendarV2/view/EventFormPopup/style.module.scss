@@ -6,6 +6,12 @@
   .row {
   }
 
+  .reason {
+    margin: -8px 0 0;
+    font-size: 13px;
+    color: var(--status-error-text);
+  }
+
   .rowInline {
     display: flex;
     gap: 12px;
@@ -79,10 +85,4 @@
       opacity: 0.9;
     }
   }
-}
-
-.footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
 }

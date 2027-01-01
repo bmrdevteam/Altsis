@@ -199,6 +199,7 @@ const PostCreate = ({
     useSpecificPermission,
     permissionRead,
     hasUnsavedSource: modes.hasUnsaved,
+    ownPath: embedded ? undefined : (id) => `/boards/${boardId}/edit/${id}`,
   });
   /** 글 임시글의 열쇠. 학교 공용 PC에서 앞사람이 쓰던 글이 보이지 않게 사람마다 따로 둔다. */
   const textDraftKey = `${currentUser?._id}-${boardId}-${postId || "new"}`;
@@ -246,14 +247,10 @@ const PostCreate = ({
     navigate(`/boards/${boardId}/post/${id}`);
   };
 
+  /** 방금 만든 문서를 이 화면에서 이어 고친다 */
   const goEdit = (id: string) => {
-    if (onCreated) {
-      setMadeId(id);
-      onCreated(id);
-      return;
-    }
-    alert(t("compose.saved"));
-    navigate(`/boards/${boardId}/edit/${id}`, { replace: true });
+    setMadeId(id);
+    onCreated?.(id);
   };
 
   // 가지고 시작한 것을 주소의 state에서 지운다. 전에 쓰다 남은 임시글은 지우지 않고 복원할지 고르게 둔다.
@@ -728,7 +725,7 @@ const PostCreate = ({
         packed?.commit();
         sourceDraft.saved();
         setIsDraft(asDraft);
-        if (asDraft && !next && onCreated) editGuard.adopt(post._id, sent, post.revision);
+        if (asDraft && !next) editGuard.adopt(post._id, sent, post.revision);
         else editGuard.markCreated();
         if (next) {
           startNew(next);
@@ -840,7 +837,7 @@ const PostCreate = ({
   };
 
   /** 저장이 끝나면 다른 화면이 열리는 새 문서는, 그사이 고친 것이 사라지지 않게 저장하는 동안 잠근다. */
-  const staysHere = onCreated && (submitting === "keep" || submitting === "private");
+  const staysHere = submitting === "keep" || submitting === "private";
   const lock = isSubmitting && !isEditMode && !staysHere ? { inert: "" } : {};
 
   /** 아직 고친 것이 없으니 묻지 않고 나간다 */
@@ -1437,7 +1434,7 @@ const PostCreate = ({
                             fontSize: "13px",
                           }}
                         >
-                          <span style={postTargetCheck(board)(u) ? undefined : { color: "var(--status-error)" }} title={postTargetCheck(board)(u) ? undefined : t("compose.notMember")}>{u.userName}({u.userId}){postTargetCheck(board)(u) ? "" : ` · ${t("compose.notMember")}`}</span>
+                          <span style={postTargetCheck(board)(u) ? undefined : { color: "var(--status-error-text)" }} title={postTargetCheck(board)(u) ? undefined : t("compose.notMember")}>{u.userName}({u.userId}){postTargetCheck(board)(u) ? "" : ` · ${t("compose.notMember")}`}</span>
                           <button
                             onClick={() => handleRemoveUser(u.userId)}
                             style={{

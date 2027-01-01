@@ -25,7 +25,9 @@ const AHEAD_DAYS = 20;
 const COURSES = 400;
 const NAMED_COURSES = 8;
 const TITLE_CHARS = 40;
-const WEEKDAYS = ["월", "화", "수", "목", "금", "토", "일"];
+const weekdayName = new Intl.DateTimeFormat("ko-KR", { weekday: "short", timeZone: "UTC" });
+/** 월요일부터. 학교 시간표의 요일 글자와 같다 */
+const WEEKDAYS = Array.from({ length: 7 }, (_, i) => weekdayName.format(Date.UTC(2024, 0, 1 + i)));
 const PERIOD = "교시";
 const LESSON = "수업";
 const MY_CLASS = "우리 반";

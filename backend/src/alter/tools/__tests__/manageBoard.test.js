@@ -239,7 +239,7 @@ describe("보드 관리: 만들기·고치기·사람 넣고 빼기", () => {
       notify: { newPost: true, invitation: true, deadlineCalendar: true },
     });
     expect(plan.summary).toBe(
-      "「2학년 과학」 보드 설정: 보드 채팅 끔, 새 게시글 알림 켬, 양식 마감 일정 등록 켬. 앞으로 새 글이 올라오면 구성원에게 알림이 갑니다. 양식 마감 일정 등록은 학교 설정에서 꺼져 있어 켜도 알림이 가지 않습니다."
+      "「2학년 과학」 보드 설정: 보드 채팅 끔, 새 글 알림 켬, 활동 마감 일정 등록 켬. 앞으로 새 글이 올라오면 구성원에게 알림이 갑니다. 활동 마감 일정 등록은 학교 설정에서 꺼져 있어 켜도 알림이 가지 않습니다."
     );
     const same = await manageBoard.propose(ctx({ deps }), { action: "edit", chat: true, notify: { invitation: true } });
     expect(same.summary).toBe("「2학년 과학」 보드의 보드 채팅은 이미 켜져 있습니다, 보드 초대 알림은 이미 켜져 있습니다. 바꿀 것이 없어 카드를 만들지 않았습니다.");
@@ -251,7 +251,7 @@ describe("보드 관리: 만들기·고치기·사람 넣고 빼기", () => {
       chatEnabled: false,
       notificationEvents: { newPost: true, boardInvitation: true, altFormApprovalRequest: false, altFormApprovalResult: false, formDeadlineCalendar: true },
     });
-    expect(done.summary).toBe("「2학년 과학」 보드를 고쳤습니다(보드 채팅 끔, 새 게시글 알림 켬, 양식 마감 일정 등록 켬).");
+    expect(done.summary).toBe("「2학년 과학」 보드를 고쳤습니다(보드 채팅 끔, 새 글 알림 켬, 활동 마감 일정 등록 켬).");
   });
 
   test("복제 카드는 옮겨 담을 활동·글 수와 비공개, 구성원 그룹을 적고, 누르면 화면 복제 API를 부른다", async () => {

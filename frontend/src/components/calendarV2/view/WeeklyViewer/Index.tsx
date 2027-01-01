@@ -2,15 +2,13 @@ import i18n from "i18n";
 import { shownEventDescription } from "components/calendarV2/syncedDescription";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import style from "./style.module.scss";
-import { create } from "zustand";
-
 import {
   EventItem,
   resolveEventColor,
   computeSpanningEvents,
 } from "components/calendarV2/calendarData";
-import { generateRandomId } from "functions/functions";
 import { hoursIntoDay, todayKey } from "../../calendarTime";
+import { pressProps } from "utils/pressProps";
 import { centerInScrollParent } from "utils/scrollParent";
 
 interface OverlapGroup {
@@ -103,22 +101,6 @@ function assignEventColumns(events: EventItem[]): ColumnAssignment[] {
   }));
 }
 
-interface ICalendarState {
-  events: EventItem[];
-  setEvents: (events: EventItem[]) => void;
-}
-
-const useStore = create<ICalendarState>()((set) => {
-  return {
-    events: [],
-    editor: false,
-    setEvents: (events) =>
-      set((state) => ({
-        events: events,
-      })),
-  };
-});
-
 const RowFunction = ({
   dateText,
   onClickCreate,
@@ -191,10 +173,7 @@ const Event = ({
         background: `linear-gradient(${color}25, ${color}25), var(--background-color)`,
         borderLeft: `3px solid ${color}`,
       }}
-      onClick={(e) => {
-        e.stopPropagation();
-        onClickEvent(data);
-      }}
+      {...pressProps(() => onClickEvent(data))}
     >
       <div className={style.title}>{data.title ?? i18n.t("common:cal.untitled")}</div>
       {data.location && <div className={style.room}>{data.location}</div>}
@@ -203,9 +182,57 @@ const Event = ({
   );
 };
 
+type DayEventsProps = {
+  dateText: string;
+  events: EventItem[];
+  isMounted: boolean;
+  onClickEvent: any;
+  customCategoryColors?: Record<string, string>;
+};
+
+/**
+ * 하루 칸의 시각 있는 일정들. 화면 밖(모듈)에 둔다: WeeklyView 안에서 만들면 다시 그릴 때마다 새 컴포넌트가 되어
+ * 일정 창을 닫을 때 초점이 돌아갈 칸이 사라졌다.
+ */
+const DayEvents = ({ dateText, events, isMounted, onClickEvent, customCategoryColors }: DayEventsProps) => {
+  const groups = useMemo(
+    () =>
+      groupOverlappingEvents(
+        events.filter(
+          (event) =>
+            !event.isAllday &&
+            !(event.duration && event.duration > 1) &&
+            event.endTimeText <= dateText + " 23:59:59" &&
+            event.startTimeText >= dateText
+        )
+      ),
+    [events, dateText]
+  );
+
+  return (
+    <div className={style.event_container}>
+      {groups.map((group, gIdx) => (
+        <React.Fragment key={`group-${gIdx}`}>
+          {assignEventColumns(group.events).map(({ event, column, totalColumns }, idx) => (
+            <Event
+              key={`${event.eventId || event.id}-${gIdx}-${idx}`}
+              data={event}
+              isMounted={isMounted}
+              onClickEvent={onClickEvent}
+              customCategoryColors={customCategoryColors}
+              column={column}
+              totalColumns={totalColumns}
+            />
+          ))}
+        </React.Fragment>
+      ))}
+    </div>
+  );
+};
+
+/** 지금 시각의 선. 오늘 칸에만 그린다 */
 const CurrentTime = () => {
   const [, update] = useState({});
-  const currentTimeRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -216,18 +243,7 @@ const CurrentTime = () => {
     };
   }, []);
 
-  const currentTime = hoursIntoDay();
-
-  return (
-    <div
-      ref={currentTimeRef}
-      className={style.current_time}
-      style={{ top: `${currentTime * 80}px` }}
-    >
-      <div className={style.time}>{``}</div>
-      <div className={style.indicator}></div>
-    </div>
-  );
+  return <div className={style.current_time} data-now style={{ top: `${hoursIntoDay() * 80}px` }} />;
 };
 
 const RowGrid = () => {
@@ -266,25 +282,15 @@ const TimeLabels = () => {
 };
 
 function WeeklyView(props: Props) {
-  const { setEvents } = useStore();
-  const [eventMapKeys, setEventMapKeys] = useState<string[]>();
+  const { eventMap } = props;
+  const eventMapKeys = useMemo(() => eventMap && Array.from(eventMap.keys()), [eventMap]);
+  const events = useMemo(() => Array.from(eventMap?.values() ?? []).flat(), [eventMap]);
 
   const todayString = todayKey();
 
-  useEffect(() => {
-    if (props.eventMap) {
-      const events: EventItem[] = [];
-      const eventMapKeys = Array.from(props.eventMap.keys());
-      for (let dateText of eventMapKeys) {
-        events.push(...(props.eventMap.get(dateText) ?? []));
-      }
-      setEventMapKeys(eventMapKeys);
-      setEvents(events);
-    }
-  }, [props.eventMap]);
-
   const scrollRef = useRef<HTMLDivElement>(null);
   const calendarRef = useRef<HTMLDivElement>(null);
+  const nowRef = useRef<HTMLDivElement>(null);
 
   // Scroll to reference time or current time after layout
   useEffect(() => {
@@ -303,11 +309,8 @@ function WeeklyView(props: Props) {
           scrollContainer.scrollTo({ top: timeOffset, behavior: "smooth" });
         }
       } else {
-        // Scroll to current time indicator
-        const indicator = calendarRef.current?.querySelector(
-          `.${style.current_time}`
-        );
-        if (indicator) centerInScrollParent(indicator as HTMLElement);
+        // 오늘이 아닌 날도 지금 시각 언저리부터 보인다
+        if (nowRef.current) centerInScrollParent(nowRef.current);
       }
     }, 100);
     return () => clearTimeout(timer);
@@ -332,50 +335,6 @@ function WeeklyView(props: Props) {
       (event) => !event.isAllday && !!event.duration && event.duration > 1
     );
   }, [eventMapKeys, props.eventMap]);
-
-  const EventContainer = (props2: { dateText: string }) => {
-    const { events } = useStore();
-
-    const filteredEvents: EventItem[] = [];
-    for (let val of events) {
-      if (
-        !val.isAllday &&
-        !(val.duration && val.duration > 1) &&
-        val.endTimeText <= props2.dateText + " 23:59:59" &&
-        val.startTimeText >= props2.dateText
-      ) {
-        filteredEvents.push(val);
-      }
-    }
-
-    const groups = useMemo(
-      () => groupOverlappingEvents(filteredEvents),
-      [filteredEvents]
-    );
-
-    return (
-      <div className={style.event_container}>
-        {groups.map((group, gIdx) => {
-          const assignments = assignEventColumns(group.events);
-          return (
-            <React.Fragment key={`group-${gIdx}`}>
-              {assignments.map((a, idx) => (
-                <Event
-                  key={`${a.event.eventId || a.event.id}-${gIdx}-${idx}`}
-                  data={a.event}
-                  isMounted={props.isMounted}
-                  onClickEvent={props.onClickEvent}
-                  customCategoryColors={props.customCategoryColors}
-                  column={a.column}
-                  totalColumns={a.totalColumns}
-                />
-              ))}
-            </React.Fragment>
-          );
-        })}
-      </div>
-    );
-  };
 
   return (
     <div className={style.viewer}>
@@ -445,7 +404,7 @@ function WeeklyView(props: Props) {
                       isContinued ? "0" : "4px"
                     }`,
                   }}
-                  onClick={() => props.onClickEvent(span.event)}
+                  {...pressProps(() => props.onClickEvent(span.event))}
                 >
                   {span.event.title}
                 </div>
@@ -486,7 +445,7 @@ function WeeklyView(props: Props) {
                           backgroundColor: `${color}30`,
                           borderLeft: `3px solid ${color}`,
                         }}
-                        onClick={() => props.onClickEvent(event)}
+                        {...pressProps(() => props.onClickEvent(event))}
                       >
                         {event.title}
                       </div>
@@ -501,7 +460,7 @@ function WeeklyView(props: Props) {
 
       <div className={style.calendar} ref={calendarRef}>
         {TimeLabels()}
-        <CurrentTime />
+        <div ref={nowRef} className={style.now_place} style={{ top: `${hoursIntoDay() * 80}px` }} />
         <div className={style.grid} ref={scrollRef}>
           {props.dayList.map((day, idx) => {
             const dateText = eventMapKeys?.[idx] || "";
@@ -513,8 +472,15 @@ function WeeklyView(props: Props) {
                 }`}
               >
                 <RowGrid />
+                {dateText === todayString && <CurrentTime />}
                 {eventMapKeys && (
-                  <EventContainer dateText={eventMapKeys[idx]} />
+                  <DayEvents
+                    dateText={eventMapKeys[idx]}
+                    events={events}
+                    isMounted={props.isMounted}
+                    onClickEvent={props.onClickEvent}
+                    customCategoryColors={props.customCategoryColors}
+                  />
                 )}
                 <RowFunction
                   dateText={dateText}
@@ -544,7 +510,7 @@ function WeeklyView(props: Props) {
                   background: `linear-gradient(${color}25, ${color}25), var(--background-color)`,
                   borderLeft: `3px solid ${color}`,
                 }}
-                onClick={() => props.onClickEvent(span.event)}
+                {...pressProps(() => props.onClickEvent(span.event))}
               >
                 <div className={style.title}>
                   {span.event.title ?? i18n.t("common:cal.untitled")}

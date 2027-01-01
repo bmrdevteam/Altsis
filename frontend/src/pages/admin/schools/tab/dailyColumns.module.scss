@@ -1,5 +1,8 @@
 .chart {
   --bar: var(--status-info);
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
 }
 
 .ai {
@@ -14,28 +17,30 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* 옆 카드가 길어 자리가 남으면 막대가 그만큼 높아진다 */
 .columns {
   display: flex;
-  height: 140px;
+  flex: 1 0 140px;
   border-bottom: 1px solid var(--border-color);
 }
 
 /* 누르는 자리는 막대가 아니라 칸 전체 */
 .column {
+  position: relative;
   flex: 1;
   min-width: 0;
-  height: 100%;
   padding: 0;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
   border: 0;
   background: none;
   cursor: pointer;
 
   span {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
     width: 76%;
     max-width: 36px;
+    transform: translateX(-50%);
     border-radius: 4px 4px 0 0;
     background: var(--bar);
     opacity: 0.45;
@@ -67,17 +72,5 @@
     font-size: 12px;
     color: var(--text-color-2);
     font-variant-numeric: tabular-nums;
-  }
-
-  /* 양 끝 날짜가 칸 밖으로 나가지 않게 */
-  span:first-child {
-    left: 0 !important;
-    transform: none;
-  }
-
-  span:last-child:not(:first-child) {
-    left: auto !important;
-    right: 0;
-    transform: none;
   }
 }

@@ -37,3 +37,8 @@ export const formListPath = () => "/admin/forms";
 export const pageLink = (title, path) => ({ kind: "page", title, path });
 /** 「○○ 응답 보기」 — 그 활동의 응답 화면을 연다. */
 export const responsesLink = (formTitle, boardId, formId) => pageLink(openTitle(formTitle, "openResponses"), responsesPath(boardId, formId));
+/** 결재할 응답 보기. 들어갈 수 없는 보드에서 온 결재(할 일의 outside)는 응답 번호를 실어 결재 창이 열리게 한다. */
+export const approvalLink = (item) =>
+  item.outside
+    ? pageLink(openTitle(item.formTitle, "openResponses"), activityPath(item.boardId, `approval=${part(item.rowId)}`))
+    : responsesLink(item.formTitle, item.boardId, item.formId);

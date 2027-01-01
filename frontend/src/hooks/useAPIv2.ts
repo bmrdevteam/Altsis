@@ -9,7 +9,7 @@
 import i18n from "i18n";
 import { afterRowWrite } from "pages/boards/schoolTodosCache";
 import { afterGoalWrite } from "pages/goals/goalsCache"; // 목표 수가 바뀌는 쓰기(#2733)
-import { afterChatDelete } from "utils/chatRoomsReload"; // 지운 뒤 목록 미리보기(#2704)
+import { afterChatWrite } from "utils/chatRoomsReload"; // 보내거나 지운 뒤 목록 미리보기(#2704)
 import useDatabase from "hooks/useDatabase";
 import { aiLibraryAPI } from "hooks/aiLibraryAPI";
 import { alertErrorText } from "./_message";
@@ -3929,12 +3929,9 @@ export default function useAPIv2() {
    */
   async function RBoardMemberList(props: {
     params: { _id: string };
-    query?: { season?: string };
   }) {
     const { users } = await database.R({
-      location:
-        `boards/${props.params._id}/members/list` +
-        QUERY_BUILDER(props.query),
+      location: `boards/${props.params._id}/members/list`,
     });
     return {
       users: users as TMemberUser[],
@@ -5550,10 +5547,18 @@ export default function useAPIv2() {
   }
 
   async function RAltForm(props: { params: { _id: string } }) {
-    const { form } = await database.R({
+    const { form, schoolApprovers } = await database.R({
       location: `alt-forms/${props.params._id}`,
     });
-    return { form: form as TAltForm };
+    return { form: (schoolApprovers ? { ...form, schoolApprovers } : form) as TAltForm };
+  }
+
+  /** 결재자 범위를 「학교」로 할 때 고를 수 있는 교사와 관리자 */
+  async function RSchoolApprovers(props: { query: { board: string } }) {
+    const { users } = await database.R({
+      location: "alt-forms/school-approvers" + QUERY_BUILDER(props.query),
+    });
+    return { users: users as NonNullable<TAltForm["schoolApprovers"]> };
   }
 
   async function CFormAiChatMessage(props: {
@@ -6381,9 +6386,9 @@ export default function useAPIv2() {
       CChatRoomParticipants,
       DChatRoomParticipant,
       RChatMessages,
-      CChatMessage,
+      CChatMessage: afterChatWrite(CChatMessage),
       UChatMessageReaction,
-      DChatMessage: afterChatDelete(DChatMessage),
+      DChatMessage: afterChatWrite(DChatMessage),
       UChatRoomRead,
       UChatRoomPin,
       UChatRoomArchive,
@@ -6399,10 +6404,10 @@ export default function useAPIv2() {
       CBoardChatRoomParticipants,
       DBoardChatRoomParticipant,
       RBoardChatMessages,
-      CBoardChatMessage,
+      CBoardChatMessage: afterChatWrite(CBoardChatMessage),
       UBoardChatMessageReaction,
       UBoardChatMessage,
-      DBoardChatMessage: afterChatDelete(DBoardChatMessage),
+      DBoardChatMessage: afterChatWrite(DBoardChatMessage),
       UBoardChatRoomNotice,
       DBoardChatRoomNotice,
       UBoardChatRoomMute,
@@ -6477,6 +6482,7 @@ export default function useAPIv2() {
       CAltForm,
       RAltForms,
       RAltForm,
+      RSchoolApprovers,
       UAltForm,
       UAltFormSheetOpened,
       DAltForm,

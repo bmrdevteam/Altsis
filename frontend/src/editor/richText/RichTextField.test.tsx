@@ -87,6 +87,26 @@ describe("RichTextField", () => {
     expect(richTextLines(onChange.mock.calls[0][0])).toEqual(["가다", "나"]);
   });
 
+  test("여러 줄 글자를 붙이면 가운데 빈 줄도 남는다", () => {
+    mount("가");
+    act(() => {
+      const editor = editorOf(view.container);
+      editor.commands.setTextSelection(2);
+      editor.view.pasteText("나\r\n\r\n다\n라\n", new Event("paste"));
+    });
+    expect(onChange).toHaveBeenLastCalledWith("가나<br><br>다<br>라");
+  });
+
+  test("한 줄 글자를 붙이면 줄이 늘지 않고 그 자리의 서식을 따른다", () => {
+    mount("<strong>가나</strong>");
+    act(() => {
+      const editor = editorOf(view.container);
+      editor.commands.setTextSelection(2);
+      editor.view.pasteText("다", new Event("paste"));
+    });
+    expect(onChange).toHaveBeenLastCalledWith("<strong>가다나</strong>");
+  });
+
   test("서식 단추 명령이 지금 쓰는 칸에 간다", () => {
     mount("굵게");
     const editor = editorOf(view.container);

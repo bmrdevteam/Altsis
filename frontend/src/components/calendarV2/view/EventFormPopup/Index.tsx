@@ -1,10 +1,11 @@
 import i18n from "i18n";
 import { weekdayLabel } from "i18n/format";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Popup from "components/popup/Popup";
+import useCloseGuard from "components/popup/useCloseGuard";
 import Input from "components/input/Input";
 import Textarea from "components/textarea/Textarea";
-import Button from "components/button/Button";
+import { PanelButton } from "components/panel/Panel";
 import Select from "components/select/Select";
 import ColorPicker from "components/colorPicker/ColorPicker";
 import style from "./style.module.scss";
@@ -12,7 +13,7 @@ import { useAuth } from "contexts/authContext";
 import useAPIv2 from "hooks/useAPIv2";
 import useLeaveGuard from "hooks/useLeaveGuard";
 import { canManageSchoolCalendar } from "components/calendarV2/calendarAuth";
-import { moveStart, endAfterStartTimeMove, endsBeforeStart } from "./eventFormDates";
+import { moveStart, endAfterStartTimeMove, endsBeforeStart, savedEndDate } from "./eventFormDates";
 import useCalendarChoices from "./useCalendarChoices";
 import { textWeekday, todayKey } from "../../calendarTime";
 
@@ -53,6 +54,10 @@ export type EventFormData = {
   notifySchool?: boolean;
 };
 
+/** 저장이 막힌 까닭. 바로 위 칸에 붙어 보인다. */
+const EndBeforeStart = () => (
+  <p className={style.reason} role="alert">{i18n.t("common:cal.form.endBeforeStart")}</p>
+);
 
 const Index = (props: Props) => {
   const { currentUser, currentSchool } = useAuth();
@@ -123,10 +128,12 @@ const Index = (props: Props) => {
     props.defaultValues?.notifySchool ?? false
   );
 
-  // 쓰던 일정이 있으면 다른 화면으로 가기 전에 묻는다. 저장하면 창이 닫혀 묻지 않는다.
-  const written = JSON.stringify([title, description, startDate, startTime, endDate, endTime, isAllDay, recurrenceType, recurrenceEndDate, daysOfWeek]);
-  const opened = useRef(written);
-  useLeaveGuard(() => written !== opened.current);
+  // 쓰던 일정이 있으면 창을 닫거나 다른 화면으로 가기 전에 묻는다. 저장하면 창이 닫혀 묻지 않는다.
+  const { close, isEdited } = useCloseGuard(props.setPopupActive, () => [
+    title, description, startDate, startTime, endDate, endTime, isAllDay, recurrenceType, recurrenceEndDate, daysOfWeek,
+    scope, calendarId, color, scheduleStartEnabled, reminderEnabled, reminderMinutesBefore, notifySchool,
+  ]);
+  useLeaveGuard(isEdited);
 
   const { userCalendars, options: calendarOptions } = useCalendarChoices({
     schoolId: currentSchool?._id,
@@ -206,26 +213,18 @@ const Index = (props: Props) => {
   // 시작 날짜 칸은 하나, 옮기면 종료도 같은 날수만큼(#2533 #2538)
   const moveStartDate = moveStart(startDate, setStartDate, setEndDate);
   const moveStartTime = (next: string) => { const end = endAfterStartTimeMove({ startDate, startTime, endDate, endTime }, next); if (recurrenceType === "none") setEndDate(end.date); setEndTime(end.time); setStartTime(next); };
-  const isEndBeforeStart = recurrenceType === "none" && endsBeforeStart({ startDate, startTime, endDate, endTime, isAllDay });
+  const effectiveEndDate = savedEndDate(recurrenceType, startDate, endDate);
+  const isEndBeforeStart = endsBeforeStart({ startDate, startTime, endDate: effectiveEndDate, endTime, isAllDay });
   const handleSave = () => {
     if (!title.trim()) return;
     if (isEndBeforeStart) return;
     if (recurrenceType === "weekly" && daysOfWeek.length === 0) return;
     if (isRecurrenceEndDateInvalid) return;
 
-    let effectiveStartDate = startDate;
-    let effectiveEndDate = endDate;
-
-    if (recurrenceType === "weekly") {
-      effectiveEndDate = effectiveStartDate;
-    } else if (recurrenceType === "daily") {
-      effectiveEndDate = effectiveStartDate;
-    }
-
     props.onSave({
       title,
       description,
-      startDate: effectiveStartDate,
+      startDate,
       startTime,
       endDate: effectiveEndDate,
       endTime,
@@ -253,7 +252,7 @@ const Index = (props: Props) => {
 
   return (
     <Popup
-      setState={props.setPopupActive}
+      setState={close}
       style={{
         width: "480px",
         display: "flex",
@@ -270,16 +269,11 @@ const Index = (props: Props) => {
           ? i18n.t("common:cal.form.editSeries")
           : i18n.t("common:cal.form.edit")
       }
-      footer={
-        <div className={style.footer}>
-          <Button
-            type="ghost"
-            onClick={() => props.setPopupActive(false)}
-          >
-            {i18n.t("common:cal.cancel")}
-          </Button>
-          <Button
-            type="ghost"
+      headActions={
+        <>
+          <PanelButton onClick={close}>{i18n.t("common:cal.cancel")}</PanelButton>
+          <PanelButton
+            kind="primary"
             onClick={handleSave}
             disabled={
               !title.trim() ||
@@ -287,9 +281,9 @@ const Index = (props: Props) => {
               isRecurrenceEndDateInvalid || isEndBeforeStart
             }
           >
-            {props.mode === "edit" ? i18n.t("common:cal.edit") : i18n.t("common:cal.save")}
-          </Button>
-        </div>
+            {i18n.t("common:cal.save")}
+          </PanelButton>
+        </>
       }
     >
       <div className={style.content}>
@@ -298,6 +292,7 @@ const Index = (props: Props) => {
             label={i18n.t("common:cal.form.title")}
             type="text"
             required
+            autoFocus={props.mode !== "edit"}
             defaultValue={title}
             onChange={(e: any) => setTitle(e.target.value)}
             placeholder={i18n.t("common:cal.form.titlePlaceholder")}
@@ -324,11 +319,7 @@ const Index = (props: Props) => {
           </label>
         </div>
 
-        {props.occurrenceScope === "this" ? (
-          <div className={style.row} style={{ fontSize: "13px", color: "#666" }}>
-            {i18n.t("common:cal.form.thisOnlyNote")}
-          </div>
-        ) : (
+        {props.occurrenceScope !== "this" && (
         <div className={style.row}>
           <Select
             label={i18n.t("common:cal.form.repeat")}
@@ -460,6 +451,8 @@ const Index = (props: Props) => {
           </div>
         )}
 
+        {isEndBeforeStart && <EndBeforeStart />}
+
         {recurrenceType !== "none" && (
           <>
             {recurrenceType === "weekly" && (
@@ -472,9 +465,11 @@ const Index = (props: Props) => {
                 label={i18n.t("common:cal.form.repeatEnd")}
                 type="date"
                 value={recurrenceEndDate}
+                invalid={isRecurrenceEndDateInvalid}
                 onChange={(e: any) => setRecurrenceEndDate(e.target.value)}
               />
             </div>
+            {isRecurrenceEndDateInvalid && <EndBeforeStart />}
           </>
         )}
 

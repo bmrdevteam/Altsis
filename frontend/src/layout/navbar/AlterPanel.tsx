@@ -123,6 +123,7 @@ import {
   gatewayRetryStep,
 } from "./alterUi/sendFailure";
 import useAPIv2 from "hooks/useAPIv2";
+import { useComposerFocus } from "./alterUi/useComposerFocus";
 import { isEmptyEval } from "utils/evaluationCsv";
 import { batchKey, defaultStudentBatch, nextStudentBatch } from "./alterUi/studentBatch";
 import { TAlterConversation } from "types/alterChat";
@@ -328,7 +329,7 @@ const AlterPanel = ({ onClose }: Props) => {
   }, [location.pathname]);
   const [error, setError] = useState("");
   const [isWorking, setIsWorking] = useState(false);
-  const [composerFocusNonce, setComposerFocusNonce] = useState(0);
+  const { composerFocusNonce, setComposerFocusNonce, focusComposer } = useComposerFocus(isOpen);
   // 「AI 작업 요청」: 켠 채로 보내는 말 한 번은 서버가 요청문으로 바꾼다.
   const [aiTaskMode, setAiTaskMode] = useState<TAiTaskMode | null>(null);
   const planAiTask = useRef<TAiTaskMode | null>(null); // 계획 카드의 「AI 작업 요청」: 이번 한 번만 이 일로 보낸다(1b)
@@ -738,6 +739,12 @@ const AlterPanel = ({ onClose }: Props) => {
       suggested,
     ]
   );
+
+  /** 「새 대화」 단추: 바로 쓸 수 있게 입력 칸에 커서를 둔다 */
+  const openNewConversation = () => {
+    startNewConversation();
+    focusComposer();
+  };
 
   const lastSkillPageTypeRef = useRef<string | undefined>(undefined);
 
@@ -4341,7 +4348,7 @@ const AlterPanel = ({ onClose }: Props) => {
               aria-label={i18n.t("alter:history.search")}
             />
             {historySelectMode ? null : (
-              <button type="button" className={style.actionBtn} onClick={() => startNewConversation()}>
+              <button type="button" className={style.actionBtn} onClick={openNewConversation}>
                 {i18n.t("alter:history.newChat")}
               </button>
             )}
@@ -4450,7 +4457,7 @@ const AlterPanel = ({ onClose }: Props) => {
               action={
                 <Button
                   type="ghost"
-                  onClick={startNewConversation}
+                  onClick={openNewConversation}
                 >
                   {i18n.t("alter:history.startNew")}
                 </Button>
@@ -4805,7 +4812,7 @@ const AlterPanel = ({ onClose }: Props) => {
             <AlterStrip
               modes={skillChips.filter((s) => s === "chat" || s === "agent")}
               mode={selectedSkill}
-              onMode={(m) => (selectedSkill === m ? undefined : selectSkill(m))}
+              onMode={(m) => { if (selectedSkill !== m) selectSkill(m); focusComposer(); }}
               skills={pageSkills}
               active={pageSkills.find((s) => s === selectedSkill) || null}
               onPick={selectSkill}

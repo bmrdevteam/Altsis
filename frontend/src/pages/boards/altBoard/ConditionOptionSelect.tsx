@@ -9,7 +9,7 @@ const ConditionOptionSelect = ({ options, value, onChange, className, style, pic
   const current = value == null ? "" : String(value);
   const list = current && !options.includes(current) ? [...options, current] : options;
   return (
-    <select className={className} style={style} value={current} onChange={(e) => onChange(e.target.value)}>
+    <select aria-label={pick} className={className} style={style} value={current} onChange={(e) => onChange(e.target.value)}>
       <option value="">{pick}</option>
       {list.map((option) => (
         <option key={option} value={option}>

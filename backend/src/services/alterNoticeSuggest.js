@@ -17,7 +17,7 @@ import { actorFromAlterCtx } from "../alter/policy/skillGate.js";
 import { isConsultTitle } from "../alter/routing/rules/consultTitle.js";
 import { appLinks } from "../alter/tools/lib/commitAccess.js";
 import { canSeeEvent, upcomingDates } from "../alter/tools/lib/noticeFacts.js";
-import { responsesLink } from "../alter/tools/lib/screenPaths.js";
+import { approvalLink, responsesLink } from "../alter/tools/lib/screenPaths.js";
 import decideApprovals from "../alter/tools/defs/decideApprovals.tool.js";
 import remindResponses from "../alter/tools/defs/remindResponses.tool.js";
 import { proposeWrite } from "../alter/tools/writeConfirm.js";
@@ -93,9 +93,9 @@ const eventSuggestions = async ({ academyId, user, now, timeZone }, notices) => 
   const ids = notices.map((one) => idText(one.relatedEntity.id));
   const [readable, posts] = await Promise.all([
     readablePostIds(academyId, ids, user),
-    Post(academyId).find({ _id: { $in: ids } }).select("title content").lean(),
+    Post(academyId).find({ _id: { $in: ids } }).select("title content createdAt").lean(),
   ]);
-  const dated = new Set(posts.filter((post) => upcomingDates(`${post.title || ""}\n${post.content || ""}`, now, timeZone).length).map(idText));
+  const dated = new Set(posts.filter((post) => upcomingDates(`${post.title || ""}\n${post.content || ""}`, now, timeZone, post.createdAt).length).map(idText));
   return ids.map((id) => (readable.has(id) && dated.has(id) ? { kind: "addEvent", entity: { type: "post", id } } : null));
 };
 
@@ -159,7 +159,7 @@ const cardWork = async (scope, kind, entityId) => {
   return {
     tool: decideApprovals,
     input: { decision: "approve", people: [entityId] },
-    link: item && responsesLink(item.formTitle, idText(item.boardId), idText(item.formId)),
+    link: item && approvalLink(item),
   };
 };
 

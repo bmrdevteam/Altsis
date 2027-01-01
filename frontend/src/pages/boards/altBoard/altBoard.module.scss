@@ -1,3 +1,5 @@
+@use "../../../style/hoverReveal" as *;
+
 /* ═══════════════════════════════════════════
    Alt Board — Form / Sheet / Docs views
    ═══════════════════════════════════════════ */
@@ -284,7 +286,7 @@
 
 .formCardLeadIconPending {
   background: var(--status-error-bg);
-  color: var(--status-error);
+  color: var(--status-error-text);
 
   svg {
     fill: var(--status-error);
@@ -302,7 +304,7 @@
 
 .formCardLeadIconSubmitted {
   background: var(--status-success-bg);
-  color: var(--status-success);
+  color: var(--status-success-text);
 
   svg {
     fill: var(--status-success);
@@ -329,7 +331,7 @@
 
 .formCardLeadIconInfo {
   background: var(--status-info-bg);
-  color: var(--status-info);
+  color: var(--status-info-text);
 
   svg {
     fill: var(--status-info);
@@ -338,7 +340,7 @@
 
 .formCardLeadIconWarning {
   background: var(--status-warning-bg);
-  color: var(--status-warning);
+  color: var(--status-warning-text);
 
   svg {
     fill: var(--status-warning);
@@ -386,7 +388,7 @@
 
 .badgeOpen {
   background: var(--status-success-bg);
-  color: var(--status-success);
+  color: var(--status-success-text);
 }
 
 .badgeClosed {
@@ -406,31 +408,31 @@
 
 .badgeDirect {
   background: var(--status-warning-bg);
-  color: var(--status-warning);
+  color: var(--status-warning-text);
 }
 
 .badgePending {
   background: var(--status-error-bg);
-  color: var(--status-error);
+  color: var(--status-error-text);
 }
 
 .badgeOptional {
   background: var(--status-info-bg);
-  color: var(--status-info);
+  color: var(--status-info-text);
 }
 
 .badgeApproval {
   background: var(--status-warning-bg);
-  color: var(--status-warning);
+  color: var(--status-warning-text);
 }
 
 .badgeSubmitted {
   background: var(--status-success-bg);
-  color: var(--status-success);
+  color: var(--status-success-text);
 }
 
 .deadlineUrgent {
-  color: var(--status-error);
+  color: var(--status-error-text);
   font-weight: 600;
 }
 
@@ -519,14 +521,14 @@
 }
 
 .formCardIconBtnDirty {
-  color: var(--status-error);
+  color: var(--status-error-text);
 
   svg {
     fill: var(--status-error);
   }
 
   &:hover:not(:disabled) {
-    color: var(--status-error);
+    color: var(--status-error-text);
     background-image: var(--hover-layer);
 
     svg {
@@ -541,7 +543,7 @@
 
 .formCardIconBtnDanger {
   &:hover:not(:disabled) {
-    color: var(--status-error);
+    color: var(--status-error-text);
     background: var(--status-error-bg);
 
     svg {
@@ -634,7 +636,7 @@
 }
 
 .formActionItemDanger {
-  color: var(--status-error);
+  color: var(--status-error-text);
 
   svg {
     fill: var(--status-error);
@@ -2180,7 +2182,7 @@
 
 .iconBtnDanger {
   &:hover {
-    color: var(--status-error);
+    color: var(--status-error-text);
     background: var(--status-error-bg);
   }
 }
@@ -2334,7 +2336,7 @@
 
   &:hover {
     opacity: 1;
-    color: var(--status-error);
+    color: var(--status-error-text);
     background: var(--status-error-bg);
   }
 }
@@ -2566,7 +2568,7 @@
 .questionAssessmentAsideTitle {
   font-size: 13px;
   font-weight: 700;
-  color: var(--status-info);
+  color: var(--status-info-text);
 }
 
 .questionAssessmentAsideHint {
@@ -2579,7 +2581,7 @@
   font-weight: 600;
   line-height: 1.3;
   background: var(--background-color);
-  color: var(--status-info);
+  color: var(--status-info-text);
   border: 1px solid color-mix(in srgb, var(--status-info) 35%, var(--border-color));
 
   svg {
@@ -2630,13 +2632,13 @@
 }
 
 .requiredMark {
-  color: var(--status-error);
+  color: var(--status-error-text);
   margin-left: 2px;
 }
 
 .questionError {
   font-size: 13px;
-  color: var(--status-error);
+  color: var(--status-error-text);
   margin-top: 8px;
 }
 
@@ -2814,7 +2816,7 @@
   flex-shrink: 0;
 
   &:hover {
-    color: var(--status-error);
+    color: var(--status-error-text);
     background: var(--status-error-bg);
   }
 }
@@ -2920,7 +2922,7 @@
 .docLinkError {
   margin: 0;
   font-size: 12px;
-  color: var(--status-error);
+  color: var(--status-error-text);
 }
 
 .formAccessBlock {
@@ -3762,8 +3764,8 @@ thead .rowNumCell {
   padding: 0 !important;
 
   .removeBtn {
-    opacity: 0;
     transition: opacity 0.15s;
+    @include hover-reveal(0.5);
   }
 
   tr:hover & .removeBtn {
@@ -4136,7 +4138,7 @@ tbody tr:hover .actionCell {
   font-size: 11px;
   font-weight: 600;
   background: var(--status-error-bg);
-  color: var(--status-error);
+  color: var(--status-error-text);
   border: 1px solid var(--status-error-border);
 }
 
@@ -4347,7 +4349,7 @@ tbody tr:hover .actionCell {
 
 .badgeApproved {
   background: var(--status-success-bg);
-  color: var(--status-success);
+  color: var(--status-success-text);
 }
 
 .badgeRejected {
@@ -4461,7 +4463,7 @@ tbody tr:hover .actionCell {
 .approvalStepItemCurrent {
   .approvalStepIndex {
     background: var(--status-warning-bg);
-    color: var(--status-warning);
+    color: var(--status-warning-text);
     border-color: var(--status-warning);
   }
 
@@ -4722,7 +4724,7 @@ tbody tr:hover .actionCell {
 .assessmentResultLabel {
   font-size: 13px;
   font-weight: 700;
-  color: var(--status-info);
+  color: var(--status-info-text);
 }
 
 .assessmentResultTotal {
@@ -4799,7 +4801,7 @@ tbody tr:hover .actionCell {
   font-size: 12px;
   font-weight: 700;
   background: var(--status-info-bg);
-  color: var(--status-info);
+  color: var(--status-info-text);
 }
 
 .assessmentResultLevelRow {
@@ -4860,14 +4862,14 @@ tbody tr:hover .actionCell {
 }
 
 .quizMarkCorrect {
-  color: var(--status-success);
+  color: var(--status-success-text);
   font-weight: 700;
   font-size: 16px;
   margin-left: 4px;
 }
 
 .quizMarkWrong {
-  color: var(--status-error);
+  color: var(--status-error-text);
   font-weight: 700;
   font-size: 16px;
   margin-left: 4px;
@@ -4890,12 +4892,12 @@ tbody tr:hover .actionCell {
   border-radius: 4px;
   background: var(--status-success-bg);
   font-size: 13px;
-  color: var(--status-success);
+  color: var(--status-success-text);
 }
 
 .closedTag {
   font-size: 11px;
-  color: var(--status-error);
+  color: var(--status-error-text);
   margin-left: 4px;
 }
 
@@ -5384,22 +5386,22 @@ tbody tr:hover .actionCell {
 
 .filePreviewThumbCsv {
   background: color-mix(in srgb, var(--status-success) 18%, var(--background-color));
-  color: var(--status-success);
+  color: var(--status-success-text);
 }
 
 .filePreviewThumbPdf {
   background: color-mix(in srgb, var(--status-error) 18%, var(--background-color));
-  color: var(--status-error);
+  color: var(--status-error-text);
 }
 
 .filePreviewThumbHtml {
   background: color-mix(in srgb, var(--status-warning) 22%, var(--background-color));
-  color: var(--status-warning);
+  color: var(--status-warning-text);
 }
 
 .filePreviewThumbImage {
   background: color-mix(in srgb, var(--status-info) 18%, var(--background-color));
-  color: var(--status-info);
+  color: var(--status-info-text);
 }
 
 .filePreviewThumbJson {
@@ -5592,7 +5594,7 @@ tbody tr:hover .actionCell {
 
 .sheetTimetableChipActive {
   background: var(--status-info-bg);
-  color: var(--status-info);
+  color: var(--status-info-text);
   border-color: color-mix(in srgb, var(--status-info) 35%, var(--border-color));
 
   &:hover {
@@ -5816,7 +5818,7 @@ tbody tr:hover .actionCell {
   border: 1px solid color-mix(in srgb, var(--status-info) 35%, var(--border-color));
   border-radius: 8px;
   background: var(--status-info-bg);
-  color: var(--status-info);
+  color: var(--status-info-text);
   font: inherit;
   cursor: pointer;
   text-align: left;
@@ -5844,7 +5846,7 @@ tbody tr:hover .actionCell {
   gap: 8px;
   font-size: 13px;
   font-weight: 700;
-  color: var(--status-info);
+  color: var(--status-info-text);
 }
 
 .assessmentFieldGradeToggleSummary {
@@ -5950,7 +5952,7 @@ tbody tr:hover .actionCell {
   border: 1px solid color-mix(in srgb, var(--status-info) 35%, var(--border-color));
   border-radius: 8px;
   background: var(--status-info-bg);
-  color: var(--status-info);
+  color: var(--status-info-text);
   font: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -6035,7 +6037,7 @@ tbody tr:hover .actionCell {
 .rubricLevelSelectedBadge {
   font-size: 11px;
   font-weight: 600;
-  color: var(--status-info);
+  color: var(--status-info-text);
 }
 
 .rubricLevelDesc,
@@ -6090,7 +6092,7 @@ tbody tr:hover .actionCell {
   font-size: 11px;
   font-weight: 600;
   background: var(--status-info-bg);
-  color: var(--status-info);
+  color: var(--status-info-text);
 }
 
 .assessmentScoreRow {
@@ -6141,7 +6143,7 @@ tbody tr:hover .actionCell {
 
 .assessmentLevelChipActive {
   background: var(--status-info-bg);
-  color: var(--status-info);
+  color: var(--status-info-text);
   border-color: color-mix(in srgb, var(--status-info) 35%, var(--border-color));
 
   &:hover {
@@ -7082,7 +7084,7 @@ tbody tr:hover .actionCell {
 .aiChatAttachError {
   margin: 0;
   font-size: 12px;
-  color: var(--status-error, #b42318);
+  color: var(--status-error-text, #b42318);
 }
 
 /* 챗봇이 닫힌 학생에게 챗봇 자리에 보이는 할 일 */
@@ -7144,7 +7146,7 @@ tbody tr:hover .actionCell {
 
 .aiChatSkillChipChatOn {
   background: var(--status-info-bg);
-  color: var(--status-info);
+  color: var(--status-info-text);
   border-color: color-mix(in srgb, var(--status-info) 35%, var(--border-color));
 }
 
@@ -7250,7 +7252,7 @@ tbody tr:hover .actionCell {
 }
 
 .sheetApprovalBulkRejectButton {
-  color: var(--status-error);
+  color: var(--status-error-text);
   background: var(--background-color);
   border: 1px solid var(--status-error-border);
 
@@ -7331,7 +7333,7 @@ tbody tr:hover .actionCell {
 }
 
 .sheetApprovalWaitingWarn {
-  color: var(--status-error);
+  color: var(--status-error-text);
   font-weight: 600;
 }
 
@@ -7441,7 +7443,7 @@ tbody tr:hover .actionCell {
     padding: 2px 8px;
     border-radius: 99px;
     background: var(--status-error-bg);
-    color: var(--status-error);
+    color: var(--status-error-text);
     font-weight: 700;
   }
 
@@ -7915,7 +7917,7 @@ tbody tr:hover .actionCell {
 
   .outlineTagDone {
     background: var(--status-success-bg);
-    color: var(--status-success);
+    color: var(--status-success-text);
   }
 
   .outlineTagWriting {
@@ -7970,7 +7972,7 @@ tbody tr:hover .actionCell {
   .outlineCheckDone {
     border: none;
     background: var(--status-success-bg);
-    color: var(--status-success);
+    color: var(--status-success-text);
   }
 
   /* 질문 카드: 번호와 지금 보는 질문 */
@@ -8127,7 +8129,7 @@ tbody tr:hover .actionCell {
 
   /* 주 단추(제출·저장)는 보드의 다른 주 단추와 같은 색 */
   .railActionBtnPrimary,
-  .builderSaveBar .builderTextAction:first-child {
+  .builderSaveBar .builderSaveAction {
     border-color: var(--accent-1);
     background: var(--accent-1);
     color: var(--canvas-color);

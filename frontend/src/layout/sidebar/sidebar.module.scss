@@ -70,6 +70,10 @@
             place-items: center;
             width: 40px;
             height: 40px;
+            padding: 0;
+            border: none;
+            border-radius: 8px;
+            background: none;
             cursor: pointer;
             fill: var(--accent-1);
         }
@@ -120,8 +124,10 @@
         display: none;
     }
 
+    /* 메뉴가 길면 아래 목표 칸이 먼저 줄고(goals_widget_flexible), 그래도 모자라면 메뉴를 내려 읽는다 */
     .nav_links {
-        flex: 1 1 0;
+        flex: 1 1 auto;
+        min-height: 0;
         overflow-y: auto;
         -ms-overflow-style: none;
         scrollbar-width: none;
@@ -418,8 +424,24 @@
         flex-shrink: 0;
     }
 
+    .goals_widget_flexible {
+        display: flex;
+        flex-direction: column;
+        flex-shrink: 1000;
+        min-height: 128px;
+
+        .goals_list {
+            min-height: 0;
+        }
+
+        .goals_row {
+            flex-shrink: 0;
+        }
+    }
+
     .goals_widget_header {
         display: flex;
+        flex: none;
         align-items: stretch;
         border-bottom: var(--border-default);
         background: var(--component-color);
@@ -497,7 +519,7 @@
         font-size: 10px;
         font-weight: 700;
         /* 진행 잔여 — info 파랑 (할 일 soft-error와 구분) */
-        color: var(--status-info, #1677ff);
+        color: var(--status-info-text, #1677ff);
         background: var(--status-info-bg, #e6f4ff);
         border: 1px solid var(--status-info-border, #91caff);
         font-variant-numeric: tabular-nums;
@@ -845,7 +867,7 @@
             border-radius: 999px;
             /* 진행 잔여 — info 파랑 */
             background: var(--status-info-bg, #e6f4ff);
-            color: var(--status-info, #1677ff);
+            color: var(--status-info-text, #1677ff);
             border: 1px solid var(--status-info-border, #91caff);
             font-size: 9px;
             font-weight: 700;
@@ -944,7 +966,7 @@
                 background: var(--status-warning);
             }
             .goals_row_badge {
-                color: var(--status-warning);
+                color: var(--status-warning-text);
                 background: var(--status-warning-bg);
             }
         }
@@ -954,7 +976,7 @@
                 background: var(--status-success);
             }
             .goals_row_badge {
-                color: var(--status-success);
+                color: var(--status-success-text);
                 background: var(--status-success-bg);
             }
         }

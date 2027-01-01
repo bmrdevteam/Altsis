@@ -123,7 +123,7 @@
 }
 
 .dangerBtn {
-  color: var(--status-error);
+  color: var(--status-error-text);
 }
 
 /* 그림만 있는 단추(내려받기·삭제·닫기). 이름은 aria-label로 */
@@ -243,7 +243,7 @@
 
 .packSummaryFailed,
 .packNoteFailed {
-  color: var(--status-error);
+  color: var(--status-error-text);
 }
 
 .packNoteAdd {
@@ -350,7 +350,7 @@
   flex: none;
   font-size: 13px;
   font-weight: 700;
-  color: var(--status-error);
+  color: var(--status-error-text);
 }
 
 .nameCheckExcerpt {

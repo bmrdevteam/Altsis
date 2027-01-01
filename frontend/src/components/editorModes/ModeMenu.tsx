@@ -21,7 +21,7 @@ const ModeMenu = ({ className, label, children, disabled, onPick, rows = [], ...
         {children}
       </button>
       {open && (
-        <FloatingPanel anchorRef={anchor} panelRef={panel} className={style.menu} minWidth={364} maxWidth={364}>
+        <FloatingPanel anchorRef={anchor} panelRef={panel} className={style.menu} minWidth={364} maxWidth={364} overlap>
           <div role="menu" aria-label={label} onKeyDown={onKeyDown}>
             <ModePicker
               {...picker}

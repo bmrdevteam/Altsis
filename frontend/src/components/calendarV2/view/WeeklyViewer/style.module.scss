@@ -1,4 +1,9 @@
 .viewer {
+  [role="button"]:focus-visible {
+    outline: 2px solid var(--accent-1);
+    outline-offset: -2px;
+  }
+
   .header {
     z-index: 12;
     position: sticky;
@@ -59,6 +64,8 @@
         flex: 1;
         display: flex;
         min-height: 24px;
+        /* 마지막 줄이 아래 선에 붙어 잘려 보이지 않게 */
+        padding-bottom: 4px;
 
         .spanningAlldayEvent {
           position: absolute;
@@ -89,6 +96,10 @@
           align-items: stretch;
           padding: 0 2px;
           gap: 2px;
+
+          > * {
+            flex: none;
+          }
 
           .dayEvent {
             padding: 2px 4px;
@@ -135,28 +146,8 @@
       }
     }
 
-    .current_time {
-      z-index: 11;
-      right: 0;
+    .now_place {
       position: absolute;
-      display: flex;
-      width: 100%;
-
-      .time {
-        font-size: 12px;
-        font-weight: 600;
-        line-height: 0;
-        min-width: 80px;
-        max-width: 80px;
-        text-align: right;
-        color: var(--current-time-color);
-      }
-
-      .indicator {
-        flex: 1 1 0;
-        height: 1px;
-        background-color: var(--current-time-color);
-      }
     }
 
     .grid {
@@ -191,6 +182,17 @@
         position: relative;
         flex: 1 1 120px;
         border-left: var(--border-default);
+
+        .current_time {
+          z-index: 11;
+          position: absolute;
+          left: 0;
+          width: 100%;
+          height: 1px;
+          background-color: var(--current-time-color);
+          pointer-events: none;
+        }
+
         .row_grid {
           z-index: 1;
 

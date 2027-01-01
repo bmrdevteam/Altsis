@@ -29,13 +29,17 @@ type Props = {
   content: TSourceContent;
   /** 고치는 칸의 높이를 정하는 틀 */
   className: string;
+  /** 화면을 혼자 쓰는 시트면, 다 열린 뒤 바로 칠 수 있게 초점을 둔다 */
+  focusOnOpen?: boolean;
   onEdit: () => void;
+  /** 시트의 칸에 치던 글을 버렸다. 그만큼의 onEdit를 없던 일로 친다 */
+  onTakeBack?: (edits: number) => void;
   /** 고친 뒤 칸이 사라질 때 마지막 내용을 넘긴다 */
   onClose?: (content: TSourceContent) => void;
 };
 
 /** 원본을 고치는 칸. 네 모드가 함께 쓰는 인쇄·내려받기와 전체 화면을 도구 줄에 더한다. */
-const SourceEditor = forwardRef<TSourceHandle, Props>(({ mode, content, className, onEdit, onClose }, ref) => {
+const SourceEditor = forwardRef<TSourceHandle, Props>(({ mode, content, className, focusOnOpen, onEdit, onTakeBack, onClose }, ref) => {
   const host = useRibbonHost();
   const handle = useRef<TSourceHandle | null>(null);
   const attach = useCallback(
@@ -70,7 +74,7 @@ const SourceEditor = forwardRef<TSourceHandle, Props>(({ mode, content, classNam
     <RibbonHostProvider value={shared}>
       <div className={fullscreen ? `${className} ${style.fullscreen}` : className}>
         {fullscreen && <FullscreenBar title={host.title} onExit={toggleFullscreen} onSave={host.onSave} />}
-        {mode === "sheet" && <SheetEditor ref={attach as Ref<TSheetEditorHandle>} book={content as TBook} {...editor} />}
+        {mode === "sheet" && <SheetEditor ref={attach as Ref<TSheetEditorHandle>} book={content as TBook} focusOnOpen={focusOnOpen} onTakeBack={onTakeBack} {...editor} />}
         {mode === "slides" && <DeckEditor ref={attach as Ref<TDeckEditorHandle>} file={content as TDeckFile} {...editor} />}
         {mode === "hwp" && <HwpEditor ref={attach as Ref<THwpEditorHandle>} file={content as THwpFile} {...editor} />}
         {mode === "site" && <SiteEditor ref={attach as Ref<TSiteEditorHandle>} html={content as string} {...editor} />}

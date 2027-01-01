@@ -13,6 +13,7 @@ import { clearAuthClientCookies } from "utils/authCookies";
 import { loginPathForAcademy } from "utils/sessionAuth";
 import { myInfoPath } from "utils/myInfoPath";
 import { useCookies } from "react-cookie";
+import type { TUser } from "types/users";
 
 const Nav = ({
   children,
@@ -33,9 +34,16 @@ const Nav = ({
 
 const NavLogo = ({ open, onClick }: { open: boolean; onClick: () => void }) => (
   <div className={style.nav_logo}>
-    <span className={style.icon} onClick={onClick}>
+    <button
+      type="button"
+      className={style.icon}
+      onClick={onClick}
+      title={i18n.t("common:shell.menu")}
+      aria-label={i18n.t("common:shell.menu")}
+      aria-expanded={open}
+    >
       <Svg type="menu" width="24px" height="24px" />
-    </span>
+    </button>
     <SchoolPicker folded={!open} />
   </div>
 );
@@ -258,7 +266,7 @@ const NavProfile = ({ onNavigate }: { onNavigate?: () => void }) => {
             >
               {currentUser?.userName ?? i18n.t("common:shell.signIn")}
             </div>
-            <div className={style.role}> {currentUser?.auth ?? ""}</div>
+            <div className={style.role}>{currentUser?.auth && i18n.t(`settings:user.auth.${currentUser.auth as TUser["auth"]}`)}</div>
           </div>
           <button
             type="button"
@@ -269,15 +277,17 @@ const NavProfile = ({ onNavigate }: { onNavigate?: () => void }) => {
           >
             <Svg type="gear" width="18px" height="18px" />
           </button>
-          <div
+          <button
+            type="button"
             className={style.logout}
             onClick={() => {
               setLogoutPopupActive(true);
             }}
             title={i18n.t("common:shell.signOut")}
+            aria-label={i18n.t("common:shell.signOut")}
           >
             <Svg type="logout" width="18px" height="18px" />
-          </div>
+          </button>
         </div>
       </div>
       {logoutPopupActive && (

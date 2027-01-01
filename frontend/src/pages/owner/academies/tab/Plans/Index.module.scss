@@ -32,7 +32,7 @@
   flex-shrink: 0;
   border-radius: 8px;
   background: color-mix(in srgb, var(--status-success) 12%, transparent);
-  color: var(--status-success);
+  color: var(--status-success-text);
 
   svg {
     fill: currentColor;
@@ -154,7 +154,7 @@
 }
 
 .badgeOn {
-  color: var(--status-success);
+  color: var(--status-success-text);
   background: var(--status-success-bg);
   border-color: var(--status-success-border);
 }
@@ -462,24 +462,28 @@
   color: var(--accent-3);
 }
 
+/* 칸 너비를 줄마다가 아니라 목록에서 정해, 막대가 모두 같은 길이를 100%로 삼는다. */
 .catList {
   margin: 0;
   padding: 0;
   list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: minmax(96px, 160px) minmax(0, 1fr) auto;
+  gap: 8px 10px;
+
+  @media (max-width: 640px) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
 }
 
 .catRow {
   display: grid;
-  grid-template-columns: minmax(96px, 160px) minmax(0, 1fr) auto;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
-  gap: 4px 10px;
+  row-gap: 4px;
 
   @media (max-width: 640px) {
-    grid-template-columns: minmax(0, 1fr) auto;
-
     .catBar {
       grid-column: 1 / -1;
       grid-row: 2;

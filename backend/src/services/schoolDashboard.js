@@ -2,6 +2,7 @@
  * School dashboard helpers — period ranges, deltas, query parsing.
  */
 import { loggedAltTokens } from "../constants/aiAltRates.js";
+import { addDays, dayKey } from "../utils/schoolTime.js";
 import { tokensToAlts, TOKENS_PER_ALT } from "./aiUsageQuota.js";
 
 const ALLOWED_PERIODS = new Set([7, 14, 30]);
@@ -22,47 +23,85 @@ export const parseDashboardQuery = (rawPeriod, rawScope) => {
   return { period, scope };
 };
 
+/** 그 역할로 등록된 사람 수. 두 학기에 등록된 사람도 한 명이다. */
+const countPeople = (registrations, role) =>
+  new Set(registrations.filter((r) => r.role === role).map((r) => String(r.user))).size;
+
+/** @param {{ user: unknown, role: string }[]} registrations */
+export const countStudentsAndTeachers = (registrations) => ({
+  totalStudents: countPeople(registrations, "student"),
+  totalTeachers: countPeople(registrations, "teacher"),
+});
+
+// 「1」과 「1학년」을 섞어 적은 학교에서 한 학년이 두 줄로 나왔다(2026-12-26 of-school-stats-real).
+const gradeKeyOf = (grade) => String(grade || "").trim().replace(/^(\d+)\D*$/, "$1");
+
+/** 앞 학기부터 차례로(학년도, 학기 이름). */
+const bySeason = (a, b) =>
+  String(a.year).localeCompare(String(b.year), "ko", { numeric: true }) ||
+  String(a.term).localeCompare(String(b.term), "ko", { numeric: true });
+
+/** 앞 학기부터 차례로. 시작일을 적은 학기끼리는 시작일로 견준다. */
+const byStart = (a, b) =>
+  (a.period?.start && b.period?.start && a.period.start.localeCompare(b.period.start)) || bySeason(a, b);
+
 /**
- * Inclusive UTC date strings (YYYY-MM-DD) for the last `period` days ending today.
- * Matches RequestStat keys written via `toISOString().slice(0, 10)`.
- * @param {number} period
- * @param {Date} [now]
- * @returns {string[]}
+ * 「지난 학기 대비」로 견줄 학기. 활성 학기보다 앞선 학기 가운데 가장 나중 것을 학교마다 하나씩 고른다.
+ * 활성 학기가 둘이면(1·2학기) 그중 앞 학기보다도 앞선 것이다. 활성 학기가 없으면 가장 나중 학기의 앞 학기다.
+ * @param {{ _id: unknown, school: unknown, year: string, term: string, isActivated?: boolean, period?: { start?: string } }[]} seasons
+ * @returns {object[]}
  */
-export const getDateKeys = (period, now = new Date()) => {
-  const dates = [];
-  for (let i = period - 1; i >= 0; i--) {
-    const d = new Date(now);
-    d.setUTCHours(12, 0, 0, 0);
-    d.setUTCDate(d.getUTCDate() - i);
-    dates.push(toDateKey(d));
+export const previousSeasonsOf = (seasons) => {
+  const bySchool = new Map();
+  for (const season of [...seasons].sort(byStart)) {
+    const key = String(season.school);
+    bySchool.set(key, [...(bySchool.get(key) || []), season]);
   }
-  return dates;
+  const hasActive = seasons.some((season) => season.isActivated);
+  return [...bySchool.values()].flatMap((own) => {
+    const at = hasActive ? own.findIndex((season) => season.isActivated) : own.length - 1;
+    return at > 0 ? [own[at - 1]] : [];
+  });
 };
 
 /**
- * Previous window of the same length, ending the day before current window starts (UTC).
+ * 학년별 학생 수. 학년을 적지 않은 학생은 grade가 빈 글자다.
+ * 여러 학기에 등록된 학생은 가장 나중 학기의 학년으로 한 번만 센다.
+ * @param {{ season: unknown, user: unknown, role: string, grade?: string }[]} registrations
+ * @param {{ _id: unknown, year: string, term: string }[]} seasons
+ * @returns {{ grade: string, count: number }[]}
+ */
+export const countStudentsByGrade = (registrations, seasons) => {
+  const order = new Map([...seasons].sort(bySeason).map((season, at) => [String(season._id), at]));
+  const latest = new Map();
+  for (const registration of registrations) {
+    if (registration.role !== "student") continue;
+    const at = order.get(String(registration.season)) ?? -1;
+    const known = latest.get(String(registration.user));
+    if (!known || at > known.at) latest.set(String(registration.user), { at, grade: gradeKeyOf(registration.grade) });
+  }
+  const counts = new Map();
+  for (const { grade } of latest.values()) counts.set(grade, (counts.get(grade) || 0) + 1);
+  return [...counts]
+    .map(([grade, count]) => ({ grade, count }))
+    .sort((a, b) => !a.grade - !b.grade || a.grade.localeCompare(b.grade, "ko", { numeric: true }));
+};
+
+const dayKeysFrom = (first, count) => Array.from({ length: count }, (_, i) => addDays(first, i));
+
+/**
+ * 오늘까지 `period`일의 날짜 열쇠(YYYY-MM-DD, 오늘 포함).
  * @param {number} period
+ * @param {string} zone 날짜를 가르는 시간대. 기록 하나하나의 시각이 있으면 학교 시간대, 이미 UTC 날짜로 쌓인 RequestStat은 "UTC"
  * @param {Date} [now]
  * @returns {string[]}
  */
-export const getPreviousDateKeys = (period, now = new Date()) => {
-  const dates = [];
-  for (let i = period * 2 - 1; i >= period; i--) {
-    const d = new Date(now);
-    d.setUTCHours(12, 0, 0, 0);
-    d.setUTCDate(d.getUTCDate() - i);
-    dates.push(toDateKey(d));
-  }
-  return dates;
-};
+export const getDateKeys = (period, zone, now = new Date()) =>
+  dayKeysFrom(addDays(dayKey(now, zone), 1 - period), period);
 
-/**
- * UTC calendar day key — same format as RequestStat / requestTracker.
- * @param {Date} d
- * @returns {string}
- */
-export const toDateKey = (d) => d.toISOString().slice(0, 10);
+/** getDateKeys 바로 앞의 같은 길이 기간. */
+export const getPreviousDateKeys = (period, zone, now = new Date()) =>
+  dayKeysFrom(addDays(dayKey(now, zone), 1 - period * 2), period);
 
 /**
  * Absolute change; null when previous is unavailable.

@@ -80,7 +80,7 @@
 
 .warn {
   font-size: 12px;
-  color: var(--status-warning);
+  color: var(--status-warning-text);
 }
 
 .tables {
@@ -145,7 +145,7 @@
 
 .partial {
   margin-left: 4px;
-  color: var(--status-warning);
+  color: var(--status-warning-text);
 }
 
 .more {

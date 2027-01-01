@@ -16,18 +16,20 @@ type Props = {
 
 const correctForm = /(jpeg|jpg|webp|png)$/;
 
-const presetColors = [
-  "#6366f1",
-  "#8b5cf6",
-  "#ec4899",
-  "#14b8a6",
-  "#f59e0b",
-  "#3b82f6",
-  "#10b981",
-  "#ef4444",
-  "#78716c",
-  "#0ea5e9",
-];
+/** 고를 수 있는 바탕색. name은 사전 courses:cover.colorName의 키다. */
+const PRESETS = [
+  { color: "#6366f1", name: "indigo" },
+  { color: "#8b5cf6", name: "violet" },
+  { color: "#ec4899", name: "pink" },
+  { color: "#14b8a6", name: "teal" },
+  { color: "#f59e0b", name: "amber" },
+  { color: "#3b82f6", name: "blue" },
+  { color: "#10b981", name: "green" },
+  { color: "#ef4444", name: "red" },
+  { color: "#78716c", name: "gray" },
+  { color: "#0ea5e9", name: "sky" },
+] as const;
+const isPreset = (color: string) => PRESETS.some((preset) => preset.color === color);
 
 const CourseCoverImageEditor = ({
   coverImage,
@@ -122,13 +124,14 @@ const CourseCoverImageEditor = ({
             </button>
           </div>
         ) : tab === "file" ? (
-          <div
+          <button
+            type="button"
             className={style.upload_area}
             onClick={() => fileInput.current?.click()}
           >
             <Svg type="image" width="24px" height="24px" />
             <span>{i18n.t("courses:cover.imageUpload")}</span>
-          </div>
+          </button>
         ) : (
           <div className={style.url_input_area}>
             <input
@@ -164,10 +167,13 @@ const CourseCoverImageEditor = ({
 
       <div className={style.color_section}>
         <div className={style.color_label}>{i18n.t("courses:cover.placeholderColor")}</div>
-        <div className={style.color_picker}>
-          {presetColors.map((color) => (
-            <div
+        <div className={style.color_picker} role="group" aria-label={i18n.t("courses:cover.placeholderColor")}>
+          {PRESETS.map(({ color, name }) => (
+            <button
+              type="button"
               key={color}
+              aria-label={i18n.t(`courses:cover.colorName.${name}`)}
+              aria-pressed={selectedColor === color}
               className={`${style.color_swatch} ${
                 selectedColor === color ? style.selected : ""
               }`}
@@ -179,6 +185,7 @@ const CourseCoverImageEditor = ({
             <input
               type="color"
               className={style.custom_color_input}
+              aria-label={i18n.t("courses:cover.customColor")}
               value={selectedColor || "#6366f1"}
               onChange={(e) => handleColorSelect(e.target.value)}
             />
@@ -186,7 +193,7 @@ const CourseCoverImageEditor = ({
               className={`${style.color_swatch} ${style.custom_swatch}`}
               style={{
                 backgroundColor:
-                  selectedColor && !presetColors.includes(selectedColor)
+                  selectedColor && !isPreset(selectedColor)
                     ? selectedColor
                     : undefined,
               }}

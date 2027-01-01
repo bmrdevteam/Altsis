@@ -46,6 +46,7 @@ import Callout from "components/callout/Callout";
 import MentoringTeacherPopup from "pages/courses/view/_components/MentoringTeacherPopup";
 import UpdatedEvaluationPopup from "pages/courses/view/_components/UpdatedEvaluationPopup";
 import ClassroomTimePopup from "pages/courses/view/_components/ClassroomTimePopup";
+import DesignHead from "pages/courses/view/_components/DesignHead";
 import SubjectSelect from "pages/courses/view/_components/SubjectSelect";
 import CourseCoverImagePopup from "pages/courses/view/CourseCoverImagePopup";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
@@ -214,11 +215,53 @@ const CoursePid = (props: Props) => {
     if (Array.isArray(next)) setCoursePoint(`${next.length}`);
   };
 
+  /** 기본 정보를 보고 나서 저장한다 */
+  const onSubmit = () => {
+    const isPositiveInteger = (str: string) => Number.isInteger(Number(str)) && Number(str) >= 0;
+    if (!courseSubject || courseSubject.includes("")) {
+      alert(i18n.t("courses:draft.needSubject"));
+    } else if (!courseTitle || courseTitle === "") {
+      alert(i18n.t("courses:draft.needTitle"));
+    } else if (courseMentorList.length === 0) {
+      alert(i18n.t("courses:draft.needTeacher"));
+    } else if (Object.keys(courseTime).length === 0) {
+      alert(i18n.t("courses:draft.needTime"));
+    } else if (!isPositiveInteger(coursePoint)) {
+      alert(i18n.t("courses:draft.badPoint"));
+    } else if (!isPositiveInteger(courseLimit)) {
+      alert(i18n.t("courses:draft.badLimit"));
+    } else if (requiredCellsFilled()) // 강의계획서 필수 칸도 본다(#2559)
+      update()
+        .then(({ res1, res2 }) => {
+          alert(i18n.t("courses:draft.updated"));
+          if (!byMentor)
+            navigate(`/courses/created/${pid}`, { replace: true });
+          if (byMentor) {
+            if (res2?.changes && res2.changes.length > 0) {
+              setChanges(res2.changes);
+              setChangesPopupActive(true);
+            } else {
+              navigate(`/courses/mentoring/${pid}`, {
+                replace: true,
+              });
+            }
+          }
+        })
+        .catch((err) => {
+          ALERT_ERROR(err);
+        });
+  };
+
   return !isLoading ? (
     <>
       <div className={style.section}>
         <div className={style.design_form}>
-          <div className={style.title}>{i18n.t("courses:draft.editTitle")}</div>
+          <DesignHead
+            title={i18n.t("courses:draft.editTitle")}
+            submitLabel={i18n.t("courses:c.edit")}
+            onSubmit={onSubmit}
+            onCancel={() => navigate(`/courses/${byMentor ? "mentoring" : "created"}/${pid}`, { replace: true })}
+          />
           {strictMode && (
             <Callout
               style={{ marginBottom: "24px" }}
@@ -371,61 +414,6 @@ const CoursePid = (props: Props) => {
             defaultValues={courseMoreInfo}
             data={currentSeason?.formSyllabus}
           />
-
-          <Button
-            style={{ marginTop: "24px" }}
-            type="ghost"
-            onClick={() => {
-              const isPositiveInteger = (str: string) => Number.isInteger(Number(str)) && Number(str) >= 0;
-              if (!courseSubject || courseSubject.includes("")) {
-                alert(i18n.t("courses:draft.needSubject"));
-              } else if (!courseTitle || courseTitle === "") {
-                alert(i18n.t("courses:draft.needTitle"));
-              } else if (courseMentorList.length === 0) {
-                alert(i18n.t("courses:draft.needTeacher"));
-              } else if (Object.keys(courseTime).length === 0) {
-                alert(i18n.t("courses:draft.needTime"));
-              } else if (!isPositiveInteger(coursePoint)) {
-                alert(i18n.t("courses:draft.badPoint"));
-              } else if (!isPositiveInteger(courseLimit)) {
-                alert(i18n.t("courses:draft.badLimit"));
-              } else if (requiredCellsFilled()) // 강의계획서 필수 칸도 본다(#2559)
-                update()
-                  .then(({ res1, res2 }) => {
-                    alert(i18n.t("courses:draft.updated"));
-                    if (!byMentor)
-                      navigate(`/courses/created/${pid}`, { replace: true });
-                    if (byMentor) {
-                      if (res2?.changes && res2.changes.length > 0) {
-                        setChanges(res2.changes);
-                        setChangesPopupActive(true);
-                      } else {
-                        navigate(`/courses/mentoring/${pid}`, {
-                          replace: true,
-                        });
-                      }
-                    }
-                  })
-                  .catch((err) => {
-                    ALERT_ERROR(err);
-                  });
-            }}
-          >
-            {i18n.t("courses:c.edit")}
-          </Button>
-
-          <Button
-            style={{ marginTop: "12px" }}
-            type="ghost"
-            onClick={() => {
-              if (!byMentor)
-                navigate(`/courses/created/${pid}`, { replace: true });
-              if (byMentor)
-                navigate(`/courses/mentoring/${pid}`, { replace: true });
-            }}
-          >
-            {i18n.t("courses:c.cancel")}
-          </Button>
         </div>
       </div>
 

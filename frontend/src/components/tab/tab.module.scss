@@ -139,7 +139,7 @@
     border-radius: 9px;
     /* 할 일·미확인 — soft 빨강 (테마 status-error) */
     background-color: var(--status-error-bg, #fff2f0);
-    color: var(--status-error, #ff4d4f);
+    color: var(--status-error-text, #ff4d4f);
     border: 1px solid var(--status-error-border, #ffccc7);
     font-size: 11px;
     font-weight: 600;

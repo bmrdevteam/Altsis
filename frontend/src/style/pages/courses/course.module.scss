@@ -22,6 +22,7 @@
 .section {
   height: calc(100vh - 56px);
   padding: 24px;
+  --stick-top: -24px;
   overflow-y: auto;
   color: var(--accent-1);
 
@@ -30,6 +31,7 @@
 
   @media (max-width: 768px) {
     padding: 16px;
+    --stick-top: -16px;
   }
 
   .title {
@@ -41,8 +43,10 @@
 
   .course_header {
     display: grid;
-    grid-template-columns: auto 1fr;
+    /* 표지 칸을 auto로 두면 정보 카드가 두 줄이 될 때 머리 높이가 한 줄로 남아 탭에 가린다 */
+    grid-template-columns: 104px minmax(0, 1fr);
     grid-template-rows: auto;
+    align-items: start;
     gap: 16px;
 
     @media (max-width: 768px) {

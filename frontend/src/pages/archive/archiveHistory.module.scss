@@ -1,3 +1,4 @@
+/* 넓은 화면에서는 기록 화면이 이 너비만큼 비켜 선다(archive.module.scss의 [data-archive-history]). */
 .panel {
   position: fixed;
   top: 56px;
@@ -74,6 +75,8 @@
   }
 
   p {
+    margin: 0;
+    padding: 13px 0;
     color: var(--accent-3);
   }
 

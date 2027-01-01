@@ -37,7 +37,7 @@ import i18n from "i18n";
 import { LOOKS, TLookId } from "components/samples/looks";
 import { dressedCells } from "components/samples/render/sheetDress";
 import { TBook, TBookCell, TBookRange } from "./book";
-import { keepFocus } from "./keepFocus";
+import { isWritingOutside, keepFocus } from "./keepFocus";
 import type { TSheetDraft, TSheetPlaced } from "./sheetDraft";
 import { ownStyle } from "./ownStyle";
 import { trimPictureMenu } from "./pictureMenu";
@@ -56,10 +56,14 @@ export type TBookEngineOptions = {
   book: TBook;
   colors: TSheetColors;
   language: "ko" | "en";
+  /** 다 열리면 바로 칠 수 있게 시트에 초점을 둔다 */
+  focusOnOpen?: boolean;
   /** 사용자가 내용을 바꿨다(되돌리기 포함). 수식이 다시 계산된 것은 알리지 않는다. */
   onEdit: () => void;
   /** 칸에 치는 중이다. 글은 칸을 떠날 때 책에 들어간다. */
   onTyping: () => void;
+  /** 칸에 치던 일이 끝났다. Esc로 그만뒀으면 kept는 false */
+  onTypingEnd: (kept: boolean) => void;
 };
 
 export type TBookEngine = {
@@ -132,7 +136,7 @@ const untranslated = () => ({
   },
 });
 
-export const mountBook = ({ host, book, colors, language, onEdit, onTyping }: TBookEngineOptions): TBookEngine => {
+export const mountBook = ({ host, book, colors, language, focusOnOpen, onEdit, onTyping, onTypingEnd }: TBookEngineOptions): TBookEngine => {
   const root = document.createElement("div");
   root.style.cssText = "width:100%;height:100%";
   host.appendChild(root);
@@ -179,9 +183,11 @@ export const mountBook = ({ host, book, colors, language, onEdit, onTyping }: TB
     api.addEvent(api.Event.LifeCycleChanged, ({ stage }) => {
       if (stage < RENDERED) return;
       releaseFocus();
+      if (focusOnOpen && stage === RENDERED && !isWritingOutside(root)) tools.focus();
       trimPictureMenu(univer);
     }),
     api.addEvent(api.Event.SheetEditChanging, onTyping),
+    api.addEvent(api.Event.SheetEditEnded, ({ isConfirm }) => onTypingEnd(isConfirm)),
     api.addEvent(api.Event.BeforeCommandExecute, (event) => {
       if (UNSAVED.test(event.id)) event.cancel = true;
       const inserting = /^sheet\.command\.insert-(row|col)$/.exec(event.id);

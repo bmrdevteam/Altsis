@@ -1,4 +1,4 @@
-import { anchorDay, loadViewMode, periodStart, saveViewMode, shiftPeriod } from "./calendarNav";
+import { anchorDay, loadViewMode, periodStart, saveViewMode, shiftPeriod, weekOfMonth } from "./calendarNav";
 import { DateItem } from "./dateItem";
 
 const day = (text: string) => new DateItem({ text });
@@ -50,5 +50,20 @@ describe("고른 보기를 브라우저가 기억한다", () => {
   it("고른 보기로 다시 연다", () => {
     saveViewMode("month");
     expect(loadViewMode()).toBe("month");
+  });
+});
+
+describe("주 보기 제목의 달과 주차", () => {
+  it("달이 바뀌는 주는 오늘이 든 달로 적는다", () => {
+    const start = day("2026-12-27");
+    expect(weekOfMonth(start, day("2026-12-31"))).toEqual({ year: 2026, month: 12, week: 5 });
+    expect(weekOfMonth(start, day("2027-01-01"))).toEqual({ year: 2027, month: 1, week: 1 });
+  });
+
+  it("오늘이 없는 주는 수요일이 든 달로 적는다", () => {
+    const now = day("2027-01-01");
+    expect(weekOfMonth(day("2027-01-03"), now)).toEqual({ year: 2027, month: 1, week: 2 });
+    expect(weekOfMonth(day("2026-12-20"), now)).toEqual({ year: 2026, month: 12, week: 4 });
+    expect(weekOfMonth(day("2027-02-28"), now)).toEqual({ year: 2027, month: 3, week: 1 });
   });
 });

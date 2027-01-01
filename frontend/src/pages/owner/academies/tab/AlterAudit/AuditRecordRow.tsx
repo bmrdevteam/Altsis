@@ -1,7 +1,7 @@
 /** 감사 기록 한 줄. 날짜별 목록과 작업별 목록이 같이 쓴다(#879 Q3). */
 import i18n from "i18n";
 import { TAlterAuditRecord } from "types/alterAudits";
-import { checkLabel, decisionLabel, formatAuditClock, skillLabel } from "./alterAuditModel";
+import { checkLabel, decisionLabel, formatAuditClock, reasonLabel, skillLabel } from "./alterAuditModel";
 import style from "./Index.module.scss";
 
 /** 계획을 적은 첫 카드는 0, 이어 한 단계는 계획의 단계 번호다(planRedeem.auditStep). */
@@ -16,6 +16,7 @@ type Props = {
 
 const AuditRecordRow = ({ row, isOwner = false, showStep = false }: Props) => {
   const check = checkLabel(row.check);
+  const reason = reasonLabel(row);
   return (
     <li className={style.record}>
       <span className={style.recordTime}>{formatAuditClock(row.createdAt)}</span>
@@ -31,9 +32,9 @@ const AuditRecordRow = ({ row, isOwner = false, showStep = false }: Props) => {
             <span className={`${style.decision} ${row.check === "ok" ? "" : style.decisionDeny}`}>{check}</span>
           ) : null}
         </div>
-        {(row.compare || row.reasonCode) && (
+        {(row.compare || reason) && (
           <div className={style.recordSub}>
-            {row.reasonCode && <code className={style.reason}>{row.reasonCode}</code>}
+            {reason && <span className={style.reason}>{reason}</span>}
             {row.compare && <span className={style.query}>{row.compare}</span>}
           </div>
         )}

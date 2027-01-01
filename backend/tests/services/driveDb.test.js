@@ -255,8 +255,11 @@ describe("휴지통", () => {
   test("있던 폴더가 없으면 맨 위로, 이름이 겹치면 (2)로 돌아온다", async () => {
     const folder = await world.folder(me(), "폴더");
     const file = await world.upload(me(), "a.txt", { parent: folder.id });
+    const placeOf = async () => (await call("GET", `/trash?school=${world.school._id}`)).body.items.find(({ id }) => id === file.id).path;
     await many("trash", { ids: [file.id] });
+    expect(await placeOf()).toEqual([{ id: folder.id, name: "폴더" }]);
     await many("trash", { ids: [folder.id] });
+    expect(await placeOf()).toEqual([]);
     await world.upload(me(), "a.txt");
     const [result] = await many("restore", { ids: [file.id] });
     expect(result).toMatchObject({ ok: true, toTop: true, item: { name: "a (2).txt", parent: null } });

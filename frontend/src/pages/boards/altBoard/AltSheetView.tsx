@@ -33,6 +33,7 @@ import { useSheetRows } from "./useSheetRows";
 import { useDocViewRow } from "./useDocViewRow";
 import { TAltSheetRow, TApprovalListStats } from "types/altSheet";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import { messageFromResponse } from "hooks/_message";
 import useSheetCellsAPI from "hooks/useSheetCellsAPI";
 import { useAuth } from "contexts/authContext";
 import useOutsideClick from "hooks/useOutsideClick";
@@ -54,6 +55,7 @@ import ApprovalCirculationPicker, {
   approvalCandidatesForForm,
   circulationCandidatesForBoard,
 } from "./ApprovalCirculationPicker";
+import { countFormQuestions } from "utils/formQuestions";
 import { NO_PRINT_CLASS, printArea } from "utils/printArea";
 import { shownStepLabel } from "utils/approvalStepLabel";
 import {
@@ -84,6 +86,7 @@ import SheetSummaryView from "./SheetSummaryView";
 import { isOpenSlot } from "./preRegOptions";
 import SheetApprovalListView from "./SheetApprovalListView";
 import ActivityOutputView from "./output/ActivityOutputView";
+import { pickedApproverIds } from "./pickedApproverIds";
 import RecordButton from "./record/RecordButton";
 import OutputBar from "./output/OutputBar";
 import type { TOutputView } from "./output/OutputViewSwitch";
@@ -132,7 +135,7 @@ import { isDraftSheetRow } from "./sheetRowDraft";
 import SheetCellInput, { isNumberField, sheetCellSaveValue } from "./SheetCellInput";
 import { firstOutOfRangeField, maxScoreOf, scoreInputId } from "./gradeScore";
 import { docEditDirty, gradeDraftDirty, gradeDraftFromAssessment, gradePatchFromDraft } from "./sheetUnsavedWork";
-import useLeaveGuard, { leaveMessage, leavesTab } from "hooks/useLeaveGuard";
+import { leaveMessage } from "hooks/useLeaveGuard"; import useActivityLeave from "./useActivityLeave";
 import { getMyAltBoardRole, isFormRespondent } from "./formAccess";
 
 type Props = {
@@ -1163,7 +1166,7 @@ const AltSheetView = ({
   const quizGrading = useQuizGrading({ form: selectedForm, row: docShown ? currentDocRow : null, canGrade: !!canManageSelected, onSaved: applyRowData });
   const docDirty = () => docShown && (quizGrading.dirty || docEditDirty(editingRowId, docEditData, currentDocRow) || (isAssessment && !!currentDocRow && gradeDraftDirty(gradeDraft, currentDocRow.data?._assessment as TAssessmentData)));
   const confirmLeaveDoc = () => !docDirty() || window.confirm(leaveMessage());
-  useLeaveGuard(() => docDirty() || sheetUnsaved.current() !== "none", true, undefined, leavesTab);
+  const { exit } = useActivityLeave(() => docDirty() || sheetUnsaved.current() !== "none", () => onFormDeselect?.());
   /** 보기를 바꿀 때: 기다리는 칸은 저장되지만, 넣을 수 없는 값은 사라지므로 묻는다 */
   const confirmLeaveView = () =>
     sheetUnsaved.current() === "invalid" ? window.confirm(leaveMessage()) : confirmLeaveDoc();
@@ -1229,6 +1232,8 @@ const AltSheetView = ({
         board.circulationCandidates ?? []
       )
         .map((user) => user.userId)
+        // 목록에는 학교 후보가 없다. 낼 때 서버가 다시 보므로 먼저 고른 사람을 그대로 둔다
+        .concat(selectedForm.settings?.approverRange === "school" ? pickedApproverIds(row.data, selectedForm.fields) : [])
         .filter(Boolean),
       circulationCandidateIds: circulationCandidates
         .map((user) => user.userId)
@@ -1324,15 +1329,11 @@ const AltSheetView = ({
         },
       });
       setRows((prev) => prev.map((r) => (r._id === row._id ? row : r)));
-      if (opts?.finalize) {
-        alert(t("sheet.assess.finalizedAlert"));
-      } else if (opts?.unfinalize) {
-        alert(t("sheet.assess.unfinalizedAlert"));
-      } else {
-        alert(t("sheet.assess.savedAlert"));
-      }
+      if (opts?.finalize) alert(t("sheet.assess.finalizedAlert"));
+      else if (opts?.unfinalize) alert(t("sheet.assess.unfinalizedAlert"));
+      else alert(t("sheet.assess.savedAlert"));
     } catch (err) {
-      ALERT_ERROR(err);
+      alert(messageFromResponse(err)); // 채점하지 않은 항목 등 까닭만
     } finally {
       setIsSavingGrade(false);
     }
@@ -1714,7 +1715,7 @@ const AltSheetView = ({
               type="button"
               className={style.approvalActionBtn}
               style={{
-                color: "var(--status-warning)",
+                color: "var(--status-warning-text)",
                 background: "var(--status-warning-bg)",
               }}
               onClick={(e) => {
@@ -1748,7 +1749,7 @@ const AltSheetView = ({
               <button
                 className={style.approvalActionBtn}
                 style={{
-                  color: "var(--status-success)",
+                  color: "var(--status-success-text)",
                   background: "var(--status-success-bg)",
                 }}
                 onClick={(e) => {
@@ -1761,7 +1762,7 @@ const AltSheetView = ({
               <button
                 className={style.approvalActionBtn}
                 style={{
-                  color: "var(--status-error)",
+                  color: "var(--status-error-text)",
                   background: "var(--status-error-bg)",
                 }}
                 onClick={(e) => {
@@ -2315,7 +2316,7 @@ const AltSheetView = ({
                         <div className={style.formCardTitle}>{form.title}</div>
                         <div className={style.formCardMeta}>
                           <span>
-                            {t((form.fields.filter((f) => f.type !== "content").length) === 1 ? "sheet.list.itemCountOne" : "sheet.list.itemCountMany", { n: form.fields.filter((f) => f.type !== "content").length })}
+                            {t(countFormQuestions(form.fields) === 1 ? "sheet.list.itemCountOne" : "sheet.list.itemCountMany", { n: countFormQuestions(form.fields) })}
                           </span>
                           {(form.responseCount ?? 0) > 0 && (
                             <span className={style.responseCount}>
@@ -2329,7 +2330,7 @@ const AltSheetView = ({
                               className={style.formCardBadge}
                               style={{
                                 background: "var(--status-info-bg)",
-                                color: "var(--status-info)",
+                                color: "var(--status-info-text)",
                               }}
                             >
                               {t("sheet.list.sharedBadge")}
@@ -2445,6 +2446,7 @@ const AltSheetView = ({
   /** 응답으로 세는 줄: 빈 예약 자리(#2624)와 값을 넣지 않은 「행 추가」(#2615)를 뺀다 */
   const isResponse = (row: TAltSheetRow) => !isOpenSlot(selectedForm, row) && !isBlankAddedRow(row);
   const responseRows = filteredRows.filter(isResponse);
+  const allResponseRows = rows.filter(isResponse);
 
   const submissionSummary = !needsFullRows
     ? approvalStats
@@ -2458,7 +2460,7 @@ const AltSheetView = ({
           responseRows.map((r) => r._respondent).filter(Boolean)
         ).size;
         const totalUniqueUsers = new Set(
-          rows.filter(isResponse).map((r) => r._respondent).filter(Boolean)
+          allResponseRows.map((r) => r._respondent).filter(Boolean)
         ).size;
         const userLabel = t("sheet.summary.submitted", { n: uniqueUsers });
         const filtered =
@@ -2620,7 +2622,7 @@ const AltSheetView = ({
                       style={{
                         padding: "2px 8px",
                         fontSize: "12px",
-                        color: "var(--status-error)",
+                        color: "var(--status-error-text)",
                       }}
                     >
                       {t("renderer.action.delete")}
@@ -3038,14 +3040,14 @@ const AltSheetView = ({
           className={`${style.backBtn} ${style.sheetBackBtn} ${style.noPrint} ${NO_PRINT_CLASS}`}
           title={t("sheet.header.list")}
           onClick={() => {
-            setSelectedFormId("");
-            setRows([]);
+            if (!confirmLeaveView()) return;
+            setSelectedFormId(""); setRows([]);
             setHiddenColumns(new Set());
             setSortConfig(null);
             setDocKeyword("");
             setTextFilters({});
             setDateFilters({});
-            onFormDeselect?.();
+            exit();
           }}
         >
           <Svg type="chevronLeft" width="20px" height="20px" />
@@ -3235,7 +3237,7 @@ const AltSheetView = ({
           onClearSearchAndSort={clearSearchAndSort}
           hasSearchOrSort={!!docKeyword.trim() || !!sortConfig}
           open={sheetFilterOpen}
-          sortSlot={viewMode === "approval" || viewMode === "timetable" ? undefined : (
+          sortSlot={viewMode === "approval" || viewMode === "timetable" || viewMode === "summary" ? undefined : (
             <div className={style.sheetSortControls}>
               <label className={style.sheetSortLabel} htmlFor="sheet-sort-field">
                 {t("sheet.sort.label")}
@@ -3344,6 +3346,7 @@ const AltSheetView = ({
         <SheetSummaryView
           form={selectedForm}
           rows={responseRows}
+          allRows={allResponseRows}
           visibleFields={visibleFields}
           canManage={canManageSelected}
           printRootRef={summaryPrintRootRef}
@@ -3445,7 +3448,7 @@ const AltSheetView = ({
                 type="ghost"
                 onClick={handleDeleteConfirm}
                 disabled={isDeletingRow}
-                style={{ color: "var(--status-error)" }}
+                style={{ color: "var(--status-error-text)" }}
               >
                 {isDeletingRow ? t("builder.delete.deleting") : t("renderer.action.delete")}
               </Button>

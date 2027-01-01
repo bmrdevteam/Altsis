@@ -6,10 +6,14 @@ export type TExamples = {
   people: readonly string[];
   /** 칸 이름 → 사람마다의 답 */
   fields: Record<string, readonly string[]>;
+  /** 이름을 모르는 칸: 종류 → 사람마다의 답(AI 챗봇, 응답 문서) */
+  byType: Record<string, readonly string[]>;
   /** 이름이 여럿인 칸. 앞의 것부터 견주고, 답이 없으면 다음 것을 본다 */
   patterns: readonly TPattern[];
   /** 문서의 표: 칸 이름 → 줄마다의 글 */
   columns: Record<string, readonly string[]>;
+  /** 결재선을 적는 표의 칸 이름. 활동이 함께 든 템플릿이면 예시 대신 그 활동의 결재선을 적는다 */
+  approvalColumn: string;
   facts: Record<string, string>;
   /** 문서: 제목 → 그 아래의 글 */
   texts: Record<string, string>;

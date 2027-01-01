@@ -232,7 +232,7 @@ $tones: (present: success, late: warning, early: info, absent: error);
   font-size: 14px;
 
   &.low {
-    color: var(--status-error);
+    color: var(--status-error-text);
   }
 }
 

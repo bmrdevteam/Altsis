@@ -1,0 +1,67 @@
+/**
+ * 표가 상자보다 넓어 옆으로 넘길 때, 줄 끝의 실행 칸(수정·저장·자세히…)을 오른쪽에 붙여 둔다.
+ * 붙이기는 표의 data-sticky-end와 stickyEnd.scss가 한다. 넘치지 않는 표는 아무것도 바뀌지 않는다.
+ */
+import { RefObject, useLayoutEffect } from "react";
+import "./stickyEnd.scss";
+
+/** 붙인 칸이 상자에서 차지해도 되는 몫. 휴대폰처럼 좁은 곳에서 내용을 가리지 않게 한다 */
+const MAX_SHARE = 0.4;
+/** stickyEnd.scss가 아는 칸 수 */
+const MAX_COLUMNS = 4;
+
+type TEndColumn = { type: string; stickyEnd?: boolean };
+
+const isAction = ({ type, stickyEnd }: TEndColumn) => stickyEnd || type === "button" || type === "rowEdit";
+
+/** 줄 끝에서 이어지는 실행 칸의 수 */
+export const actionColumnsAtEnd = (columns: TEndColumn[]): number => {
+  const fromEnd = [...columns].reverse().findIndex((column) => !isAction(column));
+  return fromEnd === -1 ? 0 : Math.min(fromEnd, MAX_COLUMNS);
+};
+
+/**
+ * 끝에서부터 잰 칸 너비들 → 칸마다 오른쪽에서 떨어질 거리. 붙이지 않을 때는 null.
+ * @param available 상자의 너비 @param content 표의 너비
+ */
+export const stickyOffsets = (widths: number[], available: number, content: number): number[] | null => {
+  const total = widths.reduce((sum, width) => sum + width, 0);
+  if (!widths.length || content <= available || total > available * MAX_SHARE) return null;
+  return widths.map((_, index) => widths.slice(0, index).reduce((sum, width) => sum + width, 0));
+};
+
+const headWidths = (table: HTMLTableElement, count: number): number[] => {
+  const cells = Array.from(table.tHead?.rows[table.tHead.rows.length - 1]?.cells ?? []);
+  if (cells.length <= count) return []; // 휴대폰의 카드 보기에는 머리 줄이 없다
+  return cells.slice(-count).reverse().map((cell) => cell.getBoundingClientRect().width);
+};
+
+/** 표를 감싼(옆으로 넘기는) 상자는 표의 부모다. */
+const useStickyEnd = (tableRef: RefObject<HTMLTableElement>, columns: TEndColumn[]) => {
+  const count = actionColumnsAtEnd(columns);
+  const shape = columns.length;
+
+  useLayoutEffect(() => {
+    const table = tableRef.current;
+    const box = table?.parentElement;
+    if (!table || !box || !count) return;
+    const place = () => {
+      const measure = () => stickyOffsets(headWidths(table, count), box.clientWidth, table.offsetWidth);
+      const offsets = measure();
+      if (!offsets) return table.removeAttribute("data-sticky-end");
+      table.setAttribute("data-sticky-end", offsets.map((_, index) => index + 1).join(" "));
+      // 붙이면 선이 달라져 칸 너비도 조금 바뀐다. 붙인 모양으로 다시 잰다
+      (measure() ?? offsets).forEach((offset, index) => table.style.setProperty(`--sticky-end-${index + 1}`, `${offset}px`));
+    };
+    place();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(place);
+    observer?.observe(box);
+    observer?.observe(table);
+    return () => {
+      observer?.disconnect();
+      table.removeAttribute("data-sticky-end");
+    };
+  }, [tableRef, count, shape]);
+};
+
+export default useStickyEnd;

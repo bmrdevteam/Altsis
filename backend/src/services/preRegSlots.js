@@ -28,7 +28,7 @@ export const releaseSlots = async (Rows, slots, respondentFields) => {
 };
 
 const sameValue = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
-const blank = (value) => value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0);
+const blank = (value) => value === undefined || value === null || value === "" || (Array.isArray(value) && value.every(blank));
 const plainData = (data) => (data instanceof Map ? Object.fromEntries(data) : data || {});
 const slotSet = (ids, data) => Object.fromEntries(ids.map((id) => [`data.${id}`, data[id]]));
 
@@ -37,6 +37,22 @@ export const preRegFieldsOf = (form) => {
   const fields = getDuplicateCheckFields(form);
   return fields[0]?.duplicateCheck?.mode === "preRegistration" ? fields : null;
 };
+
+/**
+ * 예약 칸을 얼마나 골랐나. 「사전 등록」이 아니면 null.
+ * 모두 비웠으면(none) 자리를 잡지 않는 응답이다: 예전에는 빈 값의 자리를 찾다가 「이미 마감된 자리입니다」로 거절해, 조건에 따라 예약 칸이 숨으면 낼 수 없었다.
+ * 일부만 비웠으면 비운 칸의 이름(missing)을 준다.
+ */
+export const slotPickOf = (form, valueOf) => {
+  const fields = preRegFieldsOf(form);
+  if (!fields) return null;
+  const empty = fields.filter((f) => blank(valueOf(f._id.toString())));
+  const none = empty.length === fields.length;
+  return { none, missing: none ? [] : empty.map((f) => f.label) };
+};
+
+/** 다시 낼 때 자리를 못 옮긴 까닭 → 문장 종류 */
+export const SLOT_MOVE_ERRORS = { MULTI: "multiDateBookingNoEdit", TAKEN: "combinationTaken", PART: "combinationIncomplete" };
 
 /** 낸 응답만 고르는 조건: 「사전 등록」의 빈 자리는 응답이 아니다(#2624). */
 export const responseRowFilter = (form) => ({
@@ -47,21 +63,40 @@ export const responseRowFilter = (form) => ({
 /**
  * 다시 낼 때 자리 값이 바뀌었으면 새 값의 빈 줄을 원자적으로 잡아 옛 자리 값을 넘긴다. 응답 줄에는 부르는 쪽이 새 값을 저장한다.
  * 빈 줄에 미리 적혀 있던 관리자 칸(장소 등)은 자리의 것이라 함께 맞바꾼다(slotInfo를 응답 줄에 넣는다). 저장하지 못하면 undo로 되돌린다.
- * @returns {Promise<null | { error?: "TAKEN" | "MULTI", slotInfo?: object, undo?: () => Promise<void> }>} 자리 값이 그대로거나 「사전 등록」이 아니면 null
+ * 비워 낸 응답이 자리를 고르면 빈 줄을 없애며 잡고, 잡은 자리를 비우면 그 자리의 새 빈 줄을 남긴다. 그래서 값 없는 빈 줄이 생기지 않는다.
+ * @returns {Promise<null | { error?: "TAKEN" | "MULTI" | "PART", params?: object, slotInfo?: object, undo?: () => Promise<void> }>} 자리 값이 그대로거나 「사전 등록」이 아니면 null
  */
 export const preRegResubmit = async ({ Rows, form, existing, previousData, nextData }) => {
   const ids = preRegFieldsOf(form)?.map((f) => f._id.toString());
   if (!ids || ids.every((id) => sameValue(previousData[id], nextData[id]))) return null;
+  const was = slotPickOf(form, (id) => previousData[id]);
+  const next = slotPickOf(form, (id) => nextData[id]);
+  if (was.none && next.none) return null;
   if (ids.some((id) => Array.isArray(nextData[id]) || Array.isArray(previousData[id]))) return { error: "MULTI" };
+  if (next.missing.length) return { error: "PART", params: { fields: next.missing.join(", ") } };
+  if (next.none) {
+    const { sheet, form: formId, board, _respondent } = existing;
+    const row = { sheet, form: formId, board, _respondent, data: previousData };
+    const opened = await keepSlotOpen({ Rows, form, row, respondentFields: form.fields.filter((f) => f.permission === "respondent") });
+    return { undo: async () => void (opened && (await Rows.deleteOne({ _id: opened._id, _respondent: null }))) };
+  }
   const empty = { ...submittedSheetRowFilter(), form: existing.form, _id: { $ne: existing._id }, _respondent: null };
+  const target = { ...empty, ...slotSet(ids, nextData) };
+  const infoOf = (slotData) => form.fields.filter((f) => f.permission === "owner" && !["approval", "circulation"].includes(f.type)).map((f) => f._id.toString()).filter((id) => !ids.includes(id) && !blank(slotData[id]));
+  if (was.none) {
+    const taken = await Rows.findOneAndDelete(target);
+    if (!taken) return { error: "TAKEN" };
+    const slotData = plainData(taken.data);
+    return { slotInfo: Object.fromEntries(infoOf(slotData).map((id) => [id, slotData[id]])), undo: async () => void (await Rows.create(taken.toObject ? taken.toObject() : taken)) };
+  }
   const before = await Rows.findOneAndUpdate(
-    { ...empty, ...slotSet(ids, nextData) },
+    target,
     { $set: { ...slotSet(ids, previousData), _updatedAt: new Date() } },
     { new: false }
   );
   if (!before) return { error: "TAKEN" };
   const slotData = plainData(before.data);
-  const infoIds = form.fields.filter((f) => f.permission === "owner" && !["approval", "circulation"].includes(f.type)).map((f) => f._id.toString()).filter((id) => !ids.includes(id) && !blank(slotData[id]));
+  const infoIds = infoOf(slotData);
   const free = { _id: before._id, _respondent: null, ...slotSet(ids, previousData) };
   if (infoIds.length) await Rows.updateOne(free, { $set: Object.fromEntries(infoIds.map((id) => [`data.${id}`, previousData[id] ?? null])) });
   const undo = async () => {

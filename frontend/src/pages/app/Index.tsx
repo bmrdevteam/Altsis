@@ -47,21 +47,25 @@ function IconWrap({ type }: { type: string }) {
 
 function Steps({
   items,
+  ways = false,
 }: {
   items: { icon: string; text: ReactNode }[];
+  /** 차례가 아니라 서로 다른 방법이면 번호를 적지 않는다 */
+  ways?: boolean;
 }) {
+  const List = ways ? "ul" : "ol";
   return (
-    <ol className={style.steps}>
+    <List className={style.steps}>
       {items.map((item, index) => (
         <li key={index}>
-          <span className={style.step_num}>{index + 1}</span>
+          {!ways && <span className={style.step_num}>{index + 1}</span>}
           <span className={style.step_icon} aria-hidden>
             <Svg type={item.icon} width="20px" height="20px" />
           </span>
           <span>{item.text}</span>
         </li>
       ))}
-    </ol>
+    </List>
   );
 }
 
@@ -205,18 +209,19 @@ function DesktopGuide({
         </>
       ) : (
         <Steps
+          ways
           items={[
             {
               icon: "download",
-              text: i18n.t("pages:app.desktop.step1"),
+              text: i18n.t("pages:app.desktop.address"),
             },
             {
               icon: "menu",
-              text: <Trans i18n={i18n} ns="pages" i18nKey="app.desktop.step2" components={{ strong: <strong /> }} />,
+              text: <Trans i18n={i18n} ns="pages" i18nKey="app.desktop.menu" components={{ strong: <strong /> }} />,
             },
             {
               icon: "home",
-              text: i18n.t("pages:app.desktop.step3"),
+              text: i18n.t("pages:app.desktop.safari"),
             },
           ]}
         />

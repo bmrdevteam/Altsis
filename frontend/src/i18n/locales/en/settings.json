@@ -28,7 +28,6 @@
     "mcp": "Let outside AI apps read my Altsis work and make drafts"
   },
   "alter": {
-    "lead": "Choose what Alter, the AI assistant in Altsis, remembers, how it works, and what it connects to.",
     "tabsAria": "Alter settings"
   },
   "act": {
@@ -50,7 +49,7 @@
     "disconnectFailed": "Could not disconnect.",
     "disconnect": "Disconnect",
     "teachersOnly": "Only teachers and school admins can use Google connections.",
-    "intro": "Connect your Google Calendar and Google Drive to Alter. Connection details are stored encrypted on the server, and you can disconnect here or revoke access in your Google account settings at any time.",
+    "intro": "Connection details are stored encrypted, and you can disconnect here at any time.",
     "calendar": {
       "name": "Google Calendar",
       "confirmOff": "Disconnect Google Calendar? Alter will no longer read or add Google events.",
@@ -135,7 +134,7 @@
     "copied": "Copied.",
     "copyFailed": "Could not copy. Please select and copy it yourself.",
     "teachersOnly": "Only teachers and school admins can connect AI apps.",
-    "intro": "Outside AI apps such as Claude read your Altsis work with your permissions and the current season. Board posts and activities are only drafted, and are saved when you confirm in Altsis. Board posts and comments written by students are also sent, with only the names hidden. Student records, evaluations and rosters are not sent. Treat tokens like passwords and turn them off when unused.",
+    "intro": "Board posts and activities are only drafted, and are saved when you confirm in Altsis. Board posts and comments written by students are sent with only the names hidden; student records, evaluations and rosters are not sent.",
     "disabled": "Outside AI connections are off for this academy. An academy admin can turn them on in Plan.",
     "newToken": "New token",
     "createdTitle": "Token “{{name}}”",
@@ -177,7 +176,7 @@
     "off": "Disconnected.",
     "apps": "Connected apps",
     "byLogin": "Connect by signing in from an app",
-    "help": "Enter the URL below in the Claude app (custom connector) or ChatGPT, and the app opens the Altsis sign-in and consent page. No token to copy. The connection lasts {{days}} days, after which you allow it again.",
+    "help": "Enter the URL below in the Claude app (custom connector) or ChatGPT to open the sign-in and consent page. You allow it again every {{days}} days.",
     "empty": "No apps connected yet.",
     "listAria": "Connected AI apps",
     "offAria": "Disconnect: {{name}}",
@@ -201,16 +200,19 @@
     "confirmEraseAll": "Delete all memories? This cannot be undone.",
     "erasedAll": "All memories deleted.",
     "teachersOnly": "Only teachers can use Alter memory.",
-    "intro": "Preferences (e.g. answer in tables) and context (e.g. I teach 2nd-year Korean) that Alter uses when answering. Write them here, or say \"remember this\" in chat and confirm the card. Only you can see them, up to {{limit}}. Student names, counseling or guidance details, and contact info are not saved. They are deleted automatically after the next school year ends.",
+    "intro": "Only you can see them, and they are deleted after the next school year ends. Student names, counseling or guidance details, and contact info are not saved.",
     "editTitle": "Edit memory",
     "newTitle": "New memory",
     "kindLabel": "Type",
     "content": "Content",
-    "placeholder": "Keep answers within three lines",
     "count": "{{len}}/{{max}} chars · {{n}}/{{limit}} saved",
     "saved_list": "Saved memories",
     "eraseAll": "Delete all",
-    "empty": "No saved memories."
+    "empty": "No saved memories.",
+    "placeholderOf": {
+      "context": "I teach 2nd-grade Korean",
+      "preference": "Keep answers within three lines"
+    }
   },
   "schoolMemory": {
     "loadFailed": "Could not load school context.",
@@ -218,7 +220,7 @@
     "requestFailed": "Could not process school context.",
     "confirmErase": "Delete this school context? It is removed from Alter for everyone at this school.",
     "title": "School context",
-    "help": "Written by school admins and used by Alter for everyone at this school. Answers that use it are marked “School context”.",
+    "help": "Used by Alter when answering anyone at this school.",
     "editTitle": "Edit school context",
     "newTitle": "New school context",
     "placeholder": "This week is midterm exam week",
@@ -228,7 +230,7 @@
   "routine": {
     "event": {
       "approval_requested": "Approval request",
-      "form_submitted": "Form submitted",
+      "form_submitted": "Activity submitted",
       "form_posted": "Form posted",
       "calendar_created": "School event",
       "dm_received": "Direct message"
@@ -243,7 +245,7 @@
     "ran": "Ran just now. The result appears in notifications and your Alter chat.",
     "runFailed": "Could not run.",
     "pickSeason": "Select a season to create schedules.",
-    "intro": "At a set time or on an event, Alter reads (never writes) with your teacher account. Timed schedules can also read your student rosters, evaluations, and records; event schedules, which read text sent by others, read only to-dos and notices. Results are sent only to you. Up to {{perUser}} per account, of which up to {{eventRoutines}} can be event schedules. Repeats are at least 1 hour apart, and event schedules have a daily run limit of {{routineRuns}} each and {{userRuns}} per account. Tokens used by runs count toward today's usage.",
+    "intro": "Alter only reads, and results are sent only to you. Up to {{eventRoutines}} event schedules; each runs up to {{routineRuns}} times a day, {{userRuns}} in total.",
     "introStudent": "You can turn off or delete schedules made earlier. Only teachers can create or run them now.",
     "teachersOnly": "Only teachers can use scheduled runs.",
     "editTitle": "Edit schedule",
@@ -340,7 +342,7 @@
     "importTooLong": "Some fields are over the length limit and must be shortened before saving.",
     "staffOnly": "Only teachers and school admins can create Alter skills.",
     "pickSeason": "Pick a season above to see that school's skills.",
-    "intro": "Write down frequent tasks as procedures and run them from “Skills” in the Alter input. Skills read only the data you choose and never save or submit. Shared skills are available to teachers at this school, and school admins can make them official school skills. Do not include contact info.",
+    "intro": "Run them from “Skills” in the Alter input. They read only the data you choose and never save or submit. Do not include contact info.",
     "editTitle": "Edit skill",
     "newTitle": "New skill",
     "name": "Name",
@@ -476,14 +478,14 @@
       },
       "chatMessage": {
         "label": "Chat message",
-        "description": "Get a lock-screen notification for new chat messages (lock-screen notifications must be on)"
+        "description": "Shows new chat messages on devices with “Lock-screen notifications” on"
       }
     },
     "group": {
       "class": "Courses",
       "schedule": "Events · Reminders",
       "board": "Boards · Posts",
-      "altForm": "Alt Forms",
+      "altForm": "Activities",
       "chat": "Chat"
     },
     "reminder": {
@@ -515,8 +517,8 @@
     "offAtSchool": "Turned off by school",
     "title": "Notification settings",
     "loading": "Loading…",
-    "intro": "Per-type settings apply to both in-app and lock-screen notifications. With lock-screen notifications on, the types allowed below also appear on your lock screen, just like bell notifications.",
-    "introEmail": " Email notifications are on by default, and only the types the academy sends by email follow the same toggles.",
+    "intro": "Applies to both in-app and lock-screen notifications.",
+    "introEmail": " Email goes out only for the types the academy chose.",
     "general": "General",
     "reminderDefaults": "Reminder defaults",
     "reminderTime": "Default reminder time",

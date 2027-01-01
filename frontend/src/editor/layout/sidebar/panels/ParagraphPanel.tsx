@@ -67,7 +67,7 @@ const FONT_OPTIONS = [
   { value: "Black Han Sans", label: "검정한산스" },
   { value: "Do Hyeon", label: "도현" },
   { value: "Jua", label: "주아" },
-  { value: "Gugi", label: "궁서" },
+  { value: "Gugi", label: "구기" },
   { value: "Sunflower", label: "해바라기" },
   // 명조 계열
   { value: "Noto Serif KR", label: "Noto Serif KR" },
