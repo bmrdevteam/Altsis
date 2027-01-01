@@ -50,3 +50,13 @@ test("알림·리마인더·색만 바꿔도 닫기 전에 묻는다", () => {
     unmount();
   }
 });
+
+test("「저장」은 내용을 내리지 않아도 보이게 제목 옆에 있다", () => {
+  const save = jest.fn();
+  render(<EventForm setPopupActive={setOpen} onSave={save} />);
+  fireEvent.change(title(), { target: { value: "회의" } });
+  const button = screen.getByRole("button", { name: "저장" });
+  expect(button.compareDocumentPosition(title()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  fireEvent.click(button);
+  expect(save).toHaveBeenCalledWith(expect.objectContaining({ title: "회의" }));
+});

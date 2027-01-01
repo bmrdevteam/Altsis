@@ -5,7 +5,7 @@ import Popup from "components/popup/Popup";
 import useCloseGuard from "components/popup/useCloseGuard";
 import Input from "components/input/Input";
 import Textarea from "components/textarea/Textarea";
-import Button from "components/button/Button";
+import { PanelButton } from "components/panel/Panel";
 import Select from "components/select/Select";
 import ColorPicker from "components/colorPicker/ColorPicker";
 import style from "./style.module.scss";
@@ -269,16 +269,11 @@ const Index = (props: Props) => {
           ? i18n.t("common:cal.form.editSeries")
           : i18n.t("common:cal.form.edit")
       }
-      footer={
-        <div className={style.footer}>
-          <Button
-            type="ghost"
-            onClick={close}
-          >
-            {i18n.t("common:cal.cancel")}
-          </Button>
-          <Button
-            type="ghost"
+      headActions={
+        <>
+          <PanelButton onClick={close}>{i18n.t("common:cal.cancel")}</PanelButton>
+          <PanelButton
+            kind="primary"
             onClick={handleSave}
             disabled={
               !title.trim() ||
@@ -286,9 +281,9 @@ const Index = (props: Props) => {
               isRecurrenceEndDateInvalid || isEndBeforeStart
             }
           >
-            {props.mode === "edit" ? i18n.t("common:cal.edit") : i18n.t("common:cal.save")}
-          </Button>
-        </div>
+            {i18n.t("common:cal.save")}
+          </PanelButton>
+        </>
       }
     >
       <div className={style.content}>
