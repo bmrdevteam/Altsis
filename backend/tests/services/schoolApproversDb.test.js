@@ -117,7 +117,7 @@ test("보드 밖 결재자는 할 일에서 받아 승인하고, 끝나면 할 �
 });
 
 test("결재를 받던 중에 범위를 보드로 돌려도, 이미 받은 결재는 할 일에 남아 승인할 수 있다", async () => {
-  const made = await makeForm();
+  const made = await makeForm({ approverRange: "school", allowMultipleResponses: true });
   const rowId = String((await submit(made, people.vice)).body.row._id);
   made.form.settings.approverRange = "board";
   await made.form.save();
