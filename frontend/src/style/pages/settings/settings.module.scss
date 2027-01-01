@@ -151,6 +151,12 @@
   align-items: center !important;
 }
 
+/* 스위치는 설명이 몇 줄이든 제목 줄에 맞춘다 */
+.setting_item .controls:has(> label > [role="switch"]) {
+  align-self: flex-start;
+  align-items: flex-start;
+}
+
 .test_push_button {
   padding: 6px 12px;
   border-radius: 6px;
