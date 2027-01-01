@@ -46,6 +46,7 @@ import { runTool } from "../../tools/registry.js";
 import { jsonSchemaFromZod } from "../../tools/schema.js";
 import { strayNumbers } from "./dataDelegate.js";
 import { partsShape, writePart } from "./docDelegate.js";
+import { messagesFromMissing } from "./missingMessages.js";
 import { keepAnswer } from "./replyMarks.js";
 import { replyWhy } from "./replyWhy.js";
 import { turnFactsFor } from "./turnFacts.js";
@@ -171,7 +172,7 @@ export const findReads = async ({ prepared, skillGate, doc = false }) => {
   // 「학년별 재학생 수를 보여 줘」처럼 갈래를 알 수 없는 말은 학생 명단을 읽을 수 있는 관리자일 때만 본다. 「블룸의 분류 알려 줘」 같은 지식 물음도 갈래가 없다.
   const shown = flags.showSaved && (families.length > 0 || tools.includes(searchSchoolUsers));
   if (!doc && !readsRecords && !shown && !asksDay(message, families) && !asksTimetable(ctx, message, families) && !families.some((one) => SUBJECT.includes(one)) && !namesActivity(message, pairs)) return null;
-  return { named: readsRecords, letters, tools: readsRecords ? [getStudentRecords, ...tools] : tools, doc, records, names: pairs.slice(0, NAMES).map((pair) => `${pair.board?.name || ""} / ${pair.form?.title || ""}`) };
+  return { named: readsRecords, letters, why: asksWhy, tools: readsRecords ? [getStudentRecords, ...tools] : tools, doc, records, names: pairs.slice(0, NAMES).map((pair) => `${pair.board?.name || ""} / ${pair.form?.title || ""}`) };
 };
 
 const HEAD = /<<<(READ|ANSWER|DOC|PASS|TOLD)>>>[ \t]*\n?/;
@@ -251,7 +252,8 @@ export const answerFromReads = async ({ prepared, skillGate, complete, reads, ru
       if (asked) return { text: asked.question, ask: asked, usage, toolNames: [...used, ...outs.map((one) => one.name)] };
       used.push(...outs.map((one) => one.name));
       links.push(...outs.flatMap(({ out }) => out?.links || []));
-      const read = outs.map(({ name, out }) => dataBlock("read_result", forModel(out || {}), { attrs: { name } })).join("\n\n");
+      const told = (reads.why || reads.letters) && !used.includes(readDirectMessages.name) ? await messagesFromMissing({ at, outs, tools: reads.tools }) : "";
+      const read = [...outs.map(({ name, out }) => dataBlock("read_result", forModel(out || {}), { attrs: { name } })), told].filter(Boolean).join("\n\n");
       results.push(read);
       back(`${read}\n\n더 읽을 것이 있으면 <<<READ>>>로, 없으면 <<<ANSWER>>>로 답을 쓰세요.`);
       continue;
