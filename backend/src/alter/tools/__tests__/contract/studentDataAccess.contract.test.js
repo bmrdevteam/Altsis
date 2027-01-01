@@ -13,7 +13,7 @@ import { router as enrollmentRoutes } from "../../../../routes/enrollments.js";
 import { router as registrationRoutes } from "../../../../routes/registrations.js";
 import { router as seasonRoutes } from "../../../../routes/seasons.js";
 import { router as syllabusRoutes } from "../../../../routes/syllabuses.js";
-import { syncParentAccountFlag } from "../../../../services/registrations.js";
+import { syncParentAccountFlags } from "../../../../services/parentAccounts.js";
 import { EVAL_ACADEMY, startEvalMongo, stopEvalMongo } from "../../../eval/mongo.js";
 import { callScreen } from "./screenRoute.js";
 import { OTHER_SEASON_ID, PEOPLE, SCHOOL, SEASON_ID } from "./fixtureSchool.js";
@@ -226,7 +226,7 @@ describe("학부모 등록과 관리자", () => {
     const guardian = await mk("ctguard", { auth: "member" });
     for (const user of [boss, guardian]) {
       await Registration(academyId).create({ season: SEASON_ID, school: SCHOOL._id, user: user._id, userId: user.userId, userName: user.userName, role: "parent" });
-      await syncParentAccountFlag(academyId, user._id);
+      await syncParentAccountFlags(academyId, [user._id]);
     }
     expect((await User(academyId).findById(boss._id)).isParent).toBe(false);
     expect((await User(academyId).findById(guardian._id)).isParent).toBe(true);

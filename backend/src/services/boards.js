@@ -4,6 +4,7 @@
  */
 
 import { isParentAccount } from "./parentAccess.js";
+import { findParentAccountIds } from "./parentAccounts.js";
 import { Registration, User } from "../models/index.js";
 import {
   isSeasonScopedBoard,
@@ -421,10 +422,11 @@ const loadBoardRegistrations = async (academyId, board) => {
 const loadRoleGroupMembers = async (academyId, board, registrations) => {
   // 학부모 전용 계정은 학교 구성원이 아니다. 교사·학생 그룹을 켰다고 학부모가 딸려 들어오지 않게 한다.
   const schoolUsers = await User(academyId)
-    .find({ "schools.schoolId": board.schoolId, isParent: { $ne: true } })
-    .select("_id userId userName auth schools")
+    .find({ "schools.schoolId": board.schoolId })
+    .select("_id userId userName auth isParent schools")
     .lean();
-  return schoolUsers.filter((u) => isBoardMemberAsUser(board, u, registrations.get(String(u._id))?.role || null));
+  const parents = await findParentAccountIds(academyId, schoolUsers);
+  return schoolUsers.filter((u) => !parents.has(String(u._id)) && isBoardMemberAsUser(board, u, registrations.get(String(u._id))?.role || null));
 };
 
 /**

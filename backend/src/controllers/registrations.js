@@ -20,8 +20,8 @@ import {
   changeRegistrationRole,
   registrationCopyFor,
   resolveParentEntries,
-  syncParentAccountFlag,
 } from "../services/registrations.js";
+import { syncParentAccountFlags } from "../services/parentAccounts.js";
 import { REGISTRATION_ROLES, normalizeParentIds } from "../services/parentAccess.js";
 import {
   listRegistrationsFor,
@@ -178,7 +178,7 @@ export const create = async (req, res) => {
       group,
       parents,
     });
-    await syncParentAccountFlag(academyId, user._id);
+    await syncParentAccountFlags(academyId, [user._id]);
 
     return res.status(200).send({ registration });
   } catch (err) {
@@ -241,11 +241,10 @@ export const copyFromSeason = async (req, res) => {
       (reg) => !inactiveUserIds.has(String(reg.user))
     );
 
-    const registerationPasted = await Registration(
-      req.user.academyId
-    ).insertMany(
+    const registerationPasted = await Registration(req.user.academyId).insertMany(
       registrationsCopied.map((reg) => registrationCopyFor(season, reg))
     );
+    await syncParentAccountFlags(req.user.academyId, registrationsCopied.map((reg) => reg.user));
     return res.status(200).send({ registerations: registerationPasted });
   } catch (err) {
     logger.error(err.message);
@@ -403,7 +402,7 @@ export const update = async (req, res) => {
     }
 
     await registration.save();
-    await syncParentAccountFlag(admin.academyId, registration.user);
+    await syncParentAccountFlags(admin.academyId, [registration.user]);
 
     return res.status(200).send({ registration });
   } catch (err) {
@@ -437,7 +436,7 @@ export const remove = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("registration") });
     }
     await registrationService.remove(registration);
-    await syncParentAccountFlag(req.user.academyId, registration.user);
+    await syncParentAccountFlags(req.user.academyId, [registration.user]);
 
     return res.status(200).send();
   } catch (err) {

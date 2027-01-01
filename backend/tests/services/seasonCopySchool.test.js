@@ -34,6 +34,7 @@ jest.mock("../../src/services/userActivation.js", () => ({
   listInactiveUserIds: async () => new Set(),
   annotateRegistrationsUserActive: async (academyId, rows) => rows,
 }));
+jest.mock("../../src/services/parentAccounts.js", () => ({ syncParentAccountFlags: async (academyId, ids) => mockState.synced.push(...ids) }));
 jest.mock("../../src/services/seasonPermissions.js", () => ({ relinkPermissionExceptions: () => undefined }));
 
 const oid = () => new mongoose.Types.ObjectId();
@@ -53,6 +54,7 @@ beforeEach(() => {
     Registration: [mySeason, otherSeason].map((season) => doc({ _id: oid(), season: season._id, school: season.school, user: oid() })),
     created: [],
     inserted: [],
+    synced: [],
   };
 });
 
@@ -75,6 +77,7 @@ test("같은 학교의 학기는 설정과 등록을 복사하고, 학교는 지
   expect(mockState.created[0]).toMatchObject({ school: MINE, schoolId: "mine", schoolName: "mine 학교", year: "2027학년도", classrooms: ["101"] });
   expect(mockState.inserted).toHaveLength(1);
   expect(mockState.inserted[0]).toMatchObject({ school: MINE, season: "new-season", year: "2027학년도" });
+  expect(mockState.synced).toEqual([mockState.Registration[0].user]);
 });
 
 test("없는 학기는 404다", async () => {

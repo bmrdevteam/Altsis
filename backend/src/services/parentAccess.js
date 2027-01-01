@@ -31,13 +31,9 @@ const isSchoolStaffAccount = (user) => STAFF_AUTHS.includes(user?.auth) || hasAn
  * 학부모 전용 계정인지. 교사이면서 학부모인 사람은 전용 계정이 아니다(학교 구성원이므로 제한하지 않고,
  * 자녀 연결로 학부모 경로만 더 얻는다). 관리자도 같다.
  * 저장된 표시(isParent)만 믿지 않고 지금 등급을 함께 본다: 표시가 붙은 뒤 관리자가 된 계정도 바로 풀린다.
+ * 요청하는 사람 자신에게 쓴다(접속할 때 등록에 맞춘 문서를 받는다). 남을 찾을 때는 parentAccounts.js의 findParentAccountIds를 쓴다.
  */
 export const isParentAccount = (user) => user?.isParent === true && !isSchoolStaffAccount(user);
-
-/** 학부모 전용이 아닌 계정만 찾는 DB 조건. isParentAccount와 같은 규칙이다. */
-export const NOT_PARENT_ACCOUNT = Object.freeze({
-  $or: [{ isParent: { $ne: true } }, { auth: { $in: STAFF_AUTHS } }, { "schools.schoolAuth": "manager" }],
-});
 
 /**
  * 계정을 만들 때의 학부모 전용 표시.

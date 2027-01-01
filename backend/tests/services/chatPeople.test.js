@@ -3,7 +3,6 @@
  */
 import httpMocks from "node-mocks-http";
 import * as chats from "../../src/controllers/chats.js";
-import { isParentAccount } from "../../src/services/parentAccess.js";
 
 const mockDb = { users: [], rooms: [], registrations: [], seasons: [], userQueries: [] };
 
@@ -12,6 +11,8 @@ jest.mock("../../src/models/index.js", () => {
   const idOf = (value) => String(value);
   const chain = (value) => ({
     select() { return this; },
+    sort() { return this; },
+    skip() { return this; },
     limit() { return this; },
     lean: async () => value,
     then: (resolve, reject) => Promise.resolve(value).then(resolve, reject),
@@ -27,7 +28,7 @@ jest.mock("../../src/models/index.js", () => {
       },
     }),
     Season: () => ({ findById: (id) => chain(mockDb.seasons.find((one) => one._id === idOf(id)) || null) }),
-    Registration: () => ({ find: () => chain(mockDb.registrations) }),
+    Registration: () => ({ find: (query) => chain(mockDb.registrations.filter((row) => !query.user || query.user.$in.map(idOf).includes(idOf(row.user)))) }),
     ChatRoom: () => ({
       findOne: async (query) => {
         const ids = query["participants.user"].$all.map(idOf);
@@ -63,6 +64,7 @@ const me = account(1, SCHOOL);
 const classmate = account(2, SCHOOL);
 const stranger = account(3, OTHER_SCHOOL);
 const parent = account(4, SCHOOL, { isParent: true });
+const unmarkedParent = account(7, SCHOOL);
 const admin = account(5, SCHOOL, { auth: "admin", schools: [] });
 
 const run = async (handler, { user = me, ...options }) => {
@@ -74,9 +76,9 @@ const openRoom = (partner, options = {}) =>
   run(chats.createRoom, { body: { type: "direct", participants: [{ user: partner._id, userId: "x", userName: "다른 이름", profile: "y" }] }, ...options });
 
 beforeEach(() => {
-  mockDb.users = [me, classmate, stranger, parent, admin];
+  mockDb.users = [me, classmate, stranger, parent, unmarkedParent, admin];
   mockDb.rooms = [];
-  mockDb.registrations = [{ user: classmate._id }];
+  mockDb.registrations = [{ user: classmate._id, role: "student" }, { user: unmarkedParent._id, role: "parent" }];
   mockDb.seasons = [{ _id: SEASON, school: SCHOOL }];
   mockDb.userQueries = [];
 });
@@ -94,6 +96,7 @@ describe("방 만들기", () => {
   test("다른 학교 사람·학부모 전용 계정·나 자신과는 만들지 않는다", async () => {
     expect((await openRoom(stranger)).status).toBe(403);
     expect((await openRoom(parent)).status).toBe(403);
+    expect((await openRoom(unmarkedParent)).status).toBe(403);
     expect((await openRoom(me)).status).toBe(400);
     expect(mockDb.rooms).toHaveLength(0);
   });
@@ -133,7 +136,7 @@ describe("사람 찾기", () => {
   test("학기만 오면 그 학기의 학교로 범위를 본다", async () => {
     expect((await search({ seasonId: SEASON })).status).toBe(200);
     expect(mockDb.userQueries[0].$and).toContainEqual({ "schools.school": SCHOOL });
-    expect(mockDb.userQueries[0].$and).toContainEqual({ _id: { $in: [classmate._id] } });
+    expect(mockDb.userQueries[0].$and).toContainEqual({ _id: { $in: [classmate._id, unmarkedParent._id] } });
     mockDb.seasons = [{ _id: SEASON, school: OTHER_SCHOOL }];
     expect((await search({ seasonId: SEASON })).status).toBe(403);
   });
@@ -145,12 +148,11 @@ describe("사람 찾기", () => {
     expect(found.schools.map((one) => one.school)).toEqual([SCHOOL]);
   });
 
-  test("학부모 전용 계정은 1:1 상대를 찾을 때만 뺀다", async () => {
-    expect(isParentAccount(parent)).toBe(true);
-    const parentRule = expect.objectContaining({ $or: expect.arrayContaining([{ isParent: { $ne: true } }]) });
-    await search({ sid: SCHOOL, direct: "true" });
-    await search({ sid: SCHOOL });
-    expect(mockDb.userQueries[0].$and).toContainEqual(parentRule);
-    expect(mockDb.userQueries[1].$and).not.toContainEqual(parentRule);
+  test("학부모 전용 계정은 1:1 상대를 찾을 때만 뺀다(표시가 없어도 등록으로 안다)", async () => {
+    const names = async (query) => (await search({ sid: SCHOOL, ...query })).body.users.map((user) => user.userId);
+    expect(await names({ direct: "true" })).not.toContain(parent.userId);
+    expect(await names({ direct: "true" })).not.toContain(unmarkedParent.userId);
+    expect(await names({ direct: "true" })).toContain(classmate.userId);
+    expect(await names({})).toEqual(expect.arrayContaining([parent.userId, unmarkedParent.userId]));
   });
 });

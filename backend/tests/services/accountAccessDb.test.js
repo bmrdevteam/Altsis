@@ -3,7 +3,7 @@
  * 토큰은 alterAccessTokensDb·alterOAuthGrantsDb가 본다. 다시 켜면 모두 전처럼 되어야 한다.
  */
 import mongoose from "mongoose";
-import { Academy, PushSubscription, User } from "../../src/models/index.js";
+import { Academy, PushSubscription, Registration, User } from "../../src/models/index.js";
 import { findActiveAccount, isAcademyOpen, restoreSessionAccount } from "../../src/services/accountAccess.js";
 import { setAcademyActivated } from "../../src/services/academyActivation.js";
 import { loadScheduleRunContext } from "../../src/services/alterScheduleContext.js";
@@ -48,6 +48,15 @@ describe("세션", () => {
     const user = await restoreSessionAccount(stamp);
     expect(String(user._id)).toBe(stamp._id);
     expect(user.academyId).toBe(academyId);
+  });
+
+  test("학부모로만 등록된 계정은 표시가 없었어도 학부모 전용으로 이어지고, 계정은 고치지 않는다", async () => {
+    await Registration(academyId).collection.insertOne({ user: teacher._id, role: "parent" });
+    const user = await restoreSessionAccount(stamp);
+    expect(user.isParent).toBe(true);
+    await user.save();
+    expect((await User(academyId).findById(teacher._id)).isParent).toBe(false);
+    await Registration(academyId).deleteMany({ user: teacher._id });
   });
 
   test("계정을 끄면 끝나고, 다시 켜면 된다", async () => {
