@@ -19,7 +19,7 @@ const isPart = (clause, after) => [LINE, TITLE, EACH].some((word) => clause.incl
 const TEXT = "문자";
 const SPACELESS = "공백 제외";
 const CLAUSE = /[.,\n]/;
-/** 부탁한 글인지 어림하는 몫. 이보다 길면 함께 부탁한 다른 글(안내문)이다. */
+/** 부탁한 글인지 어림하는 몫. 이보다 길면 함께 부탁한 다른 글(안내문)이다. 칸이 나뉜 글은 한 칸의 한도일 수 있어 아래 몫으로 좁게 본다. */
 const FAR = 3;
 /** 앞 문서가 이 안에 들었으면 그 글에 정한 한도다. 고치는 턴에도 이어진다. */
 const KEPT = 1.3;
@@ -51,9 +51,11 @@ export const pastedLength = (content, spaceless = false) => {
   return [...(spaceless ? body.replace(/\s+/g, "") : body)].length;
 };
 
-/** 작은 제목으로 나눈 칸들. [{ name, body }] */
+/** 칸의 제목: 작은 제목이거나 굵게 쓴 한 줄(「**1. 모임 소개** (400자 이내)」) */
+const HEADING = /^(?:#{2,4}[ \t]+|(?=\*\*[^*\n]+\*\*[^\n]{0,30}$))/m;
+/** 제목으로 나눈 칸들. [{ name, body }] */
 const sectionsOf = (content) =>
-  String(content || "").split(/^#{2,4}[ \t]+/m).slice(1).map((part) => {
+  String(content || "").split(HEADING).slice(1).map((part) => {
     const [head, ...rest] = part.split("\n");
     return { name: head.replace(/\([^)]*\)|\*/g, "").replace(/^\s*\d+[.)]\s*/, "").trim(), body: rest.join("\n") };
   });
@@ -77,8 +79,8 @@ export const limitOf = ({ request = "", heard = "", prior = "", title = "", cont
   if (!limit) return null;
   const size = (text) => pastedLength(text, limit.spaceless);
   const real = size(content);
-  const shaped = /^(?:#{2,}|\|)/m.test(content);
-  const mine = now ? (limit.sms ? String(title).includes(TEXT) || !shaped : real <= limit.max * FAR) : size(prior) <= limit.max * KEPT;
+  const shaped = HEADING.test(content) || /^\|/m.test(content);
+  const mine = now ? (limit.sms ? String(title).includes(TEXT) || !shaped : real <= limit.max * (shaped ? KEPT : FAR)) : size(prior) <= limit.max * KEPT;
   return mine ? { max: limit.max, real } : null;
 };
 

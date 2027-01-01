@@ -58,6 +58,11 @@ describe("신청서의 한 칸에 정한 한도", () => {
     expect(limitOf({ ...edit, content: paper(70) })).toMatchObject({ name: "모임 소개", max: 60, real: 70 });
     expect(limitOf({ ...edit, request: "날짜만 고쳐 줘", content: paper(90) })).toMatchObject({ max: 80, real: 90 });
   });
+  test("칸의 제목을 굵은 글씨로 써도 그 칸을 세고, 칸을 찾지 못하면 전체를 탓하지 않는다", () => {
+    const bold = `## 지원 신청서\n\n**1. 모임 소개** (80자 이내)\n\n${text(70)}\n\n**2. 운영 방법**\n\n${text(150)}`;
+    expect(limitOf({ request, content: bold })).toEqual({ name: "모임 소개", max: 80, real: 70 });
+    expect(limitOf({ request: "소개하는 말은 100자 이내로 줄여 줘", content: bold })).toBeNull();
+  });
   test("그런 칸이 글에 없으면 재지 않는다", () => {
     expect(limitOf({ request, content: `# 지원 신청서\n\n${text(300)}` })).toBeNull();
   });
