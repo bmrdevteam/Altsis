@@ -374,18 +374,11 @@
       "date": "Date filter"
     },
     "table": {
-      "schoolName": "School name",
       "delete": "Delete",
-      "apply": "Apply",
-      "filter": "Filter",
-      "clear": "Clear",
       "add": "Add",
-      "csv": "Download csv",
-      "json": "Download json",
       "searchOf": "Search {{name}}",
       "search": "Search",
       "more": "More",
-      "name": "Name",
       "courseSearch": "Search course, subject, teacher, classroom, time",
       "viewAll": "Show all",
       "view10": "10 per page",

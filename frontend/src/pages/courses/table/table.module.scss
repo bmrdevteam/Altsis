@@ -416,3 +416,13 @@
     }
   }
 }
+
+/* 줄을 고르는 칸의 단추. 눌리는 곳은 칸 전체이고, 단추는 키보드와 화면 읽기가 쓴다 */
+.check_button {
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}

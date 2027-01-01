@@ -85,7 +85,6 @@
     "frontend/src/components/markdown/TipTapToolbar.tsx": 706,
     "frontend/src/components/markdown/canvas/CanvasEmbedView.tsx": 800,
     "frontend/src/components/markdown/canvas/canvasModel.ts": 766,
-    "frontend/src/components/table/Table.tsx": 543,
     "frontend/src/components/tableV2/Table.tsx": 1522,
     "frontend/src/contexts/alterContext.tsx": 429,
     "frontend/src/editor/layout/sidebar/DataConnPopup.tsx": 1054,
