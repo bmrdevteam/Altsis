@@ -7,4 +7,7 @@
  */
 import fs from "node:fs";
 
-export default JSON.parse(fs.readFileSync(new URL("./teacherVersus.json", import.meta.url), "utf8"));
+const read = (name) => JSON.parse(fs.readFileSync(new URL(name, import.meta.url), "utf8"));
+
+/** vs-w01~w24는 첫 24개와 겹치지 않는 일로 새로 지은 것(2027-01-01). 한쪽에만 좋아진 것이 아닌지 볼 때 쓴다. */
+export default [...read("./teacherVersus.json"), ...read("./teacherVersusMore.json")];
