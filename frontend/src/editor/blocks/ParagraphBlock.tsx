@@ -47,6 +47,7 @@ const ParagraphBlock = (props: Props) => {
           textAlign: data?.textAlign,
           fontWeight: data?.fontWeight,
           fontFamily: data?.fontFamily,
+          color: data?.color,
           width: "100%",
           outline: "none",
         }}

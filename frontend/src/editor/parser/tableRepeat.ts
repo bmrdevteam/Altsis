@@ -1,4 +1,5 @@
 import i18n from "i18n";
+import { coveredCells, spanOf } from "../functions/tableGrid";
 /**
  * 표 블록의 「반복 시작 행」(#2479). 데이터 연결 창과 문서 그리기가 같은 값을 쓰게 한 곳에서 정한다.
  * 예전에는 값이 없으면 창이 지금 셀의 행을 화면에만 보여 주고, 문서는 숫자 값이 있을 때만 반복해
@@ -38,3 +39,16 @@ export const repeatAfterRowChange = (data: { dataRepeat?: any; table?: any[][] }
 export const confirmRemoveRow = (data: { dataRepeat?: any; table?: any[][] } | undefined, row: number) =>
   repeatRowIndex(data?.dataRepeat, data?.table) !== row ||
   window.confirm(i18n.t("editor:form.confirmRemoveRepeatRow"));
+
+/**
+ * 쪽이 넘어갈 때마다 다시 찍을 머리 줄의 수: 반복 행 위가 모두 머리 칸이면 그 줄들.
+ * 합쳐서 가려진 칸은 머리 칸이 아니어도 되고, 머리 칸이 반복 행까지 내려오면 나누지 않는다.
+ */
+export const headRows = (table: any[][], repeatRow: number | null): number => {
+  if (!repeatRow) return 0;
+  const hidden = coveredCells(table);
+  const isHead = table
+    .slice(0, repeatRow)
+    .every((row, r) => row.every((cell, c) => hidden[r][c] || (cell?.isHeader && r + Math.max(1, spanOf(cell.rowSpan)) <= repeatRow)));
+  return isHead ? repeatRow : 0;
+};

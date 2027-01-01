@@ -48,6 +48,7 @@ const IssuePanel = () => {
           </button>
         )}
         {row("no", nextNo)}
+        {row("school", currentSchool.schoolName)}
         {DATES.map((field) => row(field, examples[field]))}
         <div className={style.parts}>
           {PARTS.map((field) => (

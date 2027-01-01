@@ -3,6 +3,7 @@ import { EN_ACTIVITIES, EN_PACKS } from "./enActivities";
 import type { TExamples } from "./types";
 
 export const EN: TExamples = {
+  school: "Maple Hill School",
   people: ["Riley Kim", "Jordan Lee", "Casey Park", "Morgan Choi"],
   fields: {
     ...EN_ACTIVITIES,
@@ -55,6 +56,8 @@ export const EN: TExamples = {
     "What to bring": ["Comfortable shoes", "Your questions", "Lunch and water"],
   },
   facts: {
+    Student: "Riley Kim, Grade 3",
+    Signature: "Jordan Kim",
     "Date and time": "March 18, 3:30 PM",
     Place: "Library",
     Attendees: "Morgan Choi, Casey Park, Jordan Lee",
@@ -65,6 +68,7 @@ export const EN: TExamples = {
     Questions: "Call the front office",
   },
   texts: {
+    "How to help at home": "Ask your child to explain one thing they measured today.",
     "Hello families": "Spring is here. Thank you for reading with your child each night.",
     "What we are learning": "In science we are testing how shade changes the temperature around our school.",
   },

@@ -562,6 +562,8 @@
     "bg": "Background",
     "bgColor": "Background color",
     "removeImage": "Remove image",
+    "rowHeight": "Row height",
+    "levelMax": "Level boxes",
     "widthPct": "Width (%)",
     "cell": "Cell",
     "ratio": "Ratio",
@@ -1066,6 +1068,12 @@
     "header": "Header",
     "footer": "Footer"
   },
+  "frame": {
+    "name": "Page border",
+    "double": "Double",
+    "solid": "Single",
+    "none": "None"
+  },
   "issue": {
     "title": "Issue info",
     "no": "Document no.",
@@ -1074,6 +1082,7 @@
     "month": "Month",
     "day": "Day",
     "signOf": "Signature: {{name}}",
+    "school": "School name",
     "signBroken": "Could not load the signature: {{name}}"
   },
   "conflict": {
