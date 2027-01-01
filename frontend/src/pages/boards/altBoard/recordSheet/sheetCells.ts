@@ -38,6 +38,9 @@ const WIDTH: Record<TCellKind, number> = {
   locked: 140,
 };
 
+/** 항목이 아닌 열 가운데 글이 긴 것: 「이름 (아이디)」, 「2026. 12. 23. (수) 오전 10:30」 */
+const LONG_COLUMN: Record<string, number> = { _respondent: 200, _submittedAt: 210 };
+
 /** 한글은 두 자리로 어림해, 열 이름이 잘리지 않을 너비를 낸다 */
 const labelWidth = (label: string) =>
   Array.from(label).reduce((sum, ch) => sum + (ch.charCodeAt(0) > 0x2e80 ? 13 : 8), 24);
@@ -52,7 +55,7 @@ export const sheetColumn = (
   label,
   kind,
   options,
-  width: Math.min(260, Math.max(WIDTH[kind], labelWidth(label))),
+  width: Math.min(260, Math.max(LONG_COLUMN[key] ?? WIDTH[kind], labelWidth(label))),
 });
 
 export const fieldColumn = (field: TAltFormField): TSheetColumn => {
