@@ -33,6 +33,12 @@ test.each(["home.html", "start.html", "en/home.html", "en/start.html"])("%s", (n
   expect(html).not.toMatch(/\[[^\]]*입력[^\]]*\]/);
 });
 
+/** 굵은 글씨가 괄호로 끝나고 조사가 붙으면 마크다운이 별표를 그대로 보인다: **크기(100%)**를 → **크기**(100%)를 */
+test("안내 문서에 별표가 그대로 보이는 굵은 글씨가 없다", () => {
+  const broken = Object.entries(GUIDE_DOCS).flatMap(([key, text]) => Array.from(String(text).matchAll(/\*\*[^*\n]*[)\]」”"%]\*\*[가-힣]/g), ([found]) => `${key}: ${found}`));
+  expect(broken).toEqual([]);
+});
+
 test("첫 페이지의 색이 앱의 Altsis 페이지와 같다", () => {
   const colors = (text: string) => Object.fromEntries(Array.from(text.matchAll(/--([\w-]+): (#\w+);/g), ([, name, value]) => [name, value]));
   const shared = colors(readFileSync(join(__dirname, "../../style/_altsisColors.scss"), "utf8").split("@mixin dark")[0]);

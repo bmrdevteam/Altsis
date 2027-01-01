@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-f13e3f4d1d7972e0 -->
+<!-- guide-source-ko: sha256-a3c8c5924c7db190 -->
 # Download the guide books
 
 Not everyone learns easily on a screen, so we also made the guide into books. They are all PDF files, and you are free to print and share them at your school.
