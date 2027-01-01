@@ -1,6 +1,6 @@
 /** 양식 저장: 보내기, 저장 표시, 다른 사람이 먼저 저장했을 때의 덮어쓰기와 사본. useEditorStore가 다른 동작과 함께 펼쳐 쓴다. */
 import i18n from "i18n";
-import { ALERT_ERROR } from "../../hooks/useAPIv2";
+import { alertReason } from "../../hooks/_message";
 import type { EditorBlock, EditorStore, SaveConflict } from "../types";
 
 type Set = (edit: (state: EditorStore) => void) => void;
@@ -65,7 +65,7 @@ export const createSaveActions = (set: Set, get: () => EditorStore): SaveActions
         return;
       }
       console.error("Failed to save form:", err);
-      ALERT_ERROR(err);
+      alertReason(err);
     } finally {
       set((state) => {
         if (state.formId === formId) state.isSaving = false;
@@ -99,7 +99,7 @@ export const createSaveActions = (set: Set, get: () => EditorStore): SaveActions
       get().clearSaveConflict();
       return get().isDirty ? null : String(form._id);
     } catch (err) {
-      ALERT_ERROR(err);
+      alertReason(err);
       return null;
     } finally {
       setSaving(false);

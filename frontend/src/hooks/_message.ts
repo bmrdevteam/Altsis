@@ -148,6 +148,15 @@ export function alertErrorText(err: any): string {
   return englishForSentence(responseOf(err), data.message) ?? i18n.t("common:errKind.request");
 }
 
+/**
+ * 서버가 까닭을 한국어 문장으로 보냈으면 그 문장만 보인다(「알 수 없는 에러 + status」를 앞에 붙이지 않는다).
+ * 코드이거나 까닭이 없으면 alertErrorText와 같다. 양식 화면이 쓴다.
+ */
+export function alertReason(err: unknown): void {
+  const message = textOf(responseOf(err).message);
+  alert(message && !isEnglishScreen() && HANGUL.test(message) ? message : alertErrorText(err));
+}
+
 function errorCodeFrom(err: unknown): string | undefined {
   if (typeof err === "string" && err) return err;
   if (!err || typeof err !== "object") return undefined;

@@ -127,6 +127,8 @@ export const GUIDE_LINK_MAP = {
     pageTitle: "권한 설정",
     guideTitle: "안내: 권한",
   },
+  "getting-started/adoption.md": { guideTitle: "안내: 도입" },
+  "getting-started/books.md": { guideTitle: "안내: 책자" },
   "getting-started/README.md": { guideTitle: "안내: 시작하기" },
   "getting-started/requirements.md": { guideTitle: "안내: 요구사항" },
   "getting-started/installation.md": { guideTitle: "안내: 설치" },
