@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-551c8eedcd7cc723 -->
+<!-- guide-source-ko: sha256-bc58ec2237d8f068 -->
 # Privacy and security
 
 What is in Altsis was entrusted to the school by students and their families. An admin does not own it. An admin looks after it. This document gathers in one place who sees what, where it can leak out, and what to do first when something happens.
@@ -33,7 +33,7 @@ That does not make it a vault. Chats and notes stay on the server the school use
 
 ## How student information leaves the school
 
-However high the wall is, it does no good if the door is open. There are nine ways out of Altsis.
+However high the wall is, it does no good if the door is open. There are ten ways out of Altsis.
 
 ![The ways student information leaves the school](/guide-images/en/2-16-3.webp)
 
@@ -42,6 +42,7 @@ Not all of them are bad. To send a notice to parents you need to share outside, 
 | Way out | Why to take care | How to narrow or close it |
 |---|---|---|
 | Share outside | Anyone who knows the address can open it. | Turn off “Share outside” in **Manage › On and off**, and every link people made closes. |
+| Accept without an account | It gathers names and contacts of people outside the school. Anyone who knows the address of a receipt can see that response. | Ask only for what you need and keep it for a short time. Responses are deleted by themselves when the time is up, but delete downloaded files by hand. |
 | Web page | It stays open on its own even when you turn off sharing outside. | Teachers can publish one. Keep a list of what is published, and turn it off in the post itself. |
 | Photos in posts | Anyone who knows the photo's address can see it without signing in. | Keep faces and rosters out of posts and put them in Drive. |
 | Downloaded files | Permissions no longer apply the moment a roster, attendance register, or backup is downloaded. | Take only the columns you need, and set a date to delete it. |
