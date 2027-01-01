@@ -90,6 +90,8 @@
       "google": "Google sign-in",
       "thisUser": "this user",
       "gradeConfirm": "Change {{name}}'s grade to “{{grade}}”?",
+      "managerOnConfirm": "Make {{name}} an admin of “{{school}}”?",
+      "managerOffConfirm": "Remove {{name}} as an admin of “{{school}}”?",
       "nameRequired": "Enter a name.",
       "nameInvalid": "The name format is not valid.",
       "emailInvalid": "The email format is not valid.",
