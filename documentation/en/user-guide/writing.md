@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-cfaf535cdbc5c95a -->
+<!-- guide-source-ko: sha256-c683a7f6e2add2d8 -->
 # Writing posts and documents
 
 In a board's “Docs” tab, you write notices, budgets, and slides, and everyone reads them in the same place. Nobody has to send files back and forth by email, because you all look at the same page. Choose one of five types: document, sheet, slides, Hangul, or web page.
@@ -206,7 +206,7 @@ Open a post, and the other things you can do are under More (the three dots) at 
 
 | Name | What it does |
 |---|---|
-| Print / preview | Prints on paper or to a PDF. Choose “Save as PDF” in the print window. |
+| Print | Prints on paper or to a PDF. Choose “Save as PDF” in the print window. |
 | Download | Gives you a file that suits the type. For a Word file, use the “File” tab while you edit the post. |
 | Convert | Makes a new post in another type, such as slides from a document or a document from a sheet. The original stays as it is. |
 | Pin as notice | Puts a “Notice” mark on it in the list. Only school admins see this. |

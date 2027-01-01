@@ -405,7 +405,7 @@
     "draftConfirm": "이 문서를 비공개로 전환할까요? 작성자만 볼 수 있게 됩니다.",
     "commentDeleteConfirm": "댓글을 삭제하시겠습니까?",
     "loadingPost": "글을 불러오는 중...",
-    "print": "인쇄 / 미리보기",
+    "print": "인쇄",
     "downloadMd": ".md 다운로드",
     "duplicate": "복제",
     "unpin": "공지 고정 풀기",
@@ -748,7 +748,7 @@
     "modeLabel": "문서 종류",
     "lookLabel": "스타일",
     "start": "이 샘플로 시작",
-    "preview": "샘플 미리 보기",
+    "preview": "샘플 미리보기",
     "failed": "샘플을 그리지 못했습니다. 다른 샘플을 골라 주세요.",
     "mode": {
       "document": "문서",
