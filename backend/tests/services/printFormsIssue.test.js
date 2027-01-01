@@ -66,6 +66,16 @@ describe("issue settings", () => {
     ]);
     expect(ok.value.approvalLine.circulation.users).toHaveLength(1);
   });
+
+  test("신청을 껐으면 아직 사람을 안 정한 결재선·회람이 저장을 막지 않는다", () => {
+    const approvalLine = { steps: [{ label: "담임", mode: "fixed" }], circulation: { mode: "fixed", users: [] } };
+    expect(sanitizeIssueSettings({ view: "live", request: true, approvalLine }).ok).toBe(false);
+    const off = sanitizeIssueSettings({ view: "live", request: false, approvalLine });
+    expect(off.ok).toBe(true);
+    expect(off.value.approvalLine.steps).toEqual([{ order: 0, label: "담임", mode: "fixed" }]);
+    // 그대로 다시 켜면 사람을 정하라고 한다
+    expect(sanitizeIssueSettings({ ...off.value, request: true }).ok).toBe(false);
+  });
 });
 
 describe("docIssue helpers", () => {
