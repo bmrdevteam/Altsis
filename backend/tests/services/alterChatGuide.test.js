@@ -1,6 +1,6 @@
 /** 챗봇이 안내 제목을 골라 읽고 다시 답하는 길(services/alterChatGuide.js). 묻는 꼴이 아니라 고른 제목으로 찾는다. */
 import { namedRecordItem, withRecordItems } from "../../src/services/schoolRecordItems.js";
-import { answerWithGuides, askedGuides, chatGuideNote, placesLeft } from "../../src/services/alterChatGuide.js";
+import { answerWithGuides, askedGuides, chatGuideNote, placeList, placesLeft } from "../../src/services/alterChatGuide.js";
 import { guideMenu, guidePlaces, readGuides } from "../../src/services/alterGuideRetrieve.js";
 import { buildAlterGuideLinks } from "../../src/services/alterGuideLinks.js";
 
@@ -90,6 +90,13 @@ describe("읽은 안내에 답이 없을 때", () => {
     expect(systems[2]).not.toContain("다른 안내의 소제목");
     expect(out.text).toBe("링크를 만듭니다.");
     expect(out.hits[0].key).toBe("user-guide/forms.md");
+  });
+
+  test("소제목과 함께 물은 말에 가까운 문단을 보인다", () => {
+    const shown = (ask) => placeList(guidePlaces({ query: ask, ...manager }));
+    expect(shown("학부모가 계정 없이도 신청서를 낼 수 있게 하려면 어떻게 해야 해?")).toContain("링크를 받은 사람은 로그인하지 않고 답하고");
+    expect(shown("학생이 수강 신청한 수업을 취소하면 자기평가나 평가는 어떻게 돼?")).toContain("내가 쓴 자기평가가 화면에서 사라집니다");
+    expect(shown("학부모가 계정 없이도 신청서를 낼 수 있게 하려면 어떻게 해야 해?")).not.toContain("guide-images");
   });
 
   test("이미 읽은 소제목은 빼고, 볼 수 없는 안내의 소제목은 주지 않는다", () => {

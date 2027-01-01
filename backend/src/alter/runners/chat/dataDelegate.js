@@ -21,7 +21,7 @@ import { asksToWrite, isQuestionOrComplaint } from "../../routing/rules/intent.j
 import { routeTurn } from "../../routing/routeTurn.js";
 import runCode from "../../tools/defs/runCode.tool.js";
 import { paperKindOf } from "../../core/docSkeletons.js";
-import { countedAnswer } from "../../core/charLimit.js";
+import { countedAnswer, overAnswerNote, overAnswerSaid } from "../../core/charLimit.js";
 import { crookedRows } from "../../core/tableSums.js";
 import { holdsRestylable } from "../../tools/lib/openDocument.js";
 import { partsOf, partsShape, writePart } from "./docDelegate.js";
@@ -285,10 +285,10 @@ export const workOnData = async ({ prepared, skillGate, complete, data, write = 
     }
     if (counted.over.length && !checked) {
       checked = true;
-      back(`${counted.over.map((one) => `${one.name ? `「${one.name}」 칸의 글은` : "쓴 글은"} ${one.real}자로 한도 ${one.max}자를 넘습니다`).join(". ")}. 꾸미는 말과 되풀이한 말부터 덜어 한도의 90%쯤으로 줄이고 <<<ANSWER>>>부터 답 전체를 다시 쓰세요. 고친 과정은 적지 않습니다.`);
+      back(`${overAnswerNote(counted.over)} <<<ANSWER>>>부터 답 전체를 다시 쓰세요. 고친 과정은 적지 않습니다.`);
       continue;
     }
-    const overSaid = counted.over.map((one) => `${one.name ? `「${one.name}」 칸은` : "위의 글은"} ${one.real}자로, 말씀하신 ${one.max}자를 넘습니다. 내기 전에 줄여 주세요.`);
+    const overSaid = overAnswerSaid(counted.over);
     const toolNames = [...used, outputs.length ? runCode.name : ""].filter(Boolean);
     const base = { text: [countsPlaces(counted.text), ...overSaid].join("\n\n"), usage, toolNames: toolNames.length ? toolNames : ["use_skill"], ...(used.size ? { readStudentData: true } : {}) };
     // 문서라고 하지 않은 배정에 문서를 만들며 까닭을 적은 답을 버렸다(2026-12-31 비교 측정 vs-v17). 답이 다 있으면 그 답이 결과다.
