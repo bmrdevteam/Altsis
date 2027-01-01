@@ -68,45 +68,51 @@
     font-weight: 500;
     color: var(--accent-3);
   }
+}
 
-  .popup {
-    .title {
-      margin-top: 12px;
-      font-size: 14px;
-      font-weight: 600;
-    }
-
-    .row {
-      margin-top: 12px;
-      display: flex;
-      gap: 12px;
-    }
+/* 팝업은 화면 상자(.section) 밖에 그려진다. 안에 두면 줄과 이름표 사이가 사라진다 */
+.popup {
+  .title {
+    margin-top: 12px;
+    font-size: 14px;
+    font-weight: 600;
   }
 
-  .form {
+  .row {
+    margin-top: 12px;
     display: flex;
     gap: 12px;
 
-    .item {
+    > :only-child {
       flex: 1 1 0;
-      display: flex;
-      flex-direction: column;
+      min-width: 0;
+    }
+  }
+}
 
-      .title {
-        margin: 12px;
-        font-size: 14px;
-        font-weight: 600;
-        text-align: center;
-      }
+.form {
+  display: flex;
+  gap: 12px;
 
-      .label {
-        font-size: 14px;
-        font-weight: 500;
-        padding: 12px;
-        border-radius: 4px;
-        border: var(--border-default);
-        background-color: var(--component-color);
-      }
+  .item {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+
+    .title {
+      margin: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .label {
+      font-size: 14px;
+      font-weight: 500;
+      padding: 12px;
+      border-radius: 4px;
+      border: var(--border-default);
+      background-color: var(--component-color);
     }
   }
 }

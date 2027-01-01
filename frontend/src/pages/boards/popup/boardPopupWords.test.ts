@@ -15,7 +15,7 @@ describe("보드 관리 창 문구", () => {
     expect(i18n.t("boards:manage.notif.newPost.label")).toBe("새 게시글 알림");
     expect(i18n.t("boards:manage.selectAll", { n: 12 })).toBe("전체 선택 (12)");
     expect(i18n.t("boards:manage.link.linked", { name: "과학" })).toBe("「과학」 수업에 연결되어 있습니다.");
-    expect(i18n.t("boards:manage.scopeSeasonOf", { year: "2026", term: "2학기" })).toBe("시즌 (2026 2학기)");
+    expect(i18n.t("boards:manage.scopeSeasonOf", { year: "2026", term: "2학기" })).toBe("학기 (2026 2학기)");
     expect(i18n.t("boards:duplicate.copyName", { name: "과학" })).toBe("과학 (복사)");
     expect(i18n.t("boards:create.seasonNote", { season: "2026 2학기" })).toBe(
       "2026 2학기에 등록된 구성원만 사용할 수 있습니다. 생성 후 범위를 바꿀 수 없습니다."

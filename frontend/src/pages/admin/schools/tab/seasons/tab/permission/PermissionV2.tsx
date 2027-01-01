@@ -104,12 +104,8 @@ const Index = (props: Props) => {
             key: "type",
             width: "120px",
             textAlign: "center",
-            type: "status",
-            status: {
-              syllabus: { text: i18n.t("admin:seasons.perm.type.syllabus") },
-              enrollment: { text: i18n.t("admin:seasons.perm.type.enrollment") },
-              evaluation: { text: i18n.t("admin:seasons.perm.type.evaluation") },
-            },
+            type: "text",
+            render: (type: "syllabus" | "enrollment" | "evaluation") => i18n.t(`admin:seasons.perm.type.${type}` as const),
           },
 
           ...(["teacher", "student"] as const).map((who) => ({

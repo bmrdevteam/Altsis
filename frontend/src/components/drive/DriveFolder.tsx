@@ -14,8 +14,8 @@ import DriveInfo from "./DriveInfo";
 import { opensHere } from "./driveKinds";
 import DriveList, { DRAG_TYPE } from "./DriveList";
 import DriveMenu from "./DriveMenu";
-import DriveSearch, { foundPlace } from "./DriveSearch";
-import { firstOrder, MY_SPACE, readPrefs, spaceName, storePrefs, TDrivePlace, TDrivePrefs, TOpenAs } from "./driveView";
+import DriveSearch from "./DriveSearch";
+import { firstOrder, MY_SPACE, placeText, readPrefs, spaceName, storePrefs, TDrivePlace, TDrivePrefs, TOpenAs } from "./driveView";
 import useDriveActions from "./useDriveActions";
 import { TDriveCreate } from "./useDriveCreate";
 import useDriveFolder from "./useDriveFolder";
@@ -231,7 +231,7 @@ const DriveFolder = ({ space, folder, info, go, spaces, scope, create, version, 
             </div>
           )}
           <DriveSearch q={q} space={everywhere && !inBoard ? undefined : space} scope={scope} version={version} onFound={setFound}>
-            {(items) => list(items, { q, placeOf: (item) => foundPlace(item as TDriveFound) })}
+            {(items) => list(items, { q, placeOf: (item) => placeText(item as TDriveFound) })}
           </DriveSearch>
         </>
       );

@@ -42,6 +42,7 @@ import bStyle from "../boards.module.scss";
 import { BoardLinkSyllabusPicker } from "./BoardDuplicateFlow";
 import BoardChatIconPicker from "./BoardChatIconPicker";
 import { useAppNavigate } from "hooks/useAppNavigate";
+import { resolveBoardMembers, resolveBoardWriters } from "../altBoard/formAccess";
 import {
   formatMemberIdentity,
   memberMatchesQuery,
@@ -52,45 +53,6 @@ type Props = {
   setState: (state: boolean) => void;
   onSuccess?: () => void; onDeleted?: () => void; // 지운 뒤 할 일(없으면 onSuccess). 보드 화면은 지운 보드를 다시 읽지 않고 목록으로(#2484)
   onDuplicateRequest?: () => void;
-};
-
-/** board.members가 없으면 레거시 permissionRead에서 변환 */
-const resolveMembers = (board: TBoard): TBoardMembers => {
-  if (board.members?.groups) return board.members;
-  if (board.permissionRead) {
-    return {
-      groups: {
-        manager: board.permissionRead.manager ?? true,
-        teacher: board.permissionRead.teacher ?? true,
-        student: board.permissionRead.student ?? true,
-      },
-      users: (board.permissionRead.exceptions || [])
-        .filter((e) => e.isAllowed)
-        .map((e) => ({ user: e.user, userId: e.userId, userName: e.userName })),
-    };
-  }
-  return { groups: { manager: true, teacher: true, student: true }, users: [] };
-};
-
-/** board.writers가 없으면 레거시 permissionWrite에서 변환 */
-const resolveWriters = (board: TBoard): TBoardMembers => {
-  if (board.writers?.groups) return board.writers;
-  if (board.permissionWrite) {
-    return {
-      groups: {
-        manager: board.permissionWrite.manager ?? true,
-        teacher: board.permissionWrite.teacher ?? true,
-        student: board.permissionWrite.student ?? false,
-      },
-      users: (board.permissionWrite.exceptions || [])
-        .filter((e) => e.isAllowed)
-        .map((e) => ({ user: e.user, userId: e.userId, userName: e.userName })),
-    };
-  }
-  return {
-    groups: { manager: true, teacher: true, student: false },
-    users: [],
-  };
 };
 
 /** 알림 설정 줄의 순서. 이름과 설명은 사전(boards:manage.notif)에서 찾는다. */
@@ -114,8 +76,8 @@ const BoardManagePopup = ({
   const [description, setDescription] = useState(board.description || "");
 
   // 새 멤버/작성자 구조
-  const initialMembers = resolveMembers(board);
-  const initialWriters = resolveWriters(board);
+  const initialMembers = resolveBoardMembers(board);
+  const initialWriters = resolveBoardWriters(board);
   const [members, setMembers] = useState<TBoardMembers>(initialMembers);
   const [writers, setWriters] = useState<TBoardMembers>(initialWriters);
 

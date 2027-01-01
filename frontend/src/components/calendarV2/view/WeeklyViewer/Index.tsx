@@ -11,6 +11,7 @@ import {
 } from "components/calendarV2/calendarData";
 import { generateRandomId } from "functions/functions";
 import { hoursIntoDay, todayKey } from "../../calendarTime";
+import { pressProps } from "utils/pressProps";
 import { centerInScrollParent } from "utils/scrollParent";
 
 interface OverlapGroup {
@@ -191,10 +192,7 @@ const Event = ({
         background: `linear-gradient(${color}25, ${color}25), var(--background-color)`,
         borderLeft: `3px solid ${color}`,
       }}
-      onClick={(e) => {
-        e.stopPropagation();
-        onClickEvent(data);
-      }}
+      {...pressProps(() => onClickEvent(data))}
     >
       <div className={style.title}>{data.title ?? i18n.t("common:cal.untitled")}</div>
       {data.location && <div className={style.room}>{data.location}</div>}
@@ -445,7 +443,7 @@ function WeeklyView(props: Props) {
                       isContinued ? "0" : "4px"
                     }`,
                   }}
-                  onClick={() => props.onClickEvent(span.event)}
+                  {...pressProps(() => props.onClickEvent(span.event))}
                 >
                   {span.event.title}
                 </div>
@@ -486,7 +484,7 @@ function WeeklyView(props: Props) {
                           backgroundColor: `${color}30`,
                           borderLeft: `3px solid ${color}`,
                         }}
-                        onClick={() => props.onClickEvent(event)}
+                        {...pressProps(() => props.onClickEvent(event))}
                       >
                         {event.title}
                       </div>
@@ -544,7 +542,7 @@ function WeeklyView(props: Props) {
                   background: `linear-gradient(${color}25, ${color}25), var(--background-color)`,
                   borderLeft: `3px solid ${color}`,
                 }}
-                onClick={() => props.onClickEvent(span.event)}
+                {...pressProps(() => props.onClickEvent(span.event))}
               >
                 <div className={style.title}>
                   {span.event.title ?? i18n.t("common:cal.untitled")}

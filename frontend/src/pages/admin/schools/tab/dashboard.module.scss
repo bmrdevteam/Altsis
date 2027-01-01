@@ -480,9 +480,8 @@
   font-size: 13px;
   font-weight: 500;
   color: var(--text-color-1);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.35;
+  word-break: keep-all;
 }
 
 .storageBarWrap {

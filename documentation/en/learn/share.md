@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-dc315ce3da17390e -->
+<!-- guide-source-ko: sha256-6b66b3638b74bbfe -->
 # Work together on boards
 
 Sign-ups, exams, approvals, documents, and chat, all on one board.

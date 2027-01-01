@@ -202,7 +202,7 @@
     "fileCountMany": "{{n}}개",
     "cat": {
       "chat": "채팅 파일",
-      "posts": "게시판 첨부파일",
+      "posts": "보드 첨부",
       "site": "공개 웹사이트",
       "survey": "설문 파일",
       "archive": "기록 파일",

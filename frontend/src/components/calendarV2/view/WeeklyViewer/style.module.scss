@@ -1,4 +1,9 @@
 .viewer {
+  [role="button"]:focus-visible {
+    outline: 2px solid var(--accent-1);
+    outline-offset: -2px;
+  }
+
   .header {
     z-index: 12;
     position: sticky;

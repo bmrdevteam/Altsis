@@ -487,7 +487,8 @@
   "classrooms": {
     "title": "Classroom usage",
     "loadingSeason": "Loading season info. If this screen stays, select a season.",
-    "pick": "Choose classroom"
+    "pick": "Choose classroom",
+    "room": "Classroom"
   },
   "docNo": {
     "title": "Numbers and signatures",

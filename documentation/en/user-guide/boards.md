@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-f1637a98fe2ebcff -->
+<!-- guide-source-ko: sha256-27d0218fa5b8ed30 -->
 # Boards
 
 A board is a place for people who work together. Sign-ups and notices, files and conversations all sit in one spot. A class, a department, or a camp that lasts a few days: one board is enough.
