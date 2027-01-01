@@ -32,11 +32,17 @@
     }
 
     th[data-side] {
-      width: 24px;
+      width: 36px;
       min-width: 0;
+      max-width: 36px;
       padding: 4px 5px;
       writing-mode: vertical-rl;
       letter-spacing: 6px;
+    }
+
+    th[data-side="latin"] {
+      letter-spacing: 0;
+      text-orientation: mixed;
     }
 
     td {
@@ -93,25 +99,66 @@
   // 어두운 테마에서도 종이는 희다(인쇄한 것과 같은 모습)
   @include paper.paper-surface-light;
   color: var(--accent-1);
-  // 종이 위의 표 줄은 화면의 옅은 줄보다 또렷해야 서류로 읽힌다
-  --border-default: 1px solid var(--accent-4);
+  --paper-line: 1px solid var(--accent-2); // 인쇄해도 또렷한 서류의 선
+  --paper-top: 20mm; // 인쇄 여백(utils/pageSetup의 normal)과 같아야 화면의 한 장이 인쇄해도 한 장이다
   box-sizing: border-box;
   width: 210mm;
   min-height: 297mm;
   margin: 0 auto;
-  padding: 18mm;
+  padding: var(--paper-top) 18mm;
   border: 1px solid var(--accent-5);
   background: var(--background-color);
   box-shadow: var(--component-box-shadow);
 
   @include approval;
 
+  // 글 화면은 제 안에서 옅은 선을 다시 정하므로, 칸에 바로 준다
   &.paper.paper :global(.ProseMirror table :is(th, td)) {
+    padding: 8px 10px;
+    border: var(--paper-line);
     vertical-align: middle;
+    word-break: keep-all;
+    background-clip: padding-box; // 인쇄에서 이름 칸의 바탕이 선을 덮지 않게
+  }
+
+  // 붙어 있는 두 표는 한 표처럼 보인다
+  &.paper.paper :global(.tableWrapper:has(+ .tableWrapper) table) {
+    margin-bottom: 0;
+  }
+
+  &.paper.paper :global(.tableWrapper + .tableWrapper) {
+    margin-top: -1px;
+  }
+
+  // 길게 쓰는 칸은 짧게 답해도 자리를 둔다
+  :global([data-output="long"]) {
+    display: inline-block;
+    width: 100%;
+    min-height: 44px;
+    white-space: pre-wrap;
+  }
+
+  // 종이 한 장을 채운다: 빈 줄이 남는 자리를 나눠 가져 끝의 서명과 받는 곳이 아래에 선다. 글이 길면 아무 일도 하지 않는다
+  &.paper.paper :global(.ProseMirror) {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(297mm - var(--paper-top) * 2 - 6px);
+
+    > * {
+      flex: none;
+    }
+
+    > p:has(> br:only-child) {
+      flex: 1 0 auto;
+
+      &:last-child {
+        display: none; // 편집기가 끝에 붙인 빈 줄
+      }
+    }
   }
 
   &.paper.paper :global(.ProseMirror > h2) {
-    margin-top: 18px;
+    margin: 18px 0 0;
     padding: 0;
     border: 0;
     font-size: 21px;
@@ -120,6 +167,7 @@
   // 종이를 꽉 채운 표는 오른쪽 테두리가 반 픽셀 넘친다. 글의 폭은 그대로 두고 자르는 선만 2px 밖으로 민다
   &.paper.paper :global(.tableWrapper) {
     margin-right: -2px;
+    padding-right: 2px;
   }
 
   &.paper.paper > div {
@@ -159,12 +207,35 @@
   }
 }
 
+// 인쇄: 용지의 여백이 종이의 여백이다. 화면에서 보이려고 줄인 크기와 테두리는 두지 않는다
+@media print {
+  .paper.paper[data-print-root] {
+    min-height: 0;
+    padding: 0 !important; // 모든 인쇄물에 주는 옆 여백(style/global.scss)이 표의 오른쪽 선을 밀어내 잘랐다
+    border: 0;
+    box-shadow: none;
+    zoom: 1 !important;
+
+    :global(.tableWrapper) {
+      overflow: visible;
+    }
+  }
+}
+
 // 좁은 화면: 종이를 줄이지 않고, 「이름 | 값 | 이름 | 값」 줄을 두 칸씩 나눠 읽히는 크기로 보인다
 @container (max-width: 479px) {
   .paper {
     width: 100%;
     min-height: 0;
     padding: 18px 12px;
+
+    &.paper.paper :global(.ProseMirror) {
+      min-height: 0;
+    }
+
+    :global([data-output="long"]) {
+      min-height: 0;
+    }
 
     :global(.ProseMirror) > h1 {
       margin: 14px 0;

@@ -7,7 +7,8 @@ import { OutputApproval, OutputField } from "components/markdown/extensions/outp
 import type { TActivityOutput } from "types/altForm";
 import { PAGE_SETUP_ATTR } from "utils/pageSetup";
 import { NO_PRINT_CLASS } from "utils/printArea";
-import { fillOutput, TOutputField } from "utils/activityOutput/fill";
+import { fillOutput, TOutputField, TSubmitterClass } from "utils/activityOutput/fill";
+import { outputLocale, outputWord } from "utils/activityOutput/locale";
 import FormFileAnswerList from "../FormFileAnswerList";
 import type { TFormFileRef } from "../formFilePreview";
 import useAnswerImages from "./useAnswerImages";
@@ -19,6 +20,8 @@ type Props = {
   fields: TOutputField[];
   data: Record<string, any>;
   submitter?: string;
+  /** 낼 때의 학년과 반 */
+  submitterClass?: TSubmitterClass | null;
   submittedAt?: string | null;
   /** 로그인하지 않은 화면(접수증)이 준다. 없으면 지금 학교 */
   school?: string;
@@ -26,17 +29,17 @@ type Props = {
   onPreview?: (file: TFormFileRef) => void;
 };
 
-const ActivityOutputView = ({ output, fields, data, submitter, submittedAt, school, onPreview }: Props) => {
+const ActivityOutputView = ({ output, fields, data, submitter, submitterClass, submittedAt, school, onPreview }: Props) => {
   const { t } = useTranslation("forms");
   const auth = useAuth() as ReturnType<typeof useAuth> | null;
   const schoolName = school ?? auth?.currentSchool?.schoolName;
   const images = useAnswerImages(data);
   const frameRef = useRef<HTMLDivElement>(null);
   const zoom = usePaperZoom(frameRef);
-  const extensions = useMemo(() => [OutputField, OutputApproval.configure({ approvalName: t("output.approval") })], [t]);
+  const extensions = useMemo(() => [OutputField, OutputApproval.configure({ approvalName: outputWord(outputLocale(output.content), "approval") })], [output.content]);
   const content = useMemo(
-    () => fillOutput(output.content, { fields, data: data || {}, schoolName, submitter, submittedAt, images }),
-    [output.content, fields, data, schoolName, submitter, submittedAt, images],
+    () => fillOutput(output.content, { fields, data: data || {}, schoolName, submitter, submitterClass, submittedAt, images }),
+    [output.content, fields, data, schoolName, submitter, submitterClass, submittedAt, images],
   );
   const files = fields.filter((field) => field.type === "file" && Array.isArray(data?.[field._id]) && data[field._id].length > 0);
 

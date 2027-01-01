@@ -18,6 +18,13 @@ export type TOutputNodeOptions = {
 };
 type MdState = { write: (text: string) => void; closeBlock: (node: PMNode) => void };
 
+/** 길게 쓴 답(data-output="long")은 줄을 나눈 자리를 지킨다 */
+const labelIn = (el: HTMLElement): string => {
+  const lines = el.cloneNode(true) as HTMLElement;
+  lines.querySelectorAll("br").forEach((br) => br.replaceWith("\n"));
+  return lines.textContent || "";
+};
+
 const readSteps = (raw: string): TOutputStep[] => {
   try {
     const steps = JSON.parse(decodeURIComponent(raw));
@@ -38,7 +45,7 @@ const drawApproval = (steps: TOutputStep[], name: string) => {
   const table = element("table", { "aria-label": name });
   const head = element("tr");
   const body = element("tr");
-  head.append(element("th", { rowspan: "2", "data-side": "" }, name));
+  head.append(element("th", { rowspan: "2", "data-side": /[a-z]/i.test(name) ? "latin" : "" }, name));
   steps.forEach((step) => {
     head.append(element("th", {}, step.label));
     const cell = element("td", { "data-status": step.status });
@@ -59,7 +66,7 @@ export const OutputField = Node.create<TOutputNodeOptions>({
 
   addAttributes: () => ({
     key: { default: "", parseHTML: (el: HTMLElement) => el.getAttribute("data-output") || "", renderHTML: ({ key }: { key?: string }) => ({ "data-output": key }) },
-    label: { default: "", parseHTML: (el: HTMLElement) => el.textContent || "", renderHTML: () => ({}) },
+    label: { default: "", parseHTML: (el: HTMLElement) => labelIn(el), renderHTML: () => ({}) },
     src: { default: null, parseHTML: (el: HTMLElement) => el.getAttribute("data-src"), renderHTML: ({ src }: { src?: string }) => (src ? { "data-src": src } : {}) },
   }),
 

@@ -2471,7 +2471,7 @@ const AltSheetView = ({
   /** 출력 양식이 있는 활동의 응답 한 장. 고치는 동안은 답으로 보인다 */
   const outputPaper = (row: TAltSheetRow, onPreview?: typeof setPreviewFile) =>
     selectedForm?.output && (
-      <ActivityOutputView output={selectedForm.output} fields={selectedForm.fields} data={row.data} submitter={nameOrSlot(row)} submittedAt={row._submittedAt} onPreview={onPreview} />
+      <ActivityOutputView output={selectedForm.output} fields={selectedForm.fields} data={row.data} submitter={nameOrSlot(row)} submitterClass={row._respondentClass} submittedAt={row._submittedAt} onPreview={onPreview} />
     );
   const showsOutput = !!selectedForm?.output && outputView === "document" && editingRowId !== currentDocRow?._id;
 

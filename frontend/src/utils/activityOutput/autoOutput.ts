@@ -55,7 +55,9 @@ export const autoOutput = (title: string, allFields: TOutputField[]): string => 
   return [
     ...allFields.filter((field) => field.type === "approval").map((field) => approvalHtml(String(field._id))),
     `<h1 style="text-align: center">${attributeText(title) || i18n.t("forms:output.auto.title")}</h1>`,
-    answerTable(fields),
+    answerTable(fields, [
+      `<tr>${th(i18n.t("forms:output.auto.name"))}${td(submitter)}${th(i18n.t("forms:output.submitterClass"))}${td(markHtml({ kind: "submitterClass" }, i18n.t("forms:output.submitterClass")))}</tr>`,
+    ]),
     ...fields.filter((field) => field.type === "docResponse" || field.type === "drawing").flatMap((field) => [`### ${attributeText(field.label)}`, mark(field)]),
     "<p></p>",
     centered(markHtml({ kind: "submittedAt" }, i18n.t("forms:output.auto.submittedAt"))),

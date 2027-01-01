@@ -10,7 +10,7 @@ import i18n from "./index";
 import { isSupportedLocale } from "./locale";
 import { displayTimeZone, schoolZoneLabel } from "./schoolTime";
 
-const INTL_LOCALE = { ko: "ko-KR", en: "en-US" } as const;
+export const INTL_LOCALE = { ko: "ko-KR", en: "en-US" } as const;
 
 /** 지금 화면 언어에 맞는 Intl 로캘 */
 export const intlLocale = (): string =>
@@ -82,8 +82,8 @@ const longOptions = (parts: LongParts): Intl.DateTimeFormatOptions => ({
  * 순간의 긴 날짜 글. parts로 어디까지 적을지 고른다.
  * 한국어: 「2026년」「2026년 12월」「2026년 12월 23일」「2026년 12월 23일 수요일」「12월 23일 수요일」
  */
-export const formatLongDate = (value: Date, parts: LongParts): string =>
-  value.toLocaleDateString(intlLocale(), zoned(longOptions(parts)));
+export const formatLongDate = (value: Date, parts: LongParts, locale: string = intlLocale()): string =>
+  value.toLocaleDateString(locale, zoned(longOptions(parts)));
 
 /** 달력 날짜(연·월·일 숫자)의 긴 날짜 글. 시간대와 상관없다. 글 꼴은 formatLongDate와 같다. */
 export const formatLongDay = (day: { year: number; month: number; day: number }, parts: LongParts): string =>
@@ -109,8 +109,8 @@ export const formatDateTimeWithWeekday = fixedFormat({
 type Instant = Date | string | number;
 
 /** 순간의 날짜 글(옵션 그대로, 학교 시각) */
-export const formatDateWith = (value: Instant, options: Intl.DateTimeFormatOptions = {}): string =>
-  new Date(value).toLocaleDateString(intlLocale(), zoned(options));
+export const formatDateWith = (value: Instant, options: Intl.DateTimeFormatOptions = {}, locale: string = intlLocale()): string =>
+  new Date(value).toLocaleDateString(locale, zoned(options));
 
 /** 순간의 시각 글(옵션 그대로, 학교 시각) */
 export const formatTimeWith = (value: Instant, options: Intl.DateTimeFormatOptions = {}): string =>

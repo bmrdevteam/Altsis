@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-69e5e56ceee993c8 -->
+<!-- guide-source-ko: sha256-7cb912d9a5bb4332 -->
 # Activities
 
 With an activity, you write questions, publish them, and read the responses in a table. Club sign-ups, meeting times, field trip fees, short quizzes, and reflection papers are all activities. An activity closes by itself when the seats run out, and it shows you the names of those who have not submitted.
@@ -185,6 +185,9 @@ If an activity needs approval or goes into a paper file, it helps to see each re
 | Add total | The sum of a column you choose from a table in a “Response document”. |
 | Approval | The approval box, at the top of the document. |
 | School name, Submitted by, Date submitted | Filled in for you. |
+| Grade and class | The student's grade and class at the time of submitting. The document stays the same when the student moves up a grade. |
+
+A submitted document leaves out the cells no one answered. For a blank to fill in by hand, keep a cell without a question in it. Empty lines take up the space left on the page. Dates and the approval box follow the language the document is written in.
 
 On a wide screen, people see the document fill in beside the questions as they write. On a phone, they switch between “Write” and “Document”. After they submit, “Document” shows first, and “Answers” shows the answer to each question.
 

@@ -41,6 +41,7 @@ type PendingItem = {
   fieldLabel: string;
   stepLabel?: string;
   respondentName?: string;
+  respondentClass?: { grade?: string; group?: string };
   respondentId?: string;
   currentApproverName?: string;
   currentApproverId?: string;
@@ -541,6 +542,7 @@ const PendingApprovalsPanel = ({
                     fields={active.fields || []}
                     data={{ ...active.rowData, [active.fieldId]: active.approval }}
                     submitter={active.respondentName}
+                    submitterClass={active.respondentClass}
                     submittedAt={active.submittedAt}
                     onPreview={setPreviewFile}
                   />
