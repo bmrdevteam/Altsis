@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-44a7587cb1038228 -->
+<!-- guide-source-ko: sha256-470cb3c821e365d8 -->
 # Alter direct messages, web search, and image generation
 
 Alter can send a message for you, read the messages you received, look things up outside the school, and draw a picture. All four are off at first, and each academy turns them on one by one.
@@ -37,6 +37,8 @@ Messages piled up while you were away for a few days. Ask Alter instead of openi
 - “Read Eunho Lee's message and write a reply”
 
 Alter reads only your own one-to-one chats. It does not read group chats or board chats. For attached files it sees only the name. It reads up to the latest 40 messages at a time and tells you how many are left. The other person does not see the message as read when Alter reads it. Alter writes the reply as text, and if you ask it to send, it checks with you on a card.
+
+If you ask for a reason, such as “See why these students have not turned in the report”, Alter also looks for that assignment in the messages those students sent you and includes what it finds.
 
 > [!WARNING]
 > **What the other person wrote also goes to the AI company**
