@@ -442,7 +442,7 @@
 .alter_note {
   background: var(--status-warning-bg, var(--component-color));
   border-color: var(--status-warning-border, transparent);
-  color: var(--status-warning, var(--accent-2));
+  color: var(--status-warning-text, var(--accent-2));
 }
 
 .alter_empty {

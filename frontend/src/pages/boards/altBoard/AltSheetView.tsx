@@ -1706,7 +1706,7 @@ const AltSheetView = ({
               type="button"
               className={style.approvalActionBtn}
               style={{
-                color: "var(--status-warning)",
+                color: "var(--status-warning-text)",
                 background: "var(--status-warning-bg)",
               }}
               onClick={(e) => {

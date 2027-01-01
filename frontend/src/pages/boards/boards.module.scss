@@ -640,42 +640,42 @@
 
 .filterChipToneApproval {
   background: var(--status-warning-bg);
-  color: var(--status-warning);
+  color: var(--status-warning-text);
 }
 
 .filterChipToneOptional {
   background: var(--status-info-bg);
-  color: var(--status-info);
+  color: var(--status-info-text);
 }
 
 .filterChipToneSubmitted {
   background: var(--status-success-bg);
-  color: var(--status-success);
+  color: var(--status-success-text);
 }
 
 .filterChipToneClosed {
   background: color-mix(in srgb, #5b6b8c 20%, var(--background-color));
-  color: #3f4f6c;
+  color: color-mix(in srgb, #5b6b8c 45%, var(--accent-1));
 }
 
 .filterChipToneScheduled {
   background: color-mix(in srgb, #0d9488 16%, var(--background-color));
-  color: #0f766e;
+  color: color-mix(in srgb, #0d9488 45%, var(--accent-1));
 }
 
 .filterChipTonePending {
   background: var(--status-error-bg);
-  color: var(--status-error);
+  color: var(--status-error-text);
 }
 
 .filterChipToneDraft {
   background: color-mix(in srgb, #7c6a9a 18%, var(--background-color));
-  color: #5b4d75;
+  color: color-mix(in srgb, #7c6a9a 45%, var(--accent-1));
 }
 
 .filterChipToneDirect {
   background: var(--status-warning-bg);
-  color: var(--status-warning);
+  color: var(--status-warning-text);
 }
 
 .filterChipReset {

@@ -70,6 +70,10 @@
             place-items: center;
             width: 40px;
             height: 40px;
+            padding: 0;
+            border: none;
+            border-radius: 8px;
+            background: none;
             cursor: pointer;
             fill: var(--accent-1);
         }
@@ -962,7 +966,7 @@
                 background: var(--status-warning);
             }
             .goals_row_badge {
-                color: var(--status-warning);
+                color: var(--status-warning-text);
                 background: var(--status-warning-bg);
             }
         }

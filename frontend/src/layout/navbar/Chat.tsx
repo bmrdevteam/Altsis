@@ -1,13 +1,14 @@
+import i18n from "i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Socket, io } from "socket.io-client";
 import style from "./navbar.module.scss";
 
 import { useAuth } from "contexts/authContext";
-import Svg from "assets/svg/Svg";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { TChatRoom } from "types/chat";
-import ChatWindow from "./ChatWindow";
+import NavbarIconButton from "./NavbarIconButton";
+import ChatWindow, { TChatWindowCloseOptions } from "./ChatWindow";
 import { updateChatAppBadge } from "utils/appBadge";
 import { playNotificationSound } from "utils/notificationSound";
 import { subscribeChatRoomsReload } from "utils/chatRoomsReload";
@@ -18,6 +19,7 @@ import { directRoomStub, findDirectRoom } from "./chatWindow/directRoom";
 import { closeReadChatTray } from "utils/pushTray";
 import { useResumeRefresh } from "utils/resumeRefresh";
 import { useSocketReconnect } from "./chatUi/useSocketReconnect";
+import useNavbarPanel from "./useNavbarPanel";
 import { boardBadgeTotal, isQuietNewMessage } from "pages/boards/altBoard/boardChatWorkspace";
 
 /** 목록에 아직 없는 보드 채팅방 (보드 화면이 알려 준 id만으로 연다) */
@@ -164,8 +166,11 @@ const Chat = () => {
       loadRooms();
     });
 
-    // 다른 사람이 지운 글이 마지막 글이면 미리보기가 바뀐다(#2704)
+    // 지우거나 고친 글이 마지막 글이면 미리보기가 바뀐다(#2704)
     newSocket.on("message_deleted", () => {
+      loadRooms();
+    });
+    newSocket.on("message_edited", () => {
       loadRooms();
     });
 
@@ -298,6 +303,12 @@ const Chat = () => {
     loadRooms();
   };
 
+  const closePanel = (options?: TChatWindowCloseOptions) => {
+    setChatWindowActive(false);
+    if (!options?.skipReload) loadRooms();
+  };
+  useNavbarPanel(chatWindowActive, closePanel);
+
   const handleChatIconClick = () => {
     openDirectSeqRef.current += 1;
     setPanelOpen((prev) => ({ ...prev, fullscreen: false, beside: false }));
@@ -324,13 +335,13 @@ const Chat = () => {
 
   return (
     <div className={style.notification} ref={chatDivRef}>
-      <div
-        className={`${style.icon} ${unreadCount > 0 && style.active}`}
+      <NavbarIconButton
+        icon="chat"
+        label={i18n.t("common:msgr.title")}
+        count={unreadCount}
+        open={chatWindowActive}
         onClick={handleChatIconClick}
-        data-count={unreadCount > 0 ? unreadCount : ""}
-      >
-        <Svg type="chat" width="20px" height="20px" />
-      </div>
+      />
 
       {chatWindowActive && (
         <ChatWindow
@@ -344,12 +355,7 @@ const Chat = () => {
           boardRooms={boardRooms}
           archivedRooms={archivedRooms}
           socket={socket}
-          onClose={(options) => {
-            setChatWindowActive(false);
-            if (!options?.skipReload) {
-              loadRooms();
-            }
-          }}
+          onClose={closePanel}
           onRoomSelect={handleRoomSelect}
           onRoomUpdated={(updatedRoom) => {
             // 목록에서 다른 방을 고정해도 보고 있던 방은 그대로 둔다
