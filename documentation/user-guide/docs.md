@@ -160,6 +160,6 @@
 
 ## 함께 보기
 
-- [성적표 발급하기 따라 하기](../learn/class.md#print)
+- [성적표 발급하기 따라 하기](../learn/grade.md#print)
 - [평가](evaluation.md), [학생 기록](archive.md)
 - [출력 문서](../admin-guide/print-forms.md)

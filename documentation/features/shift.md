@@ -89,7 +89,7 @@
 - 파일 하나는 20MB까지 열립니다.
 - 비밀번호가 걸린 한글 문서는 고칠 수 없습니다.
 
-따라 하기: [문서, 시트, 발표, 한글 쓰기](../learn/share.md#docs), [안내문 초안 받기](../learn/alter.md#draft)
+따라 하기: [문서, 시트, 발표, 한글 쓰기](../learn/files.md#docs), [안내문 초안 받기](../learn/alter.md#draft)
 
 ## 드라이브 <!-- drive drive -->
 
@@ -114,7 +114,7 @@
 - 처음 한도는 교사 5GB, 학생 1GB이고 학교가 바꿉니다.
 - 휴지통에서 30일 동안 되살립니다.
 
-따라 하기: [문서, 시트, 발표, 한글 쓰기](../learn/share.md#docs), [파일을 학교 밖으로 보내기](../learn/share.md#external)
+따라 하기: [문서, 시트, 발표, 한글 쓰기](../learn/files.md#docs), [파일을 학교 밖으로 보내기](../learn/files.md#external)
 
 ## 채팅 <!-- chat chat -->
 
@@ -135,7 +135,7 @@
 
 - 보드 밖에서는 한 사람과 1:1로 이야기합니다. 여럿이 나누는 방은 보드 안에 만듭니다.
 
-따라 하기: [보드에서 채팅하기](../learn/share.md#chat)
+따라 하기: [보드에서 채팅하기](../learn/files.md#chat)
 
 ## 외부 공유 <!-- sharing -->
 
@@ -155,7 +155,7 @@
 - 처음에는 꺼져 있습니다. 학교 관리자가 켭니다.
 - 학생 기록을 부르는 문서와 폴더는 공유할 수 없습니다.
 
-따라 하기: [파일을 학교 밖으로 보내기](../learn/share.md#external)
+따라 하기: [파일을 학교 밖으로 보내기](../learn/files.md#external)
 
 ## 템플릿 <!-- template -->
 

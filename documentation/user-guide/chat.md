@@ -159,7 +159,7 @@ Alter는 사람과 나누는 채팅이 아니라 Altsis 안에서 일하는 AI �
 
 ## 함께 보기
 
-- [보드에서 채팅하기](../learn/share.md#chat): 글을 보내고 답을 받는 따라 하기
+- [보드에서 채팅하기](../learn/files.md#chat): 글을 보내고 답을 받는 따라 하기
 - [보드](boards.md): 채팅이 붙어 있는 곳
 - [알림](notifications.md): 채팅 알림을 켜고 끄기
 - [드라이브와 외부 공유](drive.md): 파일을 함께 두는 곳
