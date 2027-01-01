@@ -86,7 +86,7 @@ Altsis를 학교에 들이는 길입니다. 서버를 빌려 쓰려면 도입 �
 
 | 문서 | 설명 |
 |------|------|
-| [도입 안내](getting-started/adoption.md) | 신청하는 순서, 비용, 토큰으로 할 수 있는 일, 관리자 연수 |
+| [도입 안내](getting-started/adoption.md) | 신청하는 순서, 비용, Alt로 할 수 있는 일, 관리자 연수 |
 | [안내서와 소책자 내려받기](getting-started/books.md) | PDF로 받아 읽고 뽑기 |
 | [시스템 요구사항](getting-started/requirements.md) | 서버 및 클라이언트 실행에 필요한 환경 |
 | [설치 가이드](getting-started/installation.md) | 프로젝트 클론부터 실행까지 단계별 설명 |
