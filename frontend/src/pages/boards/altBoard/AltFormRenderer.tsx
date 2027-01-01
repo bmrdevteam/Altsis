@@ -2868,7 +2868,7 @@ const AltFormRenderer = ({
       {!isModernStyle && (
         <div className={style.builderHeader}>
           <div className={style.builderHeaderLeft}>
-            <button className={style.backBtn} onClick={() => responseGuard.confirmLeave() && onBack()}>
+            <button type="button" className={style.backBtn} title={t("builder.header.back")} aria-label={t("builder.header.back")} onClick={() => responseGuard.confirmLeave() && onBack()}>
               <Svg type="chevronLeft" width="20px" height="20px" />
             </button>
             <span className={style.rendererHeaderTitle}>{form.title}</span>

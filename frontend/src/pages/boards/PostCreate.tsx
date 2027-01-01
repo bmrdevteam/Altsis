@@ -1363,7 +1363,7 @@ const PostCreate = ({
               <label style={{ fontSize: "14px", fontWeight: 500 }}>
                 {t("compose.restrict")}
               </label>
-              <ToggleSwitch
+              <ToggleSwitch ariaLabel={t("compose.restrict")}
                 defaultChecked={useSpecificPermission}
                 onChange={(checked: boolean) => {
                   setUseSpecificPermission(checked);

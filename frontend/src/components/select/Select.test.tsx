@@ -18,3 +18,29 @@ describe("Select 펼친 목록(#2531)", () => {
     expect(screen.queryAllByText("나")).toHaveLength(1); // 닫히고 고른 값만 남음
   });
 });
+
+describe("Select 키보드와 이름", () => {
+  const OPTIONS = ["일", "주", "월"].map((text) => ({ text, value: text }));
+
+  test("Enter로 펴고 화살표로 옮겨 고르면 닫힌다", () => {
+    const onChange = jest.fn();
+    render(<Select ariaLabel="보기" options={OPTIONS} defaultSelectedValue="주" onChange={onChange} />);
+    const trigger = screen.getByRole("button", { name: "보기: 주" });
+    fireEvent.keyDown(trigger, { key: "Enter" });
+    expect(screen.getByRole("option", { name: "주" })).toHaveAttribute("aria-selected", "true");
+    fireEvent.keyDown(trigger, { key: "ArrowDown" });
+    expect(trigger).toHaveAttribute("aria-activedescendant", screen.getByRole("option", { name: "월" }).id);
+    fireEvent.keyDown(trigger, { key: " " });
+    expect(onChange).toHaveBeenCalledWith("월");
+    expect(screen.queryByRole("listbox")).toBeNull();
+  });
+
+  test("펴진 목록의 Esc는 목록만 닫고, 보이는 이름이 칸의 이름이 된다", () => {
+    render(<Select label="반복" options={OPTIONS} />);
+    const trigger = screen.getByRole("button", { name: "반복 일" });
+    fireEvent.click(trigger);
+    expect(fireEvent.keyDown(trigger, { key: "Escape" })).toBe(false);
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(fireEvent.keyDown(trigger, { key: "Escape" })).toBe(true); // 닫혀 있으면 창이 받는다
+  });
+});

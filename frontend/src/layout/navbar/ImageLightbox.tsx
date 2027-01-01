@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { useEffect } from "react";
 import Svg from "assets/svg/Svg";
 import style from "./chat.module.scss";
@@ -21,7 +22,7 @@ const ImageLightbox = ({ imageUrl, onClose }: Props) => {
   return (
     <ChatPortal>
       <div className={style.lightbox_overlay} onClick={onClose}>
-        <button className={style.lightbox_close} onClick={onClose}>
+        <button type="button" className={style.lightbox_close} aria-label={i18n.t("common:ui.close")} onClick={onClose}>
           <Svg type="x" width="24px" height="24px" />
         </button>
         <img

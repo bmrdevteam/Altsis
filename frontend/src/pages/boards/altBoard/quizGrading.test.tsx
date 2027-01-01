@@ -97,7 +97,7 @@ test("시험을 켜면 시간 제한과 막을 것을 고를 수 있다", () => 
   const value: any = { scoreReveal: "immediately", answerReveal: "never", showWrongMarks: true };
   const { rerender } = render(<QuizSettingsPanel value={value} onChange={onChange} />);
   expect(screen.queryByText("시간 제한")).toBeNull();
-  fireEvent.click(screen.getByRole("checkbox", { name: "시험" }));
+  fireEvent.click(screen.getByRole("switch", { name: "시험" }));
   const next = onChange.mock.calls[0][0];
   expect(next.exam).toMatchObject({ enabled: true, minutes: 40, blockCopy: true, alterOff: true });
   rerender(<QuizSettingsPanel value={next} onChange={onChange} />);

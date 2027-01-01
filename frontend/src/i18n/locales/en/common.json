@@ -285,6 +285,7 @@
       "resets": "Refills at midnight"
     },
     "colorPick": "Choose color",
+    "close": "Close",
     "loading": "Loading",
     "palette": {
       "placeholder": "Search...",
@@ -455,6 +456,9 @@
     "addEventTitle": "Add event",
     "addEvent": "Add event",
     "today": "Today",
+    "prev": "Previous",
+    "next": "Next",
+    "refresh": "Refresh",
     "viewAria": "View",
     "panelOpen": "Open panel (today, notes, notifications)",
     "panelClose": "Close panel",
