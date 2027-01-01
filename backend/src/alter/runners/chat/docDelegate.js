@@ -28,7 +28,7 @@ import { talkOf, withConversation } from "../../skills/screenDraft.js";
 import findMyForm from "../../tools/defs/findMyForm.tool.js";
 import { asksToAct } from "../../tools/lib/externalGuard.js";
 import { hasSchoolTemplate } from "../../tools/lib/docTemplate.js";
-import { officialGuide } from "../../tools/lib/officialDoc.js";
+import { officialGuide, withLetterEnd } from "../../tools/lib/officialDoc.js";
 import { holdsRestylable } from "../../tools/lib/openDocument.js";
 import { checkedDoc, editBundle, editPriorDoc } from "./docEdit.js";
 import { replyWhy } from "./replyWhy.js";
@@ -337,7 +337,7 @@ const writeOne = async ({
     const { draft, usage } = complete ? await checkedDoc({ prepared, draft: out.draft, complete, facts: { formLookedUp: filed } }) : { draft: out.draft, usage: null };
     return {
       text: [tellBlanks(out.text, draft.content), filed && NO_FORM_SAID].filter(Boolean).join("\n\n"),
-      draft: polishDraft(draft),
+      draft: polishDraft({ ...draft, content: withLetterEnd(draft.content) }),
       usage: addUsage(out.usage, usage),
     };
   } catch {
