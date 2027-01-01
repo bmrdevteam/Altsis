@@ -196,3 +196,29 @@ describe("이름을 부른 사람에게 1:1 메시지 보내기", () => {
     for (const said of ["학부모께 보낼 메시지 써 줘", "이서진 선생님 메시지 읽고 답장 써 줘", "안 읽은 1:1 메시지 정리해 줘"]) expect(names(turn(said)) || []).not.toContain("send_direct_message");
   });
 });
+
+describe("활동을 안 낸 사람에게 알림 보내기", () => {
+  const ASK = "모둠 자료 조사 계획서 안 낸 학생들한테 알림 보내 줘";
+
+  test("명단을 찾으러 넘기지 않고 도구의 카드를 바로 낸다", async () => {
+    const fake = tools();
+    const out = await make(turn(ASK), says(card({ tool: "remind_responses", args: { activity: "모둠 자료 조사 계획서" } })), fake);
+    expect(fake.calls).toEqual([{ name: "remind_responses", args: { activity: "모둠 자료 조사 계획서" } }]);
+    expect(out).toMatchObject({ confirmation: { id: "c1" }, text: "확인 카드를 누르면 보냅니다." });
+  });
+
+  test("모두 냈으면 카드 없이 그 사실을 말한다", async () => {
+    const reply = says(card({ tool: "remind_responses", args: { activity: "안전 서약" } }), "<<<TELL>>>\n모두 냈습니다.");
+    const out = await make(turn("안전 서약 안 낸 학생들한테 알림 보내 줘"), reply, tools({ remind_responses: { error: "INVALID_INPUT", summary: "모두 냈습니다. 알림을 보낼 사람이 없습니다." } }));
+    expect(out.confirmation).toBeUndefined();
+    expect(out.text).toBe("모두 냈습니다.");
+  });
+
+  test.each(["참가 신청 안 낸 학생에게 내 달라고 알려 줘", ASK])("맡는다: %s", (said) => expect(names(turn(said))).toContain("remind_responses"));
+  test.each(["계획서 안 낸 사람 이름 알려 줘", "안 낸 학생이 몇 명인지 알려 줘", "안 낸 학생들에게 보낼 문자 써 줘"])("묻거나 글만 쓰라는 말은 맡지 않는다: %s", (said) => expect(names(turn(said))).toBeNull());
+});
+
+test("「학생」이라는 말만으로 설정을 바꾸는 말로 보지 않는다", () => {
+  for (const said of ["하늘이 학생 상담 내용 정리해서 적어 줘", "결석한 학생 세 명 이름 표에 넣어 줘"]) expect(names(turn(said))).toBeNull();
+  expect(names(turn("학생 수강신청 권한 열어 줘"))).toEqual(["change_setting"]);
+});
