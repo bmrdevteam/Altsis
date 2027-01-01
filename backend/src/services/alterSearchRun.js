@@ -16,6 +16,7 @@
 
 import { AI_ERRORS, FEATURE_PROFILES, truncateText } from "./aiPromptPolicy.js";
 import { maskSensitiveText } from "../alter/core/safety.js";
+import { closeUnanswered } from "../alter/core/historyTags.js";
 import { mapProviderError, mergeTokenUsage } from "./aiDrafts/kernel/generation.js";
 import { formatCatalogDdl, resultHeader, scopeNote as tableScopeNote } from "./alterSearchTables.js";
 import { filterPushdownByDict, formatSearchSchemaHint, samePushdown } from "./alterSearchPeek.js";
@@ -377,8 +378,7 @@ export const runSearch = async (
   const schoolGuidelines = truncateText(guidelines || "", 4000);
 
   const recent = [];
-  for (const m of (history || []).slice(-6)) {
-    if (!m?.content) continue;
+  for (const m of closeUnanswered(history).slice(-6)) {
     recent.push({
       role: m.role === "assistant" ? "assistant" : "user",
       content: maskSensitiveText(String(m.content)).text.slice(0, 800),

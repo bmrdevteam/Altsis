@@ -3,7 +3,7 @@
  * 학교 일정과 개인 일정 사이를 옮길 때 권한과 보이는 범위가 함께 바뀌는지가 핵심이다.
  */
 import mongoose from "mongoose";
-import { update } from "../../src/controllers/calendarEvents.js";
+import { create, update } from "../../src/controllers/calendarEvents.js";
 import { CalendarEvent, UserCalendar } from "../../src/models/index.js";
 import { EVAL_ACADEMY, startEvalMongo, stopEvalMongo } from "../../src/alter/eval/mongo.js";
 
@@ -126,4 +126,20 @@ test("반복 일정의 한 회차만 옮기면 나머지 회차는 그대로다"
   expect(String(body.calendarEvent.calendarId)).toBe(String(calendars.secret._id));
   expect(saved.calendarId).toBeUndefined();
   expect(saved.recurrence.exdates).toEqual(["2026-12-14"]);
+});
+
+test("새 일정도 고른 캘린더의 scope로 저장된다", async () => {
+  const add = async (user, body) => {
+    const out = {};
+    const res = { status: (code) => ((out.status = code), res), send: (sent) => ((out.body = sent), res) };
+    const start = "2026-12-07T01:00:00.000Z";
+    await create({ user, body: { title: "새 일정", start, end: start, school: String(school), ...body } }, res);
+    return out;
+  };
+  const added = await add(manager, { scope: "personal", notifySchool: true, calendarId: String(calendars.sports._id) });
+  expect(added.status).toBe(200);
+  expect(added.body.calendarEvent).toMatchObject({ scope: "school", notifySchool: true });
+  const mine = await add(member, { scope: "school", notifySchool: true, calendarId: String(calendars.club._id) });
+  expect(mine.body.calendarEvent).toMatchObject({ scope: "personal", notifySchool: false });
+  expect((await add(member, { scope: "school" })).status).toBe(403);
 });

@@ -74,8 +74,8 @@ describe("결재 후 알림", () => {
       },
     });
     expect(sent()).toEqual([
-      { to: ["kim"], type: "altFormApprovalResult", category: "승인", title: "체험학습 신청서 · 「1차 승인」승인됨", description: "다음: 「교장」승인 대기" },
-      { to: ["lee"], type: "altFormApprovalRequest", category: "승인", title: "체험학습 신청서 · 승인 요청", description: "「교장」승인이 필요합니다." },
+      { to: ["kim"], type: "altFormApprovalResult", category: "승인", title: "체험학습 신청서 · 「1차 승인」 단계 완료", description: "다음: 「교장」 단계 대기" },
+      { to: ["lee"], type: "altFormApprovalRequest", category: "승인", title: "체험학습 신청서 · 승인 요청", description: "「교장」 단계의 결재가 필요합니다." },
     ]);
     expect(keys()).toEqual([
       { category: "cat.approval", title: "approval.title.stepApprovedNth", description: "approval.desc.nextWaiting" },
@@ -95,8 +95,8 @@ describe("결재 후 알림", () => {
       },
     });
     expect(sent().map(({ title, description }) => [title, description])).toEqual([
-      ["체험학습 신청서 · 「이전 단계」승인됨", "다음: 「다음」승인 대기"],
-      ["체험학습 신청서 · 승인 요청", "「다음」승인이 필요합니다."],
+      ["체험학습 신청서 · 이전 단계 완료", "다음 단계 결재 대기"],
+      ["체험학습 신청서 · 승인 요청", "결재가 필요합니다."],
     ]);
     expect(keys()).toEqual([
       { category: "cat.approval", title: "approval.title.stepApprovedDefault", description: "approval.desc.nextWaitingDefault" },
@@ -112,7 +112,7 @@ describe("승인 취소 알림", () => {
       result: { ok: true, cancelled: true, reopenedFinal: true, restoredStepLabel: "교장" },
     });
     expect(sent()).toEqual([
-      { to: ["kim"], type: "altFormApprovalResult", category: "승인", title: "체험학습 신청서 · 최종 승인 취소", description: "결재가 「교장」단계로 돌아갔습니다." },
+      { to: ["kim"], type: "altFormApprovalResult", category: "승인", title: "체험학습 신청서 · 최종 승인 취소", description: "결재가 「교장」 단계로 돌아갔습니다." },
     ]);
     expect(keys()).toEqual([{ category: "cat.approval", title: "approval.title.approvalReopened", description: "approval.desc.returned" }]);
   });
@@ -129,8 +129,8 @@ describe("승인 취소 알림", () => {
       },
     });
     expect(sent()).toEqual([
-      { to: ["kim"], type: "altFormApprovalResult", category: "승인", title: "체험학습 신청서 · 「이전 단계」승인 취소", description: "결재가 「이전 단계」단계로 돌아갔습니다." },
-      { to: ["lee"], type: "altFormApprovalRequest", category: "승인", title: "체험학습 신청서 · 승인 요청 철회", description: "「2차 승인」승인 요청이 철회되었습니다." },
+      { to: ["kim"], type: "altFormApprovalResult", category: "승인", title: "체험학습 신청서 · 이전 단계 취소", description: "결재가 이전 단계로 돌아갔습니다." },
+      { to: ["lee"], type: "altFormApprovalRequest", category: "승인", title: "체험학습 신청서 · 승인 요청 철회", description: "「2차 승인」 단계의 결재 요청이 철회되었습니다." },
     ]);
     expect(keys()).toEqual([
       { category: "cat.approval", title: "approval.title.stepCancelledDefault", description: "approval.desc.returnedDefault" },
