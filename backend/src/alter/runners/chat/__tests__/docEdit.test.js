@@ -241,3 +241,23 @@ test("빈칸을 채워 준 말은 날짜가 있어도 앞 문서의 일이다(#3
   expect(says("1월 5일에 비가 온대.")).toBe(false);
   expect(says("일시가 언제였지?")).toBe(false);
 });
+
+describe("앞 글의 영어판", () => {
+  const ask = (message) => turn(message);
+  test("한국어로 영어 글을 달라는 말은 문서 스킬이 앞 글을 바탕으로 쓴다", async () => {
+    const prepared = ask("영어로도 쉬운 말로 짧게 하나 줘.");
+    const doc = editableDoc(prepared);
+    expect(doc?.english).toBe(true);
+    const seen = [];
+    const dispatch = async (args) => {
+      seen.push(JSON.stringify(args));
+      return { text: "영어 글을 썼습니다.", draft: { kind: "document", title: "Notice", content: "# Notice\n\nWe start at 7 p.m. Please bring your child." }, usage: null };
+    };
+    const out = await workOnPriorDoc({ prepared, doc, complete: async () => ({ text: "", usage: null }), skillGate: {}, dispatch });
+    expect(out.draft.content).toContain("7 p.m.");
+    expect(seen[0]).toContain(doc.title);
+  });
+  test.each(["Please write it in English.", "영어로 보내는 게 나을까?", "영어로 바꿔서 보드에 올려 줘."])("맡지 않는다: %s", (message) => {
+    expect(editableDoc(ask(message))?.english).toBeUndefined();
+  });
+});

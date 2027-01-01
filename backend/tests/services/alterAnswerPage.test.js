@@ -100,3 +100,17 @@ test("관리의 드라이브 용량과 삭제 탭도 이름으로 연다. 삭제
   expect(pageNamed("관리 › 삭제", at("manager"))).toBeNull();
   expect(pageNamed("삭제", at("admin"))).toBeNull();
 });
+
+describe("메뉴 안쪽의 화면을 부른 이름(#3223 168·169묶음)", () => {
+  const manager = { user: { auth: "member" }, school: { _id: "s1" }, registration: { role: "teacher" } };
+  test.each([
+    ["기억", "/settings?tab=memory"],
+    ["예약 실행", "/settings?tab=routine"],
+    ["알림", "/notifications"],
+    ["알림 설정", "/settings?tab=notification"],
+  ])("%s", (name, path) => expect(pageNamed(name, manager)?.path).toBe(path));
+  test("권한 설정은 학교 목록이 아니라 관리의 학기 탭이다", () => {
+    expect(pageNamed("권한 설정", { ...manager, user: { auth: "admin" } })?.path).toBe("/admin/schools/s1#학기");
+    expect(pageNamed("권한 설정", { ...manager, registration: { role: "student" } })).toBeNull();
+  });
+});

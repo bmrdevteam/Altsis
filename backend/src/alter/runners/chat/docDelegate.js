@@ -11,6 +11,7 @@
 import { z } from "zod";
 import { polishDraft } from "../../agent/outputCheck.js";
 import { isBriefRequest, requestLanguage } from "../../core/docContracts.js";
+import { statedLimit } from "../../core/charLimit.js";
 import { tellBlanks, tellsCells } from "../../core/docBlanks.js";
 import { docKindName, paperKindOf, readerNoteOf } from "../../core/docSkeletons.js";
 import { partNote, withEarlier } from "../../core/draftBundle.js";
@@ -31,6 +32,7 @@ import { hasSchoolTemplate } from "../../tools/lib/docTemplate.js";
 import { officialGuide, withLetterEnd } from "../../tools/lib/officialDoc.js";
 import { holdsRestylable } from "../../tools/lib/openDocument.js";
 import { checkedDoc, editBundle, editPriorDoc } from "./docEdit.js";
+import { englishPart, wantsEnglish } from "./otherLanguage.js";
 import { replyWhy } from "./replyWhy.js";
 import { answerAside } from "./sideAnswer.js";
 import { turnFactsFor } from "./turnFacts.js";
@@ -191,8 +193,10 @@ export const tellsDocCells = ({ input = {} } = {}) => {
 /** 이번 말이 앞 문서를 두고 한 일이면 그 문서. 무엇을 하라는 말인지는 docEdit.js의 호출이 가린다. */
 export const editableDoc = ({ input = {}, ctx = {} } = {}) => {
   const message = String(input.message || "").trim();
-  if (!plainDocTurn({ input, ctx }, message) || !inKorean(message) || filesPaper(message)) return null;
+  const english = wantsEnglish(message) && !isQuestionOrComplaint(message) && !asksToAct(message);
+  if (!plainDocTurn({ input, ctx }, message) || !(inKorean(message) || english) || filesPaper(message)) return null;
   const doc = priorDocFromHistory(input.history, message);
+  if (english) return doc?.content ? { ...doc, english } : null;
   if (!asksToChange(message) && !mayEditDoc(message, doc) && !remarksOnDoc(input.history, message) && !tellsDocCells({ input })) return null;
   // 한 답에 문서를 여럿 만든 뒤의 말은 둘 다 고치라는 말일 수 있다. 문서마다 제 몫을 고친다(docEdit.js editBundle).
   const docs = doc?.content ? [doc, ...(doc.beside || [])] : [];
@@ -338,7 +342,7 @@ const writeOne = async ({
     // 에이전트의 문서가 거치는 셈·요일·배점 확인을 스킬이 쓴 글도 거친다.
     const { draft, usage } = complete ? await checkedDoc({ prepared, draft: out.draft, complete, facts: { formLookedUp: filed } }) : { draft: out.draft, usage: null };
     return {
-      text: [tellBlanks(out.text, draft.content), filed && NO_FORM_SAID].filter(Boolean).join("\n\n"),
+      text: [statedLimit(tellBlanks(out.text, draft.content), { request: prepared.input.message, ...draft }), filed && NO_FORM_SAID].filter(Boolean).join("\n\n"),
       draft: polishDraft({ ...draft, content: withLetterEnd(draft.content) }),
       usage: addUsage(out.usage, usage),
     };
@@ -370,6 +374,7 @@ export const writeDelegated = async ({ parts, activity, ...args }) => {
  * @returns {Promise<{ text: string, draft: object, usage: object|null } | { usage: object|null }>} draft가 없으면 에이전트가 한다
  */
 export const workOnPriorDoc = async ({ prepared, doc, complete, skillGate, dispatch }) => {
+  if (doc.english) return (await writeOne({ prepared, skillGate, complete, part: englishPart(doc, prepared.input.message), ...(dispatch ? { dispatch } : {}) })) || { usage: null, why: "no-english" };
   if (doc.beside?.length) {
     const { names = [], ...edited } = await editBundle({ prepared, doc, complete });
     const more = edited.draft ? partsOf(names, 1) : [];

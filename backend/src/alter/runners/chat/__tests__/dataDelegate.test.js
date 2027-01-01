@@ -164,3 +164,12 @@ test("교사가 정해 준 번호와 다른 번호가 나온 답은 그 번호�
   expect(missedTargets("모두 12000원", "한 명에 1500원", [12000])).toEqual([]);
   expect(missedTargets("5186과 5183", "5186이 되게", [5183])).toEqual([]);
 });
+
+test("답 뒤에 표지를 한 번 더 쓰고 이어 적은 글을 버리지 않는다(활동지 뒤의 교사용 정답)", () => {
+  const teacher = "## 교사용 정답\n1번 하얀 공책. 2번 여섯 번. 막히면 「무엇처럼 보여?」라고 물어 주세요. 3번은 두 가지를 모두 찾으면 됩니다.";
+  const two = readData(`<<<ANSWER>>>\n## 활동지\n1번 문제\n\n---\n<<<ANSWER>>>\n${teacher}`);
+  expect(two.say).toBe(`## 활동지\n1번 문제\n\n---\n\n${teacher}`);
+  expect(readData(`<<<ANSWER>>>\n## 활동지\n1번 문제\n<<<TEACHER>>>\n${teacher}`).say).toContain("교사용 정답");
+  // 같은 답을 처음부터 다시 쓴 것은 한 번만 보인다
+  expect(readData(`<<<ANSWER>>>\n${teacher}\n<<<ANSWER>>>\n${teacher}`).say).toBe(teacher);
+});

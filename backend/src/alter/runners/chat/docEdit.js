@@ -11,6 +11,7 @@ import { heardText, saidText } from "../../agent/historyText.js";
 import { withEarlier } from "../../core/draftBundle.js";
 import { renamedFrom } from "../../core/draftEdit.js";
 import { keyOf } from "../../core/editPass.js";
+import { statedLimit } from "../../core/charLimit.js";
 import { staleValues } from "../../core/staleValues.js";
 import { addUsage } from "../../core/usage.js";
 import { dayKey, weekdayOf, zoneOf } from "../../core/time.js";
@@ -190,7 +191,8 @@ export const editPriorDoc = async ({ prepared, doc, complete }) => {
   // 내보내는 글의 큰 제목이 바뀌었으면 카드 이름도 그것이다. 어느 길로 고쳤든 여기서 한 번 맞춘다(mixB6: 본문은 「(50분)」인데 카드는 「(45분)」).
   const polished = polishDraft(out.draft, { now, zone, request: message, heard: ctx.userHeard });
   const name = renamedFrom(polished, doc, message);
-  return { act, usage, draft: name ? { ...polished, title: name, revises: doc.title } : polished, text: [answer, note && !answer.includes(note) ? note : ""].filter(Boolean).join("\n\n") };
+  const told = statedLimit(answer, { request: message, heard: ctx.userHeard, prior: doc.content, ...polished });
+  return { act, usage, draft: name ? { ...polished, title: name, revises: doc.title } : polished, text: [told, note && !answer.includes(note) ? note : ""].filter(Boolean).join("\n\n") };
 };
 
 /**
