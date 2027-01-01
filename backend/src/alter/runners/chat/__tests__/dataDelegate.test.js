@@ -210,3 +210,13 @@ describe("학생 이름이 있어야 하는 일은 명단을 읽어서 한다(20
     expect(teacher.note).toContain("맡은 학생");
   });
 });
+
+test("답에 쓴 칸이 글자 수 한도를 넘으면 한 번 다시 쓰고, 그래도 넘으면 밝힌다", async () => {
+  const ask = turn("신청 사유(공백 포함 50자 이내)랑 예산표. 책 3권 9,000원, 공책 4권 2,000원, 간식 2번 30,000원");
+  const answer = (size) => `<<<ANSWER>>>\n### 신청 사유 (40자)\n${"가".repeat(size)}`;
+  const { seen, complete } = says(answer(60), answer(55));
+  const out = await workOnData({ prepared: ask, complete, data: { files: [] } });
+  expect(seen[1].messages.at(-1).content).toContain("「신청 사유」 칸의 글은 60자로 한도 50자를 넘습니다");
+  expect(out.text).toContain("### 신청 사유 (55자)");
+  expect(out.text).toContain("「신청 사유」 칸은 55자로, 말씀하신 50자를 넘습니다");
+});

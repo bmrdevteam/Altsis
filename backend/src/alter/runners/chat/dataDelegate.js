@@ -21,6 +21,7 @@ import { asksToWrite, isQuestionOrComplaint } from "../../routing/rules/intent.j
 import { routeTurn } from "../../routing/routeTurn.js";
 import runCode from "../../tools/defs/runCode.tool.js";
 import { paperKindOf } from "../../core/docSkeletons.js";
+import { countedAnswer } from "../../core/charLimit.js";
 import { crookedRows } from "../../core/tableSums.js";
 import { holdsRestylable } from "../../tools/lib/openDocument.js";
 import { partsOf, partsShape, writePart } from "./docDelegate.js";
@@ -65,6 +66,7 @@ const SYSTEM = `당신은 교사가 준 자료(첨부 파일, 말에 적은 표�
 - 수는 찍힌 값이나 준 자료의 값만 씁니다. 반올림했으면 자리를 맞추고 한 번 밝힙니다. 나누어떨어지는 값도 자리를 맞춥니다. 고칠 곳의 개수는 「4군데」처럼 숫자로 적습니다. 부탁하지 않은 비율·통계 칸은 넣지 않습니다.
 - 교사가 준 조건이 자료와 맞지 않거나, 빠진 값을 어떻게 셈했는지(미제출을 0점으로 등), 값이 특히 낮거나 높은 까닭이 자료에 보이면 짚습니다. 자료에 없는 까닭은 짐작하지 말고, 짐작하지 않는다는 말도 적지 않습니다.
 - 교사가 결과로 나와야 할 값을 정해 주었으면(번호, 합계, 답) 그 값에서 거꾸로 만들고, 다 만든 뒤 처음 보는 사람처럼 다시 풀어 그 값이 나오는지 맞춰 봅니다.
+- 신청서처럼 어디에 낼 칸의 글을 답 안에 쓸 때는 메모처럼 늘어놓지 말고 읽는 사람을 설득하는 이어진 문장으로 씁니다. 글자 수 한도가 있으면 교사가 준 사정을 살려 한도의 절반은 넘게 쓰고, 사정을 지어내 늘리지 않습니다. 글자 수는 프로그램이 세니 몇 자인지 적지 않습니다.
 - 규정을 근거로 답하면 조항 번호와 그 말을 함께 적습니다.
 - 셈을 여러 번 했어도 마지막 결과만 적습니다. 이번에 셈하면서 바로잡은 과정은 말하지 않습니다.
 - 할 일의 기한으로 말한 요일은 지난 날이 아니라 오늘 뒤에 처음 오는 그 요일입니다.
@@ -260,7 +262,8 @@ export const workOnData = async ({ prepared, skillGate, complete, data, write = 
       continue;
     }
     if (act !== "answer" || !(say || docs.length)) return { usage, why: replyWhy(act === "answer" ? "empty" : act, reply) };
-    const unsourced = strayNumbers(say, [opening, ...files.map((file) => file.text), ...outputs].join("\n"));
+    const counted = countedAnswer(say, input.message);
+    const unsourced = strayNumbers(counted.text, [counted.sizes.join(" "), opening, ...files.map((file) => file.text), ...outputs].join("\n"));
     const missed = aimed < AIMS ? missedTargets(say, input.message, unsourced) : [];
     if (missed.length) {
       aimed += 1;
@@ -279,8 +282,14 @@ export const workOnData = async ({ prepared, skillGate, complete, data, write = 
       back(`답에 적은 수 가운데 준 자료에도 찍힌 값에도 없는 것: ${stray.slice(0, 8).join(", ")}. 필요한 값이면 <<<CODE>>>로 셈하고, 아니면 빼고 <<<ANSWER>>>부터 다시 쓰세요. 고친 과정은 적지 않습니다.`);
       continue;
     }
+    if (counted.over.length && !checked) {
+      checked = true;
+      back(`${counted.over.map((one) => `${one.name ? `「${one.name}」 칸의 글은` : "쓴 글은"} ${one.real}자로 한도 ${one.max}자를 넘습니다`).join(". ")}. 꾸미는 말과 되풀이한 말부터 덜어 한도의 90%쯤으로 줄이고 <<<ANSWER>>>부터 답 전체를 다시 쓰세요. 고친 과정은 적지 않습니다.`);
+      continue;
+    }
+    const overSaid = counted.over.map((one) => `${one.name ? `「${one.name}」 칸은` : "위의 글은"} ${one.real}자로, 말씀하신 ${one.max}자를 넘습니다. 내기 전에 줄여 주세요.`);
     const toolNames = [...used, outputs.length ? runCode.name : ""].filter(Boolean);
-    const base = { text: countsPlaces(say), usage, toolNames: toolNames.length ? toolNames : ["use_skill"], ...(used.size ? { readStudentData: true } : {}) };
+    const base = { text: [countsPlaces(counted.text), ...overSaid].join("\n\n"), usage, toolNames: toolNames.length ? toolNames : ["use_skill"], ...(used.size ? { readStudentData: true } : {}) };
     // 문서라고 하지 않은 배정에 문서를 만들며 까닭을 적은 답을 버렸다(2026-12-31 비교 측정 vs-v17). 답이 다 있으면 그 답이 결과다.
     if (!docs.length || (docs.length === 1 && say.length > SAY_WITH_DOC && !namesDoc(input.message))) return base;
     const parts = docs.length > 1 ? partsOf(docs) : docs;
