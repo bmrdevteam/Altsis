@@ -562,7 +562,8 @@
       "owner": "Owner",
       "admin": "Admin",
       "manager": "Manager",
-      "member": "Member"
+      "member": "Member",
+      "parent": "Parent"
     },
     "emailInvalid": "The email format is not valid.",
     "editEmail": "Edit email",

@@ -21,7 +21,7 @@ import Select from "components/select/Select";
 
 import { TNotificationSettings } from "types/notification";
 import { isOffAtSchool } from "utils/schoolNotifications";
-import { groupTitle, settingDescription, settingLabel, SettingItem, TYPE_GROUPS } from "./notificationSettingGroups";
+import { groupTitle, settingDescription, settingLabel, SettingItem, typeGroupsFor } from "./notificationSettingGroups";
 
 const reminderTimeOptions = () => [
   { text: i18n.t("settings:notification.reminder.m15"), value: "15" },
@@ -51,7 +51,7 @@ const DEFAULT_SETTINGS: TNotificationSettings = {
 
 const NotificationSettings = () => {
   const { NotificationAPI } = useAPIv2();
-  const { currentSchool } = useAuth();
+  const { currentSchool, currentUser } = useAuth();
   const isModernStyle = useTheme().designStyle === "modern";
   // 새 디자인에서는 묶음마다 카드로 나누므로 묶음 사이 구분선을 그리지 않는다.
   const sectionDivider = isModernStyle ? null : <Divider />;
@@ -244,7 +244,7 @@ const NotificationSettings = () => {
         </div>
         {sectionDivider}
 
-        {TYPE_GROUPS.map((group) => (
+        {typeGroupsFor(currentUser).map((group) => (
           <div key={group.id}>
             <div className={style.container_subtitle}>{groupTitle(group.id)}</div>
             <div className={style.group}>

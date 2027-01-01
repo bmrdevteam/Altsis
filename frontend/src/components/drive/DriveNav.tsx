@@ -54,6 +54,7 @@ const Usage = ({ version }: { version: number }) => {
 };
 
 const DriveNav = ({ spaces, drive, onGo, create, version, narrow }: Props) => {
+  // 내 드라이브가 없는 계정(학부모)은 보드의 파일을 보기만 해, 버린 것도 없다
   const hasMine = spaces.some(({ id }) => id === MY_SPACE);
   const boards = spaces.filter(({ type }) => type === "board");
   const isBoard = boards.some(({ id }) => id === drive);
@@ -75,15 +76,17 @@ const DriveNav = ({ spaces, drive, onGo, create, version, narrow }: Props) => {
         {hasMine && chip(MY_SPACE, i18n.t("boards:drive.mine"), drive === MY_SPACE)}
         {chip(BOARDS, i18n.t("boards:drive.boards"), drive === BOARDS || isBoard)}
         {chip(RECEIVED, i18n.t("boards:drive.received"), drive === RECEIVED)}
-        <button
-          type="button"
-          className={`${style.iconButton} ${style.chipEnd}`}
-          aria-current={drive === TRASH ? "page" : undefined}
-          aria-label={i18n.t("boards:drive.trash")}
-          onClick={() => onGo(TRASH)}
-        >
-          <Svg type="trash" width="22px" height="22px" />
-        </button>
+        {hasMine && (
+          <button
+            type="button"
+            className={`${style.iconButton} ${style.chipEnd}`}
+            aria-current={drive === TRASH ? "page" : undefined}
+            aria-label={i18n.t("boards:drive.trash")}
+            onClick={() => onGo(TRASH)}
+          >
+            <Svg type="trash" width="22px" height="22px" />
+          </button>
+        )}
       </nav>
     );
   }
@@ -151,7 +154,7 @@ const DriveNav = ({ spaces, drive, onGo, create, version, narrow }: Props) => {
               </li>
             ))}
           <li>{link(RECEIVED, "inbox", i18n.t("boards:drive.received"))}</li>
-          <li>{link(TRASH, "trash", i18n.t("boards:drive.trash"))}</li>
+          {hasMine && <li>{link(TRASH, "trash", i18n.t("boards:drive.trash"))}</li>}
         </ul>
       </nav>
       {hasMine && !folds.nav && <Usage version={version} />}

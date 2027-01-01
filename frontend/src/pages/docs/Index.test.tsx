@@ -1,5 +1,5 @@
 /** 문서 화면: 역할과 양식의 허용 범위에 따라 보이는 단추·탭 */
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Link, MemoryRouter } from "react-router-dom";
 import { accountLocal, setStorageAccount } from "utils/accountStorage";
 import Docs from "./Index";
@@ -127,6 +127,18 @@ describe("문서 화면", () => {
     await waitFor(() => expect(mockDocData).toHaveBeenLastCalledWith({ form: "f1", registration: "r1" }));
   });
 
+  test("학부모: 자녀가 없는 학기에는 빈 양식 대신 자녀가 없다고 적는다", async () => {
+    mockRole = "parent";
+    mockIssue = { direct: true, print: true };
+    const season = await show();
+    await waitFor(() => expect(screen.getByTestId("paper").textContent).toBe("f1:자료"));
+    expect(names()).toContain("인쇄");
+    season([]);
+    await waitFor(() => expect(screen.getByText("연결된 자녀가 없습니다.")).toBeTruthy());
+    expect(screen.queryByTestId("paper")).toBeNull();
+    expect(screen.queryAllByRole("button")).toEqual([]);
+  });
+
   test("학기를 바꾸면 같은 학생의 그 학기 등록으로 바뀐다", async () => {
     accountLocal.setItem("docsStudentPickerRecent_bmrhs", JSON.stringify([{ uid: "u-r2" }]));
     const season = await show();
@@ -245,11 +257,15 @@ describe("문서 화면", () => {
     await waitFor(() => expect(mockDocData).toHaveBeenLastCalledWith({ form: "f1", registration: "r2" }));
   });
 
-  test("학부모: 학기 자료가 늦게 와도 첫 자녀로 연다", async () => {
+  test("학부모: 학기 자료가 늦게 와도 첫 자녀로 열고, 그 전에는 자녀가 없다고 하지 않는다", async () => {
     mockRole = "parent";
     mockLocalRegs = undefined;
-    const season = await show();
-    season([kid("r1", "김별")]);
+    const { rerender } = render(page());
+    await act(async () => undefined);
+    expect(screen.queryByText("연결된 자녀가 없습니다.")).toBeNull();
+    expect(screen.getByText("불러오는 중")).toBeTruthy();
+    mockLocalRegs = [kid("r1", "김별")];
+    rerender(page());
     await waitFor(() => expect(mockDocData).toHaveBeenLastCalledWith({ form: "f1", registration: "r1" }));
   });
 

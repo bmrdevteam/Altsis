@@ -41,7 +41,7 @@ import Svg from "assets/svg/Svg";
 import style from "style/pages/admin/schools.module.scss";
 import { TSeasonRegistration, TSeasonWithRegistrations } from "types/seasons";
 import { TRegistration } from "types/registrations";
-import useAPIv2 from "hooks/useAPIv2";
+import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { messageFromError } from "hooks/_message";
 import Popup from "components/popup/Popup";
 import Progress from "components/progress/Progress";
@@ -119,9 +119,7 @@ const Index = (props: Props) => {
 
   useEffect(() => {
     if (isLoading) {
-      props.updateSeasonDataRegistrations().then(() => {
-        setIsLoading(false);
-      });
+      props.updateSeasonDataRegistrations().catch(ALERT_ERROR).finally(() => setIsLoading(false));
     }
     return () => {};
   }, [isLoading]);
@@ -166,23 +164,21 @@ const Index = (props: Props) => {
         <Table
           key={view}
           data={
-            !isLoading
-              ? withChecks(filterRegistrations(registrationList, view)).map((registration: any) => {
-                  return {
-                    ...registration,
-                    linkTxt: linkText(registration, children),
-                    teacherTxt: registration.teacherId
-                      ? `${registration.teacherName}\n(${registration.teacherId})`
-                      : "",
-                    subTeacherTxt: registration.subTeacherId
-                      ? `${registration.subTeacherName}\n(${registration.subTeacherId})`
-                      : "",
-                  };
-                })
-              : undefined
+            // 다시 읽는 동안에도 앞 줄을 그대로 둔다. 비우면 찾은 말·정렬·쪽이 함께 지워졌다.
+            withChecks(filterRegistrations(registrationList, view)).map((registration: any) => ({
+              ...registration,
+              linkTxt: linkText(registration, children),
+              teacherTxt: registration.teacherId
+                ? `${registration.teacherName}\n(${registration.teacherId})`
+                : "",
+              subTeacherTxt: registration.subTeacherId
+                ? `${registration.subTeacherName}\n(${registration.subTeacherId})`
+                : "",
+            }))
           }
           type="object-array"
           control
+          keepView
           onChange={onCheck}
           header={[
             {

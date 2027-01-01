@@ -3,7 +3,7 @@ import { ChangeEvent, useRef } from "react";
 import Button from "components/button/Button";
 import { useAuth } from "contexts/authContext";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
-import { schoolLevelOf } from "utils/schoolManager";
+import { accountLevelOf } from "utils/duty";
 import { profileSrc } from "utils/avatarFallback";
 import accountStyle from "./account.module.scss";
 
@@ -59,7 +59,7 @@ const ProfileCard = () => {
           <span>{currentUser?.userId}</span>
           {currentUser?.auth && (
             <span className={accountStyle.profile_auth}>
-              {i18n.t(`settings:user.auth.${schoolLevelOf(currentUser, currentSchool?._id)}`)}
+              {i18n.t(`settings:user.auth.${accountLevelOf(currentUser, currentSchool?._id)}`)}
             </span>
           )}
         </div>

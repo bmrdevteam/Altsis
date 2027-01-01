@@ -1,7 +1,7 @@
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "contexts/authContext";
 import Guide from "pages/guide/Index";
-import { GUIDE_DOC_QUERY, guideBaseFromPathname, guideHref } from "pages/guide/guidePath";
+import { GUIDE_DOC_QUERY, guideBaseFromPathname, guideHomeKey, guideHref } from "pages/guide/guidePath";
 import { ALTSIS_BASE, isAltsisPageUrl, pageHref, pageOfPath, SITE_DOCS_BASE } from "./altsisPath";
 import AltsisPages from "./Index";
 
@@ -16,7 +16,7 @@ const GuidePlace = () => {
   if (isAltsisPageUrl(pathname, search)) return <AltsisPages />;
   if (new URLSearchParams(search).has(GUIDE_DOC_QUERY)) return currentUser ? <Guide /> : <Navigate to={`${SITE_DOCS_BASE}${search}${hash}`} replace />;
   const page = pageOfPath(pathname);
-  return <Navigate to={page ? `${pageHref(ALTSIS_BASE, page)}${hash}` : guideHref(guideBaseFromPathname(pathname), "INDEX.md")} replace />;
+  return <Navigate to={page ? `${pageHref(ALTSIS_BASE, page)}${hash}` : guideHref(guideBaseFromPathname(pathname), guideHomeKey(currentUser))} replace />;
 };
 
 export default GuidePlace;

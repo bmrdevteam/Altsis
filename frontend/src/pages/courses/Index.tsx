@@ -30,8 +30,9 @@
  */
 import i18n from "i18n";
 import { useEffect, useMemo, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 import { useAppNavigate } from "hooks/useAppNavigate";
+import { useAppPrefix } from "hooks/useAppPrefix";
 import { useAuth } from "contexts/authContext";
 
 import style from "style/pages/enrollment.module.scss";
@@ -51,6 +52,7 @@ import { useCourseTodos } from "./useCourseTodos";
 import { TabItem } from "components/tab/tabItems";
 import { COURSE_LIST_TAB, COURSE_LIST_TAB_LEGACY_NAME, TCourseListTab, courseListTabOfHash } from "./courseTabKeys";
 import { courseListAlterLabel, courseListAlterScopeNote } from "./courseAlterText";
+import { isParentAccount } from "utils/duty";
 import { seasonStatus } from "utils/seasonStatus";
 
 type Props = {};
@@ -241,4 +243,12 @@ const Course = (props: Props) => {
   );
 };
 
-export default Course;
+/** 이 화면은 내 수업이다. 학부모에게는 내 수업이 없으므로 어디에서 오든 메뉴와 같은 전체 목록으로 연다. */
+const CourseHome = () => {
+  const { currentUser, currentRegistration } = useAuth();
+  const prefix = useAppPrefix();
+  if (isParentAccount(currentUser) || currentRegistration?.role === "parent") return <Navigate to={`${prefix}/courses/list`} replace />;
+  return <Course />;
+};
+
+export default CourseHome;

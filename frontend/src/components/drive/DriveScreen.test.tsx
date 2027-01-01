@@ -483,3 +483,10 @@ describe("왼쪽 칸", () => {
     expect(screen.getByRole("progressbar")).toBeTruthy();
   });
 });
+
+it("내 드라이브가 없는 계정에는 휴지통도 없다", async () => {
+  api.RSpaces.mockResolvedValue({ me: null, boards: [READ] });
+  await open();
+  expect(screen.queryByRole("button", { name: "휴지통" })).toBeNull();
+  expect(screen.getByRole("button", { name: "받은 파일" })).toBeTruthy();
+});
