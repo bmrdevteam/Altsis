@@ -120,12 +120,9 @@
   }
 
   .calendar {
+    /* 스크롤은 바깥 .viewer_container 하나만 한다. 여기에도 두면 시각에 맞춰 내리는 것이 듣지 않는다. */
     display: flex;
     position: relative;
-
-    -ms-overflow-style: none;
-    overflow-y: scroll;
-    scrollbar-width: none;
 
     .time_labels {
       width: 80px;
@@ -146,7 +143,7 @@
       }
     }
 
-    .now_place {
+    .focus_place {
       position: absolute;
     }
 
