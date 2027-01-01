@@ -308,7 +308,7 @@
     "logo": {
       "upload": "Upload",
       "remove": "Remove",
-      "unreadable": "This image can't be opened. Choose a PNG, JPG or WebP file."
+      "unreadable": "This image cannot be opened. Choose a PNG, JPG or WebP file."
     },
     "feature": {
       "on": "Enabled",
@@ -628,7 +628,7 @@
     "exceptionRemoveConfirm": "Delete the exception for {{name}}?",
     "status": "Status",
     "dailyLimit": "Daily Alt limit per user",
-    "dailyLimitDesc": "Applies to every user in the academy. It refills every day at midnight (school time); when it runs out, AI can't be used for the rest of that day.",
+    "dailyLimitDesc": "Applies to every user in the academy. It refills every day at midnight (school time); when it runs out, AI cannot be used for the rest of that day.",
     "useLimit": "Use a daily Alt limit per person",
     "saveLimit": "Save limit",
     "comp": {
