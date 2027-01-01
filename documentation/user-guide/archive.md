@@ -171,6 +171,6 @@
 
 ## 함께 보기
 
-- [학생 기록 남기기 따라 하기](../learn/class.md#record)
+- [학생 기록 남기기 따라 하기](../learn/grade.md#record)
 - [평가](evaluation.md)
 - [문서](docs.md)

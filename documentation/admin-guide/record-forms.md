@@ -197,4 +197,4 @@
 - [학생 기록](../user-guide/archive.md): 교사가 기록을 쓰고 이력을 보는 화면
 - [출력 문서, 문서번호와 서명](print-forms.md): 기록을 생활기록부에 잇기
 - [템플릿으로 시작하기](templates.md): 준비된 생활기록부 양식 세트
-- 따라 하기: [학생 기록 항목 만들기](../learn/forms.md#recordform), [학생 기록 남기기](../learn/class.md#record)
+- 따라 하기: [학생 기록 항목 만들기](../learn/forms.md#recordform), [학생 기록 남기기](../learn/grade.md#record)

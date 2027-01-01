@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-7e19bbaadf43960c -->
+<!-- guide-source-ko: sha256-c1a693f8adf2bc19 -->
 # Set up your school
 
 Fill an empty academy with a school, people, and a season.
@@ -7,7 +7,8 @@ Fill an empty academy with a school, people, and a season.
 
 Once you know who does what, you can decide where to start.
 
-- **Who**: Everyone
+- **Who**: Admin
+- **Group**: School and people
 - **Training**: 1
 
 1. The owner creates the academy and sets its features and limits
@@ -29,6 +30,7 @@ See also: [Permissions and roles](../features/alt.md#permission), [Admin guide](
 Create the first school in your academy. You can have several, such as a middle school and a high school.
 
 - **Who**: Admin
+- **Group**: School and people
 - **Where**: Academy admin › Schools › Add
 - **Training**: 1
 
@@ -53,6 +55,7 @@ See also: [Templates](../features/shift.md#template), [School management](../adm
 Create every teacher and student account from one Excel file.
 
 - **Who**: Admin
+- **Group**: School and people
 - **Where**: Academy admin › Users › Add
 - **Training**: 2
 
@@ -74,11 +77,36 @@ Create every teacher and student account from one Excel file.
 
 See also: [Permissions and roles](../features/alt.md#permission), [User management](../admin-guide/user-management.md)
 
+## Create one user <!-- oneuser -->
+
+One student transfers in partway through the season. Create just that person, without Excel.
+
+- **Who**: Admin
+- **Group**: School and people
+- **Where**: Academy admin › Users
+
+1. Press “Add” and choose “+ Create one user”
+2. Choose the school in “Schools” and press “Register” next to it
+3. Choose a “Role”. Teachers and students are “Member”
+4. Enter the ID, name, and password
+5. Press “Create”
+
+![“Users” in the academy admin menu](/guide-images/en/2-03-4.webp)
+
+**Done when**: That person's window opens next.
+
+**Good to know**
+
+- After you create the account, register the person in this season too. Then the student can enroll and shows on the attendance sheet.
+
+See also: [Permissions and roles](../features/alt.md#permission), [User management](../admin-guide/user-management.md)
+
 ## Choose a school admin <!-- manager -->
 
 Give school admin rights to the person who will look after seasons and forms.
 
 - **Who**: Admin
+- **Group**: School and people
 - **Where**: Academy admin › Users › Details › Schools
 - **Training**: 2
 
@@ -103,6 +131,7 @@ See also: [Permissions and roles](../features/alt.md#permission), [User manageme
 Set the school year and dates for your first season. Subjects and permissions all live inside a season.
 
 - **Who**: Admin
+- **Group**: Season basics
 - **Where**: Manage › School › Seasons › Add
 - **Training**: 10
 
@@ -127,6 +156,7 @@ See also: [Opening courses](../features/alt.md#course), [Season management](../a
 Add the subjects teachers choose from when they open a course. You can attach items such as an English name.
 
 - **Who**: Admin
+- **Group**: Season basics
 - **Where**: Manage › School › Seasons › Details › Subjects
 - **Training**: 3
 
@@ -146,11 +176,35 @@ Add the subjects teachers choose from when they open a course. You can attach it
 
 See also: [Opening courses](../features/alt.md#course), [Season management](../admin-guide/season-management.md)
 
+## Add subject names in other languages <!-- subjectnames -->
+
+Enter English names once, and you do not have to type them again for an English report card.
+
+- **Who**: Admin
+- **Group**: Season basics
+- **Where**: Manage › Seasons › Details › Subjects
+
+1. Press “+ Item”, name it “English”, and save
+2. Press “Edit” in a subject's row and enter its English name
+3. Choose “Area” at the top to add the same item to subject areas
+
+![A subject list with the item “English” added](/guide-images/en/2-09-5.webp)
+
+**Done when**: The subject table has an “English” column with the names you entered.
+
+**Good to know**
+
+- In a print form, choose “Subject/English” in “Connect data”.
+- The names are saved for the school. A subject with the same name keeps them next season.
+
+See also: [Issuing documents](../features/alt.md#print), [Season management](../admin-guide/season-management.md)
+
 ## Add classrooms <!-- rooms -->
 
 Register the places you teach in, and Altsis can stop two courses from using one at the same time.
 
 - **Who**: Admin
+- **Group**: Season basics
 - **Where**: Manage › School › Seasons › Details › Classrooms
 - **Training**: 4
 
@@ -169,3 +223,98 @@ Register the places you teach in, and Altsis can stop two courses from using one
 - You can edit classrooms at any time, even after the season starts.
 
 See also: [Opening courses](../features/alt.md#course), [Season management](../admin-guide/season-management.md)
+
+## Connect parents to their children <!-- parents -->
+
+You made a parent account, but the parent sees nothing. Connect it to the child first.
+
+- **Who**: Admin
+- **Group**: Account help
+- **Where**: Manage › Seasons › Details › Users
+
+1. In the season's “Users” tab, press “Register users”
+2. Choose the parents, change “Role” to “Parent”, and press “+ Register users in the season”
+3. Press “Edit” in the child's row
+4. Under “Parents” at the bottom of the window, press “Add” and choose the name
+5. Press “Edit” next to the title
+
+![On the left, the season's “Edit” window for a student. On the right, the ways you can link people](/guide-images/en/2-03-5.webp)
+
+**Done when**: If “To clean up” above the list is empty, every parent is connected.
+
+**Good to know**
+
+- Connect from the student's row, not from the parent's row.
+- Make one parent account even for two children. One student can have up to six parents.
+
+See also: [Permissions and roles](../features/alt.md#permission), [User management](../admin-guide/user-management.md)
+
+## Help someone who cannot sign in <!-- loginhelp -->
+
+In the first week of school, many people forget their password. You cannot see it, but you can set a new one.
+
+- **Who**: Admin
+- **Group**: Account help
+- **Where**: Academy admin › Users › Details
+
+1. Press “Details” for that person and open the “Sign-in” tab
+2. Press “Reset” next to the password
+3. Enter a new password and press “Edit”
+4. Tell the person directly, and ask them to change it after signing in
+
+![The “Sign-in” tab after you press “Reset”](/guide-images/en/2-03-6.webp)
+
+**Done when**: The person signs in with the new password.
+
+**Good to know**
+
+- Pressing “Reset” alone does not change it. Press “Edit” too.
+- People who entered an email can use “Forgot password” on the sign-in screen.
+
+See also: [Permissions and roles](../features/alt.md#permission), [User management](../admin-guide/user-management.md)
+
+## Add a school logo and links <!-- logo -->
+
+Put your school logo and the places everyone opens often in the left menu.
+
+- **Who**: Admin
+- **Group**: School touches
+- **Where**: Manage › Logo, Manage › Links
+
+1. Upload a square image in “Logo”
+2. Check the preview in light and dark
+3. In “Links”, enter a title and address in the empty row and press “Add”
+
+![The school's settings screen. The menu is on the left, with “Logo” and “Links” open on the right](/guide-images/en/2-02-6.webp)
+
+**Done when**: The logo shows next to the school name in the left menu, and a “Links” menu appears.
+
+**Good to know**
+
+- Everyone sees the links, parents included.
+- A wide logo looks small. Choose an image with only the symbol.
+
+See also: [Permissions and roles](../features/alt.md#permission), [School management](../admin-guide/school-management.md)
+
+## Choose which features to turn on first <!-- firstfeatures -->
+
+If you turn everything on at once, nobody uses it. Start with what people open every day.
+
+- **Who**: Admin
+- **Group**: School touches
+- **Where**: Manage › On and off
+
+1. Turn on boards and notifications
+2. Turn on the drive when files pile up, and chat when quick questions become common
+3. Turn on external sharing when you have documents to send outside the school
+4. Leave AI for last
+
+![Add features one at a time, not all at once](/guide-images/en/2-12-3.webp)
+
+**Done when**: Only the features you turned on show in the left menu.
+
+**Good to know**
+
+- If your school already uses another chat well, leave chat off. One place for one job is enough.
+
+See also: [Permissions and roles](../features/alt.md#permission), [School management](../admin-guide/school-management.md)

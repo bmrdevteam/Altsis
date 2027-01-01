@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-3c0fb4648406dd85 -->
+<!-- guide-source-ko: sha256-db210e0594c36c65 -->
 # Bringing Altsis to your school
 
 Can your school use it too? You do not need anyone to run a server. When you apply, we open an academy for your school, and you use it in a browser with nothing to install.
@@ -73,7 +73,7 @@ It costs ₩300,000 a person and is also held online. For training at your schoo
 | 22–27 | Boards | Worksheets, exams, surveys, online documents, chat |
 | 28–30 | AI | Turning on Alter, skills, using it |
 
-The [lessons](../learn/open.md) follow the same order, and you can try them without an account.
+The [lessons](../learn/first.md) put the first steps for each role in order, and you can try them without an account.
 
 ## Good to know
 

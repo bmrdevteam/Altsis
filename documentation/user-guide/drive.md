@@ -215,4 +215,4 @@
 - [글과 문서 쓰기](writing.md): 파일을 고치는 방법
 - [보드](boards.md): 멤버와 작성 권한
 - [학교 관리](../admin-guide/school-management.md): 외부 공유 켜기
-- 따라 하기: [파일을 학교 밖으로 보내기](../learn/share.md#external)
+- 따라 하기: [파일을 학교 밖으로 보내기](../learn/files.md#external)
