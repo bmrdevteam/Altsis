@@ -351,7 +351,7 @@
 
 .tagDraft {
   background: var(--status-warning-bg);
-  color: var(--status-warning);
+  color: var(--status-warning-text);
 }
 
 .unreadDot {
@@ -587,7 +587,7 @@ button.pill {
 
 .pillDraft {
   background: var(--status-warning-bg);
-  color: var(--status-warning);
+  color: var(--status-warning-text);
 }
 
 .docActions {

@@ -142,7 +142,7 @@
 
 .toneCourses .summaryIcon {
   background: var(--status-warning-bg);
-  color: var(--status-warning);
+  color: var(--status-warning-text);
 }
 
 .toneEnrollments .summaryIcon {
@@ -399,7 +399,7 @@
   background: var(--status-warning-bg);
 
   .trafficCardValue {
-    color: var(--status-warning);
+    color: var(--status-warning-text);
   }
 }
 

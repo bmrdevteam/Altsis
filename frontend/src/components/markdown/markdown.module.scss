@@ -2511,7 +2511,7 @@
     }
 
     &.is-warn {
-      color: var(--status-warning);
+      color: var(--status-warning-text);
       background: var(--status-warning-bg);
     }
 
@@ -2977,7 +2977,7 @@
   border-left-color: var(--status-warning);
   background-color: var(--status-warning-bg);
   .md-callout-icon {
-    color: var(--status-warning);
+    color: var(--status-warning-text);
   }
 }
 

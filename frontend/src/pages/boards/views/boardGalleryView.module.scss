@@ -179,7 +179,7 @@
 
 .badgeSyllabus {
   background: var(--status-warning-bg, var(--background-color-2));
-  color: var(--status-warning, var(--accent-1));
+  color: var(--status-warning-text, var(--accent-1));
 }
 
 .cardDescription {
