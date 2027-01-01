@@ -1562,6 +1562,24 @@
       "050": "Savings Bank"
     }
   },
+  "record": {
+    "open": "Add to record",
+    "item": "Record item",
+    "range": "Responses to add",
+    "one": "This response",
+    "all": "All",
+    "put": "Add",
+    "putMany": "Add {{n}}",
+    "student": "Student",
+    "pickStudent": "Choose a student",
+    "grade": "Grade",
+    "source": "Question for {{label}}",
+    "none": "Blank",
+    "state": "Status",
+    "done": "Added",
+    "over": "Over {{n}} bytes",
+    "nothing": "No responses to add."
+  },
   "output": {
     "tab": "Print form",
     "document": "Document",

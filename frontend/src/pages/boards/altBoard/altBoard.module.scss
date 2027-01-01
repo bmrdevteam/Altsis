@@ -5257,7 +5257,14 @@ tbody tr:hover .actionCell {
 .docViewHeaderActions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 4px;
+
+  // 휴대폰에서 단추 이름이 글자마다 꺾이지 않게
+  > * {
+    flex: none;
+    white-space: nowrap;
+  }
 }
 
 .docViewOwnerBadge {

@@ -65,6 +65,7 @@ export const createLlm = ({ complete, renderFenceSystem, geminiTools = () => "" 
         messages: req.messages,
         temperature: req.temperature,
         maxTokens: req.maxTokens,
+        ...(req.deep ? { deep: true } : {}),
       });
       return { text: String(out?.text || ""), usage: out?.tokenUsage || out?.usage || null, ...(out?.finish ? { finish: [out.finish, out.refusal].filter(Boolean).join("-") } : {}) };
     },

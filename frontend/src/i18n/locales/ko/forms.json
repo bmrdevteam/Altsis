@@ -1562,6 +1562,24 @@
       "050": "저축은행"
     }
   },
+  "record": {
+    "open": "기록에 넣기",
+    "item": "기록 항목",
+    "range": "넣을 응답",
+    "one": "이 응답",
+    "all": "모두",
+    "put": "넣기",
+    "putMany": "{{n}}건 넣기",
+    "student": "학생",
+    "pickStudent": "학생 고르기",
+    "grade": "학년",
+    "source": "{{label}}에 넣을 문항",
+    "none": "비움",
+    "state": "상태",
+    "done": "넣음",
+    "over": "{{n}}바이트를 넘었습니다",
+    "nothing": "넣을 응답이 없습니다."
+  },
   "output": {
     "tab": "출력 양식",
     "document": "문서",

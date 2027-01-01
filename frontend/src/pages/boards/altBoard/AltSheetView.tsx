@@ -85,6 +85,7 @@ import SheetSummaryView from "./SheetSummaryView";
 import { isOpenSlot } from "./preRegOptions";
 import SheetApprovalListView from "./SheetApprovalListView";
 import ActivityOutputView from "./output/ActivityOutputView";
+import RecordButton from "./record/RecordButton";
 import OutputBar from "./output/OutputBar";
 import type { TOutputView } from "./output/OutputViewSwitch";
 import outputStyle from "./output/output.module.scss";
@@ -2551,6 +2552,7 @@ const AltSheetView = ({
               <div
                 style={{
                   display: "flex",
+                  flexWrap: "wrap",
                   gap: "8px",
                   alignItems: "center",
                 }}
@@ -2609,6 +2611,9 @@ const AltSheetView = ({
                         {t("renderer.action.cancel")}
                       </Button>
                     </>
+                  )}
+                  {selectedForm && canManageSelected && editingRowId !== currentDocRow._id && (
+                    <RecordButton form={selectedForm} row={currentDocRow} loadAll={() => rowLoader.fullRowsFor(filteredRows)} />
                   )}
                   {canDeleteRowDoc(currentDocRow) && (
                     <Button
