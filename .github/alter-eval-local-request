@@ -1,4 +1,4 @@
-/alter-eval set=teacher only=vs-w01,vs-w02,vs-w03,vs-w04,vs-w05,vs-w06,vs-w07,vs-w08,vs-w09,vs-w10,vs-w11,vs-w12,vs-w13,vs-w14,vs-w15,vs-w16,vs-w17,vs-w18,vs-w19,vs-w20,vs-w21,vs-w22,vs-w23,vs-w24
-code=e7de02c7fb95175b8e2aaa717af01687eeea4b1c
+/alter-eval set=chat only=ch-p-script-min,ch-h-booklet
+code=c10a732f44b2554c4d71a17af09a6f7f837233bb
 at=2026-12-31T14:00+09:00
-# 섞인 부탁 (2027-01-01T06:38:32Z)
+# 섞인 부탁 (2027-01-01T07:10:46Z)
