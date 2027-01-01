@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-4dcd0a7d29e698e7 -->
+<!-- guide-source-ko: sha256-401a5136046eb3b8 -->
 <p align="center">
   <img width="100px" src="https://github.com/user-attachments/assets/5ca2ed76-8aca-400c-900e-97d065690102" alt="Altsis Logo" />
   <h1 align="center">Altsis Documentation</h1>
@@ -21,6 +21,7 @@ If you are new, press along with the short [lessons](learn/open.md) and learn as
 | A student | [A student's season](user-guide/student.md) |
 | A parent | [What parents see](user-guide/parent.md) |
 | An admin setting up a school | [Quick start for admins](admin-guide/quick-start.md) |
+| A school thinking about Altsis | [Bringing Altsis to your school](getting-started/adoption.md) |
 | Someone installing the server | [Getting started](getting-started/README.md) |
 | Someone joining development | [Quick start for developers](developer-guide/quick-start.md) |
 
@@ -82,10 +83,12 @@ The work of an admin: opening a school, making forms, starting a season, and mov
 | [Privacy and security](admin-guide/privacy.md) | Who sees what, the ways data leaves the school, and what to do in an incident |
 
 ### 3. [Getting started](getting-started/README.md)
-For schools that install the server themselves. If your school did not install one, start with [Quick start for admins](admin-guide/quick-start.md).
+How to bring Altsis to your school. To use our server, start with the first document. To run your own, start with the system requirements.
 
 | Document | What it covers |
 |------|------|
+| [Bringing Altsis to your school](getting-started/adoption.md) | How to apply, cost, what the tokens can do, admin training |
+| [Download the guide books](getting-started/books.md) | PDF files to read and print |
 | [System requirements](getting-started/requirements.md) | What the server and the client need to run |
 | [Installation guide](getting-started/installation.md) | Step by step, from cloning the project to running it |
 | [Initial setup](getting-started/initial-setup.md) | Creating the first owner account (`yarn create-owner`) and signing in |

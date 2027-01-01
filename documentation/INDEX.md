@@ -20,6 +20,7 @@ Altsis는 대안학교에서 만든 학교 정보 시스템입니다. 수업과 
 | 학생 | [학생의 한 학기](user-guide/student.md) |
 | 학부모 | [학부모가 보는 화면](user-guide/parent.md) |
 | 학교를 준비하는 관리자 | [관리자 빠른 시작](admin-guide/quick-start.md) |
+| 도입을 살펴보는 학교 | [도입 안내](getting-started/adoption.md) |
 | 서버를 설치하는 사람 | [시작하기](getting-started/README.md) |
 | 개발에 참여하는 사람 | [개발자 빠른 시작](developer-guide/quick-start.md) |
 
@@ -81,10 +82,12 @@ Altsis는 대안학교에서 만든 학교 정보 시스템입니다. 수업과 
 | [개인정보와 보안](admin-guide/privacy.md) | 누가 무엇을 보는지, 학교 밖으로 나가는 길, 사고가 났을 때 |
 
 ### 3. [시작하기](getting-started/README.md)
-서버를 직접 설치하는 학교를 위한 글입니다. 설치하지 않은 학교라면 [관리자 빠른 시작](admin-guide/quick-start.md)부터 보세요.
+Altsis를 학교에 들이는 길입니다. 서버를 빌려 쓰려면 도입 안내를, 직접 두려면 시스템 요구사항부터 봅니다.
 
 | 문서 | 설명 |
 |------|------|
+| [도입 안내](getting-started/adoption.md) | 신청하는 순서, 비용, 토큰으로 할 수 있는 일, 관리자 연수 |
+| [안내서와 소책자 내려받기](getting-started/books.md) | PDF로 받아 읽고 뽑기 |
 | [시스템 요구사항](getting-started/requirements.md) | 서버 및 클라이언트 실행에 필요한 환경 |
 | [설치 가이드](getting-started/installation.md) | 프로젝트 클론부터 실행까지 단계별 설명 |
 | [초기 설정](getting-started/initial-setup.md) | 첫 소유자 계정 만들기(`yarn create-owner`)와 로그인 |
