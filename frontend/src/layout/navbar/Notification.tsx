@@ -19,6 +19,7 @@ import { playNotificationSound } from "utils/notificationSound";
 import { syncNotificationTray } from "utils/pushTray";
 import { shownNotification } from "utils/notificationText";
 import { useResumeRefresh } from "utils/resumeRefresh";
+import NavbarIconButton from "./NavbarIconButton";
 import { useNotificationSocket } from "./useNotificationSocket";
 import NoticeSuggestion from "components/noticeSuggestion/NoticeSuggestion";
 import useNoticeSuggestions from "hooks/useNoticeSuggestions";
@@ -54,6 +55,7 @@ const Notification = () => {
 
   const [notificationContentActive, setNotificationContentActive] =
     useState(false);
+
 
   const [soundEnabled, setSoundEnabled] = useState(true);
 
@@ -313,20 +315,15 @@ const Notification = () => {
                   />
                 </div>
               )}
-              <div
+              <button
+                type="button"
+                className={style.itemCheck}
                 onClick={(e) => handleCheckNotification(e, notification)}
-                style={{
-                  display: "flex",
-                  alignItems: "flex-start",
-                  padding: "2px",
-                  cursor: "pointer",
-                  color: "gray",
-                  flexShrink: 0,
-                }}
                 title={i18n.t("common:notif.confirm")}
+                aria-label={i18n.t("common:notif.confirm")}
               >
                 <Svg type="check" width="14px" height="14px" />
-              </div>
+              </button>
             </div>
             {suggestions[notification._id] && (
               <div className={style.suggestion}>
@@ -369,21 +366,21 @@ const Notification = () => {
 
   return (
     <div className={style.notification} ref={notificationDivRef}>
-      <div
-        className={`${style.icon} ${notifications.length > 0 && style.active}`}
-        onClick={() => {
-          setNotificationContentActive((prev) => !prev);
-        }}
-        data-count={notifications.length > 0 ? notifications.length : ""}
-      >
-        <Svg type="notification" width="20px" height="20px" />
-      </div>
+      <NavbarIconButton
+        icon="notification"
+        label={i18n.t("common:notif.tab")}
+        count={notifications.length}
+        open={notificationContentActive}
+        onClick={() => setNotificationContentActive((prev) => !prev)}
+      />
 
       {(notificationContentActive || isWritingNote) && (
         <div className={style.contents} style={notificationContentActive ? undefined : { display: "none" }}>
           {/* 탭 헤더 */}
           <div className={style.tabs}>
-            <div
+            <button
+              type="button"
+              aria-pressed={activeTab === "notifications"}
               className={`${style.tab} ${
                 activeTab === "notifications" ? style.activeTab : ""
               }`}
@@ -391,15 +388,17 @@ const Notification = () => {
             >
               {i18n.t("common:notif.tab")}
               {notifications.length > 0 && ` (${notifications.length})`}
-            </div>
-            <div
+            </button>
+            <button
+              type="button"
+              aria-pressed={activeTab === "notes"}
               className={`${style.tab} ${
                 activeTab === "notes" ? style.activeTab : ""
               }`}
               onClick={() => setActiveTab("notes")}
             >
               {i18n.t("common:note.title")}
-            </div>
+            </button>
           </div>
 
           {/* 알림 탭 */}
@@ -407,7 +406,8 @@ const Notification = () => {
             <>
               {notifications.length > 0 && (
                 <div className={style.tabActions}>
-                  <div
+                  <button
+                    type="button"
                     onClick={async () => {
                       try {
                         await NotificationAPI.UBulkCheckNotifications();
@@ -419,11 +419,10 @@ const Notification = () => {
                       }
                     }}
                     className={style.tabActionBtn}
-                    title={i18n.t("common:notif.confirmAll")}
                   >
                     <Svg type="check" width="14px" height="14px" />
                     {i18n.t("common:notif.confirmAll")}
-                  </div>
+                  </button>
                 </div>
               )}
               <div className={style.item_box}>

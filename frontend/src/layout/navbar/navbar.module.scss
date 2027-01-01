@@ -65,8 +65,11 @@
     align-items: center;
     gap: 8px;
     padding: 6px 12px;
+    border: none;
     border-radius: 6px;
     background-color: var(--component-color);
+    font: inherit;
+    text-align: left;
     cursor: pointer;
 
     &:hover {
@@ -119,7 +122,11 @@
         justify-content: center;
         width: 28px;
         height: 28px;
+        padding: 0;
+        border: none;
         border-radius: 6px;
+        background: none;
+        font: inherit;
         cursor: pointer;
 
         &:hover {
@@ -184,10 +191,13 @@
           flex: 1;
           text-align: center;
           padding: 8px 4px;
+          border: none;
+          border-bottom: 2px solid transparent;
+          background: none;
           cursor: pointer;
+          font: inherit;
           font-size: 13px;
           color: var(--accent-3);
-          border-bottom: 2px solid transparent;
           transition: color 0.15s, border-color 0.15s;
 
           &:hover {
@@ -213,9 +223,12 @@
           gap: 4px;
           cursor: pointer;
           padding: 2px 6px;
-          color: var(--accent-1);
-          font-size: 11px;
+          border: none;
           border-radius: 4px;
+          background: none;
+          color: var(--accent-1);
+          font: inherit;
+          font-size: 11px;
 
           &:hover {
             background-image: var(--hover-layer);
@@ -303,6 +316,25 @@
             font-weight: 400;
             white-space: nowrap;
             line-height: 18px;
+          }
+
+          .itemCheck {
+            display: flex;
+            align-items: flex-start;
+            flex-shrink: 0;
+            padding: 2px;
+            border: none;
+            border-radius: 4px;
+            background: none;
+            cursor: pointer;
+
+            svg {
+              fill: var(--accent-3);
+            }
+
+            &:hover {
+              background-image: var(--hover-layer);
+            }
           }
 
           .expandIndicator {

@@ -35,7 +35,7 @@ import { useAuth } from "contexts/authContext";
 import style from "style/pages/enrollment.module.scss";
 
 import EditorParser from "editor/EditorParser";
-import Svg from "assets/svg/Svg";
+import IconButton from "components/button/IconButton";
 import { courseIdByTime, courseLabelByTime } from "../courseTimetable";
 
 type Props = { courseList: any[] };
@@ -61,15 +61,7 @@ const Timetable = (props: Props) => {
             className={style.print_actions}
             style={{ display: "flex", justifyContent: "flex-end" }}
           >
-            <div
-              className="btn"
-              onClick={() => {
-                window.print();
-              }}
-              title={i18n.t("courses:c.print")}
-            >
-              <Svg type={"print"} />
-            </div>
+            <IconButton icon="print" label={i18n.t("courses:c.print")} onClick={() => window.print()} />
           </div>
           <EditorParser
             type={"timetable"}

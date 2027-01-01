@@ -1,13 +1,14 @@
+import i18n from "i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Socket, io } from "socket.io-client";
 import style from "./navbar.module.scss";
 
 import { useAuth } from "contexts/authContext";
-import Svg from "assets/svg/Svg";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { TChatRoom } from "types/chat";
-import ChatWindow from "./ChatWindow";
+import NavbarIconButton from "./NavbarIconButton";
+import ChatWindow, { TChatWindowCloseOptions } from "./ChatWindow";
 import { updateChatAppBadge } from "utils/appBadge";
 import { playNotificationSound } from "utils/notificationSound";
 import { subscribeChatRoomsReload } from "utils/chatRoomsReload";
@@ -301,6 +302,11 @@ const Chat = () => {
     loadRooms();
   };
 
+  const closePanel = (options?: TChatWindowCloseOptions) => {
+    setChatWindowActive(false);
+    if (!options?.skipReload) loadRooms();
+  };
+
   const handleChatIconClick = () => {
     openDirectSeqRef.current += 1;
     setPanelOpen((prev) => ({ ...prev, fullscreen: false, beside: false }));
@@ -327,13 +333,13 @@ const Chat = () => {
 
   return (
     <div className={style.notification} ref={chatDivRef}>
-      <div
-        className={`${style.icon} ${unreadCount > 0 && style.active}`}
+      <NavbarIconButton
+        icon="chat"
+        label={i18n.t("common:msgr.title")}
+        count={unreadCount}
+        open={chatWindowActive}
         onClick={handleChatIconClick}
-        data-count={unreadCount > 0 ? unreadCount : ""}
-      >
-        <Svg type="chat" width="20px" height="20px" />
-      </div>
+      />
 
       {chatWindowActive && (
         <ChatWindow
@@ -347,12 +353,7 @@ const Chat = () => {
           boardRooms={boardRooms}
           archivedRooms={archivedRooms}
           socket={socket}
-          onClose={(options) => {
-            setChatWindowActive(false);
-            if (!options?.skipReload) {
-              loadRooms();
-            }
-          }}
+          onClose={closePanel}
           onRoomSelect={handleRoomSelect}
           onRoomUpdated={(updatedRoom) => {
             // 목록에서 다른 방을 고정해도 보고 있던 방은 그대로 둔다

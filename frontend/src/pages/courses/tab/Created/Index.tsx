@@ -47,7 +47,7 @@ import Button from "components/button/Button";
 import Table from "components/tableV2/Table";
 import Popup from "components/popup/Popup";
 import Loading from "components/loading/Loading";
-import Svg from "assets/svg/Svg";
+import IconButton from "components/button/IconButton";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import CourseMetaInfo, { ConfirmedStatus } from "pages/courses/view/CourseMetaInfo";
 import CourseCoverImage, {
@@ -232,15 +232,7 @@ const CoursePid = (props: Props) => {
                 </Button>
               </>
             )}
-            <div
-              className={`btn ${style.print_btn}`}
-              onClick={() => {
-                printPage(syllabus?.classTitle);
-              }}
-              title={i18n.t("courses:c.print")}
-            >
-              <Svg type={"print"} />
-            </div>
+            <IconButton className={style.print_btn} icon="print" label={i18n.t("courses:c.print")} onClick={() => printPage(syllabus?.classTitle)} />
           </div>
         </div>
 

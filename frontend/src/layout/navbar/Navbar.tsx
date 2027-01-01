@@ -25,11 +25,18 @@ const Navbar = (props: Props) => {
     <div className={style.navbar_container} data-alter-skip>
       {props.title && <div className={style.title}>{props.title}</div>}
 
-      <div className={style.search_trigger} onClick={open}>
+      <button
+        type="button"
+        className={style.search_trigger}
+        onClick={open}
+        aria-label={i18n.t("common:util.search")}
+        aria-haspopup="dialog"
+        aria-expanded={isOpen}
+      >
         <Svg type="search" />
         <span className={style.search_placeholder}>{i18n.t("common:util.search")}</span>
         <span className={style.search_shortcut}>{isMac ? "⌘K" : "Ctrl+K"}</span>
-      </div>
+      </button>
 
       {(() => {
         const seasonOptions =

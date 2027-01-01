@@ -34,9 +34,16 @@ const Nav = ({
 
 const NavLogo = ({ open, onClick }: { open: boolean; onClick: () => void }) => (
   <div className={style.nav_logo}>
-    <span className={style.icon} onClick={onClick}>
+    <button
+      type="button"
+      className={style.icon}
+      onClick={onClick}
+      title={i18n.t("common:shell.menu")}
+      aria-label={i18n.t("common:shell.menu")}
+      aria-expanded={open}
+    >
       <Svg type="menu" width="24px" height="24px" />
-    </span>
+    </button>
     <SchoolPicker folded={!open} />
   </div>
 );
@@ -270,15 +277,17 @@ const NavProfile = ({ onNavigate }: { onNavigate?: () => void }) => {
           >
             <Svg type="gear" width="18px" height="18px" />
           </button>
-          <div
+          <button
+            type="button"
             className={style.logout}
             onClick={() => {
               setLogoutPopupActive(true);
             }}
             title={i18n.t("common:shell.signOut")}
+            aria-label={i18n.t("common:shell.signOut")}
           >
             <Svg type="logout" width="18px" height="18px" />
-          </div>
+          </button>
         </div>
       </div>
       {logoutPopupActive && (
