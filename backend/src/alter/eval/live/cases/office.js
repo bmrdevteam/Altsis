@@ -10,6 +10,7 @@
  */
 import paperCases from "./officePapers.js";
 import recordCases from "./officeRecords.js";
+import limitCases from "./officeLimits.js";
 import timeCases from "./officeTimes.js";
 import { fileCases } from "./officeFiles.js";
 
@@ -250,7 +251,7 @@ const cases = [
   },
   ...fileCases,
   ...paperCases,
-  ...recordCases, ...timeCases,
+  ...recordCases, ...timeCases, ...limitCases,
 ];
 
 const office = { about: "교사가 업무를 통째로 맡기는 말. 셈·제약·빠짐없음·이어짐을 기계로 보고, 글의 쓸모는 기준표로 따로 매긴다. 카드는 누르지 않는다.", cases };
