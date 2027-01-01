@@ -17,7 +17,7 @@ it("줄을 더하고 나면 새 줄의 스위치는 처음 모양으로 돌아�
     />
   );
   const row = () => within(screen.getByText("추가").closest("tr") as HTMLElement);
-  const newRow = () => row().getByRole("checkbox") as HTMLInputElement;
+  const newRow = () => row().getByRole("switch") as HTMLInputElement;
   const add = (name: string) => {
     fireEvent.change(row().getByRole("textbox"), { target: { value: name } });
     fireEvent.click(screen.getByText("추가"));

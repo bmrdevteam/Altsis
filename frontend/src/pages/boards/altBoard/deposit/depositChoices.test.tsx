@@ -95,6 +95,6 @@ test("양식 만들기에서 보기와 금액을 적는다", () => {
   fireEvent.click(screen.getByRole("button", { name: "옵션 추가" }));
   fireEvent.change(screen.getByLabelText("이름 2"), { target: { value: "버스와 점심" } });
   fireEvent.change(screen.getByLabelText("금액 2"), { target: { value: "20,000" } });
-  fireEvent.click(screen.getByRole("checkbox", { name: "여러 개" }));
+  fireEvent.click(screen.getByRole("switch", { name: "여러 개" }));
   expect(screen.getByText('["multiSelect",["옵션 1","버스와 점심"],[12000,20000]]')).toBeInTheDocument();
 });

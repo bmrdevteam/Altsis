@@ -35,6 +35,7 @@ import {
   toMyRoomView,
 } from "../services/boardChatWorkspace.js";
 import { dropNoticeOfDeletedMessage, syncLastMessageWithDelete } from "../services/boardChatMessageEdit.js";
+import { lastMessagePreview } from "../services/chatPreview.js";
 import { recountThreadAfterDelete, roomUnreadQuery } from "../services/boardChatThreads.js";
 import {
   emitChatEvent,
@@ -515,12 +516,7 @@ const createMessageInRoom = async (req, board, room) => {
     );
   }
 
-  let lastMessageContent = content.substring(0, 100);
-  if (messageType === "image") {
-    lastMessageContent = "[이미지]";
-  } else if (messageType === "file") {
-    lastMessageContent = `[파일] ${attachment?.fileName || ""}`;
-  }
+  const lastMessageContent = lastMessagePreview({ content, messageType, attachment });
 
   room.lastMessage = {
     content: lastMessageContent,

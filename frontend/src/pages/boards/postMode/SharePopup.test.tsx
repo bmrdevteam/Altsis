@@ -33,7 +33,7 @@ const press = (name: string) =>
   });
 const flip = (name: string) =>
   act(async () => {
-    fireEvent.click(screen.getByRole("checkbox", { name }));
+    fireEvent.click(screen.getByRole("switch", { name }));
   });
 
 test("링크를 만들어 복사하고 끈다", async () => {
@@ -64,7 +64,7 @@ test("검색 노출과 대표는 정할 수 있는 사람에게만 보인다", a
   mockLink = { ...OFF, token: "school.abc" };
   render(<SharePopup postId="p1" onClose={jest.fn()} />);
   await screen.findByRole("textbox");
-  expect(screen.queryByRole("checkbox")).toBeNull();
+  expect(screen.queryByRole("switch")).toBeNull();
 });
 
 test("먼저 있던 대표를 바꿀 때는 확인한다", async () => {

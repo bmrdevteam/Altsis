@@ -9,7 +9,7 @@ import { readableEventsFilter } from "../services/calendarReadAccess.js";
 import { emitDomainEvent } from "../events/domainEvents.js";
 import { CalendarEvent, Registration } from "../models/index.js";
 import { EVENT_END_BEFORE_START } from "../models/CalendarEvent.js";
-import { FIELD_REQUIRED, FIELD_INVALID, PERMISSION_DENIED, __NOT_FOUND } from "../messages/index.js";
+import { FIELD_REQUIRED, PERMISSION_DENIED, __NOT_FOUND } from "../messages/index.js";
 import {
   registerEventNotification,
   removeEventNotification,
@@ -17,7 +17,7 @@ import {
   removeEventReminder,
 } from "../services/schedulerQueue.js";
 import { canManageSchoolCalendar } from "../utils/calendarAuth.js";
-import { assignableCalendar, resolvePlacement } from "../services/eventPlacement.js";
+import { placeNewEvent, resolvePlacement } from "../services/eventPlacement.js";
 import { parseQueryRange } from "../utils/calendarQueryRange.js";
 import { recurrenceSpans } from "../utils/calendarRecurrence.js";
 import {
@@ -44,18 +44,15 @@ export const create = async (req, res) => {
       }
     }
 
-    if (!["school", "personal"].includes(req.body.scope)) {
-      return res.status(400).send({ message: FIELD_INVALID("scope") });
+    if (!req.body.school) {
+      return res.status(400).send({ message: FIELD_REQUIRED("school") });
     }
 
-    if (req.body.scope === "school" && !canManageSchoolCalendar(req.user, req.body.school)) {
-      return res.status(403).send({ message: PERMISSION_DENIED });
+    const placed = await placeNewEvent(req.user, req.body);
+    if (!placed.ok) {
+      return res.status(placed.status).send({ message: placed.message });
     }
-
-    const calendarCheck = await assignableCalendar(req.user, req.body.calendarId);
-    if (!calendarCheck.ok) {
-      return res.status(calendarCheck.status).send({ message: calendarCheck.message });
-    }
+    const { scope, calendarId } = placed.placement;
 
     const eventData = {
       title: req.body.title,
@@ -63,16 +60,13 @@ export const create = async (req, res) => {
       start: new Date(req.body.start),
       end: new Date(req.body.end),
       isAllDay: req.body.isAllDay || false,
-      scope: req.body.scope,
+      scope,
       user: req.user._id,
+      school: req.body.school,
       color: req.body.color || "#4285f4",
-      calendarId: req.body.calendarId || undefined,
+      calendarId,
     };
 
-    if (!req.body.school) {
-      return res.status(400).send({ message: FIELD_REQUIRED("school") });
-    }
-    eventData.school = req.body.school;
     if (eventData.end < eventData.start) {
       return res.status(400).send({ message: EVENT_END_BEFORE_START });
     }
@@ -101,8 +95,7 @@ export const create = async (req, res) => {
       };
     }
 
-    eventData.notifySchool =
-      req.body.scope === "school" && req.body.notifySchool === true;
+    eventData.notifySchool = scope === "school" && req.body.notifySchool === true;
 
     const calendarEvent = await CalendarEvent(req.user.academyId).create(
       eventData
@@ -114,7 +107,7 @@ export const create = async (req, res) => {
       entityId: String(calendarEvent._id),
       actorUserId: String(req.user._id),
       title: calendarEvent.title,
-      calendarScope: eventData.scope === "school" ? "school" : "personal",
+      calendarScope: scope,
     });
 
     // 스케줄러 큐에 등록 (fire-and-forget; 옵트인 게이트는 register* 내부)

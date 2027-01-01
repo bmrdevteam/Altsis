@@ -496,11 +496,11 @@
   }
 }
 
-.historySelectCount {
-  flex-shrink: 0;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--accent-3);
+.historySelectActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
 }
 
 .draftModeChips {
@@ -1528,12 +1528,20 @@
 
 /* 대화 목록 검색(#746) */
 .historySearchRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   padding: 10px 12px 0;
   flex-shrink: 0;
+
+  .actionBtn {
+    flex-shrink: 0;
+  }
 }
 
 .historySearchInput {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   box-sizing: border-box;
   padding: 6px 10px;
   border: 1px solid var(--border-default-color);

@@ -1155,7 +1155,7 @@ const BoardManagePopup = ({
                     {t(`manage.notif.${key}.desc`)}
                   </div>
                 </div>
-                <ToggleSwitch
+                <ToggleSwitch ariaLabel={t(`manage.notif.${key}.label`)}
                   checked={notifEvents[key]}
                   onChange={(v) =>
                     setNotifEvents((prev) => ({ ...prev, [key]: v }))
@@ -1194,7 +1194,7 @@ const BoardManagePopup = ({
                   {t("manage.chatOnNote")}
                 </div>
               </div>
-              <ToggleSwitch checked={chatEnabled} onChange={(v) => setChatEnabled(v)} />
+              <ToggleSwitch ariaLabel={t("manage.chatOn")} checked={chatEnabled} onChange={(v) => setChatEnabled(v)} />
             </div>
             {chatEnabled && (
               <BoardChatIconPicker boardId={board._id} boardName={name} coverColor={coverColor}

@@ -79,6 +79,19 @@ export const hasAnySchoolManagerRole = (user: TSchoolManagerUser): boolean => {
   );
 };
 
+/**
+ * 이 사람이 화면 경로가 받는 등급(auth 목록)에 드는지.
+ * "manager"는 계정 등급이 아니라 소속으로 정하는 학교 관리자다(서버 middleware/auth.js isAdManager와 같은 규칙).
+ */
+export const isAllowedGrade = (
+  user: TSchoolManagerUser,
+  grades: string[]
+): boolean => {
+  if (!user) return false;
+  if (grades.includes("manager") && hasAnySchoolManagerRole(user)) return true;
+  return user.auth !== "manager" && grades.includes(String(user.auth));
+};
+
 export const matchesManagerGroup = (
   user: TSchoolManagerUser,
   schoolRef?: unknown

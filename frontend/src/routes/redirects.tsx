@@ -5,6 +5,7 @@ import { Navigate, Outlet, useLocation } from "react-router-dom";
 
 import { useAuth } from "../contexts/authContext";
 import { homeSchoolId } from "utils/lastContext";
+import { hasAnySchoolManagerRole } from "utils/schoolManager";
 import { isAltsisPageUrl } from "pages/altsis/altsisPath";
 import { pendingConsentPath, pendingDraftPath } from "pages/oauth/pendingConsent";
 
@@ -66,11 +67,17 @@ export const AdminFallback = () => {
   }
 
   // No school — render admin pages directly (admin needs to create schools first)
-  if (!["admin", "manager"].includes(currentUser.auth)) {
+  if (!hasAnySchoolManagerRole(currentUser)) {
     return <Navigate to="/login" replace />;
   }
 
   return <Outlet />;
+};
+
+/** 학교와 상관없는 내 화면(설정). 학교가 있으면 학교 주소로 보내고, 없으면(플랫폼 소유자, 학교 배정 전) 그대로 연다. */
+export const SchoolOptional = ({ children }: { children: JSX.Element }) => {
+  const { currentUser, currentSchool } = useAuth();
+  return currentUser && !homeSchoolId(currentUser, currentSchool) ? children : <LegacyRedirect />;
 };
 
 export function HideOnPublicApp({ children }: { children: JSX.Element }) {

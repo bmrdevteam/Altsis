@@ -1,14 +1,8 @@
-import {
-  BrowserRouter,
-  Navigate,
-  Route,
-  Routes,
-} from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 
 import RouteErrorBoundary from "components/errorBoundary/RouteErrorBoundary";
 
 //owner pages
-import Owner from "../pages/owner/Index";
 import Academies from "../pages/owner/academies/Index";
 import Academy from "../pages/owner/academies/Pid";
 import AcademySchool from "../pages/owner/academies/School";
@@ -72,6 +66,7 @@ import I18nSync from "i18n/I18nSync";
 //hooks
 import { useAuth } from "../contexts/authContext";
 import { homeSchoolId } from "utils/lastContext";
+import { hasAnySchoolManagerRole } from "utils/schoolManager";
 
 import Settings from "../pages/settings/Index";
 import RedirectToAppSettings from "../pages/app/RedirectToSettings";
@@ -102,6 +97,7 @@ import {
   AdminFallback,
   HideOnPublicApp,
   LegacyRedirect,
+  SchoolOptional,
 } from "./redirects";
 import { OAuthConsent, OpenAlterDraft } from "pages/oauth/aiAppPages";
 
@@ -113,9 +109,9 @@ function RouterPage() {
     if (!currentUser) return "/login";
     const schoolId = homeSchoolId(currentUser, currentSchool);
     if (schoolId) return `/${currentUser.academyId}/${schoolId}/`;
-    if (["admin", "manager"].includes(currentUser.auth))
-      return "/admin/schools/list";
-    return "/login";
+    if (hasAnySchoolManagerRole(currentUser)) return "/admin/schools/list";
+    if (currentUser.auth === "owner") return "/owner/academies";
+    return "/settings"; // 학교 배정 전: 여기서 다시 로그인으로 보내면 빈 화면이 된다
   };
 
   return (
@@ -182,14 +178,7 @@ function RouterPage() {
 
             {/* owner routes (no prefix - owner has no school context) */}
             <Route path="owner">
-              <Route
-                path=""
-                element={
-                  <RequireAuth auth={["owner"]}>
-                    <Owner />
-                  </RequireAuth>
-                }
-              ></Route>
+              <Route path="" element={<Navigate to="academies" replace />} />
               <Route
                 path="academies"
                 element={
@@ -279,9 +268,9 @@ function RouterPage() {
             <Route path="notifications" element={<LegacyRedirect />} />
             <Route path="chat" element={<LegacyRedirect />} />
             <Route path="boards/*" element={<LegacyRedirect />} />
-            <Route path="settings" element={<LegacyRedirect />} />
+            <Route path="settings" element={<SchoolOptional><Settings /></SchoolOptional>} />
             <Route path="app" element={<LegacyRedirect />} />
-            <Route path="myaccount" element={<LegacyRedirect />} />
+            <Route path="myaccount" element={<SchoolOptional><Navigate to="/settings" replace /></SchoolOptional>} />
             <Route path="search/*" element={<LegacyRedirect />} />
             <Route path="dev/*" element={<LegacyRedirect />} />
 

@@ -805,7 +805,7 @@ const Table = (props: Props) => {
                         className={`${style.item} ${style.toggle}`}
                         key={index}
                       >
-                        <ToggleSwitch
+                        <ToggleSwitch ariaLabel={val.text}
                           checked={typeof addRowData[`${val.key}`] === "boolean" ? addRowData[`${val.key}`] : Boolean(val.defaultOn)}
                           onChange={(b) => {
                             setAddRowData((prev: any) => ({
@@ -1073,7 +1073,7 @@ const Table = (props: Props) => {
                             className={`${style.item} ${style.toggle}`}
                             key={index}
                           >
-                            <ToggleSwitch
+                            <ToggleSwitch ariaLabel={val.text}
                               defaultChecked={row[`${val.key}`]}
                               onChange={(b) => {
                                 const arr = [...tableData.data];

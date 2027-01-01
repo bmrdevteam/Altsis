@@ -21,6 +21,12 @@ describe("visibleSkillChips", () => {
     expect(chips).toEqual(["chat", "agent", "form-draft"]);
   });
 
+  test("form-draft follows the school manager role, not the account grade", () => {
+    const at = { registrationRole: "teacher", suggested: ["form-draft" as const] };
+    expect(visibleSkillChips({ ...at, auth: "member", schoolManager: true })).toContain("form-draft");
+    expect(visibleSkillChips({ ...at, auth: "manager", schoolManager: false })).not.toContain("form-draft");
+  });
+
   test("a teacher never sees form-draft even if the page suggests it", () => {
     const chips = visibleSkillChips({
       auth: "member",

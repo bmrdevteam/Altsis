@@ -32,7 +32,8 @@ import { useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import { useAuth } from "contexts/authContext";
-import { isSchoolManager } from "utils/schoolManager";
+import { isCourseMentor } from "utils/evaluationForm";
+import { seasonStatus } from "utils/seasonStatus";
 import style from "style/pages/courses/course.module.scss";
 
 import _ from "lodash";
@@ -64,7 +65,8 @@ const CoursePid = (props: Props) => {
   const { SyllabusAPI } = useAPIv2();
 
   const navigate = useAppNavigate();
-  const { currentUser, currentSeason, currentSchool } = useAuth();
+  const { currentUser, currentSeason, currentSchool, currentRegistration } = useAuth();
+  const seasonState = seasonStatus(currentRegistration, currentSeason);
 
   const [courseData, setCourseData] = useState<any>();
 
@@ -162,50 +164,49 @@ const CoursePid = (props: Props) => {
   }
 
   useEffect(() => {
-    if (isLoading && currentSeason && currentUser && pid) {
-      SyllabusAPI.RSyllabus({ params: { _id: pid } })
-        .then(({ syllabus }) => {
-          if (
-            syllabus.user !== currentUser._id &&
-            !_.find(syllabus.teachers, { _id: currentUser._id }) &&
-            !isSchoolManager(currentUser, syllabus.school || currentSchool?._id)
-          ) {
-            navigate(courseListPath(COURSE_LIST_TAB.created), { replace: true });
-          }
-          setCourseData(syllabus);
-          setCourseSubject(syllabus.subject);
-          setCourseTitle(syllabus.classTitle);
-          setCourseUserId(syllabus.userId);
-          setCourseUserName(syllabus.userName);
-          setCourseMentorList(syllabus.teachers || []);
-          setCoursePoint(syllabus.point.toString());
-          setCourseTime(syllabus.time);
-          setCourseClassroom(
-            currentSeason.classrooms.includes(syllabus.classroom)
-              ? syllabus.classroom
-              : ""
-          );
-          setCourseMoreInfo(syllabus.info || {});
-          setCourseLimit(syllabus.limit.toString());
-          setCoverColor(syllabus.coverColor || "");
-          setCoverImageUrl(
-            syllabus.coverImage &&
-              !syllabus.coverImage.includes("/original/") &&
-              !syllabus.coverImage.includes("/thumb/")
-              ? syllabus.coverImage
-              : ""
-          );
-        })
-        .then(() => {
-          setIsLoading(false);
-        })
-        .catch((err) => {
-          ALERT_ERROR(err);
-          navigate("/courses");
-        });
-    }
-    return () => {};
-  }, [isLoading]);
+    if (!isLoading || !currentUser || !pid || seasonState === "loading") return;
+    // 고치기는 그 학기에 등록한 사람만 한다. 등록이 없으면 보는 화면으로 보낸다.
+    if (seasonState === "none") return navigate(`/courses/mentoring/${pid}`, { replace: true });
+    let cancelled = false;
+    SyllabusAPI.RSyllabus({ params: { _id: pid } })
+      .then(({ syllabus }) => {
+        if (cancelled) return;
+        const mine = syllabus.user === currentUser._id || isCourseMentor(currentUser, syllabus, currentSchool?._id);
+        // 다른 학기의 수업을 지금 학기의 양식·강의실로 고치면 쓴 값이 빠진다
+        if (!mine || syllabus.season !== currentSeason._id) {
+          navigate(courseListPath(COURSE_LIST_TAB.created), { replace: true });
+          return;
+        }
+        setCourseData(syllabus);
+        setCourseSubject(syllabus.subject);
+        setCourseTitle(syllabus.classTitle);
+        setCourseUserId(syllabus.userId);
+        setCourseUserName(syllabus.userName);
+        setCourseMentorList(syllabus.teachers || []);
+        setCoursePoint(syllabus.point.toString());
+        setCourseTime(syllabus.time);
+        setCourseClassroom(currentSeason.classrooms.includes(syllabus.classroom) ? syllabus.classroom : "");
+        setCourseMoreInfo(syllabus.info || {});
+        setCourseLimit(syllabus.limit.toString());
+        setCoverColor(syllabus.coverColor || "");
+        setCoverImageUrl(
+          syllabus.coverImage &&
+            !syllabus.coverImage.includes("/original/") &&
+            !syllabus.coverImage.includes("/thumb/")
+            ? syllabus.coverImage
+            : ""
+        );
+        setIsLoading(false);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        ALERT_ERROR(err);
+        navigate("/courses");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isLoading, pid, currentUser, seasonState]);
 
   // 학점은 사람이 시간을 고를 때만 시간 수로 채운다(#2553): 저장된 학점을 읽어 올 때도 덮어 학점이 바뀌었다.
   const pickTime: typeof setCourseTime = (next) => {
@@ -306,7 +307,6 @@ const CoursePid = (props: Props) => {
           <Button
             style={{ flex: "1 1 0 ", marginTop: "24px" }}
             type="ghost"
-            // disabled={strictMode}
             onClick={() => {
               setTimeSelectPopupActive(true);
             }}

@@ -31,7 +31,7 @@ import i18n from "i18n";
 
 import { useAuth } from "contexts/authContext";
 import { useEffect, useMemo, useState } from "react";
-import { useLocation, useParams } from "react-router-dom";
+import { Navigate, useLocation, useParams } from "react-router-dom";
 import _ from "lodash";
 
 import Tab from "components/tab/Tab";
@@ -41,6 +41,8 @@ import UserInfo from "./UserInfo";
 
 import style from "style/pages/userSearchResult/userSearchResult.module.scss";
 import useAPIv2 from "hooks/useAPIv2";
+import { useAppPrefix } from "hooks/useAppPrefix";
+import { myInfoPath } from "utils/myInfoPath";
 import { parentCoursesOpen } from "utils/parentCourses";
 import { TRegistration } from "types/registrations";
 import useRegisterAlterUserSearch from "hooks/useRegisterAlterUserSearch";
@@ -64,7 +66,8 @@ type TCourseLists = {
 };
 
 const UserSearchResult = (props: Props) => {
-  const { currentRegistration, currentSchool } = useAuth();
+  const { currentUser, currentRegistration, currentSchool } = useAuth();
+  const prefix = useAppPrefix();
   const { UserAPI, RegistrationAPI, SyllabusAPI, EnrollmentAPI } = useAPIv2();
   const location = useLocation();
 
@@ -296,6 +299,11 @@ const UserSearchResult = (props: Props) => {
     getCourses: () => coursesForAlter,
     includeTimetableSlots: activeTab === USER_SEARCH_TAB.timetable,
   });
+
+  // 내 화면인데 등록한 학기가 없으면 여기 보일 것이 없다
+  if (uid === currentUser?._id && !currentRegistration) {
+    return <Navigate to={`${prefix}${myInfoPath(currentUser._id, currentRegistration)}`} replace />;
+  }
 
   return (
     <>

@@ -1,12 +1,13 @@
 import React, {
   CSSProperties,
-  useCallback,
   useEffect,
+  useId,
   useRef,
   useState,
 } from "react";
 import Svg from "../../assets/svg/Svg";
 import FloatingPanel from "../floating/FloatingPanel";
+import useListKeys from "./useListKeys";
 import style from "./select.module.scss";
 type Props = {
   options: {
@@ -16,6 +17,8 @@ type Props = {
   style?: CSSProperties;
   ref?: any;
   label?: string;
+  /** 보이는 이름(label)이 없는 칸의 접근성 이름 */
+  ariaLabel?: string;
   required?: boolean;
 
   defaultSelectedIndex?: number;
@@ -103,12 +106,25 @@ const Select = (props: Props) => {
   //   }
   // }, [selected]);
 
+  const pick = (index: number) => {
+    const { value } = props.options[index];
+    if (props.onChange && index !== selected) props.onChange(value);
+    setSelected(index);
+    props.setValue && props.setValue(value);
+  };
+
+  const baseId = useId();
+  const optionId = (index: number) => `${baseId}-${index}`;
+  const { active, onKeyDown } = useListKeys({ open: edit, setOpen: setEdit, count: props.options.length, selected, onPick: pick, optionId });
+
   const flat = props.appearence === "flat";
   // 칸이 든 상자가 넘침을 가려도 잘리지 않게 목록을 body에 띄운다(#2531). 눌림은 React 트리를 따라 칸까지 올라가 목록이 닫힌다.
   const options = (
     <FloatingPanel
       anchorRef={selectedRef}
       panelRef={optionsRef}
+      role="listbox"
+      id={`${baseId}-list`}
       gap={flat ? 6 : 0}
       maxHeight={165}
       className={`${style.options} ${flat ? style.flatOptions : ""}`}
@@ -117,13 +133,11 @@ const Select = (props: Props) => {
         {props.options.map((value, index) => {
           return (
             <div
-              onClick={() => {
-                if (props.onChange && index !== selected) {
-                  props.onChange(value.value);
-                }
-                setSelected(index);
-                props.setValue && props.setValue(props.options[index].value);
-              }}
+              id={optionId(index)}
+              role="option"
+              aria-selected={index === selected}
+              data-active={index === active || undefined}
+              onClick={() => pick(index)}
               data-value={value?.value}
               className={style.option}
               key={index}
@@ -141,7 +155,7 @@ const Select = (props: Props) => {
       style={props.style}
     >
       {props.label && (
-        <label className={style.label}>
+        <label className={style.label} id={`${baseId}-name`}>
           {props.label}
           {props.required && <span className={style.required}>*</span>}
         </label>
@@ -149,6 +163,16 @@ const Select = (props: Props) => {
       <div
         ref={selectedRef} // 함수 컴포넌트는 props.ref를 받지 못한다(예전 ref={props.ref}는 늘 비어 있었다)
         className={style.selected}
+        role="button"
+        tabIndex={0}
+        aria-haspopup="listbox"
+        aria-expanded={edit}
+        // 목록은 body에 떠 있어 창(aria-modal) 밖이다. 이 칸에 딸린 것이라고 알린다.
+        aria-owns={edit ? `${baseId}-list` : undefined}
+        aria-activedescendant={edit ? optionId(active) : undefined}
+        aria-label={props.label ? undefined : props.ariaLabel && `${props.ariaLabel}: ${props.options[selected]?.text ?? ""}`}
+        aria-labelledby={props.label ? `${baseId}-name ${baseId}-value` : undefined}
+        onKeyDown={onKeyDown}
         style={{
           minWidth: props.style?.minWidth,
           width: props.style?.width,
@@ -158,7 +182,7 @@ const Select = (props: Props) => {
           setEdit((prev) => !prev);
         }}
       >
-        <span className={style.text}>{props.options[selected]?.text}</span>
+        <span className={style.text} id={`${baseId}-value`}>{props.options[selected]?.text}</span>
         <span className={style.icon}>
           <Svg type={edit ? "chevronUp" : "chevronDown"} />
         </span>

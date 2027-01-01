@@ -15,6 +15,7 @@ import { conn } from "../_database/mongodb/index.js";
 import { Academy, AlterConnection, Registration } from "../models/index.js";
 import { googleOAuthConfig } from "./googleConfig.js";
 import { connectionKey, openConnectionSecret, sealConnectionSecret } from "../utils/connectionBox.js";
+import { isOwnerOrAnySchoolManager } from "../utils/schoolManager.js";
 
 /** 서비스별 설정. scope는 연결에 꼭 있어야 하는 범위다. */
 export const GOOGLE_PROVIDERS = Object.freeze({
@@ -126,11 +127,11 @@ export const GOOGLE_BROWSER_COOKIES = Object.freeze({
 });
 
 /**
- * 학생 계정은 연결하지 않는다(도구도 학생에게 열지 않는다). 학원 관리자이거나
+ * 학생 계정은 연결하지 않는다(도구도 학생에게 열지 않는다). 학교 관리자이거나
  * 어느 학교에서든 선생님으로 등록된 사용자만.
  */
 export const assertGoogleStaff = async (academyId, user) => {
-  if (["owner", "admin", "manager"].includes(user?.auth)) return;
+  if (isOwnerOrAnySchoolManager(user)) return;
   const teacher = await Registration(academyId).exists({ user: user?._id, role: "teacher" });
   if (!teacher) {
     throw googleFail("GOOGLE_STAFF_ONLY", 403, "구글 연결은 선생님과 학교 관리자만 쓸 수 있습니다.");

@@ -48,3 +48,17 @@ test("받을 화면이 없으면 나눠 받지 않는다", async () => {
   expect((await writeLive(request)).text).toBe("답");
   expect(JSON.parse(global.fetch.mock.calls[0][1].body).stream).toBeFalsy();
 });
+
+test("글을 쓰다가 넘김 표시로 끝나면 보낸 글을 거둔다: 답은 다른 호출이 새로 쓴다", async () => {
+  for (const mark of ["[[에이전트]]", "[[안내: 학부모가 보는 화면]]"]) {
+    const seen = [];
+    global.fetch = jest.fn().mockResolvedValue(chunks("가정통신문 초안입니다. ", "안녕하세요. ", mark));
+    await writeLive(request, (event, data) => seen.push([event, data]));
+    expect(seen[0][1].text).toContain("가정통신문");
+    expect(seen[seen.length - 1]).toEqual(["delta", { text: "", reset: true }]);
+  }
+  global.fetch = jest.fn().mockResolvedValue(chunks("행렬은 ", "[[1, 2], [3, 4]] ", "입니다."));
+  const seen = [];
+  await writeLive(request, (_event, data) => seen.push(data));
+  expect(seen.some((data) => data.reset)).toBe(false);
+});

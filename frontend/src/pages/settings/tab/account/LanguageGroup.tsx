@@ -19,16 +19,17 @@ type Props = {
  */
 const LanguageGroup = forwardRef<HTMLElement, Props>(({ onSaved }, ref) => {
   const { t } = useTranslation(["settings", "common"]);
-  const { currentUser, setCurrentUser, currentSchool } = useAuth();
+  const { currentUser, setCurrentUser, currentSchool, schoollessAcademy } = useAuth();
+  const academy = currentSchool?.academyFeatures ?? schoollessAcademy;
   const database = useDatabase();
   const [saving, setSaving] = useState<Locale | null>(null);
 
-  if (currentSchool?.academyFeatures?.i18nEnabled !== true) return null;
+  if (academy?.i18nEnabled !== true) return null;
 
   const current = resolveLocale({
     userLocale: currentUser?.locale,
     i18nEnabled: true,
-    defaultLocale: currentSchool.academyFeatures.defaultLocale,
+    defaultLocale: academy.defaultLocale,
   });
   const shown = saving ?? current;
 

@@ -14,7 +14,7 @@ import { notices } from "../notices/catalog.js";
 import { isObjectIdString } from "../services/enrollmentAccess.js";
 import { editableEvaluationItems } from "../services/evaluationAccess.js";
 import { cleanEvaluationFiles } from "../services/evaluationFiles.js";
-import { listEnrollmentsFor, loadOpenEnrollmentSeason } from "../services/enrollmentQueries.js";
+import { listEnrollmentsFor, loadOpenEnrollmentSeason, readEnrollmentFor } from "../services/enrollmentQueries.js";
 import { syncBoardChatParticipants } from "../services/boardChat.js";
 import PQueue from "p-queue";
 import _ from "lodash";
@@ -405,39 +405,14 @@ export const enroll = async (req, res) => {
  * @param {Object} req.user
  *
  * @param {Object} res
- * @param {Object} res.enrollment
+ * @param {Object} res.enrollment - 본인이 아닌 담당 교사·학교 관리자에게는 _id와 syllabus만
  *
  */
 export const find = async (req, res) => {
   try {
     if (req.params._id) {
-      const enrollment = await Enrollment(req.user.academyId).findById(
-        req.params._id
-      );
-      if (!enrollment) {
-        return res.status(404).send({ message: __NOT_FOUND("enrollment") });
-      }
-
-      if (!enrollment.student.equals(req.user._id)) {
-        return res.status(403).send({ message: PERMISSION_DENIED });
-      }
-
-      const registration = await Registration(req.user.academyId).findOne({
-        season: enrollment.season,
-        user: req.user._id,
-      });
-      if (!registration) {
-        return res.status(404).send({ message: __NOT_FOUND("registration") });
-      }
-      const evaluation = {};
-      for (let item of registration.formEvaluation) {
-        if (item.auth.view.student) {
-          evaluation[item.label] = enrollment.evaluation[item.label];
-        }
-      }
-      enrollment.evaluation = evaluation;
-
-      return res.status(200).send({ enrollment });
+      const { status, body } = await readEnrollmentFor(req.user, req.params._id);
+      return res.status(status).send(body);
     }
 
     // 목록: 읽을 범위는 services/enrollmentAccess 규칙으로 정한다(쿼리를 그대로 넘기지 않음).

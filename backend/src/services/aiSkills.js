@@ -63,7 +63,7 @@ import {
   buildEvaluationCsv,
   isEmptyEval,
 } from "../utils/evaluationCsv.js";
-import { isSchoolManager } from "../utils/schoolManager.js";
+import { isOwnerOrAnySchoolManager, isSchoolManager } from "../utils/schoolManager.js";
 import { FORM_MEMBER_GROUPS, FORM_WRITER_GROUPS } from "../utils/formAccess.js";
 import {
   isTeacherTextField,
@@ -85,7 +85,7 @@ import {
   buildAlterChatPageContext,
   buildAlterChatPageData,
   answerWithGuides, chatGuideNote, chatNowNote, retrieveAlterGuide, tellBlanks,
-  buildAlterGuideLinks, ASK_FIRST_RULE, askFirstReply, asksFirst, asksNothing, firstRules, passesToAgent, readAskFirst, missingDocFacts, reworksDoc, reviewFindingsBlock, reviewTarget, syllabusRevision, topicAsk, topicAskRule, createNextAsk, fixStrayScript, writeLive, KNOWLEDGE_RULE, LETTER_VOICE,
+  buildAlterGuideLinks, ASK_FIRST_RULE, askFirstReply, asksFirst, asksNothing, firstRules, passesToAgent, readAskFirst, missingDocFacts, reworksDoc, reviewFindingsBlock, reviewTarget, syllabusRevision, topicAsk, topicAskRule, createNextAsk, fixStrayScript, writeLive, closeUnanswered, KNOWLEDGE_RULE, LETTER_VOICE,
 } from "./aiAlterPublic.js";
 import {
   isFormResponseWritableType,
@@ -4520,7 +4520,7 @@ export const executeFormDraftSkill = async ({
   const profile = FEATURE_PROFILES.formDraft;
   const emit = typeof onEvent === "function" ? onEvent : () => {};
 
-  if (user?.auth !== "admin" && user?.auth !== "manager" && user?.auth !== "owner") {
+  if (!isOwnerOrAnySchoolManager(user)) {
     const err = new Error(PERMISSION_DENIED);
     err.status = 403;
     err.code = PERMISSION_DENIED;
@@ -5196,11 +5196,7 @@ export const executeAssessmentGradeSkill = async ({
     throw err;
   }
   const respondentPreview = context.respondentPreview === true;
-  if (
-    !respondentPreview &&
-    !canManageForm(board, user) &&
-    user.auth !== "manager"
-  ) {
+  if (!respondentPreview && !canManageForm(board, user)) {
     const err = new Error(PERMISSION_DENIED);
     err.status = 403;
     err.code = PERMISSION_DENIED;
@@ -5698,8 +5694,7 @@ export const runAlterSkill = async ({
     : [];
   const attachmentTextBlock = attachmentsToSourceText(attachments);
   const chatMessages = [];
-  for (const m of (history || []).slice(-16)) {
-    if (!m?.content) continue;
+  for (const m of closeUnanswered(history).slice(-16)) {
     const role = m.role === "assistant" ? "assistant" : "user";
     chatMessages.push({
       role,

@@ -19,6 +19,8 @@ import {
   rowSummaryPointsToSession,
   withFormAiChatAttachmentPreviews,
 } from "../../src/services/formAiChat.js";
+import { filterSheetRowDataForViewer } from "../../src/services/altForms.js";
+import { previewOf, shownPreview } from "../../src/utils/aiChatPreview.js";
 
 describe("formAiChat helpers", () => {
   test("isAiChatFieldType", () => {
@@ -151,6 +153,27 @@ describe("formAiChat helpers", () => {
     expect(seen.payload.byField).toEqual({ t1: { comment: "근거가 분명합니다" } });
     expect(seen.content).toBe("### 탐구 내용\n근거가 분명합니다");
     expect(asked).toBe(mine);
+  });
+
+  test("전에 저장한 피드백의 미리보기에서 수준과 점수 줄을 뺀다", () => {
+    expect(shownPreview("### 탐구 내용\n- 탐구 루브릭: 우수 (3점)\n근거가 분명합니다\n- 점수: 3")).toBe("탐구 내용\n근거가 분명합니다");
+    expect(shownPreview("### 탐구 내용\n- 탐구 루브릭: 우")).toBe("탐구 내용");
+    expect(shownPreview("- 먼저 자료를 찾아 보세요")).toBe("- 먼저 자료를 찾아 보세요");
+  });
+
+  test("새 피드백의 미리보기는 글머리 표시 없이 저장해 의견이 그대로 보인다", () => {
+    const saved = previewOf("### 탐구 내용\n- 탐구 루브릭: 자료가 둘입니다");
+    expect(saved).toBe("탐구 내용\n탐구 루브릭: 자료가 둘입니다");
+    expect(shownPreview(saved)).toBe(saved);
+  });
+
+  test("응답에 담긴 요약도 같은 미리보기를 보인다", () => {
+    const form = { fields: [{ _id: "c1", type: "aiChat", permission: "respondent" }, { _id: "t1", type: "text", permission: "respondent" }] };
+    const data = { c1: { sessionId: "s", studentMessageCount: 1, lastMessagePreview: "### 탐구 내용\n- 점수: 3" }, t1: "- 답" };
+    expect(filterSheetRowDataForViewer(form, data)).toEqual({
+      c1: { sessionId: "s", studentMessageCount: 1, lastMessagePreview: "탐구 내용" },
+      t1: "- 답",
+    });
   });
 
   test("buildAssessmentGradeChatPayload keeps respondent byRubric and skips owner", () => {
