@@ -65,6 +65,14 @@ export const countBoardPosts = async (ctx, entry) => {
   return boardPostCounts(ctx.academyId, entry.board, ctx.user, entry.role);
 };
 
+/** 보드 하나의 활동 탭 활동 수(read_activity와 같은 규칙). 시험 deps에 없으면 null. */
+export const countBoardActivities = async (ctx, entry) => {
+  if (ctx.deps?.loadReadableBoards) return ctx.deps.countBoardActivities ? ctx.deps.countBoardActivities(entry) : null;
+  const { boardActivityPairs } = await import("./activityPairs.js");
+  const { visible } = await boardActivityPairs({ academyId: ctx.academyId, user: ctx.user, boards: [entry.board] });
+  return visible.length;
+};
+
 /** 글마다 작성자 말고 읽은 사람 수·내가 읽었는지(services/boardPostCounts.js postReaders, #1759). 시험 deps에 없으면 null. */
 export const countReaders = async (ctx, posts = []) => {
   if (!posts.length) return new Map();
