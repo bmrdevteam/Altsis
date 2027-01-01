@@ -11,6 +11,7 @@
  */
 
 import i18n from "i18n";
+import { shownLoginId } from "utils/personId";
 import { useEffect, useState } from "react";
 import { ALERT_ERROR } from "hooks/useAPIv2";
 
@@ -105,15 +106,17 @@ const UserListPopup = ({ title, setState, fetchUsers }: Props) => {
                   <span style={{ fontSize: "14px", fontWeight: 500 }}>
                     {u.userName}
                   </span>
-                  <span
-                    style={{
-                      fontSize: "13px",
-                      color: "var(--text-color-2)",
-                      marginLeft: "4px",
-                    }}
-                  >
-                    ({u.userId})
-                  </span>
+                  {shownLoginId(u) && (
+                    <span
+                      style={{
+                        fontSize: "13px",
+                        color: "var(--text-color-2)",
+                        marginLeft: "4px",
+                      }}
+                    >
+                      ({u.userId})
+                    </span>
+                  )}
                 </div>
               </div>
             ))}

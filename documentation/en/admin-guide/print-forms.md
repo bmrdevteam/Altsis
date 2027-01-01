@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-01d101511b6740d1 -->
+<!-- guide-source-ko: sha256-c9cba139b6d6d60d -->
 # Print forms, document numbers, and signatures
 
 Report cards, student record books, and certificates of enrollment are papers that go out in your school's name. You make them with print forms. This document covers drawing a form, setting the number and signature, and choosing who can issue it. For how to issue a document from a finished form, see [Issuing documents](../user-guide/docs.md).
@@ -141,7 +141,7 @@ A new print form is visible only to teachers, and only under “Live”. Student
 
 | Setting | At first | What it means |
 |---|---|---|
-| Visible to | Teachers only | Who can see this form. Students see only their own, and parents only their children's. |
+| Visible to | Teachers only | Who can see this form. Students see only their own, and parents only their children's. If a form is not open to parents, they do not see documents already issued from it either. |
 | View | Live | The tab students and parents see. Teachers always see both. |
 | Student/parent printing | On | Turn it off, and the “Print” button disappears for students and parents. |
 | Request | Off | Students and teachers request a document. It goes through approval. |

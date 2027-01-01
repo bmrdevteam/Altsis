@@ -54,6 +54,7 @@ import { boardPostCounts } from "../services/boardPostCounts.js";
 import { findLiveBoard } from "../services/liveFormBoard.js";
 import { loadLivePostBoard, loadReadablePost } from "../services/livePostBoard.js";
 import { boardAccess, boardAccessJudge } from "../services/boardAccess.js";
+import { boardRoster, boardRosterJudge } from "../services/parentRoster.js";
 import { defaultNameFor } from "../services/creatorLocale.js";
 import { loadLinkPreview } from "../services/linkPreview.js";
 import { fail, bodyOf } from "../messages/sentences.js";
@@ -226,11 +227,12 @@ export const search = async (req, res) => {
 
     // 열람 권한 필터링 + board 정보 추가
     const results = [];
+    const rosterOf = boardRosterJudge(req.user.academyId, req.user);
     for (const post of posts) {
       if (results.length >= 10) break;
       const { board, role } = boardMap.get(post.board.toString());
       if (canUserSeePost(post, req.user, role)) {
-        const postObj = post.toObject();
+        const postObj = { ...(await rosterOf(board)).post(post.toObject()) };
         postObj.boardName = board.name;
         results.push(postObj);
       }
@@ -403,6 +405,7 @@ export const find = async (req, res) => {
       // 보드 접근·글 열람 권한 확인
       const { post, board, role, error } = await loadReadablePost(req.user.academyId, req.params._id, req.user);
       if (error) return res.status(error.status).send(bodyOf(error));
+      const roster = await boardRoster(req.user.academyId, board, req.user);
 
       // 개인 읽음 기록 (작성자 제외·공개 글만, 목록 미리보기 skipRead 제외)
       if (
@@ -503,7 +506,7 @@ export const find = async (req, res) => {
                 .filter((f) => f.type !== "content" && f.type !== "docResponse")
                 .map((f) => ({ label: f.label, type: f.type }));
 
-              return res.status(200).send({ post: postObj, board });
+              return res.status(200).send({ post: roster.post(postObj), board: roster.board(board) });
             } else {
               logger.warn(`Merge: AltForm not found for sheet ${sheet._id}`);
             }
@@ -515,11 +518,11 @@ export const find = async (req, res) => {
           const postObj = post.toObject();
           postObj.content = stripMergeTags(body);
           postObj._mergeApplied = false;
-          return res.status(200).send({ post: postObj, board });
+          return res.status(200).send({ post: roster.post(postObj), board: roster.board(board) });
         }
       }
 
-      return res.status(200).send({ post, board });
+      return res.status(200).send({ post: roster.post(post), board: roster.board(board) });
     }
 
     /* RPosts */
@@ -586,7 +589,8 @@ export const find = async (req, res) => {
       return obj;
     });
 
-    return res.status(200).send({ posts: postsWithUnread, board });
+    const roster = await boardRoster(req.user.academyId, board, req.user);
+    return res.status(200).send({ posts: postsWithUnread.map(roster.post), board: roster.board(board) });
   } catch (err) {
     logger.error(err.message);
     return fail(res, 500, "serverError");
@@ -793,7 +797,8 @@ export const findReaders = async (req, res) => {
     const { post, board, error } = await loadReadablePost(req.user.academyId, req.params._id, req.user);
     if (error) return res.status(error.status).send(bodyOf(error));
 
-    const users = await getPostReaders(req.user.academyId, board, post);
+    const roster = await boardRoster(req.user.academyId, board, req.user);
+    const users = roster.list(await getPostReaders(req.user.academyId, board, post));
     return res.status(200).send({ users });
   } catch (err) {
     logger.error(err.message);

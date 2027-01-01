@@ -2,6 +2,7 @@ import i18n from "i18n";
 import { useMemo, useState } from "react";
 import style from "./altBoard.module.scss";
 import { formatApproverLabel, TApprovalApprover } from "utils/approvalLine";
+import { nameWithLoginId } from "utils/personId";
 import type { TBoard, TBoardMembers, TMemberUser } from "types/board";
 import { isSchoolManager } from "utils/schoolManager";
 import { isAccessListCustom } from "./formAccess";
@@ -198,7 +199,7 @@ export function ApprovalUserSearchInput({
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => pick(u)}
               >
-                {u.userName} ({u.userId})
+                {nameWithLoginId(u, " ")}
               </div>
             ))
           ) : (

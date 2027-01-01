@@ -72,6 +72,7 @@ import FieldRubricPanel, {
 import AssessmentResultBanner from "./AssessmentResultBanner";
 import FilePreviewModal from "./FilePreviewModal";
 import OrphanAnswers from "./OrphanAnswers";
+import { nameWithLoginId } from "utils/personId";
 import ApprovalCirculationPicker, {
   ApprovalUserSearchInput,
   CirculationUserChips,
@@ -1966,7 +1967,7 @@ const AltFormRenderer = ({
                           }));
                         }}
                       >
-                        {u.userName} ({u.userId})
+                        {nameWithLoginId(u, " ")}
                       </div>
                     ))}
                   </div>

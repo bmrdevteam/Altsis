@@ -329,9 +329,9 @@ const BoardChatTab = ({
     socket,
     roomId,
     setMessages,
-    onRoomRead: (userId, lastReadAt) => {
+    onRoomRead: (userId, lastReadAt, user) => {
       setReadParticipants((prev) =>
-        applyParticipantReadAt(prev, userId, lastReadAt)
+        applyParticipantReadAt(prev, userId, lastReadAt, user)
       );
     },
   });

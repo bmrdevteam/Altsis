@@ -37,6 +37,7 @@ import EmbedDialog from "components/markdown/EmbedDialog";
 import useRegisterAlterDocument from "hooks/useRegisterAlterDocument";
 import useSourceAlter from "hooks/useSourceAlter";
 import useSaveKey from "hooks/useSaveKey";
+import { nameWithLoginId } from "utils/personId";
 import useBoardPeople from "./useBoardPeople";
 import usePostEditGuard from "./usePostEditGuard";
 import { isSourceMode, TEditorMode } from "components/editorModes/editorModes";
@@ -821,7 +822,7 @@ const PostCreate = ({
     return userList
       .filter((u: any) => !existingIds.has(u.userId) && isSelectableUser(u) && canTarget(u))
       .map((u: any) => ({
-        text: `${u.userName}(${u.userId})`,
+        text: nameWithLoginId(u),
         value: JSON.stringify({
           user: u._id,
           userId: u.userId,
@@ -1434,7 +1435,7 @@ const PostCreate = ({
                             fontSize: "13px",
                           }}
                         >
-                          <span style={postTargetCheck(board)(u) ? undefined : { color: "var(--status-error-text)" }} title={postTargetCheck(board)(u) ? undefined : t("compose.notMember")}>{u.userName}({u.userId}){postTargetCheck(board)(u) ? "" : ` · ${t("compose.notMember")}`}</span>
+                          <span style={postTargetCheck(board)(u) ? undefined : { color: "var(--status-error-text)" }} title={postTargetCheck(board)(u) ? undefined : t("compose.notMember")}>{nameWithLoginId(u)}{postTargetCheck(board)(u) ? "" : ` · ${t("compose.notMember")}`}</span>
                           <button
                             onClick={() => handleRemoveUser(u.userId)}
                             style={{
