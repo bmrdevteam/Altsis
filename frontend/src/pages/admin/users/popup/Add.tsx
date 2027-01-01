@@ -38,6 +38,7 @@ import Input from "components/input/Input";
 import Select from "components/select/Select";
 import { AccountGrade, PARENT_GRADE, accountFromGrade } from "../parentAccount";
 import Popup from "components/popup/Popup";
+import useCloseGuard from "components/popup/useCloseGuard";
 
 import _ from "lodash";
 import Table from "components/tableV2/Table";
@@ -100,6 +101,8 @@ function Add(props: Props) {
       google: "",
     },
   });
+
+  const { close } = useCloseGuard(props.setPopupAcitve, () => [schools, inputRef.current]);
 
   const addUserSchoolHandler = () => {
     if (selectedSchoolTextRef.current === "") return;
@@ -228,7 +231,7 @@ function Add(props: Props) {
 
   return (
     <Popup
-      setState={props.setPopupAcitve}
+      setState={close}
       style={{ maxWidth: "480px", width: "100%" }}
       closeBtn
       title={i18n.t("admin:users.add.title")}

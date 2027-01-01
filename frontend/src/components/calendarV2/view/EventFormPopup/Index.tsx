@@ -1,7 +1,8 @@
 import i18n from "i18n";
 import { weekdayLabel } from "i18n/format";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Popup from "components/popup/Popup";
+import useCloseGuard from "components/popup/useCloseGuard";
 import Input from "components/input/Input";
 import Textarea from "components/textarea/Textarea";
 import Button from "components/button/Button";
@@ -127,10 +128,9 @@ const Index = (props: Props) => {
     props.defaultValues?.notifySchool ?? false
   );
 
-  // 쓰던 일정이 있으면 다른 화면으로 가기 전에 묻는다. 저장하면 창이 닫혀 묻지 않는다.
-  const written = JSON.stringify([title, description, startDate, startTime, endDate, endTime, isAllDay, recurrenceType, recurrenceEndDate, daysOfWeek]);
-  const opened = useRef(written);
-  useLeaveGuard(() => written !== opened.current);
+  // 쓰던 일정이 있으면 창을 닫거나 다른 화면으로 가기 전에 묻는다. 저장하면 창이 닫혀 묻지 않는다.
+  const { close, isEdited } = useCloseGuard(props.setPopupActive, () => [title, description, startDate, startTime, endDate, endTime, isAllDay, recurrenceType, recurrenceEndDate, daysOfWeek]);
+  useLeaveGuard(isEdited);
 
   const { userCalendars, options: calendarOptions } = useCalendarChoices({
     schoolId: currentSchool?._id,
@@ -249,7 +249,7 @@ const Index = (props: Props) => {
 
   return (
     <Popup
-      setState={props.setPopupActive}
+      setState={close}
       style={{
         width: "480px",
         display: "flex",
@@ -270,7 +270,7 @@ const Index = (props: Props) => {
         <div className={style.footer}>
           <Button
             type="ghost"
-            onClick={() => props.setPopupActive(false)}
+            onClick={close}
           >
             {i18n.t("common:cal.cancel")}
           </Button>

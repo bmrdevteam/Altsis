@@ -22,6 +22,7 @@ import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import BoardTransferBar from "./BoardTransferBar";
 import BoardRoleGroups, { TBoardRole } from "./BoardRoleGroups";
 import Popup from "components/popup/Popup";
+import useCloseGuard from "components/popup/useCloseGuard";
 import Input from "components/input/Input";
 import Button from "components/button/Button";
 import Textarea from "components/textarea/Textarea";
@@ -113,6 +114,14 @@ const BoardManagePopup = ({
   const coverFileRef = useRef<File | null>(null);
   const coverUrlRef = useRef<string>("");
   const [coverRemoved, setCoverRemoved] = useState(false);
+
+  const idsOf = (people: TBoardMembers) => people.users.map((u) => u.userId).sort();
+  const { close } = useCloseGuard(setState, () => ({
+    name, description, notifEvents, chatEnabled, chatIcon, contentViewMode, coverColor, coverRemoved,
+    cover: coverFileRef.current?.name || coverUrlRef.current,
+    members: [members.groups, idsOf(members)],
+    writers: [writers.groups, idsOf(writers)],
+  }));
 
   useEffect(() => {
     const seasonId =
@@ -632,7 +641,7 @@ const BoardManagePopup = ({
 
   return (
     <Popup
-      setState={setState}
+      setState={close}
       title={t("manage.title")}
       closeBtn
       contentScroll
@@ -658,7 +667,7 @@ const BoardManagePopup = ({
             )}
           </div>
           <div style={{ display: "flex", gap: "12px" }}>
-            <Button type="ghost" onClick={() => setState(false)}>
+            <Button type="ghost" onClick={close}>
               {t("manage.cancel")}
             </Button>
             <Button

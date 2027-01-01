@@ -16,6 +16,7 @@ import { useAuth } from "contexts/authContext";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 
 import Popup from "components/popup/Popup";
+import useCloseGuard from "components/popup/useCloseGuard";
 import Input from "components/input/Input";
 import Button from "components/button/Button";
 import Textarea from "components/textarea/Textarea";
@@ -47,6 +48,15 @@ const BoardCreatePopup = ({ setState, onSuccess }: Props) => {
   // 이미지 파일/URL은 보드 생성 후 업로드
   const coverFileRef = useRef<File | null>(null);
   const coverUrlRef = useRef<string>("");
+
+  const { close } = useCloseGuard(setState, () => ({
+    name,
+    description,
+    scope,
+    contentViewMode,
+    color: coverColorTouched && coverColor,
+    cover: coverFileRef.current?.name || coverUrlRef.current,
+  }));
 
   const seasonId = currentRegistration?.season || currentSeason?._id;
   const seasonLabel =
@@ -110,7 +120,7 @@ const BoardCreatePopup = ({ setState, onSuccess }: Props) => {
 
   return (
     <Popup
-      setState={setState}
+      setState={close}
       title={t("create.title")}
       closeBtn
       style={{ maxWidth: "500px", width: "100%" }}
@@ -118,7 +128,7 @@ const BoardCreatePopup = ({ setState, onSuccess }: Props) => {
         <div
           style={{ display: "flex", gap: "12px", justifyContent: "flex-end" }}
         >
-          <Button type="ghost" onClick={() => setState(false)}>
+          <Button type="ghost" onClick={close}>
             {t("manage.cancel")}
           </Button>
           <Button type="ghost" onClick={handleSubmit} disabled={isSubmitting}>
