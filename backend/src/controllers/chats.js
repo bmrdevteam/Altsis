@@ -29,7 +29,6 @@ import {
 import { findChatPeople, loadChatPartners } from "../services/chatPeople.js";
 import { boardChatLook } from "../services/boardChatIcon.js";
 import { boardAccessJudge } from "../services/boardAccess.js";
-import { isCourseTeacher, isMaker } from "../services/duty.js";
 import { boardRosterJudge } from "../services/parentRoster.js";
 import {
   emitChatEvent,
@@ -267,11 +266,18 @@ export const findBoardRooms = async (req, res) => {
     const enrollBySyl = new Map(
       enrollments.map((e) => [String(e.syllabus), String(e._id)])
     );
+    const userOid = String(req.user._id);
+
     const resolveCoursePath = (boardDoc) => {
       if (!boardDoc?.syllabus) return null;
       const sylId = String(boardDoc.syllabus);
       const syl = sylMap.get(sylId);
-      const isMentor = isMaker(req.user, syl?.user) || isCourseTeacher(req.user, syl);
+      const isMentor =
+        !!syl &&
+        (String(syl.user) === userOid ||
+          (syl.teachers || []).some(
+            (t) => String(t._id || t) === userOid
+          ));
       if (
         isMentor ||
         isSchoolManager(
@@ -420,7 +426,7 @@ export const updateRoom = async (req, res) => {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
-    const isCreator = isMaker(req.user, room.creator);
+    const isCreator = room.creator?.toString() === req.user._id.toString();
 
     if (room.type === "group") {
       // Name can be changed by any participant
@@ -503,7 +509,7 @@ export const addParticipants = async (req, res) => {
     }
 
     // Check invite permission
-    const isCreator = isMaker(req.user, room.creator);
+    const isCreator = room.creator?.toString() === req.user._id.toString();
     if (!isCreator && room.settings?.allowInvites === false) {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
@@ -583,7 +589,7 @@ export const removeParticipant = async (req, res) => {
     }
 
     // Only creator can remove participants
-    const isCreator = isMaker(req.user, room.creator);
+    const isCreator = room.creator?.toString() === req.user._id.toString();
     if (!isCreator) {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
@@ -726,7 +732,7 @@ export const deleteRoomByCreator = async (req, res) => {
     }
 
     // Check if user is creator (1:1은 먼저 말을 건 사람도 방을 닫을 수 없다)
-    if (room.type === "direct" || !isMaker(req.user, room.creator)) {
+    if (room.type === "direct" || room.creator.toString() !== req.user._id.toString()) {
       return res.status(403).send({ message: PERMISSION_DENIED });
     }
 
@@ -806,7 +812,7 @@ export const sendMessage = async (req, res) => {
 
     // Check chat permission for group chats
     if (room.type === "group") {
-      const isCreator = isMaker(req.user, room.creator);
+      const isCreator = room.creator?.toString() === req.user._id.toString();
       if (!isCreator && room.settings?.allowChat === false) {
         return res.status(403).send({ message: PERMISSION_DENIED });
       }
@@ -1300,7 +1306,7 @@ export const uploadChatFile = async (req, res) => {
 
     // Check chat permission for group chats
     if (room.type === "group") {
-      const isCreator = isMaker(req.user, room.creator);
+      const isCreator = room.creator?.toString() === req.user._id.toString();
       if (!isCreator && room.settings?.allowChat === false) {
         return res.status(403).send({ message: PERMISSION_DENIED });
       }

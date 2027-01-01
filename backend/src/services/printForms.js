@@ -81,6 +81,16 @@ export const canViewForm = async (academyId, user, form) => {
   return hasFormViewPermission(form, user, await getUserRole(academyId, user));
 };
 
+/**
+ * 이 양식의 발급본을 볼 수 있는지. 학부모로만 보는 사람(그 학생의 교사·학교 관리자·본인이 아닌)은 양식이 학부모에게 열려 있어야 한다.
+ * 지워진 양식은 열려 있는지 알 수 없어 보이지 않는다.
+ */
+export const canViewIssuesOf = (form, user, facts) => {
+  if (!facts) return false;
+  if (!facts.parent || facts.self || facts.manager || facts.teacher) return true;
+  return Boolean(form) && hasFormViewPermission(form, user, "parent");
+};
+
 export const ISSUE_VIEWS = Object.freeze(["live", "issued", "both"]);
 const MAX_STEPS = 10;
 const LABEL_MAX = 40;

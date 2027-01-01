@@ -35,7 +35,6 @@ import {
 import { sendAutoNotification, isBoardNotificationEnabled } from "../services/notifications.js";
 import { notices } from "../notices/catalog.js";
 import { boardAccess } from "../services/boardAccess.js";
-import { isCourseTeacher, isMaker } from "../services/duty.js";
 import { boardRoster, boardRosterJudge } from "../services/parentRoster.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import {
@@ -102,6 +101,8 @@ const attachSyllabusMeta = async (academyId, boardsOrBoard, user) => {
     enrollments.map((e) => [e.syllabus.toString(), e._id.toString()])
   );
 
+  const userOid = user._id.toString();
+
   const enriched = boards.map((board) => {
     const obj =
       board && typeof board.toObject === "function" ? board.toObject() : { ...board };
@@ -114,7 +115,10 @@ const attachSyllabusMeta = async (academyId, boardsOrBoard, user) => {
       return obj;
     }
     const classTitle = syl.classTitle || obj.name || "";
-    const isMentor = isMaker(user, syl.user) || isCourseTeacher(user, syl);
+    const isMentor =
+      !!syl &&
+      (syl.user?.toString() === userOid ||
+        (syl.teachers || []).some((t) => t._id?.toString() === userOid));
 
     const isManager = isSchoolManager(user, obj.school || obj.schoolId || syl?.school);
 

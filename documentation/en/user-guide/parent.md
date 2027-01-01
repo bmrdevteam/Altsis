@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-97c96276371a2d53 -->
+<!-- guide-source-ko: sha256-33dfd04db3436230 -->
 # What parents see
 
 With a parent account, you can see the school schedule, read your child's records and report cards, and hand in forms. You do not see everything. You see what the school has opened to you. This guide covers both what you can do and what you cannot.
@@ -95,6 +95,8 @@ A form that asks you to send money also shows a bank account. Press “Copy” t
 ## Read school posts and reach the teacher
 
 You read the school's posts in **Boards**. The list shows only the notice board and the boards the school added parents to. If you can comment on a post, remember that everyone on that board reads it. In an academy that uses Drive, press “⋮” at the top right of a board and choose “Received files” to see the files shared in its posts and chats.
+
+A board’s member list shows only the teachers and you. If the school has opened that board’s list to parents, you also see the names of the other members. Login IDs are never shown. When you mention someone with `@` or pick people to circulate a form to, you choose from the same list.
 
 There is no direct message on the parent screen. If something is urgent, a phone call reaches the teacher faster than the screen.
 
