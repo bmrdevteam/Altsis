@@ -14,6 +14,7 @@ import { particle } from "../../core/particle.js";
 import { sendDirectText } from "../../../services/directMessages.js";
 import { defineTool } from "../defineTool.js";
 import { wantsBoardWork } from "../lib/boardWork.js";
+import { isStudentCtx } from "../lib/readGate.js";
 import { describeRecipient, recipientParam, findRecipient, reloadRecipient } from "../lib/directRecipients.js";
 import { ambiguousCandidates, candidatePool } from "../lib/candidates.js";
 import { readChatMessage } from "../lib/savedRead.js";
@@ -247,6 +248,9 @@ const sendDirectMessage = defineTool({
         // 본인은 받는 사람 목록에서 빠진다. 못 찾았다고 하면 이름을 틀린 줄 알게 된다.
         if (isSelf(ctx.user, name)) {
           return { error: "INVALID_INPUT", summary: "본인에게는 1:1 메시지를 보낼 수 없습니다." };
+        }
+        if (found.parent && !isStudentCtx(ctx)) {
+          return { error: "INVALID_INPUT", summary: `「${name}」 계정은 정상으로 등록되어 있지만 학부모 전용 계정입니다. 1:1 메시지는 교사와 학생만 주고받습니다. 등록을 확인하라고 하지 말고 이 까닭을 말하세요. 학부모가 멤버인 보드에는 글을 올릴 수 있지만 그 보드의 멤버가 모두 읽습니다.` };
         }
         return { error: "NOT_FOUND", summary: `이번 학기에 등록된 사람 중 「${name}」${particle(name, "을/를")} 찾지 못했습니다.` };
       }

@@ -261,6 +261,16 @@ const saveActivity = async (ctx, target, mutate) => {
     .catch(() => {});
 };
 
+const sameInstant = (a, b) => String(a ? new Date(a).getTime() : "") === String(b ? new Date(b).getTime() : "");
+
+/** 이 값을 넣으면 시작이 마감보다 늦어지는가. 저장할 때 거절될 카드를 만들지 않고, 무엇과 어긋나는지 알린다. */
+const periodFits = (key) => (ctx, t, value) => {
+  const { openAt, closeAt } = t.form.settings || {};
+  if (!settleFormPeriod({ openAt, closeAt, [key]: value })) return "";
+  const other = key === "openAt" ? `마감이 ${showDateTime(closeAt, ctx)}` : `시작이 ${showDateTime(openAt, ctx)}`;
+  return `이 활동은 지금 ${other}입니다. 이 날짜(${showDateTime(value, ctx)})로 바꾸면 시작이 마감보다 늦어집니다. 사용자가 시작과 마감을 모두 말했으면 activity.period 하나로 함께 바꾸고, 하나만 말했으면 이 사실을 알리고 나머지 날짜를 물으세요.`;
+};
+
 const activitySetting = (key, extra) => ({
   target: "activity",
   area: "활동",
@@ -649,7 +659,8 @@ export const SETTINGS = [
       return v === undefined ? { error: "마감은 2026-12-20 18:00처럼 알려 주세요." } : { value: v };
     },
     show: showDateTime,
-    same: (a, b) => String(a ? new Date(a).getTime() : "") === String(b ? new Date(b).getTime() : ""),
+    same: sameInstant,
+    fits: periodFits("closeAt"),
   }),
   activitySetting("openAt", {
     id: "activity.openAt",
@@ -661,8 +672,33 @@ export const SETTINGS = [
       return v === undefined ? { error: "시작은 2026-12-14 09:00처럼 알려 주세요." } : { value: v };
     },
     show: showDateTime,
-    same: (a, b) => String(a ? new Date(a).getTime() : "") === String(b ? new Date(b).getTime() : ""),
+    same: sameInstant,
+    fits: periodFits("openAt"),
   }),
+  // 시작과 마감을 함께 옮기는 말. 하나씩 바꾸면 옮기는 사이에 기간이 뒤집혀 카드를 만들 수 없다.
+  {
+    ...activitySetting("closeAt", {}),
+    id: "activity.period",
+    label: "활동 기간",
+    aliases: ["활동기간", "응답기간", "제출기간"],
+    valueHint: "시작 ~ 마감(2026-12-14 09:00 ~ 2026-12-20 18:00, 한쪽이 없으면 「없음」)",
+    parse: (text, at) => {
+      const [from, to, ...rest] = String(text || "").split("~");
+      const openAt = parseSeoulDateTime(from, "start", at);
+      const closeAt = parseSeoulDateTime(to, "end", at);
+      if (to === undefined || rest.length || openAt === undefined || closeAt === undefined) return { error: "활동 기간은 2026-12-14 09:00 ~ 2026-12-20 18:00처럼 알려 주세요." };
+      const order = settleFormPeriod({ openAt, closeAt });
+      return order ? { error: `${order.message} 어느 날짜가 맞는지 물으세요.` } : { value: { openAt, closeAt } };
+    },
+    show: (value, at) => `${showDateTime(value?.openAt, at)} ~ ${showDateTime(value?.closeAt, at)}`,
+    read: (ctx, t) => ({ openAt: t.form.settings?.openAt ?? null, closeAt: t.form.settings?.closeAt ?? null }),
+    same: (a, b) => sameInstant(a?.openAt, b?.openAt) && sameInstant(a?.closeAt, b?.closeAt),
+    apply: (ctx, t, value) =>
+      saveActivity(ctx, t, (form) => {
+        if (!form.settings) form.settings = {};
+        Object.assign(form.settings, value);
+      }),
+  },
   activitySetting("allowResubmit", {
     id: "activity.allowResubmit",
     label: "제출 뒤 응답 수정 허용",

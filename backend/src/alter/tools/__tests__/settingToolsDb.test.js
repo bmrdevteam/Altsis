@@ -151,9 +151,25 @@ describe("활동 설정", () => {
     const saved = await AltForm(EVAL_ACADEMY).findById(rocket._id).lean();
     expect(new Date(saved.settings.closeAt).toISOString()).toBe("2099-12-20T09:00:00.000Z");
     expect(saved.settings.allowResubmit).toBe(true);
-    await expect(
-      change(teacher, { setting: "activity.openAt", value: "2099-12-25", target: "성경 통독" })
-    ).rejects.toThrow("시작 시각이 마감 시각보다 앞서야 합니다.");
+    const late = await change(teacher, { setting: "activity.openAt", value: "2099-12-25", target: "성경 통독" });
+    expect(late.plan.error).toBe("INVALID_INPUT");
+    expect(late.plan.summary).toContain("마감이 2099년 12월 20일 (일) 18:00");
+    expect(late.plan.summary).toContain("activity.period");
+  });
+
+  it("활동 기간은 시작과 마감을 함께 옮기고, 뒤집힌 기간은 카드를 만들지 않는다(174묶음)", async () => {
+    const wrong = await change(teacher, { setting: "activity.period", value: "2100-01-10 09:00 ~ 2100-01-05 18:00", target: "성경 통독" });
+    expect(wrong.plan.summary).toContain("시작 시각이 마감 시각보다 앞서야 합니다.");
+    // 마감(2099-12-20)보다 늦은 기간으로 통째로 옮긴다: 하나씩이면 시작을 먼저 바꿀 수 없다.
+    const { plan } = await change(teacher, { setting: "activity.period", value: "2100-01-04 09:00 ~ 2100-01-15", target: "성경 통독" });
+    expect(plan.summary).toContain("활동 기간: 없음 ~ 2099년 12월 20일 (일) 18:00 → 2100년 1월 4일 (월) 09:00 ~ 2100년 1월 15일 (금) 23:59.");
+    const saved = await AltForm(EVAL_ACADEMY).findById(rocket._id).lean();
+    expect(new Date(saved.settings.openAt).toISOString()).toBe("2100-01-04T00:00:00.000Z");
+    expect(new Date(saved.settings.closeAt).toISOString()).toBe("2100-01-15T14:59:00.000Z");
+    expect(saved.settings.allowResubmit).toBe(true);
+    expect((await change(teacher, { setting: "activity.period", value: "2100-01-04", target: "성경 통독" })).plan.error).toBe("INVALID_INPUT");
+    expect(matchSettings("「독서 감상문」 활동 기간을 1월 4일부터 15일까지로 바꿔 줘")[0].id).toBe("activity.period");
+    expect(matchSettings("학기 기간을 3월 2일부터로 바꿔 줘").map((one) => one.id)).not.toContain("activity.period");
   });
 
   it("남이 만든 활동은 관리자가 아니면 찾지도 바꾸지도 않는다", async () => {
