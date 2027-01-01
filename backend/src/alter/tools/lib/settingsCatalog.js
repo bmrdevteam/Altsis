@@ -680,7 +680,6 @@ export const SETTINGS = [
     ...activitySetting("closeAt", {}),
     id: "activity.period",
     label: "활동 기간",
-    aliases: ["활동기간", "응답기간", "제출기간"],
     valueHint: "시작 ~ 마감(2026-12-14 09:00 ~ 2026-12-20 18:00, 한쪽이 없으면 「없음」)",
     parse: (text, at) => {
       const [from, to, ...rest] = String(text || "").split("~");
