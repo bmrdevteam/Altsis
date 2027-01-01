@@ -1436,9 +1436,9 @@
     "close": "Close",
     "again": "Try again",
     "written": "Recorded {{time}}",
-    "minutes": "Make minutes",
-    "making": "Making minutes…",
-    "made": "Turned into meeting minutes",
+    "notes": "Make notes",
+    "making": "Making notes…",
+    "made": "Notes are ready",
     "undo": "Undo",
     "place": "Click where to write",
     "error": {
@@ -1446,10 +1446,10 @@
       "noMic": "Could not find a microphone",
       "download": "Could not download",
       "failed": "Could not write it down",
-      "minutes": "Could not make minutes"
+      "notes": "Could not make notes"
     },
-    "minutesDoc": {
-      "agenda": "Agenda",
+    "notesDoc": {
+      "talked": "What we talked about",
       "decisions": "Decisions",
       "todos": "To-dos",
       "task": "To-do",
