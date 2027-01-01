@@ -31,6 +31,8 @@ export type TAltSheetRow = {
   _respondent?: string;
   _respondentId?: string;
   _respondentName?: string;
+  /** 낼 때의 학년과 반 */
+  _respondentClass?: { grade?: string; group?: string };
   /** 계정 없이 낸 응답. no는 접수번호 */
   _guest?: { no: number };
   data: Record<string, any>;

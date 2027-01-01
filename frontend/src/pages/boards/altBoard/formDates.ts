@@ -45,12 +45,12 @@ export const isDayKey = (value: unknown): value is string => typeof value === "s
 export const dayKeyWeekday = (key: string): number => utcDay(key).getUTCDay();
 
 /** 달력 날짜를 요일까지 적은 글(「2026. 12. 23. (수)」). */
-export const dayKeyLabel = (key: string): string =>
-  utcDay(key).toLocaleDateString(intlLocale(), { year: "numeric", month: "2-digit", day: "2-digit", weekday: "short", timeZone: "UTC" });
+export const dayKeyLabel = (key: string, locale: string = intlLocale()): string =>
+  utcDay(key).toLocaleDateString(locale, { year: "numeric", month: "2-digit", day: "2-digit", weekday: "short", timeZone: "UTC" });
 
 /** 여러 날짜를 늘어놓을 때의 짧은 글(「12. 23. (수)」). 올해(화면 시각)가 아닌 날짜에만 연도를 붙인다. */
-export const dayKeyBriefLabel = (key: string, thisYear: number = nowParts().year): string =>
-  utcDay(key).toLocaleDateString(intlLocale(), {
+export const dayKeyBriefLabel = (key: string, thisYear: number = nowParts().year, locale: string = intlLocale()): string =>
+  utcDay(key).toLocaleDateString(locale, {
     month: "2-digit",
     day: "2-digit",
     weekday: "short",

@@ -1596,7 +1596,6 @@
     "write": "Write",
     "viewAria": "View",
     "print": "Print",
-    "signature": "(signed)",
     "attachments": "Attachments",
     "missing": "Deleted question",
     "approval": "Approval",
@@ -1623,10 +1622,20 @@
       "receiptNo": "Receipt no.",
       "receivedAt": "Received",
       "receiptOf": "Title",
-      "issuer": "{{school}}"
+      "issuer": "{{school}}",
+      "name": "Name"
     },
     "sumOf": "{{label}} total",
-    "addSum": "Add total"
+    "addSum": "Add total",
+    "submitterClass": "Grade and class",
+    "word": {
+      "yes": "Yes",
+      "no": "No",
+      "grade": "Grade {{n}}",
+      "group": "Class {{n}}",
+      "approval": "Approval",
+      "signature": "(signed)"
+    }
   },
   "guest": {
     "title": "Accept without an account",

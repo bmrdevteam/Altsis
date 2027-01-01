@@ -4,6 +4,8 @@ type TRows = string[][];
 
 const cellText = (text: string) => text.replace(/<br\s*\/?>/gi, " ").replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").replace(/\\([^\w\s])/g, "$1").trim();
 
+const cellsOf = (line: string) => line.trim().replace(/^\|/, "").replace(/\|$/, "").split(/(?<!\\)\|/).map(cellText);
+
 const pipeTables = (markdown: string): TRows[] => {
   const tables: TRows[] = [];
   let rows: TRows | null = null;
@@ -13,7 +15,7 @@ const pipeTables = (markdown: string): TRows[] => {
       continue;
     }
     if (!rows) tables.push((rows = []));
-    const cells = line.trim().replace(/^\|/, "").replace(/\|$/, "").split(/(?<!\\)\|/).map(cellText);
+    const cells = cellsOf(line);
     if (!cells.every((cell) => /^:?-+:?$/.test(cell))) rows.push(cells);
   }
   return tables;
@@ -28,6 +30,37 @@ const htmlTables = (markdown: string): TRows[] => {
 };
 
 export const tablesIn = (markdown: string): TRows[] => [...pipeTables(markdown), ...htmlTables(markdown)].filter((rows) => rows.length > 0);
+
+/**
+ * 낸 「응답 문서」의 마크다운 표를 서류답게: 쓰지 않은 빈 줄을 빼고, 수만 적힌 열은 오른쪽으로 맞춘다.
+ * 쓰는 동안(isSubmitted가 아닐 때)에는 빈 줄을 남긴다.
+ */
+export const tidyAnswerTables = (markdown: string, isSubmitted: boolean): string => {
+  const lines = markdown.split("\n");
+  const made: string[] = [];
+  for (let at = 0; at < lines.length; ) {
+    let end = at;
+    while (end < lines.length && lines[end].trim().startsWith("|")) end += 1;
+    if (end - at < 3) {
+      end = Math.max(end, at + 1);
+      made.push(...lines.slice(at, end));
+      at = end;
+      continue;
+    }
+    const [head, rule, ...rows] = lines.slice(at, end);
+    const filled = rows.filter((row) => cellsOf(row).some(Boolean));
+    const kept = !isSubmitted ? rows : filled.length ? filled : rows.slice(0, 1);
+    const marks = rule.trim().replace(/^\|/, "").replace(/\|$/, "").split("|");
+    const isRule = marks.every((mark) => /^\s*:?-+:?\s*$/.test(mark));
+    const aligned = marks.map((mark, column) => {
+      const cells = filled.map((row) => cellsOf(row)[column] || "").filter(Boolean);
+      return !mark.includes(":") && cells.length && cells.every((cell) => numberIn(cell) !== null) ? " ---: " : mark;
+    });
+    made.push(head, isRule ? `|${aligned.join("|")}|` : rule, ...kept);
+    at = end;
+  }
+  return made.join("\n");
+};
 
 /** 표의 머리 줄에 있는 열 이름 */
 export const tableColumns = (markdown: string): string[] => Array.from(new Set(tablesIn(markdown).flatMap(([head]) => head).filter(Boolean)));

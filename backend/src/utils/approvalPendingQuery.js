@@ -30,6 +30,7 @@ export const anyPendingApprovalCondition = (fieldIds) => ({
 export const approverTodoProjection = (fieldIds) => ({
   form: 1,
   _respondentName: 1,
+  _respondentClass: 1,
   _respondentId: 1,
   _submittedAt: 1,
   createdAt: 1,
