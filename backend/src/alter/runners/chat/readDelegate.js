@@ -252,9 +252,7 @@ export const answerFromReads = async ({ prepared, skillGate, complete, reads, ru
       if (asked) return { text: asked.question, ask: asked, usage, toolNames: [...used, ...outs.map((one) => one.name)] };
       used.push(...outs.map((one) => one.name));
       links.push(...outs.flatMap(({ out }) => out?.links || []));
-      const peek = !reads.why;
-      const told = (reads.why || reads.letters) && !used.includes(readDirectMessages.name) ? await messagesFromMissing({ at, outs, tools: reads.tools, run, peek }) : "";
-      if (told && !peek) used.push(readDirectMessages.name);
+      const told = (reads.why || reads.letters) && !used.includes(readDirectMessages.name) ? await messagesFromMissing({ at, outs, tools: reads.tools }) : "";
       const read = [...outs.map(({ name, out }) => dataBlock("read_result", forModel(out || {}), { attrs: { name } })), told].filter(Boolean).join("\n\n");
       results.push(read);
       back(`${read}\n\n더 읽을 것이 있으면 <<<READ>>>로, 없으면 <<<ANSWER>>>로 답을 쓰세요.`);

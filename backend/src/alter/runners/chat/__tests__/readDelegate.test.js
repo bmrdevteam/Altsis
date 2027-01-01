@@ -202,28 +202,21 @@ describe("안 낸 학생이 보낸 1:1 메시지", () => {
     const ran = [];
     const run = async (tool, _ctx, args) => {
       ran.push([tool.name, args]);
-      return tool === readDirectMessages ? { count: 1, summary: "남구름: 사진을 다 못 찍었어요" } : { beside, summary: "빈 학생 1명" };
+      return { beside, summary: "빈 학생 1명" };
     };
     const { seen, complete } = says('<<<READ>>>\n[{"tool":"get_course_evaluations","args":{"course":"2학년 과학"}}]', "<<<ANSWER>>>\n남구름이 비어 있습니다.");
     const out = await answerFromReads({ prepared, complete, reads, run });
     return { ran, out, read: seen[1].messages.at(-1).content };
   };
 
-  test("까닭을 물으면 그 학생과의 대화만 함께 읽는다", async () => {
-    const { ran, out, read } = await ask();
-    expect(ran.slice(1)).toEqual([["read_direct_messages", { with: "id-남구름", days: 30 }]]);
-    expect(read).toContain("사진을 다 못 찍었어요");
-    expect(out.toolNames).toContain("read_direct_messages");
-  });
-
-  test("보낼 글을 쓰는 말이면 내용을 싣지 않고 메시지가 있다고만 알린다", async () => {
-    const { ran, read } = await ask({ message: "창의융합 계획서 안 낸 애들 이름 알려 주고 부모님께 보낼 문자도 하나 써 줘." });
+  test.each([WHY, "창의융합 계획서 안 낸 애들 이름 알려 주고 부모님께 보낼 문자도 하나 써 줘."])("그 학생과 나눈 메시지가 있다고만 알리고 내용은 싣지 않는다: %s", async (message) => {
+    const { ran, read } = await ask({ message });
     expect(ran).toHaveLength(1);
     expect(read).toContain("남구름 학생과 나눈 1:1 메시지가 있습니다");
-    expect(read).not.toContain("사진을 다 못 찍었어요");
+    expect(read).not.toContain("이서진");
   });
 
-  test("학교가 켜지 않았거나, 까닭을 묻지 않았거나, 대화가 없는 학생이면 읽지 않는다", async () => {
-    for (const given of [{ on: false }, { message: "내 수업 평가 현황 알려 줘" }, { beside: [{ name: "문새벽" }] }]) expect((await ask(given)).ran).toHaveLength(1);
+  test("학교가 켜지 않았거나, 현황만 물었거나, 대화가 없는 학생이면 알리지 않는다", async () => {
+    for (const given of [{ on: false }, { message: "내 수업 평가 현황 알려 줘" }, { beside: [{ name: "문새벽" }] }]) expect((await ask(given)).read).not.toContain("1:1 메시지가 있습니다");
   });
 });
