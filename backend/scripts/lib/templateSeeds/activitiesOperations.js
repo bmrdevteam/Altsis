@@ -3,7 +3,7 @@
  * (전교조 2026년 5월 조사, 교사 1,902명: 회계·품의·정산 60.4%, 채용 41.5%, 민원 39.8%, 시설·안전점검 35.9%).
  * 금액 기준이나 처리 기한은 학교마다 달라 칸에 넣지 않는다.
  */
-import { PRIVATE, REPEATED, REPLY, REQUIRED, approval, choice, field, guide, paper, table, when } from "./fields.js";
+import { PRIVATE, REPEATED, REPLY, REQUIRED, approval, choice, field, guide, paper, table, when, priced, total, difference, whenNotZero } from "./fields.js";
 
 const score = (label, minLabel, maxLabel) => field("scale", label, { ...REQUIRED, validation: { min: 1, max: 5, minLabel, maxLabel } });
 const check = (label) => choice("radio", label, ["이상 없음", "고쳐야 함", "해당 없음"], REQUIRED);
@@ -17,10 +17,11 @@ export const OPERATIONS_ACTIVITIES = Object.freeze({
     fields: [
       field("text", "품의 제목", REQUIRED),
       field("multiDate", "쓴 날", REQUIRED),
+      priced("쓴 내역", ["품목", "규격", "수량", "단가", "금액"], 4, REQUIRED),
       field("number", "품의한 금액(원)", REQUIRED),
-      field("number", "쓴 금액(원)", REQUIRED),
-      choice("radio", "품의와 견주면", ["같아요", "덜 썼어요", "더 썼어요"], REQUIRED),
-      field("textarea", "금액이 달라진 까닭", { ...REQUIRED, ...when("품의와 견주면", "덜 썼어요", "더 썼어요") }),
+      total("쓴 금액(원)", "쓴 내역", "금액", REQUIRED),
+      difference("남은 금액(원)", "품의한 금액(원)", "쓴 금액(원)"),
+      field("textarea", "금액이 달라진 까닭", { ...REQUIRED, ...whenNotZero("남은 금액(원)") }),
       choice("radio", "결제 방법", ["학교 카드", "계좌 이체", "먼저 내고 돌려받기"], REQUIRED),
       field("text", "돌려받을 사람", { ...REQUIRED, ...when("결제 방법", "먼저 내고 돌려받기") }),
       field("file", "영수증", REQUIRED),

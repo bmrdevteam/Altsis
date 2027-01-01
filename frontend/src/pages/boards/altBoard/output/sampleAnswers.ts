@@ -6,6 +6,8 @@ import type { TOutputField } from "utils/activityOutput/fill";
 import { outputWord } from "utils/activityOutput/locale";
 import { isSupportedLocale, DEFAULT_LOCALE } from "i18n/locale";
 import { todayKey } from "i18n/schoolTime";
+import type { TAltFormField } from "types/altForm";
+import { withCalculated } from "utils/activityCalc";
 
 const ROWS = 3;
 const cellsOf = (line: string) => (line.trim().startsWith("|") ? line.trim().slice(1, -1).split("|").map((cell) => cell.trim()) : null);
@@ -49,10 +51,10 @@ export const sampleAnswers = (fields: TOutputField[], locale: string = i18n.lang
     else if (field.type === "docResponse") {
       const document = sampleDocument(field.content || "", examples);
       data[field._id] = document.trim() ? document : answerOf(examples, field);
-    } else if (field.type === "userSelect") data[field._id] = { userName: approvers[0] };
+    } else if (field.type === "userSelect") data[field._id] = { userName: approvers[0], grade: "2", group: "1" };
     else if (field.type === "circulation") data[field._id] = [{ userName: approvers[1] }];
     else if (field.type === "multiDate") data[field._id] = [answerOf(examples, field) || todayKey()].flat();
     else data[field._id] = answerOf(examples, field);
   });
-  return { data, submitter, submitterClass: { grade: "2", group: "1" }, submittedAt: new Date().toISOString() };
+  return { data: withCalculated(fields as TAltFormField[], data), submitter, submitterClass: { grade: "2", group: "1" }, submittedAt: new Date().toISOString() };
 };

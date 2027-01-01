@@ -5,6 +5,7 @@ import { TAltForm, TAltFormField, TAssessmentData, TFormRubric } from "types/alt
 import { TAltSheetRow } from "types/altSheet";
 import { normalizeApprovalValue } from "utils/approvalLine";
 import { nameWithLoginId } from "utils/personId";
+import { pickedPersonText } from "utils/pickedPerson";
 import { getFieldRubrics } from "./FieldRubricPanel";
 
 export type TSummaryBarItem = {
@@ -127,7 +128,7 @@ const formatDisplayValue = (value: unknown, field: TAltFormField): string => {
   if (isEmptyValue(value)) return "";
   if (field.type === "userSelect" && typeof value === "object" && value) {
     const v = value as { user?: string; userName?: string; userId?: string };
-    return v.userName ? nameWithLoginId(v, " ") : String(v.user || "");
+    return v.userName ? pickedPersonText(v, " ") : String(v.user || "");
   }
   if (field.type === "circulation" && Array.isArray(value)) {
     return value

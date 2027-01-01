@@ -57,6 +57,7 @@ import ApprovalCirculationPicker, {
 } from "./ApprovalCirculationPicker";
 import { countFormQuestions } from "utils/formQuestions";
 import { nameWithLoginId, rowLoginId } from "utils/personId";
+import { pickedPersonText } from "utils/pickedPerson";
 import { NO_PRINT_CLASS, printArea } from "utils/printArea";
 import { shownStepLabel } from "utils/approvalStepLabel";
 import {
@@ -205,6 +206,9 @@ const SHEET_NON_EDITABLE_FIELD_TYPES = new Set([
   "drawing",
   "location",
 ]);
+
+/** 시트에서 고치지 않는 칸: 저마다의 화면에서 바꾸는 종류와 셈한 값 */
+const isFixedCell = (field: TAltFormField) => SHEET_NON_EDITABLE_FIELD_TYPES.has(field.type) || !!field.validation?.calc;
 
 const resolveViewMode = (
   formId: string,
@@ -696,7 +700,7 @@ const AltSheetView = ({
     }
 
     if (field?.type === "userSelect" && typeof value === "object") {
-      return value.userName ? nameWithLoginId(value) : "";
+      return value.userName ? pickedPersonText(value) : "";
     }
 
     if (field?.type === "circulation" && Array.isArray(value)) {
@@ -1405,7 +1409,7 @@ const AltSheetView = ({
     currentValue: string
   ) => {
     if (!canDeleteAnyRow) return;
-    if (SHEET_NON_EDITABLE_FIELD_TYPES.has(field.type)) return;
+    if (isFixedCell(field)) return;
     setEditingCell({ rowId, fieldId: field._id });
     // date는 표시용 포맷이 아니라 YYYY-MM-DD 원본을 편집
     setEditValue(currentValue || "");
@@ -1845,7 +1849,7 @@ const AltSheetView = ({
           !!editingRow && canEditPickCirculation(editingRow, field);
         const saveSubmittedFile =
           !!editingRow && canEditSubmittedFile(editingRow, field);
-        if (SHEET_NON_EDITABLE_FIELD_TYPES.has(field.type)) {
+        if (isFixedCell(field)) {
           if (savePickCirculation || saveSubmittedFile) {
             editableData[field._id] = Array.isArray(docEditData[field._id])
               ? docEditData[field._id]
@@ -1856,14 +1860,14 @@ const AltSheetView = ({
         if (!canDeleteAnyRow && field.permission === "owner") continue;
         editableData[field._id] = docEditData[field._id];
       }
-      await AltSheetRowAPI.UAltSheetRow({
+      const { row: saved } = await AltSheetRowAPI.UAltSheetRow({
         params: { _id: editingRowId },
         data: { data: editableData },
       });
       setRows((prev) =>
         prev.map((r) =>
           r._id === editingRowId
-            ? { ...r, data: { ...r.data, ...editableData } }
+            ? { ...r, data: { ...r.data, ...editableData, ...saved?.data } }
             : r
         )
       );
@@ -1886,7 +1890,7 @@ const AltSheetView = ({
       isEditing &&
       (canEditPickCirc ||
         canEditFile ||
-        (!SHEET_NON_EDITABLE_FIELD_TYPES.has(field.type) &&
+        (!isFixedCell(field) &&
           (canDeleteAnyRow || field.permission === "respondent")));
 
     // 편집 모드: 입력 필드 렌더링
@@ -2933,7 +2937,7 @@ const AltSheetView = ({
                   : cellValue;
 
               const canInlineEdit =
-                canEdit && !SHEET_NON_EDITABLE_FIELD_TYPES.has(field.type);
+                canEdit && !isFixedCell(field);
 
               return (
                 <td

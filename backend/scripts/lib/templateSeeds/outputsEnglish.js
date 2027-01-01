@@ -7,7 +7,7 @@ const school = (title) => [titled(title), rows(["School", "{@school}", "Date", "
 export const ENGLISH_OUTPUTS = Object.freeze({
   "activity-en-absence.json": [
     ...school("Absence Note"),
-    rows(["Student", "{Student name and grade}"], ["Type", "{Type[]}"], ["Date of absence", "{Date}", "Time"], ["Pick-up person", "{Who will pick up the student}"], ["Reason", "{Reason[]}"], "Details", ["Attached", "{Doctor's note or document}"], ["Office use", "{Attendance code[]}"]),
+    rows(["Student", undefined, "Grade", "{Student@class}"], ["Type", "{Type[]}"], ["Date of absence", "{Date}", "Time"], ["Pick-up person", "{Who will pick up the student}"], ["Reason", "{Reason[]}"], "Details", ["Attached", "{Doctor's note or document}"], ["Office use", "{Attendance code[]}"]),
     ...FAMILY,
   ],
   "activity-en-field-trip.json": [
@@ -15,19 +15,19 @@ export const ENGLISH_OUTPUTS = Object.freeze({
     heading("Trip details"),
     whole("Trip details"),
     heading("Student"),
-    rows(["Student", "{Student name and grade}"], ["Permission", "{Permission[]}"], ["Emergency", "{Emergency contact name and phone}"], ["Health needs", "{Allergies, medication or health needs}"], ["Medical care", "{Staff may get emergency medical care if I cannot be reached}", "Chaperone", "{Can you chaperone}"]),
+    rows(["Student", undefined, "Grade", "{Student@class}"], ["Permission", "{Permission[]}"], ["Emergency", "{Emergency contact name and phone}"], ["Health needs", "{Allergies, medication or health needs}"], ["Medical care", "{Staff may get emergency medical care if I cannot be reached}", "Chaperone", "{Can you chaperone}"]),
     ...FAMILY,
   ],
   "activity-en-health.json": [
     ...school("Health and Emergency Information"),
-    rows(["Student", "{Student name and grade}"], ["First contact", "{First contact (name, relationship, phone)}"], ["Second contact", "{Second contact (name, relationship, phone)}"], ["Pick-up", "{People allowed to pick up the student}"]),
+    rows(["Student", undefined, "Grade", "{Student@class}"], ["First contact", "{First contact (name, relationship, phone)}"], ["Second contact", "{Second contact (name, relationship, phone)}"], ["Pick-up", "{People allowed to pick up the student}"]),
     heading("Health"),
     rows(["Condition", "{Any health condition or allergy[]}"], ["What to do", "{Condition, signs to watch for and what to do}"], ["Medication", "{Medication taken at school}"], ["Doctor", "{Doctor and phone}"]),
     ...FAMILY,
   ],
   "activity-en-media-technology.json": [
     ...school("Media and Technology Agreement"),
-    rows(["Student", "{Student name and grade}"], ["Photos, videos", "{Photos and videos on school channels[]}"]),
+    rows(["Student", undefined, "Grade", "{Student@class}"], ["Photos, videos", "{Photos and videos on school channels[]}"]),
     heading("Device rules"),
     whole("Device rules"),
     rows(["Read together", "{We have read the device rules together}"]),
@@ -37,7 +37,7 @@ export const ENGLISH_OUTPUTS = Object.freeze({
   ],
   "activity-en-medication.json": [
     ...school("Medication Authorization"),
-    rows(["Student", "{Student name and grade}"], "Medication", ["Dose", "{Dose and how it is given}"], ["When", "{When to give it[]}"], ["Signs", "{Signs that it is needed}"], ["Dates", "{First and last day}"], ["Side effects", "{Side effects and allergies}"], ["Attached", "{Prescription label or doctor's order}"]),
+    rows(["Student", undefined, "Grade", "{Student@class}"], "Medication", ["Dose", "{Dose and how it is given}"], ["When", "{When to give it[]}"], ["Signs", "{Signs that it is needed}"], ["Dates", "{First and last day}"], ["Side effects", "{Side effects and allergies}"], ["Attached", "{Prescription label or doctor's order}"]),
     heading("Health office"),
     rows(["Review", "{Nurse review[]}"], "Log"),
     ...FAMILY,
@@ -69,7 +69,7 @@ export const ENGLISH_OUTPUTS = Object.freeze({
   "activity-en-support-referral.json": [
     stamps("Review"),
     titled("Student Support Referral"),
-    rows(["Student", "{Student name and grade}", "Referred by", "{@submitter}"], ["Concern", "{Area of concern[]}"], ["Observed", "{What you have seen, with dates}"], ["Strengths", "{Student strengths}"], ["Tried so far", "{What you have tried and what happened}"], ["Family", "{Family contacted[]}"], ["Status", "{Status[]}"], "Next steps"),
+    rows(["Student", undefined, "Grade", "{Student@class}"], ["Referred by", "{@submitter}"], ["Concern", "{Area of concern[]}"], ["Observed", "{What you have seen, with dates}"], ["Strengths", "{Student strengths}"], ["Tried so far", "{What you have tried and what happened}"], ["Family", "{Family contacted[]}"], ["Status", "{Status[]}"], "Next steps"),
     gap,
     sign("Signed: {@submitter}"),
     sign("Date: {@submittedAt}"),

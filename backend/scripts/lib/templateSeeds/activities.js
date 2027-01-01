@@ -12,29 +12,7 @@
  * 기한은 학교마다 달라 안내 칸에만 적는다(받은 학교가 고친다). 실제 학교·사람 이름은 넣지 않는다.
  */
 
-import {
-  REQUIRED,
-  REPLY,
-  PRIVATE,
-  field,
-  choice,
-  guide,
-  paper,
-  approval,
-  circulation,
-  when,
-  limit,
-  WEEKDAYS,
-  GRADES,
-  table,
-  REPEATED,
-  ONCE,
-  journal,
-  ASSESSED,
-  rubric,
-  graded,
-  GUARDIAN,
-} from "./fields.js";
+import { REQUIRED, REPLY, PRIVATE, field, choice, guide, paper, approval, circulation, when, limit, WEEKDAYS, GRADES, table, REPEATED, ONCE, journal, ASSESSED, rubric, graded, GUARDIAN, student, priced, total, nextActivity, STAFF_ONLY } from "./fields.js";
 import { OPERATIONS_ACTIVITIES } from "./activitiesOperations.js";
 import { CARE_ACTIVITIES } from "./activitiesCare.js";
 import { ENGLISH_ACTIVITIES } from "./activitiesEnglish.js";
@@ -62,14 +40,14 @@ export const ACTIVITY_TEMPLATES = Object.freeze({
     title: "지출 품의",
     description: "살 물품과 금액, 예산을 적어 결재를 받습니다.",
     category: "request",
-    settings: REPEATED,
+    settings: { ...REPEATED, ...nextActivity("지출 정산", "정산 쓰기", "approved", { 제목: "품의 제목", "물품과 금액": "쓴 내역", "합계(원)": "품의한 금액(원)" }) },
     fields: [
       field("text", "제목", REQUIRED),
       choice("select", "예산 항목", ["학교 운영비", "교육 활동비", "학생 활동비", "시설비", "기타"], REQUIRED),
       field("date", "필요한 날", REQUIRED),
       field("text", "구매처"),
-      paper("물품과 금액", table(["품목", "규격", "수량", "단가", "금액"], 4), REQUIRED),
-      field("number", "합계(원)", REQUIRED),
+      priced("물품과 금액", ["품목", "규격", "수량", "단가", "금액"], 4, REQUIRED),
+      total("합계(원)", "물품과 금액", "금액", REQUIRED),
       field("textarea", "필요한 까닭", REQUIRED),
       choice("radio", "결제 방법", ["카드", "계좌 이체", "현금"], REQUIRED),
       field("file", "견적서"),
@@ -168,7 +146,7 @@ export const ACTIVITY_TEMPLATES = Object.freeze({
     title: "교외체험학습 신청서",
     description: "체험학습의 기간, 계획, 인솔자를 적어 학교의 허가를 받습니다.",
     category: "request",
-    settings: REPEATED,
+    settings: { ...REPEATED, ...nextActivity("교외체험학습 보고서", "보고서 쓰기", "approved", { 기간: "기간", 목적지: "다녀온 곳" }) },
     fields: [
       guide("- 떠나기 3일 전까지 냅니다.\n- 허가를 받은 뒤에 떠납니다.\n- 다녀와서 7일 안에 보고서를 냅니다.\n- 5일 이상이면 일주일에 한 번 담임과 통화합니다."),
       field("multiDate", "기간", REQUIRED),
@@ -301,19 +279,20 @@ export const ACTIVITY_TEMPLATES = Object.freeze({
   // ── 기록: 교직원
   "activity-counsel-record.json": {
     title: "상담 기록",
-    description: "상담한 내용과 다음에 할 일을 교사가 표에 바로 적습니다.",
+    description: "상담한 내용과 다음에 할 일을 적어 상담 기록지로 남깁니다.",
     category: "record",
-    settings: { directInputMode: true, showOwnResponse: false },
+    settings: REPEATED,
+    ...STAFF_ONLY,
     fields: [
-      field("date", "상담한 날", { ...PRIVATE, ...REQUIRED }),
-      field("text", "학생", { ...PRIVATE, ...REQUIRED }),
-      choice("select", "함께한 사람", ["학생", "보호자", "학생과 보호자", "동료 교사"], PRIVATE),
-      choice("select", "상담 방법", ["만나서", "전화", "화상", "글"], PRIVATE),
-      choice("multiSelect", "영역", ["공부", "진로·진학", "친구 관계", "학교생활", "마음 건강", "가정"], PRIVATE),
-      field("textarea", "나눈 이야기", { ...PRIVATE, ...REQUIRED }),
-      field("textarea", "다음에 할 일", PRIVATE),
-      field("date", "다음 상담", PRIVATE),
-      choice("select", "도움 요청", ["필요 없음", "상담 교사", "보건 교사", "외부 기관"], PRIVATE),
+      student("학생", REQUIRED),
+      field("date", "상담한 날", REQUIRED),
+      choice("select", "함께한 사람", ["학생", "보호자", "학생과 보호자", "동료 교사"]),
+      choice("select", "상담 방법", ["만나서", "전화", "화상", "글"]),
+      choice("multiSelect", "영역", ["공부", "진로·진학", "친구 관계", "학교생활", "마음 건강", "가정"]),
+      field("textarea", "나눈 이야기", REQUIRED),
+      field("textarea", "다음에 할 일"),
+      field("date", "다음 상담"),
+      choice("select", "도움 요청", ["필요 없음", "상담 교사", "보건 교사", "외부 기관"]),
     ],
   },
   "activity-accident.json": {
@@ -436,30 +415,36 @@ export const ACTIVITY_TEMPLATES = Object.freeze({
 });
 
 /** 활동 하나를 옮길 모양으로(templateConverter/boardActivity.js의 「템플릿」 쓰임이 내는 모양). 칸 번호는 순서대로 붙인다 */
-export const buildActivityPayload = ({ title, description, settings, fields, rubrics = [], locale }, output) => {
+export const buildActivityPayload = ({ title, description, settings, fields, rubrics = [], locale, members }, output) => {
   const ids = new Map(fields.map((one, index) => [one.label, `f${index + 1}`]));
   if (ids.size !== fields.length) throw new Error(`「${title}」: 이름이 같은 칸이 있습니다`);
   const idOf = (label) => {
-    if (!ids.has(label)) throw new Error(`「${title}」의 출력 양식: 「${label}」이라는 칸이 없습니다`);
+    if (!ids.has(label)) throw new Error(`「${title}」에 「${label}」이라는 칸이 없습니다`);
     return ids.get(label);
   };
+  const { next, ...kept } = settings;
   return {
     title,
     description,
-    fields: fields.map(({ when: shown, ...one }, order) => {
+    fields: fields.map(({ when: shown, whenNotZero, calc, ...one }, order) => {
       const source = shown && fields.find(({ label }) => label === shown.name);
       if (shown && !shown.answers.every((answer) => source?.options?.includes(answer))) throw new Error(`「${title}」의 「${one.label}」: 「${shown.name}」에 없는 답을 가리킵니다`);
       return {
         _id: `f${order + 1}`,
         ...one,
         order,
+        ...(calc ? { validation: { calc: Object.fromEntries(Object.entries(calc).map(([key, value]) => [key, ["field", "left", "right"].includes(key) ? idOf(value) : value])) } } : {}),
+        ...(whenNotZero
+          ? { displayCondition: { enabled: true, logic: "and", conditions: [{ fieldId: idOf(whenNotZero), operator: "isNotEmpty", value: "" }, { fieldId: idOf(whenNotZero), operator: "notEquals", value: "0" }] } }
+          : {}),
         ...(shown ? { displayCondition: { enabled: true, logic: "or", conditions: shown.answers.map((value) => ({ fieldId: ids.get(shown.name), operator: "equals", value })) } } : {}),
       };
     }),
     rubrics,
     approvalGroups: [],
     ...(output ? { output: renderOutput(output, idOf, locale) } : {}),
-    settings,
+    settings: { ...kept, ...(next ? { next: { ...next, map: Object.entries(next.map).map(([from, toLabel]) => ({ from: idOf(from), toLabel })) } } : {}) },
     kind: "form",
+    ...(members ? { members } : {}),
   };
 };

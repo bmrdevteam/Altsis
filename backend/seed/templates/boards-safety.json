@@ -494,33 +494,30 @@
       },
       {
         "title": "보건실 방문 기록",
-        "description": "방문한 학생의 증상과 처치, 보호자 연락을 표에 바로 적습니다.",
+        "description": "방문한 학생의 증상과 처치, 보호자 연락을 적습니다.",
         "fields": [
           {
             "_id": "f1",
-            "label": "날짜",
-            "type": "date",
+            "label": "학생",
+            "type": "userSelect",
             "required": true,
-            "permission": "owner",
-            "visibleToRespondent": false,
+            "validation": {
+              "people": "student"
+            },
             "order": 0
           },
           {
             "_id": "f2",
-            "label": "시각",
-            "type": "time",
+            "label": "날짜",
+            "type": "date",
             "required": true,
-            "permission": "owner",
-            "visibleToRespondent": false,
             "order": 1
           },
           {
             "_id": "f3",
-            "label": "학생",
-            "type": "text",
+            "label": "시각",
+            "type": "time",
             "required": true,
-            "permission": "owner",
-            "visibleToRespondent": false,
             "order": 2
           },
           {
@@ -537,8 +534,6 @@
               "마음이 힘듦",
               "기타"
             ],
-            "permission": "owner",
-            "visibleToRespondent": false,
             "order": 3
           },
           {
@@ -546,8 +541,6 @@
             "label": "상태",
             "type": "textarea",
             "required": false,
-            "permission": "owner",
-            "visibleToRespondent": false,
             "order": 4
           },
           {
@@ -563,8 +556,6 @@
               "상담",
               "병원 안내"
             ],
-            "permission": "owner",
-            "visibleToRespondent": false,
             "order": 5
           },
           {
@@ -578,8 +569,6 @@
               "병원",
               "응급 이송"
             ],
-            "permission": "owner",
-            "visibleToRespondent": false,
             "order": 6
           },
           {
@@ -592,18 +581,26 @@
               "연락함",
               "연락 안 됨"
             ],
-            "permission": "owner",
-            "visibleToRespondent": false,
             "order": 7
           }
         ],
         "rubrics": [],
         "approvalGroups": [],
         "settings": {
-          "directInputMode": true,
-          "showOwnResponse": false
+          "allowResubmit": true,
+          "allowMultipleResponses": true,
+          "showOwnResponse": true
         },
-        "kind": "form"
+        "kind": "form",
+        "members": {
+          "groups": {
+            "manager": true,
+            "teacher": true,
+            "student": false,
+            "parent": false
+          },
+          "users": []
+        }
       }
     ],
     "posts": [

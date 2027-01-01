@@ -2,11 +2,7 @@
  * 기본 보드 활동: 건강·학적·상담 예약과, 과목을 가리지 않는 수업 활동.
  * 서식의 근거: 투약 의뢰서와 증명서 신청서는 학교가 공개한 서식의 공통 칸, 수업 마무리 쪽지는 여러 나라에서 쓰는 exit ticket.
  */
-import { PRIVATE, REPEATED, REPLY, REQUIRED, WEEKDAYS, approval, choice, field, guide, limit, when } from "./fields.js";
-
-/** 교사가 표에 바로 적고 응답자에게 보이지 않는 기록 */
-const STAFF_ONLY = { directInputMode: true, showOwnResponse: false };
-const NOTE = { ...PRIVATE, ...REQUIRED };
+import { REPEATED, REPLY, REQUIRED, WEEKDAYS, approval, choice, field, guide, limit, when, student, STAFF_ONLY } from "./fields.js";
 
 export const CARE_ACTIVITIES = Object.freeze({
   "activity-medication.json": {
@@ -15,7 +11,7 @@ export const CARE_ACTIVITIES = Object.freeze({
     category: "request",
     settings: REPEATED,
     fields: [
-      field("text", "학생 이름과 반", REQUIRED),
+      student("학생", REQUIRED),
       field("text", "증상 또는 진단", REQUIRED),
       field("text", "약 이름", REQUIRED),
       field("text", "한 번에 먹는 양", REQUIRED),
@@ -32,18 +28,19 @@ export const CARE_ACTIVITIES = Object.freeze({
   },
   "activity-health-visit.json": {
     title: "보건실 방문 기록",
-    description: "방문한 학생의 증상과 처치, 보호자 연락을 표에 바로 적습니다.",
+    description: "방문한 학생의 증상과 처치, 보호자 연락을 적습니다.",
     category: "record",
-    settings: STAFF_ONLY,
+    settings: REPEATED,
+    ...STAFF_ONLY,
     fields: [
-      field("date", "날짜", NOTE),
-      field("time", "시각", NOTE),
-      field("text", "학생", NOTE),
-      choice("select", "증상", ["두통·발열", "복통·소화기", "호흡기", "다침", "피부·알레르기", "마음이 힘듦", "기타"], NOTE),
-      field("textarea", "상태", PRIVATE),
-      choice("multiSelect", "처치", ["휴식", "약", "상처 치료", "냉온 찜질", "상담", "병원 안내"], NOTE),
-      choice("select", "보낸 곳", ["수업 복귀", "조퇴", "병원", "응급 이송"], NOTE),
-      choice("radio", "보호자 연락", ["필요 없음", "연락함", "연락 안 됨"], NOTE),
+      student("학생", REQUIRED),
+      field("date", "날짜", REQUIRED),
+      field("time", "시각", REQUIRED),
+      choice("select", "증상", ["두통·발열", "복통·소화기", "호흡기", "다침", "피부·알레르기", "마음이 힘듦", "기타"], REQUIRED),
+      field("textarea", "상태"),
+      choice("multiSelect", "처치", ["휴식", "약", "상처 치료", "냉온 찜질", "상담", "병원 안내"], REQUIRED),
+      choice("select", "보낸 곳", ["수업 복귀", "조퇴", "병원", "응급 이송"], REQUIRED),
+      choice("radio", "보호자 연락", ["필요 없음", "연락함", "연락 안 됨"], REQUIRED),
     ],
   },
   "activity-certificate.json": {
@@ -90,7 +87,7 @@ export const CARE_ACTIVITIES = Object.freeze({
     category: "request",
     settings: { allowResubmit: true, showOwnResponse: true },
     fields: [
-      field("text", "학생 이름", REQUIRED),
+      student("학생", REQUIRED),
       field("date", "날짜", { ...REQUIRED, ...WEEKDAYS, ...limit(1) }),
       choice("radio", "시간", ["14:00", "14:30", "15:00", "15:30", "16:00", "16:30", "17:00", "17:30"], { ...REQUIRED, ...limit(1) }),
       choice("radio", "방법", ["만나서", "전화", "화상"], REQUIRED),

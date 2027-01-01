@@ -156,7 +156,8 @@ describe("올리기", () => {
       const saved = await stored(done.body.template._id);
       expect(JSON.stringify(saved)).not.toMatch(FILE_PEOPLE);
       expect(saved).not.toHaveProperty("localPeople");
-      expect(Object.keys(saved.payload).sort()).toEqual(["approvalGroups", "description", "fields", "kind", "rubrics", "settings", "title"]);
+      expect(Object.keys(saved.payload).sort()).toEqual(["approvalGroups", "description", "fields", "kind", "members", "rubrics", "settings", "title"]);
+      expect(saved.payload.members).toEqual({ groups: { manager: false, teacher: true, student: false, parent: false }, users: [] });
       // 결재 단계의 이름·방식은 남는다.
       const approval = saved.payload.fields.find((field) => field.type === "approval");
       expect(approval.approvalLine.steps).toEqual([{ order: 0, label: "담당", mode: "pick" }, { order: 1, label: "부장", mode: "fixed" }]);

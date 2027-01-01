@@ -5,7 +5,16 @@
     "title": "Absence Note",
     "prints": [
       "cb2d8a03cf28fde1",
-      "84d81813bc6510fc"
+      "84d81813bc6510fc",
+      "8cc36457e8496ddc"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "en",
+    "title": "Conference Sign-Up",
+    "prints": [
+      "9e1a8aa07906b454"
     ]
   },
   {
@@ -29,10 +38,19 @@
   {
     "kind": "boardActivity",
     "locale": "en",
+    "title": "Family Volunteer Sign-Up",
+    "prints": [
+      "26f78186dc7fd8e7"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "en",
     "title": "Field Trip Permission",
     "prints": [
       "81683aacb03d16d4",
-      "fb9aea0eeabf0b20"
+      "fb9aea0eeabf0b20",
+      "69dc78abdd0df1e9"
     ]
   },
   {
@@ -41,7 +59,8 @@
     "title": "Health and Emergency Information",
     "prints": [
       "a0e578955132b007",
-      "f25e9e0207b275e0"
+      "f25e9e0207b275e0",
+      "32c5629438f363ac"
     ]
   },
   {
@@ -60,7 +79,8 @@
     "title": "Media and Technology Agreement",
     "prints": [
       "33b2d5644b49844e",
-      "30ca036e12d4de72"
+      "30ca036e12d4de72",
+      "94630514440b3c4a"
     ]
   },
   {
@@ -70,7 +90,8 @@
     "prints": [
       "6f8a1a00a73a9c7c",
       "317e7b7436befcea",
-      "37e92288c9ab86e2"
+      "37e92288c9ab86e2",
+      "5bb37bb8b13860bc"
     ]
   },
   {
@@ -90,7 +111,8 @@
     "prints": [
       "4a0f26e50e8e0a62",
       "18f665089d2dfa95",
-      "d4e2bc3792194767"
+      "d4e2bc3792194767",
+      "7aa2d26f5f828591"
     ]
   },
   {
@@ -168,7 +190,8 @@
       "1abc31c7e036c442",
       "f226d3ea8dc4edea",
       "e08d2bd35ed9f754",
-      "34885656f87775d7"
+      "34885656f87775d7",
+      "a74e879804d54427"
     ]
   },
   {
@@ -179,7 +202,8 @@
       "ff3cdfdfeaddd66c",
       "dda7b0057ba9a1a4",
       "13c0ef3162ac023e",
-      "10e584f3567594d7"
+      "10e584f3567594d7",
+      "1c39cf3e16b66ee1"
     ]
   },
   {
@@ -253,6 +277,14 @@
   {
     "kind": "boardActivity",
     "locale": "ko",
+    "title": "보건실 방문 기록",
+    "prints": [
+      "65e54e1de3bc7262"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
     "title": "봉사활동 확인",
     "prints": [
       "d4c4143e5af1ac74",
@@ -268,7 +300,8 @@
     "prints": [
       "ef628125e034ad3f",
       "b94f726278c347ac",
-      "bc97ef65c1529cd9"
+      "bc97ef65c1529cd9",
+      "d8236737d8ea6a2d"
     ]
   },
   {
@@ -286,7 +319,8 @@
     "prints": [
       "a8d887945af1d0e7",
       "2ffca78fc8b7c424",
-      "af21c8a4ef49c8e0"
+      "af21c8a4ef49c8e0",
+      "fba7a222830e052d"
     ]
   },
   {
@@ -319,7 +353,8 @@
     "prints": [
       "aedb3a54e73faae2",
       "02c3d22fb32c3357",
-      "01465dffc50c2578"
+      "01465dffc50c2578",
+      "c51846fa2d9f9e77"
     ]
   },
   {
@@ -426,7 +461,8 @@
     "prints": [
       "eb7d373bc6083e65",
       "b653cad68258105f",
-      "2466016913094a01"
+      "2466016913094a01",
+      "62724c8e261726d7"
     ]
   },
   {
@@ -436,7 +472,8 @@
     "prints": [
       "3f02da09247a37f1",
       "625bb1e289f617af",
-      "5c3001035959d850"
+      "5c3001035959d850",
+      "f7f69ca71ecea2ad"
     ]
   },
   {
@@ -479,11 +516,20 @@
   {
     "kind": "boardActivity",
     "locale": "ko",
+    "title": "통학 차량 신청",
+    "prints": [
+      "17ac359b5c40ad84"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
     "title": "투약 의뢰서",
     "prints": [
       "17dd4f7f15da9c42",
       "b5c8962f7e1cd673",
-      "d002085c086f652d"
+      "d002085c086f652d",
+      "280257084e99fb40"
     ]
   },
   {
@@ -501,6 +547,14 @@
     "title": "필기·정리 노트",
     "prints": [
       "c8332104c4df0299"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "학부모 상담 예약",
+    "prints": [
+      "e1046637a51c71dc"
     ]
   },
   {
@@ -689,7 +743,8 @@
       "7176bde4d332ff19",
       "de53210f705a94af",
       "c2a5d813263fa935",
-      "c421e363e3fd1c92"
+      "c421e363e3fd1c92",
+      "99fc72a3d7928b6a"
     ]
   },
   {
@@ -704,7 +759,8 @@
       "b4bf6895e99c3781",
       "ddc868703af6355e",
       "59c2a4fda35c3652",
-      "ea4c51c86e448aaf"
+      "ea4c51c86e448aaf",
+      "1074bb55ef456195"
     ]
   },
   {
@@ -731,7 +787,8 @@
       "e851ef37e7f4d80e",
       "844046016b7ab492",
       "7835bb1cf6bc1370",
-      "5f772ff02444ed14"
+      "5f772ff02444ed14",
+      "451ceee8f8670a6e"
     ]
   },
   {
@@ -763,7 +820,8 @@
       "b1fcf20e19a2da22",
       "369f487526fde536",
       "25906a05bfaaf106",
-      "80f68ae3b6e93568"
+      "80f68ae3b6e93568",
+      "bbf26b195bc384e0"
     ]
   },
   {
@@ -798,7 +856,8 @@
       "72cbca5c50b0438b",
       "d83261fb1268fb31",
       "b07e0379ba52617c",
-      "1945a1e62653c274"
+      "1945a1e62653c274",
+      "0cfe87cf1209c22f"
     ]
   },
   {
@@ -812,7 +871,8 @@
       "71f4bb5090eff1e2",
       "713e21fed32504ad",
       "16400f32bbbbea6f",
-      "ba5598e4ad4d2336"
+      "ba5598e4ad4d2336",
+      "36799082c28e7b5c"
     ]
   },
   {

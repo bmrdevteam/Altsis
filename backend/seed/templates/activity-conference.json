@@ -12,9 +12,12 @@
     "fields": [
       {
         "_id": "f1",
-        "label": "학생 이름",
-        "type": "text",
+        "label": "학생",
+        "type": "userSelect",
         "required": true,
+        "validation": {
+          "people": "student"
+        },
         "order": 0
       },
       {

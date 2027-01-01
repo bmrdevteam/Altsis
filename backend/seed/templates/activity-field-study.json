@@ -129,7 +129,22 @@
     "settings": {
       "allowResubmit": true,
       "allowMultipleResponses": true,
-      "showOwnResponse": true
+      "showOwnResponse": true,
+      "next": {
+        "title": "교외체험학습 보고서",
+        "label": "보고서 쓰기",
+        "when": "approved",
+        "map": [
+          {
+            "from": "f2",
+            "toLabel": "기간"
+          },
+          {
+            "from": "f5",
+            "toLabel": "다녀온 곳"
+          }
+        ]
+      }
     },
     "kind": "form"
   }

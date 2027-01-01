@@ -19,9 +19,12 @@
       },
       {
         "_id": "f2",
-        "label": "Student name and grade",
-        "type": "text",
+        "label": "Student",
+        "type": "userSelect",
         "required": true,
+        "validation": {
+          "people": "student"
+        },
         "order": 1
       },
       {

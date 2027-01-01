@@ -4,7 +4,6 @@ import type { TExamples } from "./types";
 const PHONE = "555-0100";
 
 export const EN_ACTIVITIES: TExamples["fields"] = {
-  "Student name and grade": ["Riley Kim, Grade 7", "Jordan Lee, Grade 4", "Casey Park, Grade 9"],
   "Parent or guardian name": ["Taylor Kim", "Sam Lee", "Alex Park"],
   "Phone or email": [PHONE, "family@example.com", PHONE],
   // Attendance, trips, health
