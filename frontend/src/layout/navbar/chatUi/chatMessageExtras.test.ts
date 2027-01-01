@@ -178,8 +178,8 @@ describe("shownLastMessage: 방 목록의 마지막 글 미리보기", () => {
   const { shownLastMessage } = require("./chatMessageExtras");
   afterEach(() => i18n.changeLanguage("ko"));
 
-  test("한국어 화면은 저장된 글 그대로", () => {
-    expect(shownLastMessage("삭제된 메시지")).toBe("삭제된 메시지");
+  test("한국어 화면은 저장된 글 그대로, 지운 글은 대화 안과 같은 말로", () => {
+    expect(shownLastMessage("삭제된 메시지")).toBe(i18n.t("boards:chat.deleted"));
     expect(shownLastMessage("안녕하세요")).toBe("안녕하세요");
     expect(shownLastMessage(undefined)).toBe("");
   });

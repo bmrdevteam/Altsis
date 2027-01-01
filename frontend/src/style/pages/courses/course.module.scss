@@ -287,3 +287,11 @@
     color: var(--accent-3);
   }
 }
+
+/* 평가표·명단에 보일 학생이 없을 때 */
+.empty_students {
+  padding: 32px 12px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--text-color-2);
+}

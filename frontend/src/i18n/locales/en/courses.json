@@ -113,7 +113,7 @@
     "draftNone": "There were no empty cells for Alter's draft. Cells already written were left as they are.",
     "evalCsvFile": "{{title}}_evaluation_form.csv",
     "confirmDeleteWithEval": "Really delete it? Evaluations will be deleted too.",
-    "boardSettings": "Board settings",
+    "boardManage": "Manage board",
     "noMatch": "No students match."
   },
   "users": {

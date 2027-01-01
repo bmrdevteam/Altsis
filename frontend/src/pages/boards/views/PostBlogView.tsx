@@ -13,6 +13,7 @@ import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { openInNewTab } from "./openInNewTab";
 import Svg from "assets/svg/Svg";
 
+import { profileBackground } from "utils/avatarFallback";
 import style from "./postBlogView.module.scss";
 import surveyStyle from "../survey/survey.module.scss";
 import SurveyViewPopup from "../survey/SurveyViewPopup";
@@ -186,14 +187,9 @@ const PostStreamCard = ({
       <div className={style.authorRow}>
         <div
           className={style.authorAvatar}
-          style={
-            post.authorProfile
-              ? { backgroundImage: `url(${post.authorProfile})` }
-              : undefined
-          }
-        >
-          {!post.authorProfile && post.authorName?.charAt(0)}
-        </div>
+          style={profileBackground(post.authorProfile, post.authorName, post.author)}
+          aria-hidden
+        />
         <span>{post.authorName}</span>
         <span className={style.dot}>·</span>
         <span>{formatDate(post.createdAt)}</span>
@@ -424,16 +420,9 @@ const PostStreamCard = ({
                 >
                   <div
                     className={style.commentAvatar}
-                    style={
-                      comment.authorProfile
-                        ? {
-                            backgroundImage: `url(${comment.authorProfile})`,
-                          }
-                        : undefined
-                    }
-                  >
-                    {!comment.authorProfile && comment.authorName?.charAt(0)}
-                  </div>
+                    style={profileBackground(comment.authorProfile, comment.authorName, comment.author)}
+                    aria-hidden
+                  />
                   <div className={style.commentContent}>
                     <div>
                       <span className={style.commentAuthor}>
@@ -480,14 +469,9 @@ const PostStreamCard = ({
               <div className={style.commentInputRow}>
                 <div
                   className={style.commentAvatar}
-                  style={
-                    currentUser.profile
-                      ? { backgroundImage: `url(${currentUser.profile})` }
-                      : undefined
-                  }
-                >
-                  {!currentUser.profile && currentUser.userName?.charAt(0)}
-                </div>
+                  style={profileBackground(currentUser.profile, currentUser.userName, currentUser._id)}
+                  aria-hidden
+                />
                 <input
                   className={style.commentInput}
                   placeholder={replyTarget ? i18n.t("boards:blog.replyPlaceholder") : i18n.t("boards:blog.commentPlaceholder")}

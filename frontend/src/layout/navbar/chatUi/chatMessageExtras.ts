@@ -25,14 +25,14 @@ const FILE_PREVIEW = "[파일]";
 
 /**
  * 채팅방 목록의 마지막 글 미리보기. 저장 값은 그대로 두고 그릴 때만 본다:
- * 한국어 화면은 저장된 글 그대로, 다른 언어는 서버가 써 둔 고정 글(「삭제된 메시지」「[이미지]」「[파일] 이름」)만 사전의 글로.
+ * 지운 글 표시는 대화 안과 같은 사전의 글로. 그림·파일(「[이미지]」「[파일] 이름」)은 한국어 화면이면 저장된 글 그대로, 다른 언어는 사전의 글로.
  * 답장은 인용을 떼고 답장 글을 보인다(서버도 떼고 저장하지만 전에 저장한 방에는 남아 있다).
  */
 export function shownLastMessage(content?: string | null): string {
   const saved = String(content ?? "");
   const text = splitQuoteContent(saved).body.trim() || saved;
-  if ((i18n.language || "ko").startsWith("ko")) return text;
   if (text === DELETED_PREVIEW) return i18n.t("common:msgr.deleted");
+  if ((i18n.language || "ko").startsWith("ko")) return text;
   if (text === IMAGE_PREVIEW) return i18n.t("common:msgr.previewImage");
   if (text === FILE_PREVIEW) return i18n.t("common:msgr.previewFileOnly");
   if (text.startsWith(`${FILE_PREVIEW} `)) return i18n.t("common:msgr.previewFile", { name: text.slice(FILE_PREVIEW.length + 1) });

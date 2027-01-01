@@ -1,5 +1,5 @@
 import i18n from "i18n";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "contexts/authContext";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { TChatRoom, TChatUser } from "types/chat";
@@ -14,41 +14,39 @@ type Props = {
 };
 
 const NewChat = ({ onClose, onChatCreated }: Props) => {
-  const { currentUser, currentSchool, currentRegistration } = useAuth();
+  const { currentSchool, currentRegistration } = useAuth();
   const { ChatAPI } = useAPIv2();
 
   const [searchQuery, setSearchQuery] = useState("");
-  const [users, setUsers] = useState<TChatUser[]>([]);
+  /** 찾은 사람과, 무엇으로 찾은 것인지. 지금 조건의 답이 오기 전에는 「없습니다」를 보이지 않는다. */
+  const [found, setFound] = useState<{ key: string; users: TChatUser[] }>();
   const [selectedUser, setSelectedUser] = useState<TChatUser | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
 
-  const searchUsers = useCallback(
-    async (query: string) => {
-      setIsLoading(true);
-      try {
-        const { users } = await ChatAPI.RChatUsers({
-          query: {
-            q: query || undefined,
-            sid: currentSchool?.school || undefined,
-            seasonId: currentRegistration?.season || undefined,
-          },
-        });
-        setUsers(users);
-      } catch (err) {
-        ALERT_ERROR(err);
-      }
-      setIsLoading(false);
-    },
-    [currentSchool?.school, currentRegistration?.season]
-  );
+  const sid = currentSchool?.school || undefined;
+  const seasonId = currentRegistration?.season || undefined;
+  const searchKey = [sid, seasonId, searchQuery].join("|");
+  const users = found?.users ?? [];
+  const isSearching = found?.key !== searchKey;
 
   useEffect(() => {
-    const debounce = setTimeout(() => {
-      searchUsers(searchQuery);
+    let stale = false; // 늦게 온 앞 글자의 답이 지금 답을 덮지 않게
+    const debounce = setTimeout(async () => {
+      let next: TChatUser[] = [];
+      try {
+        const query = { q: searchQuery || undefined, sid, seasonId, direct: true };
+        next = (await ChatAPI.RChatUsers({ query })).users;
+      } catch (err) {
+        if (!stale) ALERT_ERROR(err);
+      }
+      if (!stale) setFound({ key: searchKey, users: next });
     }, 300);
-    return () => clearTimeout(debounce);
-  }, [searchQuery, searchUsers]);
+    return () => {
+      stale = true;
+      clearTimeout(debounce);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchKey]);
 
   const handleSelectUser = (user: TChatUser) => {
     setSelectedUser((prev) => (prev?._id === user._id ? null : user));
@@ -100,11 +98,13 @@ const NewChat = ({ onClose, onChatCreated }: Props) => {
 
         {/* Users List */}
         <div className={style.users_list}>
-          {isLoading ? (
-            <div className={style.loading}>{i18n.t("common:msgr.searching")}</div>
-          ) : users.length === 0 ? (
-            <div className={style.empty}>
-              {searchQuery ? i18n.t("common:msgr.noResults") : i18n.t("common:msgr.noUsers")}
+          {users.length === 0 ? (
+            <div className={isSearching ? style.loading : style.empty}>
+              {isSearching
+                ? i18n.t("common:msgr.searching")
+                : searchQuery
+                ? i18n.t("common:msgr.noResults")
+                : i18n.t("common:msgr.noUsers")}
             </div>
           ) : (
             users.map((user) => (

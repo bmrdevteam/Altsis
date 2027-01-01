@@ -97,20 +97,23 @@
     font-weight: 500;
 }
 
-.selectorActions {
-    display: flex;
-    gap: 12px;
-}
-
 .selectorActionBtn {
+    padding: 4px 0;
+    border: 0;
+    background: none;
+    font: inherit;
     font-size: 12px;
     color: var(--accent-3);
     cursor: pointer;
-    user-select: none;
 
-    &:hover {
+    &:hover:not(:disabled) {
         color: var(--accent-1);
         text-decoration: underline;
+    }
+
+    &:disabled {
+        opacity: 0.4;
+        cursor: default;
     }
 }
 
@@ -140,20 +143,14 @@
     &:hover {
         background-image: var(--hover-layer);
     }
-}
 
-.selectorItemSelected {
-}
-
-.selectorCheckbox {
-    width: 16px;
-    height: 16px;
-    min-width: 16px;
-    border-radius: 3px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: background-color 0.15s ease;
+    input {
+        width: 16px;
+        height: 16px;
+        margin: 0;
+        flex-shrink: 0;
+        accent-color: var(--primary-color);
+    }
 }
 
 .selectorItemTitle {

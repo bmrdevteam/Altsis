@@ -5,10 +5,7 @@ import { shownStepLabel } from "utils/approvalStepLabel";
 import style from "./altBoard/altBoard.module.scss";
 import Svg from "assets/svg/Svg";
 import Button from "components/button/Button";
-import {
-  getDeadlineRemainingLabel,
-  isDeadlineUrgent,
-} from "./altBoard/activityDeadline";
+import DeadlineLabel from "./altBoard/DeadlineLabel";
 
 export type TSchoolTodoItem = {
   kind: "approve" | "grade" | "outgoing" | "unsubmitted";
@@ -290,7 +287,6 @@ const BoardsActivityTodos = ({
               }
 
               // unsubmitted — 보드 내부 할 일(활동 카드) 메타와 맞춤
-              const deadlineLabel = getDeadlineRemainingLabel(item.closeAt);
               return (
                 <div
                   key={key}
@@ -338,17 +334,7 @@ const BoardsActivityTodos = ({
                           {unsubmittedBadgeLabel(item)}
                         </span>
                         <span>{item.boardTitle}</span>
-                        {deadlineLabel && (
-                          <span
-                            className={
-                              isDeadlineUrgent(item.closeAt)
-                                ? style.deadlineUrgent
-                                : undefined
-                            }
-                          >
-                            {deadlineLabel}
-                          </span>
-                        )}
+                        <DeadlineLabel closeAt={item.closeAt} />
                       </div>
                     </div>
                   </div>

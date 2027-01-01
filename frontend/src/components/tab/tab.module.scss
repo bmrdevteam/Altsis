@@ -112,6 +112,11 @@
     position: relative;
     font-family: "Pretendard";
     font-weight: 600;
+
+    &:focus-visible {
+      outline: 2px solid var(--primary-text-color);
+      outline-offset: -2px;
+    }
   }
 
   .tab_menu_item.active {

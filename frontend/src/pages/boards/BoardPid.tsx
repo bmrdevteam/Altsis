@@ -22,6 +22,7 @@ import style from "style/pages/enrollment.module.scss";
 import bStyle from "./boards.module.scss";
 
 import Svg from "assets/svg/Svg";
+import useMenuPanel from "components/floating/useMenuPanel";
 
 import { TBoard } from "types/board";
 import { isSchoolManager } from "utils/schoolManager";
@@ -68,8 +69,7 @@ const BoardPid = () => {
   const [showManagePopup, setShowManagePopup] = useState(false);
   const [showMemberListPopup, setShowMemberListPopup] = useState(false);
   const [showDuplicateFlow, setShowDuplicateFlow] = useState(false);
-  const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
-  const headerMenuRef = useRef<HTMLDivElement | null>(null);
+  const headerMenu = useMenuPanel();
 
   const isManager = isSchoolManager(
     currentUser,
@@ -182,20 +182,6 @@ const BoardPid = () => {
     }
   };
 
-  useEffect(() => {
-    if (!headerMenuOpen) return;
-    const onPointerDown = (e: MouseEvent) => {
-      if (
-        headerMenuRef.current &&
-        !headerMenuRef.current.contains(e.target as Node)
-      ) {
-        setHeaderMenuOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", onPointerDown);
-    return () => document.removeEventListener("mousedown", onPointerDown);
-  }, [headerMenuOpen]);
-
   const shouldStayOnBoard =
     searchParams.has("form") ||
     searchParams.has("sheet") ||
@@ -282,40 +268,41 @@ const BoardPid = () => {
           </div>
 
           <div className={bStyle.detailHeaderRight}>
-            <div className={bStyle.headerMenu} ref={headerMenuRef}>
+            <div className={bStyle.headerMenu}>
               <button
                 type="button"
+                ref={headerMenu.anchor}
                 className={bStyle.iconBtn}
                 title={t("detail.more")}
                 aria-label={t("detail.more")}
-                aria-expanded={headerMenuOpen}
+                aria-expanded={headerMenu.open}
                 aria-haspopup="menu"
-                onClick={() => setHeaderMenuOpen((v) => !v)}
+                onClick={headerMenu.toggle}
               >
                 <Svg type="verticalDots" width="18px" height="18px" />
               </button>
-              {headerMenuOpen && (
-                <div className={bStyle.headerActionMenu} role="menu">
+              {headerMenu.open && (
+                <div className={bStyle.headerActionMenu} role="menu" ref={headerMenu.panel} onKeyDown={headerMenu.onKeyDown}>
                   <button
                     type="button"
                     className={bStyle.headerActionItem}
                     role="menuitem"
                     onClick={() => {
-                      setHeaderMenuOpen(false);
+                      headerMenu.close();
                       setShowMemberListPopup(true);
                     }}
                   >
                     <Svg type="users" width="16px" height="16px" />
                     {t("detail.members")}
                   </button>
-                  <BoardMaterialsMenuItem boardId={board._id} onPick={() => setHeaderMenuOpen(false)} />
+                  <BoardMaterialsMenuItem boardId={board._id} onPick={headerMenu.close} />
                   {canManageBoard(board) && (
                     <button
                       type="button"
                       className={bStyle.headerActionItem}
                       role="menuitem"
                       onClick={() => {
-                        setHeaderMenuOpen(false);
+                        headerMenu.close();
                         setShowManagePopup(true);
                       }}
                     >
@@ -329,7 +316,7 @@ const BoardPid = () => {
                       className={`${bStyle.headerActionItem} ${bStyle.headerActionItemDanger}`}
                       role="menuitem"
                       onClick={() => {
-                        setHeaderMenuOpen(false);
+                        headerMenu.close();
                         handleLeaveBoard();
                       }}
                     >

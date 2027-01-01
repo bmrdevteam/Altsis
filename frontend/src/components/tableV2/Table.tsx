@@ -26,7 +26,8 @@ import {
   unflattenObject,
 } from "functions/functions";
 import useNarrow from "hooks/useNarrow";
-import useStickyEnd from "components/stickyEnd/useStickyEnd";
+import useStickyEnd, { actionColumnsAtEnd } from "components/stickyEnd/useStickyEnd";
+import { growTextCell } from "./growTextCell";
 import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
 import TableControls from "./TableControls";
 import TableCards, { hasCards, TCardSlot } from "./TableCards";
@@ -971,14 +972,7 @@ const Table = (props: Props) => {
                           >
                             <textarea
                               rows={1}
-                              onFocus={(e) => {
-                                e.currentTarget.style.height =
-                                  e.currentTarget.scrollHeight + "px";
-                                e.currentTarget.style.width = "100%"; // 최소 너비는 100%로 설정
-                                if (e.currentTarget.offsetWidth < 300) {
-                                  e.currentTarget.style.width = "300px"; // 최소 너비가 300px보다 작을 경우 300px로 조정
-                                }
-                              }}
+                              onFocus={(e) => growTextCell(e.currentTarget, actionColumnsAtEnd(props.header))}
                               onBlur={(e) => {
                                 e.currentTarget.style.height =
                                   e.currentTarget.scrollHeight + "px";
