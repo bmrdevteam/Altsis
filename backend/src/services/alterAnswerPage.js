@@ -25,6 +25,9 @@ const adminScreens = Object.fromEntries(
     { path: ({ school }) => `/admin/schools/${school._id}#${hash}`, open: (who) => Boolean(who.school?._id) && open(who), menuSaid: true },
   ]),
 );
+/** 설정 › Alter의 탭(frontend/src/pages/settings/settingsTab.ts ALTER_TABS). 학생과 소속 학교가 없는 계정에는 이 메뉴가 없다. */
+const ALTER_TABS = { 기억: "memory", 스킬: "skills", "예약 실행": "routine", "구글 연결": "connections", "AI 앱 연결": "mcp" };
+const hasAlterMenu = ({ school, registration }) => Boolean(school) && registration?.role !== "student";
 const SCREENS = {
   "수업›시간표": { path: "/courses#timetable" },
   "수업›수강 현황": { path: "/courses#enrolled" },
@@ -45,9 +48,7 @@ const SCREENS = {
   "설정›알림": { path: "/settings?tab=notification" },
   "설정›테마": { path: "/settings?tab=theme" },
   "설정›앱 설치": { path: "/settings?tab=app" },
-  "설정›Alter›기억": { path: "/settings?tab=memory" },
-  "설정›Alter›스킬": { path: "/settings?tab=skills" },
-  "설정›Alter›예약 실행": { path: "/settings?tab=routine" },
+  ...Object.fromEntries(Object.entries(ALTER_TABS).map(([name, tab]) => [`설정${STEP}Alter${STEP}${name}`, { path: `/settings?tab=${tab}`, open: hasAlterMenu }])),
   ...adminScreens,
 };
 

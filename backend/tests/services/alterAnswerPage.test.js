@@ -106,9 +106,15 @@ describe("메뉴 안쪽의 화면을 부른 이름(#3223 168·169묶음)", () =>
   test.each([
     ["기억", "/settings?tab=memory"],
     ["예약 실행", "/settings?tab=routine"],
+    ["스킬", "/settings?tab=skills"],
+    ["구글 연결", "/settings?tab=connections"],
+    ["AI 앱 연결", "/settings?tab=mcp"],
     ["알림", "/notifications"],
     ["알림 설정", "/settings?tab=notification"],
   ])("%s", (name, path) => expect(pageNamed(name, manager)?.path).toBe(path));
+  test("학생에게는 Alter 설정 메뉴가 없다", () => {
+    expect(pageNamed("기억", { ...manager, registration: { role: "student" } })).toBeNull();
+  });
   test("권한 설정은 학교 목록이 아니라 관리의 학기 탭이다", () => {
     expect(pageNamed("권한 설정", { ...manager, user: { auth: "admin" } })?.path).toBe("/admin/schools/s1#학기");
     expect(pageNamed("권한 설정", { ...manager, registration: { role: "student" } })).toBeNull();

@@ -302,7 +302,7 @@ export const delegatesDoc = async ({ prepared, complete } = {}) => {
 };
 
 /** 「학교 이름이랑 전화번호는 괄호로 비워 두고」에 아는 학교 이름을 채워 넣었다(2027-01-01 mixB30). 발신을 채우는 코드(withSender)도 이 표시를 보면 그대로 둔다. */
-const LEFT_BLANK = `교사가 비워 두라고 한 것은 아는 값이어도 채우지 않습니다. 학교 이름을 비우라고 했으면 인사말과 맺음 모두 이렇게 적습니다: ${SCHOOL_LEFT_BLANK}. 그런 말이 없으면 학교 이름은 평소대로 씁니다.`;
+const SENDING = `교사가 비워 두라고 한 것은 아는 값이어도 채우지 않습니다. 학교 이름을 비우라고 했으면 인사말과 맺음 모두 이렇게 적습니다: ${SCHOOL_LEFT_BLANK}. 그런 말이 없으면 학교 이름은 평소대로 씁니다. 보내는 사람의 직책이나 맡은 일(지도 교사, 담당 교사)은 교사가 말했을 때만 적고, 아니면 학교나 모임의 이름으로 맺습니다.`;
 
 /** 문서 스킬로 한 번 쓴다. 초안이 나오지 않았으면 null(부른 쪽이 에이전트로 한다). */
 const writeOne = async ({
@@ -323,7 +323,7 @@ const writeOne = async ({
   // 회의록의 「참석은 나랑 오세영」에서 「나」를 비워 두었다(mixB5). 공문의 「담당은 나고」도 그랬다(mixB14).
   const self = NAMES_SELF.includes(paperKindOf(message)) && prepared.ctx.user?.userName ? `지금 부탁하는 교사의 이름은 「${prepared.ctx.user.userName}」입니다. 교사가 「나」라고 한 사람은 이 이름을 그대로 적습니다(참석자·담당 칸도 같습니다). 말에 「나」가 없으면 이 이름을 넣지 않습니다.` : "";
   const bare = part ? "" : bareNote(message, Boolean(priorDocFromHistory(prepared.input.history, message)));
-  const talk = [LEFT_BLANK, official, self, bare, given, planned, turnFactsFor(prepared), talkOf(prepared.input), reader && `[읽는 사람에 맞게 쓰는 법]\n${reader}`].filter(Boolean).join("\n\n");
+  const talk = [SENDING, official, self, bare, given, planned, turnFactsFor(prepared), talkOf(prepared.input), reader && `[읽는 사람에 맞게 쓰는 법]\n${reader}`].filter(Boolean).join("\n\n");
   const told = withConversation(SKILL, prepared.ctx, talk);
   const ctx = bare ? { ...told, pageContext: { ...told.pageContext, askAnswered: true } } : told;
   try {
