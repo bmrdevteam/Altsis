@@ -522,7 +522,7 @@ export const CALENDAR_CATEGORIES = [
 ];
 
 const ALL_CATEGORIES_RE = /^(모두|전부|전체|다|모든\s*캘린더|모든\s*종류)(\s*보이기|\s*보이게)?$/;
-const EXCEPT_RE = /빼고|제외|말고|숨기|숨겨|끄|꺼|안\s*보/;
+const EXCEPT_RE = /빼고|제외|말고(?!사)|숨기|숨겨|끄|꺼|안\s*보/;
 
 /** "수강,담당" "수업만" "메모 빼고" "모두" → 보일 종류 키 목록. */
 export function parseShownCategories(text) {
