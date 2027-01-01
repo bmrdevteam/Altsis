@@ -20,13 +20,21 @@ export const assessmentScoreError = (form, byField) => {
   return "";
 };
 
+/** 수준을 고르지 않은 루브릭이 하나라도 있는가. 하나만 매겨도 점수가 생겨 나머지가 빈 채 확정됐다. 지워진 루브릭은 세지 않는다. */
+const missesRubric = (form, field, grade) => {
+  if (field.gradingMethod !== "rubric" || !field.rubricIds?.length) return false;
+  const live = field.rubricIds.map(String).filter((id) => (form.rubrics || []).some((r) => String(r.id) === id && r.levels?.length));
+  // 예전 채점은 첫 루브릭의 수준을 levelId 하나로 둔다
+  return live.some((id) => !grade.byRubric?.[id]?.levelId && !(grade.levelId && id === String(field.rubricIds[0])));
+};
+
 /** 사람이 채점할 항목 중 값이 없는 것의 이름. */
 export const ungradedFieldLabels = (form, assessment) =>
   (form?.fields || [])
     .filter((f) => MANUAL.has(f.gradingMethod))
     .filter((f) => {
       const g = assessment?.byField?.[fieldIdOf(f)];
-      return !g || (g.score === undefined || g.score === null) && !g.levelId;
+      return !g || (g.score === undefined || g.score === null) && !g.levelId || missesRubric(form, f, g);
     })
     .map((f) => f.label || "항목");
 

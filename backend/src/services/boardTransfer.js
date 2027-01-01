@@ -41,7 +41,8 @@ export const boardCreationAccess = async (academyId, user, school, seasonId) => 
   if (seasonId && !isId(seasonId)) return { allowed: false, isManager: false };
   const role = await getUserRoleInSeason(academyId, school.schoolId, user, seasonId);
   const permission = school.boardCreationPermission || { teacher: false, student: false };
-  return { allowed: !!role && !!permission[role], isManager: false };
+  // 참으로 저장된 것만: 저장된 문서에는 parent라는 함수가 있어 학부모가 늘 참으로 읽혔다
+  return { allowed: !!role && permission[role] === true, isManager: false };
 };
 
 /** 이름에서 주소 조각(slug)을 만든다. 그 학교에 같은 것이 있으면 숫자를 붙인다. */

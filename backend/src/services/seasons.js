@@ -96,7 +96,7 @@ const _hasPermission = (permission, userId, role) => {
       return exception.isAllowed;
     }
   }
-  return permission[role];
+  return permission[role] === true; // 문서의 parent 함수를 참으로 읽지 않는다
 };
 
 /**
