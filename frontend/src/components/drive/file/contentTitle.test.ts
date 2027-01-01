@@ -7,6 +7,7 @@ const book = (rows: string[][]) => bookOfTables([{ name: "시트1", rows }], "�
 
 test.each([
   ["제목이 첫 줄보다 먼저다", "document", "안내합니다\n\n## **바다** 여행\n\n글", "바다 여행"],
+  ["문서가 풀어 쓴 글자", "document", "# \\[시험\\] 1\\~3교시 **안내**", "[시험] 1~3교시 안내"],
   ["제목이 없으면 첫 줄", "document", "\n- 준비물을 챙깁니다\n- 물", "준비물을 챙깁니다"],
   ["빈 문서", "document", '<div data-page-setup="a4"></div>\n\n', ""],
   ["발표의 첫 쪽 제목", "slides", { text: "작은 글\n\n큰 제목", title: "큰  제목" }, "큰 제목"],
