@@ -41,6 +41,7 @@
     "settings": "Settings",
     "menu": "Menu",
     "signOut": "Sign out",
+    "signOutConfirm": "Sign out?",
     "changeSchool": "{{name}}, change school",
     "goals": {
       "setup": "Goal settings",
