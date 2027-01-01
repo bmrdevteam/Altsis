@@ -60,6 +60,10 @@
     max-height: calc(100vh - 200px);
   }
 
+  &.steady .content {
+    height: min(640px, calc(100vh - 200px));
+  }
+
   .content::-webkit-scrollbar {
     display: none;
   }
