@@ -134,7 +134,7 @@ const EditScreen = ({ item, mode, start, onSaved, onRename, onChanged, onGo }: P
         </>
       }
     >
-      <FileEditor ref={editor} mode={mode} content={start.content} title={item.name} onEdit={file.markEdited} onClose={file.onClose} />
+      <FileEditor ref={editor} mode={mode} content={start.content} title={item.name} onEdit={file.markEdited} onTakeBack={file.takeBack} onClose={file.onClose} />
       {leaving && (
         <LeaveDialog
           onClose={() => setLeaving(null)}

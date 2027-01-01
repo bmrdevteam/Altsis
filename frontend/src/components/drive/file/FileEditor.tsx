@@ -24,6 +24,7 @@ type Props = {
   content: TContent;
   title: string;
   onEdit: () => void;
+  onTakeBack?: (edits: number) => void;
   /** 고친 채로 칸이 사라질 때 마지막 내용 */
   onClose: (content: TContent) => void;
 };
@@ -112,7 +113,7 @@ const FileEditor = forwardRef<TFileHandle, Props>(({ mode, ...props }, ref) => {
   if (!isSourceMode(mode)) return <TextEditor ref={text} mode={mode} {...props} />;
   return (
     <RibbonHostProvider value={{ title: props.title.replace(/\.[^.]+$/, "") }}>
-      <SourceEditor ref={source} mode={mode} content={props.content} className={style.sourceEditor} focusOnOpen onEdit={props.onEdit} onClose={props.onClose} />
+      <SourceEditor ref={source} mode={mode} content={props.content} className={style.sourceEditor} focusOnOpen onEdit={props.onEdit} onTakeBack={props.onTakeBack} onClose={props.onClose} />
     </RibbonHostProvider>
   );
 });
