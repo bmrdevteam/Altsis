@@ -25,6 +25,7 @@ import {
   audienceLine,
   boardNames,
   chars,
+  countBoardActivities,
   countBoardPosts,
   countComments,
   countReaders,
@@ -240,8 +241,12 @@ export default defineTool({
     const found = picked.map((one) => ({ ...one, readers }));
     const where = scope.length === 1 ? `「${boardLabel(scope[0].board)}」 보드` : `볼 수 있는 보드 ${scope.length}곳`;
     // 화면 문서 탭은 최근 20개만 불러온다. 「전체 몇 건·안 읽은 몇 건」은 이 줄로 답한다(#1699).
-    const totals = scope.length === 1 ? await countBoardPosts(ctx, scope[0]) : null;
-    const totalLine = totals ? `\n이 보드 글 전체 ${totals.total}개, 그중 내가 안 읽은 글 ${totals.unread}개(문서 탭 배지와 같은 셈, 화면 목록에 불러온 글 수와 다를 수 있음).` : "";
+    // 활동은 글이 아니다: 글만 읽고 「활동이 0개」라고 단정해, 활동 탭의 수도 함께 준다.
+    const [totals, activities] = scope.length === 1 ? await Promise.all([countBoardPosts(ctx, scope[0]), countBoardActivities(ctx, scope[0])]) : [null, null];
+    const totalLine = [
+      totals ? `\n이 보드 글 전체 ${totals.total}개, 그중 내가 안 읽은 글 ${totals.unread}개(문서 탭 배지와 같은 셈, 화면 목록에 불러온 글 수와 다를 수 있음).` : "",
+      activities === null ? "" : `\n이 보드 활동 탭의 활동(설문·퀴즈 등)은 위 글과 따로 ${activities}개.`,
+    ].join("");
     const what = `${conditionWords(args, ctx)}${args.query ? `${quoteWith(args.query, "이/가")} 들어간 ` : ""}${args.withComments ? "댓글 달린 " : ""}글`;
     if (!found.length) {
       // 조사 고정: what은 늘 "글"로 끝난다.
