@@ -27,6 +27,8 @@ const FILTER_CHIPS: {
 
 type Props = {
   posts: TPost[];
+  /** 목록을 아직 읽는 중(글을 고치는 주소로 바로 들어왔을 때) */
+  loading: boolean;
   totalCount: number;
   keyword: string;
   onKeywordChange: (value: string) => void;
@@ -50,6 +52,7 @@ type Props = {
 
 const DocsSidebar = ({
   posts,
+  loading,
   totalCount,
   keyword,
   onKeywordChange,
@@ -216,7 +219,7 @@ const DocsSidebar = ({
             </button>
           );
         })}
-        {posts.length === 0 && !composingNew && (
+        {posts.length === 0 && !composingNew && !loading && (
           <p className={style.listEmpty}>
             {totalCount === 0
               ? t("docs.empty")

@@ -677,6 +677,8 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
         <div className={style.emptyState}>
           {t("view.noSheetAccess")}
         </div>
+      ) : isLoading && forms.length === 0 ? (
+        <div className={style.emptyState}>{t("activity.loading")}</div>
       ) : (
         <AltSheetView
           forms={forms}
