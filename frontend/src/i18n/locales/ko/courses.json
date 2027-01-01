@@ -93,7 +93,7 @@
   },
   "created": {
     "toList": "목록으로 이동",
-    "crumb": "개설한 수업 목록 / {{pid}}"
+    "crumb": "개설한 수업 목록 / {{name}}"
   },
   "enrolled": {
     "goMentoring": "담당 중인 수업입니다. 멘토링 페이지로 이동하시겠습니까?",
