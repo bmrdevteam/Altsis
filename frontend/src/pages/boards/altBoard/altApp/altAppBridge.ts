@@ -1,3 +1,5 @@
+import i18n from "i18n";
+
 /** 웹앱 iframe과 부모 창 사이의 요청 형식. 문서용 html-app에는 주입하지 않는다. */
 
 export const ALT_APP_REQUEST = "altsis-app-request";
@@ -67,7 +69,7 @@ export function buildAltAppGuestScript(token: string): string {
       if (!item) return;
       delete pending[data.requestId];
       if (data.ok) item.resolve(data.result);
-      else item.reject(new Error(data.message || "요청이 거절되었습니다."));
+      else item.reject(new Error(data.message || ${JSON.stringify(i18n.t("forms:app.frame.rejected"))}));
     }
     if (data.type === "${ALT_APP_EVENT}") {
       var key = (data.record && data.record.collection) + ":" + data.event;
@@ -81,7 +83,7 @@ export function buildAltAppGuestScript(token: string): string {
       var timer = setTimeout(function () {
         if (!pending[requestId]) return;
         delete pending[requestId];
-        reject(new Error("응답이 없습니다. 다시 시도해 주세요."));
+        reject(new Error(${JSON.stringify(i18n.t("forms:app.frame.noReply"))}));
       }, 15000);
       pending[requestId] = {
         resolve: function (value) { clearTimeout(timer); resolve(value); },

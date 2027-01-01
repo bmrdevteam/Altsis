@@ -954,6 +954,7 @@
       "connecting": "실시간 연결 중",
       "connected": "실시간 연결됨",
       "rejected": "요청이 거절되었습니다.",
+      "noReply": "응답이 없습니다. 다시 시도해 주세요.",
       "noApp": "앱이 없습니다.",
       "noPermission": "권한이 없습니다.",
       "cannotOpen": "파일을 열 수 없습니다.",

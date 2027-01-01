@@ -462,7 +462,7 @@
     "photo": "Photo",
     "confirmRemoveRepeatRow": "This row repeats data. Deleting it clears the repeat setting. Delete it?",
     "tooBig": "The images are too large to save. Remove or shrink an image.",
-    "imageUnreadable": "This image can’t be opened.",
+    "imageUnreadable": "This image cannot be opened.",
     "openError": "An error occurred while opening the form: {{message}}",
     "titleBeforeSave": "Enter a title before saving."
   },
@@ -633,7 +633,7 @@
     "openNew": "Open as a new document",
     "saveAndOpenNew": "Save, then open as a new document",
     "replaceConfirm": "Replace the current content with the opened file?",
-    "cannotOpen": "This file can't be opened here. Files you can open: {{kinds}}",
+    "cannotOpen": "This file cannot be opened here. Files you can open: {{kinds}}",
     "dropHere": "Drop to open",
     "files": {
       "document": "Word · Text",
@@ -659,16 +659,16 @@
     "searchable": "Show in search",
     "main": "Main web page",
     "mainReplace": "The main web page is now \"{{title}}\". Replace it with this one?",
-    "closed": "This link can't be opened."
+    "closed": "This link cannot be opened."
   },
   "sheet": {
     "sidePanel": "Sheet side panel",
     "sidePanelClose": "Close side panel",
     "loading": "Opening sheet…",
-    "engineFailed": "Couldn't open the sheet.",
+    "engineFailed": "Could not open the sheet.",
     "retry": "Try again",
-    "formatFailed": "This Excel file can't be read. Check whether it's password-protected.",
-    "downloadFailed": "Couldn't download the file.",
+    "formatFailed": "This Excel file cannot be read. Check whether it's password-protected.",
+    "downloadFailed": "Could not download the file.",
     "empty": "Empty sheet",
     "more": "Show {{n}} more rows",
     "sheets": "Sheets",
@@ -800,13 +800,13 @@
     "import": "Import PowerPoint",
     "pages": "Slide list",
     "engineFailed": "Could not open the slides.",
-    "formatFailed": "This PowerPoint file can't be read. Check whether it's password-protected.",
+    "formatFailed": "This PowerPoint file cannot be read. Check whether it's password-protected.",
     "show": "Present",
     "findImage": "Find pictures",
     "findWords": "Search words",
     "find": "Find",
     "findNone": "No pictures found.",
-    "findFailed": "Couldn't get the pictures.",
+    "findFailed": "Could not get the pictures.",
     "end": "End",
     "newPage": "New slide",
     "newPages": {
@@ -897,13 +897,13 @@
   "hwp": {
     "import": "Open Hangul file",
     "engineFailed": "Could not open the Hangul document.",
-    "formatFailed": "This Hangul file can't be read. Check whether it's password-protected.",
+    "formatFailed": "This Hangul file cannot be read. Check whether it's password-protected.",
     "locked": "This Hangul document is locked against editing. You can only read it.",
     "page": "Page {{at}} of {{count}}"
   },
   "site": {
     "import": "Load HTML",
-    "formatFailed": "This HTML file can't be read.",
+    "formatFailed": "This HTML file cannot be read.",
     "undo": "Undo",
     "redo": "Redo",
     "block": "Text style",
@@ -986,7 +986,7 @@
       "trying": "Previewing “{{name}}”. Click to apply.",
       "plain": "Basic",
       "now": "Current style: {{name}}",
-      "failed": "Couldn't change the style. Please try again.",
+      "failed": "Could not change the style. Please try again.",
       "moods": {
         "all": "All",
         "calm": "Calm",
