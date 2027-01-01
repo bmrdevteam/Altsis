@@ -83,13 +83,27 @@
   }
 }
 
+/* 넘치면 앞쪽이 가려지고 방금 한 말이 남는다 */
 .partial {
+  display: flex;
   flex: 4 1 0;
+  justify-content: flex-end;
   min-width: 0;
   overflow: hidden;
   color: var(--accent-3);
-  text-overflow: ellipsis;
   white-space: nowrap;
+
+  span {
+    flex-shrink: 0;
+    margin-right: auto;
+  }
+}
+
+/* 좁은 화면에서는 소리의 크기보다 듣고 있는 말이 먼저다 */
+@media (max-width: 600px) {
+  .strip[data-partial] .wave {
+    display: none;
+  }
 }
 
 .button {
