@@ -1,0 +1,1585 @@
+{
+  "format": "altsis-template",
+  "kind": "pack",
+  "locale": "en",
+  "version": 1,
+  "title": "U.S. Middle School Report Card",
+  "description": "Letter grades by quarter with effort, attendance and teacher comments",
+  "payload": {
+    "pack": "U.S. Middle School Report Card",
+    "language": "en",
+    "version": 1,
+    "formArchive": [
+      {
+        "label": "Student",
+        "dataType": "object",
+        "fields": [
+          {
+            "label": "Student Name",
+            "type": "input"
+          },
+          {
+            "label": "Student ID",
+            "type": "input"
+          },
+          {
+            "label": "Grade Level",
+            "type": "input"
+          },
+          {
+            "label": "Homeroom Teacher",
+            "type": "input"
+          },
+          {
+            "label": "School Year",
+            "type": "input"
+          },
+          {
+            "label": "Principal",
+            "type": "input"
+          }
+        ],
+        "authTeacher": "viewAndEditMyStudents",
+        "authStudent": "view",
+        "authParent": "undefined",
+        "authManager": "viewAndEdit"
+      },
+      {
+        "label": "Attendance",
+        "dataType": "array",
+        "fields": [
+          {
+            "label": "Period",
+            "type": "select",
+            "options": [
+              "Quarter 1",
+              "Quarter 2",
+              "Quarter 3",
+              "Quarter 4"
+            ]
+          },
+          {
+            "label": "Days Enrolled",
+            "type": "input-number"
+          },
+          {
+            "label": "Days Absent",
+            "type": "input-number"
+          },
+          {
+            "label": "Days Tardy",
+            "type": "input-number"
+          }
+        ],
+        "authTeacher": "viewAndEditMyStudents",
+        "authStudent": "view",
+        "authParent": "undefined",
+        "authManager": "viewAndEdit"
+      },
+      {
+        "label": "Work Habits",
+        "dataType": "array",
+        "fields": [
+          {
+            "label": "Habit",
+            "type": "select",
+            "options": [
+              "Follows directions",
+              "Works well with others",
+              "Finishes work on time",
+              "Shows respect",
+              "Keeps trying"
+            ]
+          },
+          {
+            "label": "Quarter 1",
+            "type": "select",
+            "options": [
+              "C",
+              "U",
+              "S",
+              "R"
+            ]
+          },
+          {
+            "label": "Quarter 2",
+            "type": "select",
+            "options": [
+              "C",
+              "U",
+              "S",
+              "R"
+            ]
+          },
+          {
+            "label": "Quarter 3",
+            "type": "select",
+            "options": [
+              "C",
+              "U",
+              "S",
+              "R"
+            ]
+          },
+          {
+            "label": "Quarter 4",
+            "type": "select",
+            "options": [
+              "C",
+              "U",
+              "S",
+              "R"
+            ]
+          }
+        ],
+        "authTeacher": "viewAndEditMyStudents",
+        "authStudent": "view",
+        "authParent": "undefined",
+        "authManager": "viewAndEdit"
+      },
+      {
+        "label": "Teacher Comments",
+        "dataType": "array",
+        "fields": [
+          {
+            "label": "Period",
+            "type": "select",
+            "options": [
+              "Quarter 1",
+              "Quarter 2",
+              "Quarter 3",
+              "Quarter 4"
+            ]
+          },
+          {
+            "label": "Comment",
+            "type": "input"
+          }
+        ],
+        "authTeacher": "viewAndEditMyStudents",
+        "authStudent": "view",
+        "authParent": "undefined",
+        "authManager": "viewAndEdit"
+      }
+    ],
+    "formEvaluation": [
+      {
+        "label": "Grade",
+        "type": "select",
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "F",
+          "P",
+          "I"
+        ],
+        "combineBy": "term",
+        "authOption": "editByTeacherAndStudentCanView"
+      },
+      {
+        "label": "Course Comment",
+        "type": "input",
+        "combineBy": "term",
+        "authOption": "editByTeacherAndStudentCanView"
+      }
+    ],
+    "forms": [
+      {
+        "type": "print",
+        "title": "Middle School Report Card",
+        "data": [
+          {
+            "id": "usm000000001",
+            "type": "paragraph",
+            "data": {
+              "text": "[School Name]",
+              "fontSize": "20px",
+              "fontWeight": 700,
+              "textAlign": "center"
+            }
+          },
+          {
+            "id": "usm000000002",
+            "type": "paragraph",
+            "data": {
+              "text": "Middle School Report Card",
+              "fontSize": "16px",
+              "fontWeight": 600,
+              "textAlign": "center"
+            }
+          },
+          {
+            "id": "usm000000003",
+            "type": "table",
+            "data": {
+              "columns": [
+                1,
+                2,
+                1,
+                2
+              ],
+              "table": [
+                [
+                  {
+                    "id": "usm000000003-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Student Name"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "usm000000003-c00000000002",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//Student//Student Name"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "usm000000003-c00000000003",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Student ID"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "usm000000003-c00000000004",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//Student//Student ID"
+                      }
+                    ]
+                  }
+                ],
+                [
+                  {
+                    "id": "usm000000003-c00000000005",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Grade Level"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "usm000000003-c00000000006",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//Student//Grade Level"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "usm000000003-c00000000007",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Homeroom Teacher"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "usm000000003-c00000000008",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//Student//Homeroom Teacher"
+                      }
+                    ]
+                  }
+                ],
+                [
+                  {
+                    "id": "usm000000003-c00000000009",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "School Year"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "usm000000003-c00000000010",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//Student//School Year"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "usm000000003-c00000000011",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Principal"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "usm000000003-c00000000012",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//Student//Principal"
+                      }
+                    ]
+                  }
+                ]
+              ]
+            }
+          },
+          {
+            "id": "usm000000004",
+            "type": "paragraph",
+            "data": {
+              "text": "Grades",
+              "fontSize": "16px",
+              "fontWeight": 600
+            }
+          },
+          {
+            "id": "usm000000005",
+            "type": "table",
+            "data": {
+              "columns": [
+                1.4,
+                2.6,
+                1,
+                1,
+                1,
+                1
+              ],
+              "table": [
+                [
+                  {
+                    "id": "usm000000005-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Subject"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "usm000000005-c00000000002",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Course"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "usm000000005-c00000000003",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Quarter 1"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "usm000000005-c00000000004",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Quarter 2"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "usm000000005-c00000000005",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Quarter 3"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "usm000000005-c00000000006",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Quarter 4"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  }
+                ],
+                [
+                  {
+                    "id": "usm000000005-c00000000007",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//Subject"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "usm000000005-c00000000008",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//Course"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "usm000000005-c00000000009",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//Quarter 1/Grade"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "usm000000005-c00000000010",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//Quarter 2/Grade"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "usm000000005-c00000000011",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//Quarter 3/Grade"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "usm000000005-c00000000012",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//Quarter 4/Grade"
+                      }
+                    ],
+                    "align": "center"
+                  }
+                ]
+              ],
+              "dataRepeat": {
+                "by": "{{schoolId}}//evaluation",
+                "index": 1,
+                "max": 0
+              },
+              "dataOrder": [
+                {
+                  "key": "usm000000005-s1",
+                  "by": "Subject",
+                  "priority": "",
+                  "order": "asc"
+                },
+                {
+                  "key": "usm000000005-s2",
+                  "by": "Course",
+                  "priority": "",
+                  "order": "asc"
+                }
+              ]
+            }
+          },
+          {
+            "id": "usm000000006",
+            "type": "paragraph",
+            "data": {
+              "text": "Quarter 1 Comments",
+              "fontSize": "14px",
+              "fontWeight": 600
+            }
+          },
+          {
+            "id": "usm000000007",
+            "type": "table",
+            "data": {
+              "columns": [
+                2,
+                6
+              ],
+              "table": [
+                [
+                  {
+                    "id": "usm000000007-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Course"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "usm000000007-c00000000002",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Comment"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  }
+                ],
+                [
+                  {
+                    "id": "usm000000007-c00000000003",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//Course"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "usm000000007-c00000000004",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//Quarter 1/Course Comment"
+                      }
+                    ]
+                  }
+                ]
+              ],
+              "fontSize": "12px",
+              "dataRepeat": {
+                "by": "{{schoolId}}//evaluation",
+                "index": 1,
+                "max": 0
+              },
+              "dataFilter": [
+                {
+                  "key": "usm000000007-f1",
+                  "by": "Quarter 1/Course Comment",
+                  "operator": "notEmpty",
+                  "value": ""
+                }
+              ]
+            }
+          },
+          {
+            "id": "usm000000008",
+            "type": "paragraph",
+            "data": {
+              "text": "Quarter 2 Comments",
+              "fontSize": "14px",
+              "fontWeight": 600
+            }
+          },
+          {
+            "id": "usm000000009",
+            "type": "table",
+            "data": {
+              "columns": [
+                2,
+                6
+              ],
+              "table": [
+                [
+                  {
+                    "id": "usm000000009-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Course"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "usm000000009-c00000000002",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Comment"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  }
+                ],
+                [
+                  {
+                    "id": "usm000000009-c00000000003",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//Course"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "usm000000009-c00000000004",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//Quarter 2/Course Comment"
+                      }
+                    ]
+                  }
+                ]
+              ],
+              "fontSize": "12px",
+              "dataRepeat": {
+                "by": "{{schoolId}}//evaluation",
+                "index": 1,
+                "max": 0
+              },
+              "dataFilter": [
+                {
+                  "key": "usm000000009-f1",
+                  "by": "Quarter 2/Course Comment",
+                  "operator": "notEmpty",
+                  "value": ""
+                }
+              ]
+            }
+          },
+          {
+            "id": "usm000000010",
+            "type": "paragraph",
+            "data": {
+              "text": "Quarter 3 Comments",
+              "fontSize": "14px",
+              "fontWeight": 600
+            }
+          },
+          {
+            "id": "usm000000011",
+            "type": "table",
+            "data": {
+              "columns": [
+                2,
+                6
+              ],
+              "table": [
+                [
+                  {
+                    "id": "usm000000011-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Course"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "usm000000011-c00000000002",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Comment"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  }
+                ],
+                [
+                  {
+                    "id": "usm000000011-c00000000003",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//Course"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "usm000000011-c00000000004",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//Quarter 3/Course Comment"
+                      }
+                    ]
+                  }
+                ]
+              ],
+              "fontSize": "12px",
+              "dataRepeat": {
+                "by": "{{schoolId}}//evaluation",
+                "index": 1,
+                "max": 0
+              },
+              "dataFilter": [
+                {
+                  "key": "usm000000011-f1",
+                  "by": "Quarter 3/Course Comment",
+                  "operator": "notEmpty",
+                  "value": ""
+                }
+              ]
+            }
+          },
+          {
+            "id": "usm000000012",
+            "type": "paragraph",
+            "data": {
+              "text": "Quarter 4 Comments",
+              "fontSize": "14px",
+              "fontWeight": 600
+            }
+          },
+          {
+            "id": "usm000000013",
+            "type": "table",
+            "data": {
+              "columns": [
+                2,
+                6
+              ],
+              "table": [
+                [
+                  {
+                    "id": "usm000000013-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Course"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "usm000000013-c00000000002",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Comment"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  }
+                ],
+                [
+                  {
+                    "id": "usm000000013-c00000000003",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//Course"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "usm000000013-c00000000004",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//evaluation//Quarter 4/Course Comment"
+                      }
+                    ]
+                  }
+                ]
+              ],
+              "fontSize": "12px",
+              "dataRepeat": {
+                "by": "{{schoolId}}//evaluation",
+                "index": 1,
+                "max": 0
+              },
+              "dataFilter": [
+                {
+                  "key": "usm000000013-f1",
+                  "by": "Quarter 4/Course Comment",
+                  "operator": "notEmpty",
+                  "value": ""
+                }
+              ]
+            }
+          },
+          {
+            "id": "usm000000014",
+            "type": "paragraph",
+            "data": {
+              "text": "Work Habits",
+              "fontSize": "16px",
+              "fontWeight": 600
+            }
+          },
+          {
+            "id": "usm000000015",
+            "type": "table",
+            "data": {
+              "columns": [
+                3,
+                1,
+                1,
+                1,
+                1
+              ],
+              "table": [
+                [
+                  {
+                    "id": "usm000000015-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Habit"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "usm000000015-c00000000002",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Quarter 1"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "usm000000015-c00000000003",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Quarter 2"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "usm000000015-c00000000004",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Quarter 3"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "usm000000015-c00000000005",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Quarter 4"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  }
+                ],
+                [
+                  {
+                    "id": "usm000000015-c00000000006",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//Work Habits//Habit"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "usm000000015-c00000000007",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//Work Habits//Quarter 1"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "usm000000015-c00000000008",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//Work Habits//Quarter 2"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "usm000000015-c00000000009",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//Work Habits//Quarter 3"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "usm000000015-c00000000010",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//Work Habits//Quarter 4"
+                      }
+                    ],
+                    "align": "center"
+                  }
+                ]
+              ],
+              "dataRepeat": {
+                "by": "{{schoolId}}//archive//Work Habits",
+                "index": 1,
+                "max": 0
+              }
+            }
+          },
+          {
+            "id": "usm000000016",
+            "type": "paragraph",
+            "data": {
+              "text": "Attendance",
+              "fontSize": "16px",
+              "fontWeight": 600
+            }
+          },
+          {
+            "id": "usm000000017",
+            "type": "table",
+            "data": {
+              "columns": [
+                1,
+                1,
+                1,
+                1
+              ],
+              "table": [
+                [
+                  {
+                    "id": "usm000000017-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Period"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "usm000000017-c00000000002",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Days Enrolled"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "usm000000017-c00000000003",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Days Absent"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "usm000000017-c00000000004",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Days Tardy"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  }
+                ],
+                [
+                  {
+                    "id": "usm000000017-c00000000005",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//Attendance//Period"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "usm000000017-c00000000006",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//Attendance//Days Enrolled"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "usm000000017-c00000000007",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//Attendance//Days Absent"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "usm000000017-c00000000008",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//Attendance//Days Tardy"
+                      }
+                    ],
+                    "align": "center"
+                  }
+                ]
+              ],
+              "dataRepeat": {
+                "by": "{{schoolId}}//archive//Attendance",
+                "index": 1,
+                "max": 0
+              },
+              "dataOrder": [
+                {
+                  "key": "usm000000017-s1",
+                  "by": "Period",
+                  "priority": "",
+                  "order": "asc"
+                }
+              ]
+            }
+          },
+          {
+            "id": "usm000000018",
+            "type": "paragraph",
+            "data": {
+              "text": "Teacher Comments",
+              "fontSize": "16px",
+              "fontWeight": 600
+            }
+          },
+          {
+            "id": "usm000000019",
+            "type": "table",
+            "data": {
+              "columns": [
+                1,
+                6
+              ],
+              "table": [
+                [
+                  {
+                    "id": "usm000000019-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Period"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "usm000000019-c00000000002",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Comment"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  }
+                ],
+                [
+                  {
+                    "id": "usm000000019-c00000000003",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//Teacher Comments//Period"
+                      }
+                    ],
+                    "align": "center"
+                  },
+                  {
+                    "id": "usm000000019-c00000000004",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//Teacher Comments//Comment"
+                      }
+                    ]
+                  }
+                ]
+              ],
+              "dataRepeat": {
+                "by": "{{schoolId}}//archive//Teacher Comments",
+                "index": 1,
+                "max": 0
+              },
+              "dataOrder": [
+                {
+                  "key": "usm000000019-s1",
+                  "by": "Period",
+                  "priority": "",
+                  "order": "asc"
+                }
+              ]
+            }
+          },
+          {
+            "id": "usm000000020",
+            "type": "paragraph",
+            "data": {
+              "text": "Key",
+              "fontSize": "16px",
+              "fontWeight": 600
+            }
+          },
+          {
+            "id": "usm000000021",
+            "type": "table",
+            "data": {
+              "columns": [
+                1,
+                5
+              ],
+              "table": [
+                [
+                  {
+                    "id": "usm000000021-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "A"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "usm000000021-c00000000002",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "90–100"
+                    }
+                  }
+                ],
+                [
+                  {
+                    "id": "usm000000021-c00000000003",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "B"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "usm000000021-c00000000004",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "80–89"
+                    }
+                  }
+                ],
+                [
+                  {
+                    "id": "usm000000021-c00000000005",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "C"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "usm000000021-c00000000006",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "70–79"
+                    }
+                  }
+                ],
+                [
+                  {
+                    "id": "usm000000021-c00000000007",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "D"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "usm000000021-c00000000008",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "60–69"
+                    }
+                  }
+                ],
+                [
+                  {
+                    "id": "usm000000021-c00000000009",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "F"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "usm000000021-c00000000010",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "0–59"
+                    }
+                  }
+                ],
+                [
+                  {
+                    "id": "usm000000021-c00000000011",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "P"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "usm000000021-c00000000012",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Pass"
+                    }
+                  }
+                ],
+                [
+                  {
+                    "id": "usm000000021-c00000000013",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "I"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "usm000000021-c00000000014",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Incomplete"
+                    }
+                  }
+                ]
+              ],
+              "fontSize": "11px",
+              "width": 50
+            }
+          },
+          {
+            "id": "usm000000022",
+            "type": "table",
+            "data": {
+              "columns": [
+                1,
+                5
+              ],
+              "table": [
+                [
+                  {
+                    "id": "usm000000022-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "C"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "usm000000022-c00000000002",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Consistently"
+                    }
+                  }
+                ],
+                [
+                  {
+                    "id": "usm000000022-c00000000003",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "U"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "usm000000022-c00000000004",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Usually"
+                    }
+                  }
+                ],
+                [
+                  {
+                    "id": "usm000000022-c00000000005",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "S"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "usm000000022-c00000000006",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Sometimes"
+                    }
+                  }
+                ],
+                [
+                  {
+                    "id": "usm000000022-c00000000007",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "R"
+                    },
+                    "align": "center"
+                  },
+                  {
+                    "id": "usm000000022-c00000000008",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Rarely"
+                    }
+                  }
+                ]
+              ],
+              "fontSize": "11px",
+              "width": 50
+            }
+          },
+          {
+            "id": "usm000000023",
+            "type": "table",
+            "data": {
+              "columns": [
+                1.2,
+                2,
+                0.6,
+                1
+              ],
+              "table": [
+                [
+                  {
+                    "id": "usm000000023-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Family Signature"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "usm000000023-c00000000002",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "\n\n"
+                    }
+                  },
+                  {
+                    "id": "usm000000023-c00000000003",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Date"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f3f4f6"
+                  },
+                  {
+                    "id": "usm000000023-c00000000004",
+                    "type": "paragraph",
+                    "data": {
+                      "text": ""
+                    }
+                  }
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

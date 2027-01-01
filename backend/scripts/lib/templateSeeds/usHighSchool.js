@@ -52,8 +52,8 @@ const FINAL_GRADES = Object.freeze(["A", "B", "C", "D", "F", "P", "I", "W"]);
 const COURSE_LEVELS = Object.freeze(["Regular", "Honors", "AP", "Dual Enrollment"]);
 
 const input = (label) => ({ label, type: "input" });
-/** 학생이 볼 수 있는 기록 양식. 교사·관리자 권한은 학교가 정한다. */
-const record = (label, dataType, fields) => ({ label, dataType, fields, authTeacher: "undefined", authStudent: "view", authParent: "undefined", authManager: "undefined" });
+/** 학생이 볼 수 있는 기록 양식. 교사 권한은 학교가 정하고, 관리자는 적용한 날 바로 쓸 수 있게 연다. */
+const record = (label, dataType, fields) => ({ label, dataType, fields, authTeacher: "undefined", authStudent: "view", authParent: "undefined", authManager: "viewAndEdit" });
 
 /** @returns {object[]} 꾸러미의 기록 양식 */
 export const buildUsRecordForms = () => [

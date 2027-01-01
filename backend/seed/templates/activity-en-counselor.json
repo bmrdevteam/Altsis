@@ -1,0 +1,88 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "en",
+  "version": 1,
+  "title": "Counselor Request",
+  "description": "Students ask to meet a counselor at a time that works for them.",
+  "category": "request",
+  "payload": {
+    "title": "Counselor Request",
+    "description": "Students ask to meet a counselor at a time that works for them.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "How soon",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "Today",
+          "This week",
+          "Any time"
+        ],
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "Topic",
+        "type": "multiSelect",
+        "required": true,
+        "options": [
+          "Classes and grades",
+          "College or career",
+          "Friends",
+          "Family",
+          "Feelings",
+          "Something else"
+        ],
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "Best time",
+        "type": "multiSelect",
+        "required": true,
+        "options": [
+          "Before school",
+          "Lunch",
+          "Study period",
+          "After school"
+        ],
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "Anything you want to share first",
+        "type": "textarea",
+        "required": false,
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "Meeting time and place",
+        "type": "text",
+        "required": false,
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "Counselor notes",
+        "type": "textarea",
+        "required": false,
+        "permission": "owner",
+        "visibleToRespondent": false,
+        "order": 5
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "동료 평가",
+  "description": "친구의 결과물에서 좋은 점과 고칠 점을 근거를 들어 적습니다.",
+  "category": "lesson",
+  "payload": {
+    "title": "동료 평가",
+    "description": "친구의 결과물에서 좋은 점과 고칠 점을 근거를 들어 적습니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "평가할 친구 또는 모둠",
+        "type": "text",
+        "required": true,
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "주제가 분명하다",
+        "type": "scale",
+        "required": true,
+        "validation": {
+          "min": 1,
+          "max": 5,
+          "minLabel": "아니다",
+          "maxLabel": "그렇다"
+        },
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "근거가 충분하다",
+        "type": "scale",
+        "required": true,
+        "validation": {
+          "min": 1,
+          "max": 5,
+          "minLabel": "아니다",
+          "maxLabel": "그렇다"
+        },
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "이해하기 쉽다",
+        "type": "scale",
+        "required": true,
+        "validation": {
+          "min": 1,
+          "max": 5,
+          "minLabel": "아니다",
+          "maxLabel": "그렇다"
+        },
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "가장 좋았던 부분과 그 까닭",
+        "type": "textarea",
+        "required": true,
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "이렇게 바꾸면 더 좋겠어요",
+        "type": "textarea",
+        "required": true,
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "궁금한 점",
+        "type": "textarea",
+        "required": false,
+        "order": 6
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

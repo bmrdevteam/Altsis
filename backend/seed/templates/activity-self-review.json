@@ -28,7 +28,7 @@
         "_id": "f3",
         "label": "어려웠던 점과 해결한 방법",
         "type": "textarea",
-        "required": true,
+        "required": false,
         "order": 2
       },
       {

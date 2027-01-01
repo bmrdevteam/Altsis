@@ -1,0 +1,145 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "en",
+  "version": 1,
+  "title": "Expense Reimbursement",
+  "description": "Staff send receipts and follow approval and payment.",
+  "category": "request",
+  "payload": {
+    "title": "Expense Reimbursement",
+    "description": "Staff send receipts and follow approval and payment.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "Purpose",
+        "type": "text",
+        "required": true,
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "Purchase date",
+        "type": "multiDate",
+        "required": true,
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "Category",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Classroom supplies",
+          "Field trip",
+          "Professional development",
+          "Travel",
+          "Events",
+          "Other"
+        ],
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "Vendor",
+        "type": "text",
+        "required": true,
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "Total ($)",
+        "type": "number",
+        "required": true,
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "Approved before purchase",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "Why it could not wait",
+        "type": "text",
+        "required": true,
+        "order": 6,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f6",
+              "operator": "equals",
+              "value": "No"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f8",
+        "label": "Receipts",
+        "type": "file",
+        "required": true,
+        "order": 7
+      },
+      {
+        "_id": "f9",
+        "label": "Approval",
+        "type": "approval",
+        "required": true,
+        "approvalLine": {
+          "steps": [
+            {
+              "order": 0,
+              "label": "Department head",
+              "mode": "pick"
+            },
+            {
+              "order": 1,
+              "label": "Business office",
+              "mode": "pick"
+            }
+          ],
+          "circulation": {
+            "mode": "off",
+            "users": []
+          }
+        },
+        "order": 8
+      },
+      {
+        "_id": "f10",
+        "label": "Payment",
+        "type": "select",
+        "required": false,
+        "options": [
+          "In review",
+          "Approved",
+          "Paid",
+          "Returned"
+        ],
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 9
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "output": {
+      "content": "<div data-output-approval=\"f9\"></div>\n\n<h1 style=\"text-align: center\">Expense Reimbursement</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>School</p></th><td colwidth=\"228\"><p><span data-output=\"school\">School name</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Requested by</p></th><td colwidth=\"228\"><p><span data-output=\"submitter\">Submitted by</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Purpose</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f1\">Purpose</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Purchased</p></th><td colwidth=\"228\"><p><span data-output=\"field:f2\">Purchase date</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Vendor</p></th><td colwidth=\"228\"><p><span data-output=\"field:f4\">Vendor</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Category</p></th><td colwidth=\"228\"><p><span data-output=\"field:f3\">Category</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Total</p></th><td colwidth=\"228\"><p>$<span data-output=\"field:f5\">Total ($)</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Pre-approved</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f6\">Approved before purchase</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Reason</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f7\">Why it could not wait</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Attached</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f8\">Receipts</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Payment</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f10\">Payment</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: right\">Date: <span data-output=\"submittedAt\">Date submitted</span></p>"
+    },
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

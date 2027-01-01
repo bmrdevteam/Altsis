@@ -42,7 +42,7 @@
         "authTeacher": "undefined",
         "authStudent": "view",
         "authParent": "undefined",
-        "authManager": "undefined"
+        "authManager": "viewAndEdit"
       },
       {
         "label": "Academic Summary",
@@ -68,7 +68,7 @@
         "authTeacher": "undefined",
         "authStudent": "view",
         "authParent": "undefined",
-        "authManager": "undefined"
+        "authManager": "viewAndEdit"
       },
       {
         "label": "Transfer Credits",
@@ -98,7 +98,7 @@
         "authTeacher": "undefined",
         "authStudent": "view",
         "authParent": "undefined",
-        "authManager": "undefined"
+        "authManager": "viewAndEdit"
       }
     ],
     "formEvaluation": [

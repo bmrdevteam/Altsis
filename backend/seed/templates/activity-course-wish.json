@@ -1,0 +1,113 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "수강 희망 조사",
+  "description": "다음 학기에 듣고 싶은 과목을 순서대로 받아 개설할 수업을 정합니다.",
+  "category": "survey",
+  "payload": {
+    "title": "수강 희망 조사",
+    "description": "다음 학기에 듣고 싶은 과목을 순서대로 받아 개설할 수업을 정합니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "과목 안내",
+        "type": "content",
+        "required": false,
+        "content": "| 과목 | 어떤 과목인가요 | 학점 |\n| --- | --- | --- |\n| 과목 가 |   |   |\n| 과목 나 |   |   |\n| 과목 다 |   |   |\n| 과목 라 |   |   |",
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "학년",
+        "type": "select",
+        "required": true,
+        "options": [
+          "1학년",
+          "2학년",
+          "3학년"
+        ],
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "1지망",
+        "type": "select",
+        "required": true,
+        "options": [
+          "과목 가",
+          "과목 나",
+          "과목 다",
+          "과목 라"
+        ],
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "2지망",
+        "type": "select",
+        "required": true,
+        "options": [
+          "과목 가",
+          "과목 나",
+          "과목 다",
+          "과목 라"
+        ],
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "3지망",
+        "type": "select",
+        "required": true,
+        "options": [
+          "과목 가",
+          "과목 나",
+          "과목 다",
+          "과목 라"
+        ],
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "과목을 고른 까닭",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "진로와 이어져서",
+          "재미있어 보여서",
+          "잘할 수 있어서",
+          "더 배우고 싶어서"
+        ],
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "열렸으면 하는 과목",
+        "type": "text",
+        "required": false,
+        "order": 6
+      },
+      {
+        "_id": "f8",
+        "label": "과목 상담이 필요한가요",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "아니요",
+          "네"
+        ],
+        "order": 7
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "requiredMode": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

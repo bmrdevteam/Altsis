@@ -1,0 +1,112 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "통학 차량 신청",
+  "description": "타는 곳과 요일을 받아 노선과 자리를 정합니다.",
+  "category": "request",
+  "payload": {
+    "title": "통학 차량 신청",
+    "description": "타는 곳과 요일을 받아 노선과 자리를 정합니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "노선 안내",
+        "type": "content",
+        "required": false,
+        "content": "| 노선 | 정류장 | 아침 시각 |\n| --- | --- | --- |\n| 가 노선 |   |   |\n| 나 노선 |   |   |",
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "학생 이름과 반",
+        "type": "text",
+        "required": true,
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "노선",
+        "type": "select",
+        "required": true,
+        "options": [
+          "가 노선",
+          "나 노선"
+        ],
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "타는 정류장",
+        "type": "text",
+        "required": true,
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "아침에 타는 요일",
+        "type": "multiSelect",
+        "required": true,
+        "options": [
+          "월",
+          "화",
+          "수",
+          "목",
+          "금"
+        ],
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "오후에 타는 요일",
+        "type": "multiSelect",
+        "required": true,
+        "options": [
+          "월",
+          "화",
+          "수",
+          "목",
+          "금"
+        ],
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "정류장에 나오는 어른과 연락처",
+        "type": "text",
+        "required": true,
+        "order": 6
+      },
+      {
+        "_id": "f8",
+        "label": "차에서 알아 두어야 할 것",
+        "type": "textarea",
+        "required": false,
+        "order": 7
+      },
+      {
+        "_id": "f9",
+        "label": "배정",
+        "type": "select",
+        "required": false,
+        "options": [
+          "확인 중",
+          "배정함",
+          "대기"
+        ],
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 8
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "requiredMode": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}
