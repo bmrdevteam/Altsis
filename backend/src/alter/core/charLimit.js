@@ -107,3 +107,52 @@ export const statedLimit = (text, about) => {
   );
   return limit.real > limit.max ? `${fixed}\n\n${limit.name ? `「${limit.name}」 칸은` : "이 글은"} ${limit.real}자로, 말씀하신 ${limit.max}자를 넘습니다. 보내기 전에 줄여 주세요.` : fixed;
 };
+
+const QUOTED = /^>[ \t]?/;
+const saysCount = (line) => [...line.matchAll(COUNT)].some((m) => m[3] === CHARS);
+/** 답에 쓴 글의 글자 수. 인용 표시와 글자 수를 말한 줄은 붙여 넣을 글이 아니다. */
+const sizeOf = (lines, spaceless) => pastedLength(lines.filter((line) => !saysCount(line)).map((line) => line.replace(QUOTED, "")).join("\n"), spaceless);
+const isHead = (line) => HEADING.test(line);
+
+/** 답에서 한도를 정해 준 글이 든 줄들 [from, to). 칸 이름이 붙은 제목 아래이거나, 글 전체의 한도이고 인용으로 쓴 글이 하나뿐일 때 그 글. */
+const spanOf = (lines, one) => {
+  const head = lines.findIndex((line) => {
+    const name = isHead(line) ? squash(line.replace(/\([^)]*\)/g, "").replace(/^[#*\s]*\d+[.)]/, "")) : "";
+    return name.length > 1 && squash(one.clause).includes(name);
+  });
+  if (head >= 0) {
+    const next = lines.findIndex((line, at) => at > head && isHead(line));
+    return { name: lines[head].replace(/\([^)]*\)|[#*]/g, "").trim(), from: head, to: next < 0 ? lines.length : next };
+  }
+  if (one.boxed || isPart(one.clause, one.after)) return null;
+  const starts = lines.flatMap((line, at) => (QUOTED.test(line) && !QUOTED.test(lines[at - 1] || "") ? [at] : []));
+  if (starts.length !== 1) return null;
+  const end = lines.findIndex((line, at) => at > starts[0] && !QUOTED.test(line));
+  return { name: "", from: starts[0], to: end < 0 ? lines.length : end };
+};
+
+/**
+ * 문서가 아니라 답 안에 쓴 글의 글자 수: 모델이 적은 수를 센 수로 바꾸고, 한도를 넘은 글을 알린다.
+ * 약 150자인 신청 사유를 285자라고 적었다(2027-01-01 비교 측정).
+ * @returns {{ text: string, over: Array<{ name: string, max: number, real: number }>, sizes: number[] }} sizes: 센 수들
+ */
+export const countedAnswer = (answer, said) => {
+  const lines = String(answer || "").split("\n");
+  const over = [];
+  const sizes = [];
+  const limits = limitsIn(said);
+  const maxes = limits.map((one) => one.max);
+  for (const one of limits) {
+    const span = spanOf(lines, one);
+    if (!span) continue;
+    const real = sizeOf(lines.slice(span.from + (span.name ? 1 : 0), span.to), one.spaceless);
+    if (!real) continue;
+    sizes.push(real);
+    if (real > one.max) over.push({ name: span.name, max: one.max, real });
+    const until = span.name ? span.to : lines.length;
+    for (let at = span.name ? span.from : 0; at < until; at += 1) {
+      lines[at] = lines[at].replace(/(?<![\d,.])(\d[\d,]*)(\s*)(\p{L})([^\n]{0,8})/gu, (all, n, gap, unit, after) => (unit === CHARS && !isBound(after) && !maxes.includes(plain(n)) ? `${real}${gap}${unit}${after}` : all));
+    }
+  }
+  return { text: lines.join("\n"), over, sizes };
+};
