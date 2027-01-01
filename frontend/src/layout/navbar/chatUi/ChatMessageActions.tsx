@@ -1,6 +1,7 @@
 import i18n from "i18n";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import useEscapeLayer from "components/popup/useEscapeLayer";
 import Svg from "assets/svg/Svg";
 import { PRESET_REACTION_EMOJIS } from "./chatMessageExtras";
 import ChatMessageSheet from "./ChatMessageSheet";
@@ -92,15 +93,15 @@ const ChatMessageActions = ({
   const presetRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLDivElement | null>(null);
 
+  const closeAll = () => {
+    setMenuAnchor(null);
+    setPresetAnchor(null);
+    setConfirmDelete(false);
+  };
+  useEscapeLayer(closeAll, Boolean(menuAnchor || presetAnchor));
+
   useEffect(() => {
     if (!menuAnchor && !presetAnchor) return undefined;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setMenuAnchor(null);
-        setPresetAnchor(null);
-        setConfirmDelete(false);
-      }
-    };
     const onDown = (e: MouseEvent) => {
       const target = e.target as Node;
       if (
@@ -110,23 +111,11 @@ const ChatMessageActions = ({
       ) {
         return;
       }
-      setMenuAnchor(null);
-      setPresetAnchor(null);
-      setConfirmDelete(false);
+      closeAll();
     };
-    document.addEventListener("keydown", onKey);
     document.addEventListener("mousedown", onDown);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.removeEventListener("mousedown", onDown);
-    };
+    return () => document.removeEventListener("mousedown", onDown);
   }, [menuAnchor, presetAnchor]);
-
-  const closeAll = () => {
-    setMenuAnchor(null);
-    setPresetAnchor(null);
-    setConfirmDelete(false);
-  };
 
   const itemCount = confirmDelete
     ? 3

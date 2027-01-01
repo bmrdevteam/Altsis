@@ -1,5 +1,6 @@
 import i18n from "i18n";
 import { ReactNode, useEffect, useRef, useState } from "react";
+import useEscapeLayer from "components/popup/useEscapeLayer";
 import Svg from "assets/svg/Svg";
 import style from "./chatUi.module.scss";
 
@@ -57,6 +58,7 @@ const ChatListRow = ({
   const menuRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
+  useEscapeLayer(() => setMenuOpen(false), menuOpen);
   useEffect(() => {
     if (!menuOpen) return;
     const onPointerDown = (e: MouseEvent) => {

@@ -498,6 +498,7 @@ const AlterPanel = ({ onClose }: Props) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- unmount cleanup only
   }, []);
 
+  useEscapeLayer(() => setAttachMenuOpen(false), attachMenuOpen);
   useEffect(() => {
     if (!attachMenuOpen) return;
     const onPointerDown = (e: MouseEvent) => {
@@ -818,17 +819,8 @@ const AlterPanel = ({ onClose }: Props) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, isFullscreen]);
 
-  useEffect(() => {
-    if (!isOpen || !isFullscreen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        toggleFullscreen();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [isOpen, isFullscreen, toggleFullscreen]);
+  // Esc는 한 번에 하나씩: 전체 화면을 먼저 줄이고, 그다음 창을 닫는다(쓰던 글은 남는다)
+  useEscapeLayer(() => (isFullscreen ? toggleFullscreen() : onClose()), isOpen);
 
   useEffect(() => {
     if (pageContext?.pageType !== "evaluation") return;

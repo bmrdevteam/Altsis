@@ -1,6 +1,7 @@
 import i18n from "i18n";
 import { BOARD_TAB, boardTabNameAt } from "utils/boardTabs";
 import { MutableRefObject, useCallback, useEffect, useRef, useState } from "react";
+import useEscapeLayer from "components/popup/useEscapeLayer";
 import { Socket } from "socket.io-client";
 import { useAuth } from "contexts/authContext";
 import { useTheme } from "contexts/themeContext";
@@ -587,6 +588,8 @@ const ChatWindow = ({ room: initialRoom, boardRoom = null, onBoardRoomSelect, in
     setIsFullscreen(false);
     onClose();
   };
+  // Esc는 한 번에 하나씩: 전체 화면을 먼저 줄이고, 그다음 창을 닫는다(쓰던 글은 방마다 남는다)
+  useEscapeLayer(() => (isFullscreen ? setIsFullscreen(false) : handleClose()));
 
   const listToggle = (
     <button
