@@ -5,12 +5,14 @@ import { useGuestLocale } from "i18n/useGuestLocale";
 import { GUIDE_DOCS, GUIDE_DOCS_BY_LOCALE } from "pages/guide/guideDocs.generated";
 import { guideDocsFor } from "pages/guide/guideLocale";
 import { guideBaseFromPathname } from "pages/guide/guidePath";
+import Guide from "pages/guide/Index";
 import AltsisShell from "./AltsisShell";
-import { pageOfPath, TAltsisPage } from "./altsisPath";
+import { isSiteDocs, pageOfPath, TAltsisPage } from "./altsisPath";
 import FeaturesPage from "./FeaturesPage";
 import FrontPage from "./FrontPage";
 import LearnPage from "./LearnPage";
 import NewsPage from "./NewsPage";
+import style from "./altsis.module.scss";
 
 const PageBody = ({ base, page }: { base: string; page?: TAltsisPage }) => {
   // 화면 언어의 문서(그 언어판이 없는 문서는 한국어). 언어가 바뀌면 화면 전체가 새로 마운트된다
@@ -27,11 +29,20 @@ const PageBody = ({ base, page }: { base: string; page?: TAltsisPage }) => {
   }
 };
 
-/** Altsis 페이지: 첫 페이지, 기능, 따라 하기, 새 소식, 도입. 안내 자리(/guide)에 있고, 로그인하지 않아도 열린다. 로그인했어도 앱의 메뉴 없이 연다(routes/redirects.tsx) */
+/** Altsis 페이지: 첫 페이지, 기능, 따라 하기, 새 소식, 도입, 안내 문서. 안내 자리(/guide)에 있고, 로그인하지 않아도 열린다. 로그인했어도 앱의 메뉴 없이 연다(routes/redirects.tsx) */
 const AltsisPages = () => {
   const { pathname } = useLocation();
   useGuestLocale(); // 로그인 전: 지난번에 고른 학원의 언어
   const base = guideBaseFromPathname(pathname);
+  if (isSiteDocs(pathname)) {
+    return (
+      <AltsisShell base={base} page="docs" title={`${i18n.t("pages:altsis.docs")} · Altsis`} framed>
+        <div className={style.frame}>
+          <Guide />
+        </div>
+      </AltsisShell>
+    );
+  }
   // 모르는 이름은 첫 페이지로 연다
   const page = pageOfPath(pathname) ?? undefined;
   const title = page ? `${i18n.t(`pages:altsis.${page}.name`)} · Altsis` : i18n.t("pages:altsis.home");
