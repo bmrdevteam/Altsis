@@ -225,6 +225,7 @@ export const actOnDocRequest = async ({ academyId, request, form, studentReg, us
     { new: true }
   );
   if (!updated) return { ok: false, status: 409, ...sentence("handledElsewhere") };
+  await withdrawApproverNotice(academyId, updated, user.userId);
 
   if (!result.finished) {
     notifyApprover(academyId, updated, result.nextApprover, user);
@@ -238,8 +239,11 @@ export const actOnDocRequest = async ({ academyId, request, form, studentReg, us
   return { ok: true, request: updated, issue };
 };
 
-/** 취소한 신청의 아직 읽지 않은 「결재 요청」 알림을 거둔다(#2368: 눌러도 결재할 것이 없었다). 실패해도 취소는 그대로다. */
-const withdrawApproverNotice = async (academyId, request) => {
+/**
+ * 할 일이 끝난 「결재 요청」 알림 가운데 읽지 않은 것을 거둔다(#2368: 눌러도 결재할 것이 없었다). 실패해도 취소·결재는 그대로다.
+ * 취소하면 모두, 결재하면 그 결재자(approverId)의 것만 거둔다.
+ */
+const withdrawApproverNotice = async (academyId, request, approverId) => {
   try {
     const unread = {
       type: "received",
@@ -247,6 +251,7 @@ const withdrawApproverNotice = async (academyId, request) => {
       "relatedEntity.type": "docRequest",
       "relatedEntity.id": request._id,
       checked: false,
+      ...(approverId && { userId: approverId }),
     };
     const people = await Notification(academyId).find(unread).select("userId").lean();
     if (!people.length) return;
