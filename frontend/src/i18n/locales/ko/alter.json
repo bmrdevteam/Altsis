@@ -2249,7 +2249,8 @@
       "season_period_start": "학기 시작일",
       "season_period_end": "학기 종료일",
       "academy_aiDailyUserAlts": "사용자 일일 Alt 한도",
-      "activity_pinned": "상단 고정(내 활동 목록 맨 위)"
+      "activity_pinned": "상단 고정(내 활동 목록 맨 위)",
+      "activity_period": "활동 기간"
     },
     "grade": {
       "student": "- {{name}}:",
