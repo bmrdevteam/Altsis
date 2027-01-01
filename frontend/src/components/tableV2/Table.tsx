@@ -604,6 +604,7 @@ const Table = (props: Props) => {
                       >
                         {val.status && (
                           <select
+                            aria-label={val.text}
                             value={addRowData[`${val.key}`]}
                             onChange={(e) => {
                               setAddRowData((prev: any) => ({
@@ -638,6 +639,7 @@ const Table = (props: Props) => {
                         key={index}
                       >
                         <input
+                          aria-label={val.text}
                           value={addRowData[`${val.key}`]}
                           type="number"
                           onChange={(e) => {
@@ -663,6 +665,7 @@ const Table = (props: Props) => {
                         key={index}
                       >
                         <select
+                          aria-label={val.text}
                           value={addRowData[`${val.key}`]}
                           onChange={(e) => {
                             setAddRowData((prev: any) => ({
@@ -745,6 +748,7 @@ const Table = (props: Props) => {
                         key={index}
                       >
                         <textarea
+                          aria-label={val.text}
                           rows={1}
                           onKeyUp={(e) => {
                             const scrollHeight = e.currentTarget.scrollHeight;
