@@ -21,6 +21,8 @@ describe("guideKeysForAuth", () => {
   test("관리자는 admin-guide를 포함하고 API 문서는 없다", () => {
     const keys = guideKeysForAuth("member", { isSchoolManager: true });
     expect(keys).toContain("admin-guide/form-management.md");
+    expect(keys).toEqual(expect.arrayContaining(["getting-started/books.md", "getting-started/adoption.md"])); // 소책자·도입
+    expect(keys).not.toContain("getting-started/installation.md");
     expect(keys.some((k) => k.startsWith("api-reference/"))).toBe(false);
   });
 });

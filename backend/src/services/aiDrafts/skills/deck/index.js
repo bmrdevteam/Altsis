@@ -168,7 +168,7 @@ ${hasImageAttachments(context) ? `\n${IMAGE_HINT}\n` : ""}${topicAskRule(context
     const write = () => generate(content, say(view || prior ? "think.label.deckEdit" : "think.label.deckWrite").text);
     const first = await write();
     const base = { skill: SKILL_IDS.DECK_DRAFT, provider, modelName };
-    const asked = topicAsk(context, askTurn, { text: first, ...base, tokenUsage });
+    const asked = topicAsk(context, askTurn, { record: () => record(true), text: first, ...base, tokenUsage });
     if (asked) return asked;
     const written = await readableAnswer(first, write, handoff);
     const deck = await readAnswer(written, promptFor);

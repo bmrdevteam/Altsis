@@ -212,6 +212,17 @@ describe("quickFirst: 챗봇의 일정·설정 말은 묻지 않고 바로 카�
     expect(seen).toHaveLength(2);
   });
 
+  test("초안 스킬을 고른 화면에서도 이름으로 부른 화면은 모델 없이 연다", async () => {
+    const opened = ran({ skill: "agent", text: "화면을 엽니다", links: [] });
+    for (const runAs of ["activity-draft", "form-draft", "document-review"]) {
+      expect((await quickFirst(opened.run, { runAs, message: "설정 화면 열어 줘" }, { skillId: runAs })).result).toMatchObject({ skill: runAs, text: "화면을 엽니다" });
+    }
+    expect(opened.seen[0]).toMatchObject({ skill: "agent", skillId: undefined, context: { quickOnly: "open" } });
+    expect((await quickFirst(opened.run, { runAs: "activity-draft", message: "설문 활동 하나 만들어 줘" })).result).toBeNull();
+    expect(opened.seen).toHaveLength(3);
+    expect(await quickFirst(ran({ passed: true }).run, { runAs: "form-draft", message: "없는 것 화면 열어 줘" })).toEqual({ result: null, spent: null });
+  });
+
   test("화면을 열라는 말은 안내 스킬에 맡긴다", async () => {
     const { run, seen } = ran({ skill: "agent", text: "가는 길", links: [] });
     expect((await quickFirst(run, { ...turn, message: "평가 입력 화면 열어 줘" })).result).toMatchObject({ skill: "chat", text: "가는 길" });

@@ -2,6 +2,7 @@
 import mongoose from "mongoose";
 import { EVAL_ACADEMY, startEvalMongo, stopEvalMongo } from "../../src/alter/eval/mongo.js";
 import { loadClosingActivities } from "../../src/alter/tools/lib/daySources.js";
+import { loadMissingActivities } from "../../src/alter/tools/lib/missingActivities.js";
 import { loadSubmissionStatus } from "../../src/alter/tools/lib/submissionStatus.js";
 import { AltForm, AltSheetRow, Board, Registration, Syllabus, User } from "../../src/models/index.js";
 
@@ -48,4 +49,13 @@ test("안 낸 학생을 가장 나중 학기의 반으로 나눠 준다", async 
   const user = { _id: me, userId: "t", auth: "member", schools: [{ school, schoolAuth: "member" }] };
   const { forms } = await loadSubmissionStatus({ academyId: EVAL_ACADEMY, user, school: { _id: school }, query: "봉사 소감" });
   expect(forms[0].missingByClass).toEqual({ "2학년 1반": ["나린"], "2학년 2반": ["가온"], "2학년 4반": [], "반 없음": ["다온"] });
+});
+
+test("활동 이름을 말하지 않으면 마감이 있고 안 낸 사람이 있는 활동을 모은다", async () => {
+  const found = (schoolAuth, _id = me, now = "2026-12-31T05:00:00Z") => loadMissingActivities({ academyId: EVAL_ACADEMY, school: { _id: school }, user: { _id, userId: "t", auth: "member", schools: [{ school, schoolAuth }] }, now });
+  await Board(EVAL_ACADEMY).collection.updateOne({ _id: scienceBoard }, { $set: { [`altBoardRole.${await User(EVAL_ACADEMY).findOne({ userName: "가온" }).then((one) => one._id)}`]: "respondent" } });
+  const mine = await found("member");
+  expect(mine.forms.map((row) => [row.form, row.missingNames])).toEqual([["관찰 보고서", ["가온"]]]);
+  expect(mine.summary).toContain("되묻지 말고");
+  expect(await found("member", me, "2027-06-01T00:00:00Z")).toBeNull();
 });
