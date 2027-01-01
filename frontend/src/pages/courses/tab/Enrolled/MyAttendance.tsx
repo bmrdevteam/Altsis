@@ -4,7 +4,6 @@
  */
 import i18n from "i18n";
 import { useEffect, useRef, useState } from "react";
-import { ALERT_ERROR } from "hooks/useAPIv2";
 import useAttendanceAPI from "hooks/useAttendanceAPI";
 import Loading from "components/loading/Loading";
 import { TAttendance } from "types/attendances";
@@ -15,6 +14,7 @@ import {
   formatSessionLabel,
   summarizeAttendance,
 } from "utils/attendance";
+import { alertErrorText } from "hooks/_message";
 import style from "../Mentoring/attendance.module.scss";
 
 type Props = {
@@ -28,17 +28,20 @@ const MyAttendance = ({ syllabusId }: Props) => {
 
   const [isLoading, setIsLoading] = useState(true);
   const [records, setRecords] = useState<TAttendance[]>([]);
+  /** 읽지 못한 까닭. 합계를 모두 0으로 보이면 결석이 없다는 뜻이 된다. */
+  const [failure, setFailure] = useState("");
 
   useEffect(() => {
     let cancelled = false;
     setIsLoading(true);
+    setFailure("");
     readRef
       .current(syllabusId)
       .then((book) => {
         if (!cancelled) setRecords(book.records);
       })
       .catch((err) => {
-        if (!cancelled) ALERT_ERROR(err);
+        if (!cancelled) setFailure(alertErrorText(err));
       })
       .finally(() => {
         if (!cancelled) setIsLoading(false);
@@ -49,6 +52,7 @@ const MyAttendance = ({ syllabusId }: Props) => {
   }, [syllabusId]);
 
   if (isLoading) return <Loading height="200px" />;
+  if (failure) return <div className={style.notice} role="alert">{failure}</div>;
 
   const summary = summarizeAttendance(records);
   const newestFirst = [...records].sort((a, b) =>

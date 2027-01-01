@@ -519,7 +519,7 @@ const CoursePid = (props: Props) => {
       { label: i18n.t("courses:meta.point"), value: String(syllabus.point) },
       {
         label: i18n.t("courses:meta.countLimit"),
-        value: `${enrollmentList.length}/${syllabus.limit}`,
+        value: `${rosterReadable ? enrollmentList.length : syllabus.count ?? 0}/${syllabus.limit}`,
       },
       { label: i18n.t("courses:meta.owner"), value: syllabus.userName },
       {
