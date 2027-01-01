@@ -3,6 +3,7 @@
  * 셋은 「모인 결과」의 세 사람 몫이고, 하나만 적으면 셋이 같다. 예시는 화면에만 보이고 적용한 것에는 들어가지 않는다.
  */
 import { KO_ACTIVITIES, KO_PACKS } from "./koActivities";
+import { KO_OFFICE, KO_OFFICE_COLUMNS } from "./koOffice";
 import { KO_TEXTS } from "./koTexts";
 import type { TExamples, TPattern } from "./types";
 
@@ -27,6 +28,7 @@ export const KO: TExamples = {
   fields: {
     ...KO_ACTIVITIES,
     ...KO_PACKS,
+    ...KO_OFFICE,
     제목: ["봄 축제 물품 구입", "도서관 의자 교체", "안전 교육 실시"],
     기안문: ["봄 축제에 쓸 물품을 사려고 합니다.", "낡은 의자 12개를 바꾸려고 합니다.", "3월 안전 교육을 하려고 합니다."],
     "첨부 파일": ["물품 목록.xlsx", "견적서.pdf", "교육 계획.pdf"],
@@ -247,6 +249,7 @@ export const KO: TExamples = {
   approvalColumn: "결재선",
   // 문서: 표의 칸 이름 → 줄마다의 글
   columns: {
+    ...KO_OFFICE_COLUMNS,
     시각: ["09:00", "10:00", "12:00", "15:30"],
     "알아 둘 것": ["1층 현관에 모이기", "장화는 빌려줍니다", "도시락", "비가 오면 실내에서"],
     약속: ["먼저 듣고 말하기", "쓴 물건은 제자리에", "시간 지키기", "서로 이름 부르기", "모르면 묻기"],

@@ -49,7 +49,9 @@ export const sampleAnswers = (fields: TOutputField[], locale: string = i18n.lang
     } else if (field.type === "checkbox" || field.type === "multiSelect") data[field._id] = picked.length ? picked : true;
     else if (field.type === "signature") data[field._id] = outputWord(isSupportedLocale(locale) ? locale : DEFAULT_LOCALE, "signature");
     else if (field.type === "docResponse") {
-      const document = sampleDocument(field.content || "", examples);
+      const content = field.content || "";
+      // 표가 없는 글은 적을 차례만 있으니 예시 글로 바꾼다
+      const document = content.split("\n").some(cellsOf) ? sampleDocument(content, examples) : namedExample(examples, field.label, 0) || content;
       data[field._id] = document.trim() ? document : answerOf(examples, field);
     } else if (field.type === "userSelect") data[field._id] = { userName: approvers[0], grade: "2", group: "1" };
     else if (field.type === "circulation") data[field._id] = [{ userName: approvers[1] }];

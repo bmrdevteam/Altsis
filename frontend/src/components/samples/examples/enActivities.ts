@@ -6,6 +6,22 @@ const PHONE = "555-0100";
 export const EN_ACTIVITIES: TExamples["fields"] = {
   "Parent or guardian name": ["Taylor Kim", "Sam Lee", "Alex Park"],
   "Phone or email": [PHONE, "family@example.com", PHONE],
+  // Admissions
+  "Student's full name": ["Jamie Kim", "Robin Lee", "Casey Park"],
+  "Date of birth": ["May 14, 2012", "August 2, 2011", "January 20, 2013"],
+  "Preferred start date": ["August 24, 2027"],
+  "Current school and grade": ["Riverside Middle School, Grade 8", "Hillside School, Grade 9", "Lakeview School, Grade 7"],
+  "Languages spoken at home": ["English and Korean", "English", "English and Spanish"],
+  "Relationship to student": ["Parent", "Grandparent", "Parent"],
+  Phone: [PHONE],
+  Email: ["family@example.com"],
+  "Home address": ["12 Pine Street, Moonlight City"],
+  "Why are you applying? (student)": ["I want to spend longer on projects and share what I make.", "I like learning outdoors.", "I want to study music and science together."],
+  "What do you hope for from our school? (family)": ["A place where questions are welcome.", "Small classes and time with teachers.", "A community we can take part in."],
+  "Learning support or health needs": ["Peanut allergy"],
+  "School records": ["records.pdf"],
+  "Application number": ["2027-018", "2027-019", "2027-020"],
+  "Interview notes": ["Talked at length about a science project."],
   // Attendance, trips, health
   "Who will pick up the student": ["Taylor Kim (parent)"],
   Details: ["Fever since last night.", "Dentist at 10:30.", "Family event out of town."],
