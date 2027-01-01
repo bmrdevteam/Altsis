@@ -6,7 +6,7 @@ import { voiceTarget } from "./voiceWriting";
 // 캔버스 코드 편집기(CodeMirror ESM)는 시험 환경에서 불러오지 못하므로 비운다.
 jest.mock("./canvas/CanvasCodeEditor", () => ({ __esModule: true, default: () => null }));
 
-const minutes = { agenda: ["캠프 일정"], decisions: ["버스는 두 대"], todos: [{ task: "안내문", who: "", due: "금요일" }] };
+const notes = { talked: ["캠프 일정"], decisions: ["버스는 두 대"], todos: [{ task: "안내문", who: "", due: "금요일" }] };
 const piece = (text: string, paragraph = false) => ({ text, join: false, paragraph });
 const open = (content: string, at?: number) => {
   const editor = new Editor({ extensions: createMarkdownExtensions(), content });
@@ -48,23 +48,23 @@ it("아직 바뀔 수 있는 말은 보이기만 하고 저장할 글에 들지 
   expect(editor.view.dom.querySelector(".altsis-voice-tail")).toBeNull();
 });
 
-it("회의록은 받아쓴 글 위에 넣고, 되돌리면 회의록만 걷는다", () => {
+it("정리한 글은 받아쓴 글 위에 넣고, 되돌리면 정리한 글만 걷는다", () => {
   const { editor, target, text } = open("<p>머리말</p>", 4);
   target.write([piece("캠프를 정합니다.")]);
-  target.addMinutes(minutes, jest.fn());
+  target.addNotes(notes, jest.fn());
   const markdown = serializeEditorMarkdown(editor);
-  expect(text()).toMatch(/^머리말\n안건\n[\s\S]*정한 것\n[\s\S]*받아쓴 글\n\s*캠프를 정합니다\.$/);
-  expect(markdown).toContain("| 안내문 |  | 금요일 |");
-  target.removeMinutes();
+  expect(text()).toMatch(/^머리말\n나눈 이야기\n[\s\S]*정한 것\n[\s\S]*받아쓴 글\n\s*캠프를 정합니다\.$/);
+  expect(markdown).toContain("| 안내문 | 금요일 |");
+  target.removeNotes();
   expect(text().split("\n").map((line) => line.trim())).toEqual(["머리말", "캠프를 정합니다."]);
 });
 
-it("회의록을 넣은 뒤 고친 글은 되돌려도 남는다", () => {
+it("정리한 글을 넣은 뒤 고친 글은 되돌려도 남는다", () => {
   const { editor, target, text } = open("<p></p>", 1);
   target.write([piece("말한 글.")]);
-  target.addMinutes(minutes, jest.fn());
+  target.addNotes(notes, jest.fn());
   editor.commands.insertContentAt(editor.state.doc.content.size - 1, " 고친 글.");
-  target.removeMinutes();
+  target.removeNotes();
   expect(text()).toBe("말한 글. 고친 글.");
 });
 
@@ -72,4 +72,13 @@ it("커서가 코드에 있으면 글 끝의 새 문단에 쓴다", () => {
   const { target, text } = open("<pre><code>코드</code></pre>", 2);
   target.write([piece("말")]);
   expect(text()).toBe("코드\n말");
+});
+
+it("수업처럼 정한 것이 없으면 그 칸을 빼고, 맡은 이와 기한이 없는 할 일은 목록으로 적는다", () => {
+  const { target, text, editor } = open("<p></p>", 1);
+  target.write([piece("분수의 나눗셈을 배웠습니다.")]);
+  target.addNotes({ talked: ["분수의 나눗셈을 곱셈으로 바꾸어 풀었다"], decisions: [], todos: [{ task: "익힘책 42쪽 풀기", who: "", due: "" }] }, jest.fn());
+  expect(text()).not.toContain("정한 것");
+  expect(text()).toMatch(/나눈 이야기\n[\s\S]*할 일\n[\s\S]*익힘책 42쪽 풀기[\s\S]*받아쓴 글\n/);
+  expect(JSON.stringify(editor.getJSON())).not.toContain('"table"');
 });
