@@ -21,6 +21,7 @@ test("있는 곳은 자리부터 폴더까지의 길로 적는다", () => {
   const path = [{ id: "a", name: "1반" }, { id: "b", name: "과제" }];
   expect(placeText({ space: "b1", spaceName: "과학", path })).toBe("과학 › 1반 › 과제");
   expect(placeText({ space: "me", spaceName: "", path: [] })).toBe("내 드라이브");
+  expect(placeText({ space: "b1", spaceName: "과학" })).toBe("과학");
 });
 
 test("홈페이지 파일은 「만들기」 메뉴와 같은 그림이다", () => {
