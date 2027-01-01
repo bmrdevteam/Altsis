@@ -488,7 +488,7 @@
     "posts": [
       {
         "title": "수업 안내",
-        "content": "## 수업 개요\n\n- 과목:\n- 대상:\n- 시간:\n- 장소:\n\n## 수업 목표\n\n## 주차별 계획\n\n| 주차 | 주제 | 활동 | 과제 |\n| --- | --- | --- | --- |\n|  |  |  |  |\n|  |  |  |  |\n|  |  |  |  |\n|  |  |  |  |\n\n## 평가\n\n| 평가 항목 | 비율 | 방법 |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |\n|  |  |  |\n\n## 준비물과 약속",
+        "content": "## 수업 개요\n\n<table style=\"width: 656px;\"><colgroup><col style=\"width: 100px;\"><col style=\"width: 228px;\"><col style=\"width: 100px;\"><col style=\"width: 228px;\"></colgroup><tbody><tr><th colspan=\"1\" rowspan=\"1\" colwidth=\"100\" style=\"background-color: rgb(241, 242, 244);\"><p>과목</p></th><td colspan=\"1\" rowspan=\"1\" colwidth=\"228\"><p></p></td><th colspan=\"1\" rowspan=\"1\" colwidth=\"100\" style=\"background-color: rgb(241, 242, 244);\"><p>대상</p></th><td colspan=\"1\" rowspan=\"1\" colwidth=\"228\"><p></p></td></tr><tr><th colspan=\"1\" rowspan=\"1\" colwidth=\"100\" style=\"background-color: rgb(241, 242, 244);\"><p>시간</p></th><td colspan=\"1\" rowspan=\"1\" colwidth=\"228\"><p></p></td><th colspan=\"1\" rowspan=\"1\" colwidth=\"100\" style=\"background-color: rgb(241, 242, 244);\"><p>장소</p></th><td colspan=\"1\" rowspan=\"1\" colwidth=\"228\"><p></p></td></tr></tbody></table>\n\n## 수업 목표\n\n## 주차별 계획\n\n| 주차 | 주제 | 활동 | 과제 |\n| --- | --- | --- | --- |\n|  |  |  |  |\n|  |  |  |  |\n|  |  |  |  |\n|  |  |  |  |\n\n## 평가\n\n| 평가 항목 | 비율 | 방법 |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |\n|  |  |  |\n\n## 준비물과 약속",
         "isPinned": true,
         "category": "안내"
       }

@@ -6,7 +6,8 @@
  * 학기 성적표를 더할 때 같은 이름을 쓰도록, 기록·평가 항목의 이름은 여기 한 곳에서 정한다.
  * 사람·학교 이름, 직인, 사회보장번호·인종·장애 칸은 넣지 않는다. DB를 읽거나 쓰지 않는다.
  */
-import { archivePath, blank, createBlocks, data, differs, evaluationPath, head, notEmpty, showCellWhen, text } from "./blocks.js";
+import { factLine, signLines, usHeader } from "./usParts.js";
+import { archivePath, blank, createBlocks, data, differs, evaluationPath, head, issuePath, notEmpty, showCellWhen, text } from "./blocks.js";
 
 export const US_PACK_TITLE = "U.S. High School";
 export const US_PACK_DESCRIPTION = "Transcript with the student records and evaluation items it reads";
@@ -110,19 +111,13 @@ const courseBlocks = ({ table }) => {
 /** @returns {{ type: "print", title: string, data: object[] }} */
 export const buildUsTranscriptForm = () => {
   const blocks = createBlocks("ust");
-  const { paragraph, table, section, recordTable } = blocks;
-  const pairs = (form, fields) => fields.flatMap((field) => [head(field), data(archivePath(form, field))]);
-  const middle = { textAlign: "center" };
+  const { table, section, recordTable } = blocks;
+  const of = (field) => archivePath(STUDENT, field);
 
   const body = [
-    paragraph("[School Name]", { fontSize: "20px", fontWeight: 700, ...middle }),
-    paragraph("[Street Address, City, State ZIP] · [Phone]", { fontSize: "12px", ...middle }),
-    paragraph(US_TRANSCRIPT_TITLE, { fontSize: "16px", fontWeight: 600, ...middle }),
-
-    table({
-      columns: [1, 2, 1, 2],
-      rows: [pairs(STUDENT, ["Legal Name", "Student ID"]), pairs(STUDENT, ["Date of Birth", "Entry Date"]), pairs(STUDENT, ["Graduation Date", "Diploma Type"])],
-    }),
+    ...usHeader(blocks, { title: US_TRANSCRIPT_TITLE, note: "[Street Address, City, State ZIP] · [Phone]", right: { name: "Date issued", location: issuePath("dateEn") } }),
+    factLine(blocks, [["Student", of("Legal Name"), 1.6], ["Student ID", of("Student ID")], ["Date of birth", of("Date of Birth")]]),
+    factLine(blocks, [["Diploma", of("Diploma Type"), 1.6], ["Entered", of("Entry Date")], ["Graduated", of("Graduation Date")]]),
 
     table({
       columns: SUMMARY_FIELDS.map(() => 1),
@@ -153,14 +148,9 @@ export const buildUsTranscriptForm = () => {
       width: 45,
     }),
 
-    // 두 쪽이 되면 서명만 다른 쪽에 놓일 수 있어, 누구의 것인지 서명 옆에 한 번 더 적는다.
-    table({
-      columns: [1, 2, 1, 2],
-      rows: [
-        [head("Student"), data(archivePath(STUDENT, "Legal Name")), head("Authorized Signature"), text("\n\n")],
-        [head("Date"), text(), head("Name and Title"), text()],
-      ],
-    }),
+    // 두 쪽이 되면 서명만 다른 쪽에 놓일 수 있어, 누구의 것인지 서명 앞에 한 번 더 적는다.
+    table({ columns: [1], rows: [[data(["Official transcript of ", { location: of("Legal Name") }], { borderStyle: "none", borderWidth: 0, fontSize: "13px" })]], borderStyle: "none", borderWidth: 0 }),
+    ...signLines(blocks, ["Authorized signature", "Name and title", "Date"]),
   ];
   return { type: "print", title: US_TRANSCRIPT_TITLE, data: body };
 };
