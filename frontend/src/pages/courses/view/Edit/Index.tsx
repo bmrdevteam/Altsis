@@ -202,7 +202,7 @@ const CoursePid = (props: Props) => {
       .catch((err) => {
         if (cancelled) return;
         ALERT_ERROR(err);
-        navigate("/courses");
+        navigate("/courses", { replace: true });
       });
     return () => {
       cancelled = true;

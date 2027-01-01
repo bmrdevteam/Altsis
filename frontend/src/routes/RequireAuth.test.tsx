@@ -1,6 +1,6 @@
 /** 관리 화면의 문은 계정 등급이 아니라 소속으로 정한 학교 관리자를 본다(서버 isAdManager와 같은 규칙). */
-import { render, screen } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { act, render, screen } from "@testing-library/react";
+import { createMemoryRouter, MemoryRouter, Route, RouterProvider, Routes } from "react-router-dom";
 import RequireAuth from "./RequireAuth";
 import { AdminFallback } from "./redirects";
 
@@ -63,4 +63,21 @@ test.each([
     </MemoryRouter>
   );
   expect(Boolean(screen.queryByText("관리 화면"))).toBe(opens);
+});
+
+test("막힌 주소에서 첫 화면으로 간 뒤 「뒤로」를 누르면 그 앞 화면이다", async () => {
+  signIn("member", at("member"));
+  const router = createMemoryRouter(
+    [
+      { path: "/test/home/boards", element: <p>보드</p> },
+      { path: "/test/home/admin", element: <RequireAuth auth={["admin"]}><p>관리 화면</p></RequireAuth> },
+      { path: "/test/home", element: <p>첫 화면</p> },
+    ],
+    { initialEntries: ["/test/home/boards", "/test/home/admin"], initialIndex: 1 }
+  );
+  render(<RouterProvider router={router} />);
+  expect(await screen.findByText("첫 화면")).toBeInTheDocument();
+  await act(() => router.navigate(-1));
+  expect(screen.getByText("보드")).toBeInTheDocument();
+  expect(window.alert).toHaveBeenCalledTimes(1);
 });

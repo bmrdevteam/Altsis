@@ -93,7 +93,7 @@ const ArchiveField = () => {
       if (access.kind === "trashed") return setIsLoading(false);
       if (access.kind !== "ok") {
         alert(access.message);
-        return navigate("/");
+        return navigate("/", { replace: true });
       }
 
       let newRegistrationList: (TSeasonRegistration & {
@@ -118,7 +118,7 @@ const ArchiveField = () => {
         );
       } else if (!(isManager && hasManagerPermission)) {
         alert(i18n.t("pages:archive.badForm"));
-        return navigate("/");
+        return navigate("/", { replace: true });
       }
 
       const seasonId = String(currentSeason?._id ?? "");
