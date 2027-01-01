@@ -37,3 +37,18 @@ test("빈 글도 그릴 수 있다", () => {
   expect(previewDoc("", "빈 문서", null, EXAMPLES)).toBe("");
   expect(styledDoc("", "빈 문서", "indigo")).toContain("빈 문서");
 });
+
+test("활동이 함께 든 템플릿이면 결재선 칸은 예시가 아니라 그 활동의 결재선이다", () => {
+  const guide = ["| 업무 | 올리는 곳 | 결재선 |", "| --- | --- | --- |", "| 휴가 | 휴가 신청 |  |", "| 출장 | 출장 신청 |  |", "| 수리 | 수리 요청 |  |", "| 그 밖 | 없는 활동 |  |"].join("\n");
+  const line = (...labels: string[]) => [{ type: "text" }, { type: "approval", approvalLine: { steps: labels.map((label) => ({ label })) } }];
+  const activities = [
+    { title: "출장 신청", fields: line("부장", "교감", "교장") },
+    { title: "휴가 신청", fields: line("부장", "교감") },
+    { title: "수리 요청", fields: [{ type: "text" }] },
+  ];
+  const shown = previewDoc(guide, "업무 안내", null, EXAMPLES, activities);
+  expect(shown).toContain("| 휴가 | 휴가 신청 | 부장 → 교감 |");
+  expect(shown).toContain("| 출장 | 출장 신청 | 부장 → 교감 → 교장 |");
+  expect(shown).toContain("| 수리 | 수리 요청 |  |");
+  expect(shown).toContain("| 그 밖 | 없는 활동 |  |");
+});
