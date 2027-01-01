@@ -12,7 +12,7 @@ import { clearAuthClientCookies } from "utils/authCookies";
 import { loginPathForAcademy } from "utils/sessionAuth";
 import { myInfoPath } from "utils/myInfoPath";
 import { useCookies } from "react-cookie";
-import { schoolLevelOf } from "utils/schoolManager";
+import { accountLevelOf } from "utils/duty";
 
 const Nav = ({
   children,
@@ -275,7 +275,7 @@ const NavProfile = ({ onNavigate }: { onNavigate?: () => void }) => {
             >
               {currentUser?.userName ?? i18n.t("common:shell.signIn")}
             </div>
-            <div className={style.role}>{currentUser?.auth && i18n.t(`settings:user.auth.${schoolLevelOf(currentUser, currentSchool?._id)}`)}</div>
+            <div className={style.role}>{currentUser?.auth && i18n.t(`settings:user.auth.${accountLevelOf(currentUser, currentSchool?._id)}`)}</div>
           </div>
           <button
             type="button"

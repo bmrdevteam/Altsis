@@ -4,12 +4,17 @@
  * isParent는 서버가 접속할 때마다 학기 등록에 맞춰 내려 준다(관리자에게는 붙지 않는다).
  */
 import { TAltBoardRole, TBoard } from "types/board";
+import { schoolLevelOf, TSchoolManagerUser } from "utils/schoolManager";
 
 export type TDutyUser = { _id?: unknown; isParent?: boolean } | null | undefined;
 
 const idText = (value: unknown) => String(value ?? "");
 
 export const isParentAccount = (user: TDutyUser): boolean => user?.isParent === true;
+
+/** 이름 아래에 보일 등급. 학부모 전용 계정은 「멤버」가 아니라 「학부모」다. */
+export const accountLevelOf = (user: TSchoolManagerUser & { isParent?: boolean }, schoolRef?: unknown) =>
+  isParentAccount(user) ? "parent" : schoolLevelOf(user, schoolRef);
 
 /** 만든 사람인지. makerId는 만든 사람의 user._id(보드·활동의 creator, 수업의 user) */
 export const isMaker = (user: TDutyUser, makerId: unknown): boolean =>
