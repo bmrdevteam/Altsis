@@ -54,11 +54,15 @@ export const hintedKeys = (query) => {
 };
 
 const SECTION_MAX_CHARS = 3000;
+const BOOKS = "getting-started/books.md";
 
 /** 고를 안내 목록에서 빼는 것: 목차와 설치 문서, 같은 내용을 줄인 문서 */
 const NOT_IN_MENU = ["INDEX.md", "README.md", "getting-started/", "approval-one-pager"];
+/** 시작하기 폴더에 있지만 설치 문서가 아닌 것. 목록에 없어 「소책자 인쇄」를 안내에 없다고 답했다(#2847 171·172묶음). */
+const inMenu = (key) => key === BOOKS || !NOT_IN_MENU.some((part) => key.includes(part));
 /** 제목만으로 무엇이 있는지 모르는 안내에 붙이는 말. 「졸업 학점」을 물어도 「목표」를 고르지 못했고, 「AI 대화 보관 기간」에는 개인정보 안내를 골랐다. */
 const MENU_NOTES = {
+  [BOOKS]: "(소책자를 A4로 인쇄해 접는 법)",
   "user-guide/goals.md": "(내 수강 학점·평가·할 일 현황)",
   "admin-guide/ai-settings.md": "(AI 기능 켜고 끄기·AI 대화 보관 기간 정하기)",
   "user-guide/alter.md": "(대화 찾기·지우기·보관)",
@@ -143,7 +147,7 @@ export const createGuideSearch = ({ docs = {}, localized = {} } = {}) => {
       return allow(["INDEX.md", "user-guide/", "admin-guide/", "getting-started/"]);
     }
     if (auth === "admin" || opts.isSchoolManager === true) {
-      return allow(["INDEX.md", "user-guide/", "admin-guide/", "getting-started/books.md", "getting-started/adoption.md"]); // 소책자·도입 안내는 관리자가 쓴다(#3223 162묶음)
+      return allow(["INDEX.md", "user-guide/", "admin-guide/", BOOKS, "getting-started/adoption.md"]); // 소책자·도입 안내는 관리자가 쓴다(#3223 162묶음)
     }
     return allow(["INDEX.md", "user-guide/"]);
   };
@@ -298,7 +302,7 @@ export const createGuideSearch = ({ docs = {}, localized = {} } = {}) => {
   };
 
   const menuKeys = (auth, schoolMgr) =>
-    guideKeysForAuth(auth, { isSchoolManager: schoolMgr }).filter((key) => !NOT_IN_MENU.some((part) => key.includes(part)));
+    guideKeysForAuth(auth, { isSchoolManager: schoolMgr }).filter(inMenu);
 
   /** 고를 수 있는 안내의 제목. 모델이 이 가운데서 읽을 것을 고른다(services/alterChatGuide.js). */
   const guideMenu = ({ auth, isSchoolManager: schoolMgr } = {}) =>

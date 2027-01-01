@@ -153,3 +153,10 @@ test("AI 대화 보관 기간은 고르는 목록에 보이고, 그 안내를 �
   const read = readGuides({ titles: [title], query: "대화 보관 기간은 어디서 바꿔?", auth: "admin" }).map((hit) => hit.content).join("\n");
   expect(read).toContain("6개월, 1년, 3년, 「계속」");
 });
+
+test("소책자 안내는 고를 목록에 있고 설치 문서는 없다", () => {
+  const menu = guideMenu({ auth: "member", isSchoolManager: true });
+  expect(menu.find((one) => one.key === "getting-started/books.md")?.title).toContain("A4로 인쇄");
+  expect(menu.some((one) => one.key.includes("installation"))).toBe(false);
+  expect(guideMenu({ auth: "member" }).some((one) => one.key.startsWith("getting-started/"))).toBe(false);
+});
