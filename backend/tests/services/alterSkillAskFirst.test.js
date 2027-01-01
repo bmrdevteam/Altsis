@@ -11,6 +11,12 @@ describe("주제 없는 만들기 요청은 먼저 묻는다", () => {
     expect(out.text).toContain("- 무엇에 관한 설문인지");
     expect(topicAsk({}, turn, { ...reply, text: "<<<JSON>>>{}<<<END>>>" })).toBeNull();
   });
+  test("묻고 끝난 턴도 사용량을 한 번 적고, 묻지 않은 턴은 스킬이 적는다", () => {
+    const record = jest.fn();
+    expect(topicAsk({}, turn, { ...reply, record })).not.toHaveProperty("record");
+    topicAsk({}, turn, { ...reply, record, text: "<<<JSON>>>{}<<<END>>>" });
+    expect(record).toHaveBeenCalledTimes(1);
+  });
   test("이미 물었거나, 다듬기거나, 자료가 있으면 묻지 않는다", () => {
     for (const [context, over] of [[{ askAnswered: true }, {}], [{}, { writeMode: "refine" }], [{}, { sourceText: "자료" }], [{}, { attachments: [{ key: "a" }] }]]) {
       expect(topicAskRule(context, { ...turn, ...over })).toBe("");

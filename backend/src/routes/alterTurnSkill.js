@@ -19,7 +19,7 @@ import { givesNotes } from "../alter/routing/rules/givenNotes.js";
 import { asksForWork } from "../alter/routing/rules/asksForWork.js";
 import { asksToWrite, isQuestionOrComplaint } from "../alter/routing/rules/intent.js";
 import { say } from "../alter/core/say.js";
-import { asksForScreen, boardAsked, boardsAsked, guideContentsAsked, screenSkillFor } from "../alter/routing/screenSkill.js";
+import { asksForScreen, boardAsked, boardsAsked, screenAsked, guideContentsAsked, screenSkillFor } from "../alter/routing/screenSkill.js";
 import { asksDirectRead } from "../alter/routing/directRead.js";
 import { boardListPath, boardPath, pageLink } from "../alter/tools/lib/screenPaths.js";
 import { DISPATCH_SKILLS } from "../alter/skills/dispatchSkills.js";
@@ -216,6 +216,18 @@ const asksForRecord = (message) => {
   return message.includes(RECORD) || flags.showSaved || families.includes("record");
 };
 
+/** 부른 이름의 화면·보드만 열어 보라는 quickOnly 값(runners/chat/run.js). 모델을 부르지 않는다. */
+const OPEN_ONLY = "open";
+/**
+ * 초안·점검 스킬이 잡힌 화면에서 「설정 화면 열어 줘」라고 해도 그 화면을 연다. 스킬이 만들 것의 주제로 읽고
+ * 「이 도구에서 열 수 없다」거나 무엇을 만들지 되물었다(#3223 164~166묶음, 문서 점검·활동·양식 칩).
+ */
+const openFirst = async (run, runAs, message, args) => {
+  const named = screenAsked(message) || boardAsked(message) || boardsAsked(message);
+  const out = named ? await run({ ...args, skill: SKILL_IDS.AGENT, skillId: undefined, context: { ...args.context, quickOnly: OPEN_ONLY } }).catch(() => null) : null;
+  return { result: out && !out.passed ? { ...out, skill: runAs } : null, spent: null };
+};
+
 /**
  * 챗봇이 받은 일정·알림·설정 말은 「에이전트로 이어서 할까요?」를 묻지 않고 일정·설정 스킬이 바로 확인 카드를 낸다(runners/chat/quickDelegate.js).
  * 에이전트 길의 접근 확인과 도구 권한을 그대로 지난다. 스킬이 맡지 않으면 null이고 예전처럼 넘김 카드나 챗봇이 받는다. spent: 맡지 않고 끝난 호출의 비용.
@@ -228,6 +240,7 @@ const asksForRecord = (message) => {
 export const quickFirst = async (run, { runAs, aiTaskMode = null, message = "", history = [], openCard = null, refusal = null, stop = "" }, args = {}) => {
   const page = args.context || {};
   const chat = runAs === SKILL_IDS.CHAT;
+  if (!chat && !refusal && !aiTaskMode && runAs !== SKILL_IDS.AGENT && !page.filesOnly && !page.attachments?.length) return openFirst(run, runAs, message, args);
   if (!(refusal ? refusal.blocked === IMAGE_SKILL : chat) || aiTaskMode || page.filesOnly || page.attachments?.length) return { result: null, spent: null };
   const image = Boolean(refusal) || routeTurn({ message }).skill === IMAGE_SKILL;
   if (!image && !openCard && !asksForRecord(message) && !paperAsked({ message, history, pageContext: page }) && !asksForScreen(message) && !guideContentsAsked(message) && !boardAsked(message) && !boardsAsked(message) && !asksDirectRead(message) && !quickAsk({ message, history, pageContext: page })) return { result: null, spent: null };

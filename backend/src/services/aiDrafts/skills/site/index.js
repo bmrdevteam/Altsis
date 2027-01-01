@@ -75,7 +75,7 @@ ${hasImageAttachments(context) ? `\n${IMAGE_HINT}\n` : ""}${topicAskRule(context
     emit("step", { message: view ? "AI가 홈페이지를 고치고 있습니다..." : "AI가 홈페이지를 쓰고 있습니다..." });
     const first = await generate(prompt);
     const base = { skill: SKILL_IDS.SITE_DRAFT, provider, modelName };
-    const asked = topicAsk(context, askTurn, { text: first, ...base, tokenUsage });
+    const asked = topicAsk(context, askTurn, { record: () => record(true), text: first, ...base, tokenUsage });
     if (asked) return asked;
     const written = await readableAnswer(first, () => generate(prompt), context.aiTaskHandoff);
 

@@ -102,6 +102,7 @@ export const runChatAgent = (args = {}) =>
     // 보드나 화면을 이름으로 불러 열어 달라는 말은 모델 없이 그리로 간다(boardOpen.js). 보드 이름의 「가정통신문」을 문서 부탁으로 읽기 전에 본다.
     const board = args.skillId || customSkill || drawing ? null : (await openBoard(turned).catch(() => null)) || openScreen(turned) || directClosed(turned);
     if (board) return idleResult(board.text, board);
+    if (turned.prepared.ctx?.pageContext?.quickOnly === "open") return { ...idleResult("", {}), passed: true }; // 초안 스킬을 고른 화면에서 이름으로 부른 화면만 찾아 본 턴(routes/alterTurnSkill.js)
     const { history } = turned.prepared.input;
     const priorAnswer = lastAssistantText(history);
     // 근거를 채워 보낸 말(「남구름: 표를 다시 그림」)은 멈춘 평가 초안을 잇는다. 이름만 든 다른 부탁이나 물음은 아니다.
