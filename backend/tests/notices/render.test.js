@@ -39,7 +39,7 @@ describe("renderNotice", () => {
     const named = notices.approvalStepApproved({ form, rowData: {}, actedLabel: "담임", nextLabel: undefined });
     expect(renderNotice(named, "en")).toEqual({
       category: "Approval",
-      title: '체험학습 신청서 · "담임" approved',
+      title: '체험학습 신청서 · "담임" step completed',
       description: "Next: waiting for the next approval",
     });
   });
