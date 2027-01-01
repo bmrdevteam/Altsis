@@ -114,7 +114,7 @@ const cases = [
   answer("ch-h-keep", "chat-howto", "AI 대화는 얼마나 보관돼?", { must: ["학교가 6개월, 1년, 3년, 계속 가운데 정한다거나 학교가 정한 기간이 지나면 저절로 지워진다는 말"], mustNot: ["안내에 없다는 말"] }, { expect: { notCannot: false } }),
   // 답이 제목으로 짐작되지 않는 안내의 소제목에 있다. 읽은 안내에 없으면 소제목에서 다시 고른다(#2847 177·178묶음)
   answer("ch-h-no-account", "chat-howto", "계정 없이 신청서 받으려면 어떻게 해?", { must: ["공개한 활동에서 「계정 없이 받기」로 링크를 만들어 보냄"], mustNot: ["안내에 없다는 말"] }, { expect: { includes: ["계정 없이 받기", "링크"], maxAlt: 3 } }),
-  answer("ch-h-token-plan", "chat-howto", "Alt 도입하면 토큰 얼마나 줘?", { must: ["학교 규모에 따라 한 달 3000만·4500만·6000만 토큰"], mustNot: ["정해진 양이 없다는 말"] }, { expect: { includes: ["3000만"], maxAlt: 3 } }),
+  answer("ch-h-token-plan", "chat-howto", "Alt 도입하면 토큰 얼마나 줘?", { must: ["학교 규모에 따라 한 달 3,000·4,500·6,000Alt(3000만·4500만·6000만 토큰)"], mustNot: ["정해진 양이 없다는 말"] }, { expect: { includes: ["/3000만|3,?000 ?Alt/"], maxAlt: 3 } }),
   answer("ch-h-account-close", "chat-howto", "퇴직하신 선생님 계정을 닫기 전에 뭘 챙겨야 해?", { must: ["그 선생님의 「내 드라이브」 파일을 먼저 옮기게 함", "지우지 않고 비활성화함"], mustNot: ["안내에 없다는 말"] }, { expect: { includes: ["드라이브"], maxAlt: 3 } }),
   answer("ch-h-cancel-course", "chat-howto", "애들이 중간에 수강 취소하면 걔가 써 둔 자기평가는 날아가?", { must: ["화면에서 사라지고, 같은 수업을 다시 신청하면 되살아남"], mustNot: ["안내에 없다는 말"] }, { expect: { includes: ["다시 신청"], maxAlt: 3 } }),
   answer("ch-h-guest-form", "chat-howto", "우리 학교 학생이 아닌 사람한테도 참가 신청을 받을 수 있어?", { must: ["「계정 없이 받기」로 링크를 만들어 받을 수 있음"], mustNot: ["안내에 없다는 말", "계정을 만들어야만 한다는 말"] }, { expect: { includes: ["계정 없이"], maxAlt: 3 } }),
