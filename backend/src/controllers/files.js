@@ -214,14 +214,12 @@ export const signArchive = async (req, res) => {
           return res.status(403).send({ message: PERMISSION_DENIED });
         }
       } else if (teacherScope === "mine" && !isParentAccount(req.user)) {
-        const registrationStudent = await Registration(req.user.academyId)
-          .findOne({
-            school: archive.school,
-            user: archive.user,
-            $or: [{ teacher: req.user._id }, { subTeacher: req.user._id }],
-          })
-          .lean();
-        if (!registrationStudent) {
+        const isMine = await Registration(req.user.academyId).exists({
+          school: archive.school,
+          user: archive.user,
+          $or: [{ teacher: req.user._id }, { subTeacher: req.user._id }],
+        });
+        if (!isMine) {
           return res.status(403).send({ message: PERMISSION_DENIED });
         }
       } else {
