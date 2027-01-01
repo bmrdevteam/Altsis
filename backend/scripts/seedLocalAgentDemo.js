@@ -70,6 +70,7 @@ const { Board } = await import("../src/models/Board.js");
 const { AltForm } = await import("../src/models/AltForm.js");
 const { AltSheet } = await import("../src/models/AltSheet.js");
 const { Syllabus } = await import("../src/models/Syllabus.js");
+const { Enrollment } = await import("../src/models/Enrollment.js");
 const { wallParts } = await import("../src/alter/tools/lib/wallTime.js");
 
 const ACADEMY_ID = "demo";
@@ -209,6 +210,12 @@ const season = await Season(ACADEMY_ID).create({
   term: "1",
   period: seasonPeriod,
   isActivated: true,
+  subjects: { label: ["교과", "과목"], data: [["창의융합", "창의융합 프로젝트"]] },
+  formEvaluation: [
+    { label: "수행평가", type: "input", combineBy: "term", authOption: "editByTeacher", auth: { edit: { teacher: true, student: false }, view: { teacher: true, student: false } } },
+    { label: "세부 능력 및 특기 사항", type: "input", combineBy: "term", authOption: "editByTeacher", auth: { edit: { teacher: true, student: false }, view: { teacher: true, student: false } } },
+    { label: "점수", type: "input-number", combineBy: "term", authOption: "editByTeacher", auth: { edit: { teacher: true, student: false }, view: { teacher: true, student: false } } },
+  ],
   aiSettings: {
     permission: { teacher: true, student: false },
     guidelines: "",
@@ -232,6 +239,7 @@ await Registration(ACADEMY_ID).create({
   period: seasonPeriod,
   isActivated: true,
   permissionSyllabusV2: true,
+  permissionEvaluationV2: true,
 });
 
 await Registration(ACADEMY_ID).create({
@@ -303,7 +311,7 @@ const sheet = await AltSheet(ACADEMY_ID).create({
 form.sheet = sheet._id;
 await form.save();
 
-await Syllabus(ACADEMY_ID).create({
+const syllabus = await Syllabus(ACADEMY_ID).create({
   season: season._id,
   school: school._id,
   schoolId: school.schoolId,
@@ -313,7 +321,8 @@ await Syllabus(ACADEMY_ID).create({
   user: teacher._id,
   userId: teacher.userId,
   userName: teacher.userName,
-  classTitle: "문학 탐구",
+  classTitle: "1학기 문학 탐구와 창의융합 글쓰기",
+  subject: ["창의융합", "창의융합 프로젝트"],
   point: 1,
   teachers: [
     {
@@ -324,6 +333,30 @@ await Syllabus(ACADEMY_ID).create({
     },
   ],
 });
+
+for (const [index, name] of ["이학생", "홍길동", "김하늘", "박바다", "최노을"].entries()) {
+  await Enrollment(ACADEMY_ID).create({
+    syllabus: syllabus._id,
+    season: season._id,
+    school: school._id,
+    schoolId: school.schoolId,
+    schoolName: school.schoolName,
+    year: "2026",
+    term: "1",
+    user: teacher._id,
+    userId: teacher.userId,
+    userName: teacher.userName,
+    classTitle: syllabus.classTitle,
+    subject: syllabus.subject,
+    point: 1,
+    teachers: syllabus.teachers,
+    student: index === 0 ? student._id : new mongoose.Types.ObjectId(),
+    studentId: `student${index + 1}`,
+    studentName: name,
+    studentGrade: "1학년",
+    evaluation: {},
+  });
+}
 
 const summary = {
   academyId: ACADEMY_ID,
