@@ -4,8 +4,9 @@
  * 이름을 말한 새 문서와 이 대화에서 만든 문서를 고치는 말은 챗봇에서도 문서 스킬이 쓴다. 맡지 않으면 예전처럼 챗봇이 받는다.
  */
 import { paperKindOf } from "../../core/docSkeletons.js";
+import { spokenMinutes } from "../../core/docLength.js";
 import { addUsage } from "../../core/usage.js";
-import { delegableKind, delegatesDoc, editableDoc, FILED, workOnPriorDoc, writeDelegated } from "./docDelegate.js";
+import { ANY_DOC, delegableKind, delegatesDoc, editableDoc, FILED, workOnPriorDoc, writeDelegated } from "./docDelegate.js";
 import { letterAnswer } from "./letterAnswer.js";
 import { runBest, triesTwice } from "./pickBest.js";
 import { deepComplete } from "./planTurn.js";
@@ -15,6 +16,8 @@ const PIECE = "문단";
 /** 결재받는 글은 낼 양식부터 찾아야 해서 넘김을 묻는다. 종류를 말하지 않은 글과 붙여 준 글을 다루는 말은 챗봇도 잘 답한다. */
 const namesPaper = (prepared) => {
   const kind = delegableKind(prepared);
+  // 「3분짜리 사회 대본」은 읽을 말을 코드가 세어야 시간이 맞는다. 챗봇은 2분이 안 되는 글을 「약 3분」이라고 했다(#2847 171묶음).
+  if (kind === ANY_DOC && spokenMinutes(prepared.input.message)) return true;
   return Boolean(kind) && kind === paperKindOf(prepared.input.message) && !FILED.includes(kind) && !prepared.input.message.includes(PIECE);
 };
 

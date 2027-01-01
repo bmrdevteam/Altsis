@@ -121,9 +121,21 @@ export const sentenceCount = (request) => Math.round(eachAsked(request) / SENTEN
 export const sentencesAsked = (request) => (eachAsked(request) ? `부탁한 ${eachAsked(request)}자는 문장 ${sentenceCount(request)}개쯤입니다.` : "");
 
 /** 벗어난 분량을 말하는 한 문장(다시 쓰게 할 때와 검토에 넘길 때 같은 말). */
-export const lengthLine = (miss) => (miss ? `부탁한 분량은 ${miss.asked}자인데 쓴 글은 ${miss.real}자입니다` : "");
+export const lengthLine = (miss) => (miss ? `부탁한 분량은 ${miss.asked}자인데 쓴 글은 ${miss.aloud ? "제목과 지시를 빼고 읽을 말만 " : ""}${miss.real}자입니다` : "");
 
 /** 제목·목록·표를 뺀 줄글과, 꾸밈 부호를 뺀 글 전체의 글자 수. */
+/** 대본에서 소리 내어 읽는 말의 글자 수. 제목·표·무대 지시(「(잠시 멈춤)」)·말하는 사람 이름을 빼고 센다. 이것까지 세어 573자(2분 못 됨)를 「약 3분」이라고 했다(#2847 172묶음). */
+const readAloudLength = (content) =>
+  String(content || "")
+    .split("\n")
+    .map((line) => line.trim().replace(/^(?:[-*>]|\d+[.)])\s+/, ""))
+    .filter((line) => !/^(?:#|\||-{3,}|\*[^*]+\*$|\*\*[^*]+\*\*$)/.test(line))
+    .map((line) => line.replace(/\([^)]*\)|\[[^\]]*\]/g, "").replace(/^\*\*[^*]{1,20}\*\*\s*:?/, "").replace(/[*_`]/g, "").trim())
+    .filter(Boolean)
+    .join("\n").length;
+/** 대본은 이보다 모자라면 말한 시간과 눈에 띄게 다르다(3분이 2분 24초). */
+const SCRIPT_UNDER = 0.8;
+
 const textLengths = (content) => {
   const lines = String(content || "").split("\n").map((line) => line.trim()).filter(Boolean);
   const prose = lines.filter((line) => !/^(?:#|[-*|>]|\d+[.)]|[①-⑩])/.test(line) && !/^\*\*[^*]+\*\*$/.test(line));
@@ -137,9 +149,12 @@ const textLengths = (content) => {
 export const lengthMiss = (request, content, title = "") => {
   const asked = askedLength(request);
   // 안내와 대본을 함께 부탁했으면 말하는 시간은 대본의 분량이다.
+  const timed = spoken(request).script && asked === spokenMinutes(request) * PER_MINUTE;
   if (!asked || (spoken(request).script && !isScript(title))) return null;
   const { prose, all } = textLengths(content);
   if (prose > asked * OVER) return { asked, real: prose };
+  const aloud = timed ? readAloudLength(content) : 0;
+  if (timed) return aloud < asked * SCRIPT_UNDER ? { asked, real: aloud, aloud: true } : null;
   return all < asked * UNDER ? { asked, real: all } : null;
 };
 
