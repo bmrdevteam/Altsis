@@ -1,5 +1,6 @@
 import i18n from "i18n";
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
+import { useDropdownClose } from "./hooks/useDropdownClose";
 import { useKeepInView } from "./hooks/useKeepInView";
 import style from "./markdown.module.scss";
 
@@ -28,16 +29,7 @@ type Props = {
 const ColorDropdown = ({ onSelect, onClose, currentColor, hint }: Props) => {
   const ref = useRef<HTMLDivElement>(null);
   useKeepInView(ref);
-
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
-        onClose();
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [onClose]);
+  useDropdownClose(ref, onClose);
 
   const pickerValue =
     currentColor && /^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/.test(currentColor)
