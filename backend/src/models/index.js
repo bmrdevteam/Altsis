@@ -42,6 +42,7 @@ import { ChatRoom } from "../models/ChatRoom.js";
 import { DriveItem } from "../models/DriveItem.js";
 import { DriveVersion } from "../models/DriveVersion.js";
 import { Enrollment } from "../models/Enrollment.js";
+import { KeptEvaluation } from "../models/KeptEvaluation.js";
 import { Form } from "../models/Form.js";
 import { Notification } from "../models/Notification.js";
 import { PlatformSetting } from "../models/PlatformSetting.js";
@@ -105,6 +106,7 @@ export {
   DriveItem,
   DriveVersion,
   Enrollment,
+  KeptEvaluation,
   Form,
   Notification,
   PlatformSetting,
