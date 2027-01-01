@@ -1,4 +1,4 @@
-/alter-eval set=office only=of-exam-period
-code=6d7f2415bbbfe149a6ac8809ae962006373ac765
+/alter-eval set=teacher model=claude-sonnet-5-6 only=vs-w04
+code=e7de02c7fb95175b8e2aaa717af01687eeea4b1c
 at=2026-12-31T14:00+09:00
-# 섞인 부탁 (2027-01-01T09:16:13Z)
+# 중간 모델 비교 (2027-01-01T09:20:54Z)
