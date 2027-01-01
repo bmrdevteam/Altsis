@@ -7,11 +7,21 @@
  * 도구 고리는 걸음마다 도구 목록과 안내를 바꾼다(alterLiveTools.js). 그러면 앞 생각이 그 대화의 것이 아니라고 거절될 수 있어
  * drop_block으로 맞지 않는 블록만 버리게 한다.
  */
+import { AsyncLocalStorage } from "node:async_hooks";
 import { aiRunOverride } from "./aiRunOverride.js";
 
 const THINKS_RE = /^claude-(?:fable|mythos|opus|sonnet|haiku)-[5-9]/i;
 const BINDING_BETA = "thinking-binding-controls-2026-08-01";
 const EFFORTS = ["low", "medium", "high", "xhigh", "max"];
+
+/**
+ * 이 안의 호출은 더 깊이 생각한다(effort high). Alter 스킬이 교사가 쓸 글을 쓸 때만 켠다(alter/runners/chat/planTurn.js deepComplete).
+ * 24업무를 가려 채점하니 기본(medium)보다 평균이 1.46에서 1.77로 올랐다(2027-01-01). 도구 고리까지 모두 켜면 한 턴이 8분을 넘겨
+ * 글을 쓰는 호출에만 켠다. 생각하지 않는 모델과 다른 회사 모델에는 아무 영향이 없다.
+ */
+const depth = new AsyncLocalStorage();
+const DEEP = "high";
+export const withDeepThinking = (run) => depth.run(DEEP, run);
 
 export const anthropicThinks = (model) => THINKS_RE.test(String(model || "").trim());
 
@@ -40,8 +50,8 @@ export const anthropicFinish = (data) => {
   return data?.stop_reason === "refusal" ? { finish: "refusal", refusal: String(data.stop_details?.category || "") } : {};
 };
 
-/** Haiku보다 큰 모델은 느려서 긴 문서·웹 앱 한 번이 기본 대기 시간(90초)을 넘긴다. Haiku는 기본값. */
-export const anthropicTimeoutMs = (model) => (/^claude-(?:fable|mythos|opus|sonnet)-/i.test(String(model || "")) ? 240_000 : undefined);
+/** Haiku보다 큰 모델과 깊이 생각하는 호출은 느려서 긴 문서·웹 앱 한 번이 기본 대기 시간(90초)을 넘긴다. 나머지는 기본값. */
+export const anthropicTimeoutMs = (model) => (depth.getStore() || /^claude-(?:fable|mythos|opus|sonnet)-/i.test(String(model || "")) ? 240_000 : undefined);
 
 const isThinking = (block) => block?.type === "thinking" || block?.type === "redacted_thinking";
 
@@ -69,7 +79,7 @@ const carriesThinking = (body) =>
 /** 측정이 정한 추론 강도와, 돌려주는 생각이 있을 때의 처리 방법을 본문에 넣는다. */
 export const withAnthropicThinking = (body) => {
   if (!anthropicThinks(body?.model)) return body;
-  const effort = aiRunOverride()?.effort;
+  const effort = aiRunOverride()?.effort || depth.getStore();
   return {
     ...body,
     ...(EFFORTS.includes(effort) ? { output_config: { effort } } : {}),

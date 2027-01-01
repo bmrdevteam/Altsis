@@ -75,6 +75,9 @@ export const defaultComplete = (provider = {}) => {
   };
 };
 
+/** 교사가 쓸 글을 쓰는 호출은 더 깊이 생각한다(services/anthropicThinking.js withDeepThinking). 어느 스킬이 맡을지, 어느 쪽이 나은지 고르는 짧은 호출은 그대로 둔다. */
+export const deepComplete = (complete) => (complete ? (req) => complete({ ...req, deep: true }) : complete);
+
 /**
  * @returns {Promise<null | { card?: object, prepared?: object, tools?: object[], usage?: object|null }>}
  */
