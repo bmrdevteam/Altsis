@@ -2,7 +2,7 @@
  * 기본 활동 템플릿의 「출력」. 서류로 남거나 결재받는 활동에만 둔다(설문·예약·수업 쪽지에는 두지 않는다).
  * 활동을 정의한 파일과 이름(파일 이름)으로 잇는다.
  */
-import { gap, heading, lines, rows, rule, say, sign, stamps, titled, to, whole } from "./outputParts.js";
+import { gap, heading, lines, optionalLines, rows, rule, say, sign, stamps, titled, to, whole } from "./outputParts.js";
 import { ENGLISH_OUTPUTS } from "./outputsEnglish.js";
 
 const DATE = say("{@submittedAt}");
@@ -15,12 +15,11 @@ export const ACTIVITY_OUTPUTS = Object.freeze({
   // ── 교직원
   "activity-draft.json": [
     titled("{@school}"),
-    gap,
     lines([72, 584], ["수신", "내부 결재"], ["제목", "{제목}"]),
     rule,
     whole("기안문"),
     gap,
-    lines([72, 584], ["붙임", "{첨부 파일}"], ["회람", "{회람}"]),
+    optionalLines([72, 584], ["붙임", "{첨부 파일}"], ["회람", "{회람}"]),
     gap,
     to("{@school}장"),
     rule,

@@ -57,6 +57,11 @@ export const lines = (widths, ...cells) => (at) => {
   const cell = (text, order) => `<td colwidth="${widths[order]}" style="border-style: none"><p>${fill(text, at)}</p></td>`;
   return `<table><tbody>${cells.map((line) => `<tr>${line.map(cell).join("")}</tr>`).join("")}</tbody></table>`;
 };
+/** 답이 없으면 빠지는 테두리 없는 줄(붙임, 회람) */
+export const optionalLines = (widths, ...cells) => (at) => {
+  const body = cells.map(([name, value]) => `<tr><th colwidth="${widths[0]}" style="background-color: transparent; border-style: none"><p style="text-align: left">${escaped(name)}</p></th><td colwidth="${widths[1]}" style="border-style: none"><p>${fill(value, at)}</p></td></tr>`);
+  return `<table><tbody>${body.join("")}</tbody></table>`;
+};
 export const rule = () => "---";
 
 /** @param {((to: object) => string)[]} parts @param {(label: string) => string} idOf */

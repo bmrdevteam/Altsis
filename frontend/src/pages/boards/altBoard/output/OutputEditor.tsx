@@ -16,7 +16,7 @@ import { autoOutput } from "utils/activityOutput/autoOutput";
 import { approvalMarks } from "utils/activityOutput/fill";
 import {
   AUTO_KINDS,
-  markedFieldIds,
+  approvalHtml,
   markKey,
   readMark,
   TAutoKind,
@@ -148,7 +148,8 @@ const OutputEditor = ({
     );
   }
 
-  const placed = markedFieldIds(value.content);
+  const hasApproval = (fieldId: string) =>
+    value.content.includes(approvalHtml(fieldId));
   const place = (mark: TOutputMark) => {
     const editor = editorRef.current;
     if (!editor || editor.isDestroyed) return;
@@ -200,8 +201,8 @@ const OutputEditor = ({
                   key={field._id}
                   type="button"
                   className={style.item}
-                  data-placed={placed.has(field._id) ? "" : undefined}
-                  disabled={placed.has(field._id)}
+                  data-placed={hasApproval(field._id) ? "" : undefined}
+                  disabled={hasApproval(field._id)}
                   onClick={() => placeApproval(field._id)}
                 >
                   {field.label}
