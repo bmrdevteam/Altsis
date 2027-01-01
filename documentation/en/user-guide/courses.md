@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-2a1c864e68e078e7 -->
+<!-- guide-source-ko: sha256-99f884892b7c377f -->
 # Courses
 
 Write a syllabus, and you have a course. When the course teachers approve it, students see it in their enrollment list, and the courses they enroll in go into their timetable. This document covers it all, from opening a course to enrollment, invitations, and timetables.
@@ -160,7 +160,7 @@ Invitations follow the same rules as enrollment. A student cannot be added if th
 
 ### Undo an invitation
 
-If you added someone by mistake, check that student in the roster and press “Remove from course”. Students who enrolled themselves can be removed the same way. Evaluations written for them are deleted too, so check once more.
+If you added someone by mistake, check that student in the roster and press “Remove from course”. Students who enrolled themselves can be removed the same way. Evaluations written for them disappear from the screen but are kept, and they come back if the student takes this course again.
 
 ## Edit or delete a course
 
@@ -222,7 +222,7 @@ Enrollment is first come, first served. There is no cart to fill now and send la
 
 > [!WARNING]
 > **If you cancel during the season**
-> Evaluations already written for you in that course are deleted too. To change courses after the enrollment period, talk with your teacher first.
+> Evaluations already written for you in that course disappear too. They come back if you enroll in the same course again. To change courses after the enrollment period, talk with your teacher first.
 
 ### When you cannot enroll (Clash, Full, Over credits)
 
