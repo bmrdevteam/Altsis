@@ -71,3 +71,27 @@ test("같은 때가 두 번이거나 자리가 너무 많으면 다시 쓰게 �
   const many = await createActivity.propose(ctx, { ...spec, board: "특강", slots: { ...spec.slots, times: ["10시", "11시"], seats: 400 } });
   expect(many.summary).toContain("800개");
 });
+
+test("예약 칸을 비운 응답은 자리를 잡지 않고, 나중에 고르면 잡고 다시 비우면 돌려준다", async () => {
+  const user = { ...person("sample-c"), auth: "admin" };
+  const school = oid();
+  const board = await Board(EVAL_ACADEMY).create({ school, schoolId: "s", schoolName: "시험학교", name: "예약", slug: `b-${oid()}`, creator: user._id, visibility: "school" });
+  const duplicateCheck = { enabled: true, mode: "preRegistration", allowedCount: 1 };
+  const form = await AltForm(EVAL_ACADEMY).create({
+    board: board._id, school, creator: user._id, title: "예약", isDraft: false, sheet: oid(), settings: { allowResubmit: true },
+    fields: [{ _id: "d", label: "날짜", type: "date", duplicateCheck }, { _id: "p", label: "교시", type: "radio", options: ["1교시"], duplicateCheck }, { _id: "m", label: "쓰임", type: "text" }],
+  });
+  const Rows = AltSheetRow(EVAL_ACADEMY);
+  await Rows.create({ sheet: form.sheet, form: form._id, board: board._id, _respondent: null, data: { d: "2027-01-11", p: "1교시" } });
+  const open = () => Rows.countDocuments({ form: form._id, isActive: true, _respondent: null });
+  const total = () => Rows.countDocuments({ form: form._id, isActive: true });
+
+  expect(await submit(form, user, { d: "2027-01-11", m: "일부만" })).toBe(409);
+  expect(await submit(form, user, { m: "비움" })).toBe(200);
+  expect([await open(), await total()]).toEqual([1, 2]);
+  expect(await submit(form, user, { d: "2027-01-11", p: "1교시", m: "고름" })).toBe(200);
+  expect([await open(), await total()]).toEqual([0, 1]);
+  expect(await submit(form, user, { d: "", p: "", m: "다시 비움" })).toBe(200);
+  expect([await open(), await total()]).toEqual([1, 2]);
+  expect(Object.fromEntries((await Rows.findOne({ form: form._id, _respondent: null })).data)).toMatchObject({ d: "2027-01-11", p: "1교시" });
+});

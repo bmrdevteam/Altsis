@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useEditor, EditorContent } from "@tiptap/react";
 import { getHTMLFromFragment, type AnyExtension } from "@tiptap/core";
+import { Fragment, Slice, type ResolvedPos } from "@tiptap/pm/model";
 import StarterKit from "@tiptap/starter-kit";
 import Paragraph from "@tiptap/extension-paragraph";
 import Placeholder from "@tiptap/extension-placeholder";
@@ -13,6 +14,7 @@ import {
   isSupportedRichHtml,
   joinRichLines,
   pastedTablesToLines,
+  pastedTextLines,
   prepareRichHtml,
 } from "./richTextHtml";
 import {
@@ -64,6 +66,16 @@ const createExtensions = (placeholder?: string): AnyExtension[] => [
   ...(placeholder ? [Placeholder.configure({ placeholder })] : []),
 ];
 
+/** 붙여넣은 글자를 줄마다 문단으로. 기본 동작은 이어진 줄바꿈을 하나로 봐서 빈 줄이 사라진다. */
+const pastedTextSlice = (text: string, $context: ResolvedPos): Slice => {
+  const { schema } = $context.doc.type;
+  const marks = $context.marks();
+  const lines = pastedTextLines(text).map((line) =>
+    schema.nodes.paragraph.create(null, line ? schema.text(line, marks) : null)
+  );
+  return new Slice(Fragment.from(lines), 1, 1);
+};
+
 type FieldProps = Props & { onUnsupported?: () => void };
 
 /** 새 입력기: 글 에디터와 같은 엔진. 값은 줄마다의 HTML을 `<br>`로 이은 문자열로 내보낸다. */
@@ -95,6 +107,7 @@ const TiptapField = ({
         class: [style.rich_text, className].filter(Boolean).join(" "),
       },
       transformPastedHTML: pastedTablesToLines,
+      clipboardTextParser: pastedTextSlice,
     },
     // 서식 단추가 「지금 쓰는 칸」을 알 수 있게, 칸에 들어오거나 선택을 바꿀 때 기억한다.
     onFocus: ({ editor: ed }) => setActiveRichTextEditor(ed),

@@ -15,6 +15,7 @@ export const FIXED = {
   combinationClosed: { params: undefined, ko: "이미 마감된 자리입니다." },
   combinationClosedOn: { params: {"date": "2026-03-02"}, ko: "이미 마감된 자리입니다. (2026-03-02)" },
   combinationTaken: { params: undefined, ko: "이미 마감된 자리입니다." },
+  combinationIncomplete: { params: { fields: "교시" }, ko: "자리를 다 고르지 않았습니다: 교시" },
   combinationMine: { params: undefined, ko: "이미 신청한 자리입니다." },
   combinationTakenOn: { params: {"date": "2026-03-02"}, ko: "이미 마감된 자리입니다. (2026-03-02)" },
   combinationMineOn: { params: {"date": "2026-03-02"}, ko: "이미 신청한 자리입니다. (2026-03-02)" },
