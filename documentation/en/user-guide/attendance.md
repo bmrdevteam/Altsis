@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-f129a2f31a548ea7 -->
+<!-- guide-source-ko: sha256-715234fde4e607b0 -->
 # Attendance register
 
 Every course has an attendance register. The class dates come from the timetable by themselves, and you press once beside each name. Counting a season's absences and late arrivals is the register's job.
@@ -29,7 +29,7 @@ Open it on a day with class and today is already chosen. If there is no class to
 You do not need to press every name in the register. Mark only the students who are late or missing, then fill in the rest at once.
 
 1. In the row of a student who is late or missing, press “Late” or “Absent”.
-2. At the bottom, press “Mark remaining n present”. The n is the number of students left.
+2. At the top, press “Mark remaining n present”. The n is the number of students left.
 3. When you see “Saved” at the top, you are done.
 
 There is no save button. It saves the moment you press. “Mark remaining n present” leaves the students you already marked alone, so the order does not matter.

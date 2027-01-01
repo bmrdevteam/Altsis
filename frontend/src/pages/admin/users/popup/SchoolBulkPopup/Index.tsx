@@ -53,7 +53,7 @@ type Props = {
 function Index(props: Props) {
   const { UserAPI, SchoolAPI } = useAPIv2();
 
-  const [schoolList, setSchoolList] = useState<TSchool[]>([]);
+  const [schoolList, setSchoolList] = useState<TSchool[]>();
   const schoolSelectRef = useRef<any[]>([]);
 
   const [statusPopupActive, setStatusPopupActive] = useState<boolean>(false);

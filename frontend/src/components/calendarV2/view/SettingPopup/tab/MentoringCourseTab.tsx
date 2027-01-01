@@ -94,7 +94,7 @@ const Index = (props: Props) => {
   return (
     <div style={{ marginTop: "24px" }}>
       <CourseTable
-        data={!isLoading ? Array.from(syllabusMap.values()) : []}
+        data={!isLoading ? Array.from(syllabusMap.values()) : undefined}
         subjectLabels={currentSeason?.subjects?.label ?? []}
         onChange={updateHandler}
       />

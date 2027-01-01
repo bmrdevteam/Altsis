@@ -31,7 +31,7 @@
     "download": "Download",
     "role": "Role",
     "group": "Group",
-    "auth": "Level",
+    "auth": "Role",
     "title": "Title",
     "created": "Created",
     "updated": "Updated"

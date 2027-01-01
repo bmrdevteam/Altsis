@@ -156,6 +156,19 @@ describe("aggregateAiPeriodDetails", () => {
   });
 });
 
+test("순위에는 이름을 적을 사람만 나오고, 합계와 기능별은 모든 기록으로 센다", () => {
+  const logs = [
+    { user: "u1", userId: "a", userName: "이 학교", feature: "chat", totalTokens: 10000 },
+    { user: "u2", userId: "b", userName: "다른 학교", feature: "agent", totalTokens: 90000 },
+  ];
+  const all = aggregateAiPeriodDetails(logs, 10);
+  const own = aggregateAiPeriodDetails(logs, 10, new Set(["u1"]));
+  expect(all.topUsers.map((row) => row.userId)).toEqual(["b", "a"]);
+  expect(own.topUsers.map((row) => row.userId)).toEqual(["a"]);
+  expect(aggregateAiPeriodDetails(logs, 10, new Set()).topUsers).toEqual([]);
+  expect([own.totalAlts, own.byFeature]).toEqual([all.totalAlts, all.byFeature]);
+});
+
 describe("previousSeasonsOf", () => {
   const season = (_id, year, term, isActivated = false, rest = {}) => ({ _id, school: "s1", year, term, isActivated, ...rest });
   const ids = (seasons) => previousSeasonsOf(seasons).map((s) => s._id);

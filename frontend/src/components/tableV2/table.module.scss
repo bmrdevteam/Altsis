@@ -408,6 +408,12 @@
 }
 
 /* 보이는 행이 없을 때의 안내 (emptyState를 넘긴 표에서만) */
+.table td.empty_line {
+  padding: 24px 16px;
+  text-align: center;
+  color: var(--text-color-2);
+}
+
 .table td.empty_state {
   padding: 48px 16px 52px;
   text-align: center;

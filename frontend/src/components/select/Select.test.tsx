@@ -35,6 +35,14 @@ describe("Select 키보드와 이름", () => {
     expect(screen.queryByRole("listbox")).toBeNull();
   });
 
+  test("이름을 주지 않은 칸은 펴도 고른 글만 한 번 읽힌다", () => {
+    render(<Select options={OPTIONS} />);
+    const trigger = screen.getByRole("button", { name: "일" });
+    fireEvent.click(trigger);
+    expect(screen.getByRole("listbox")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "일" })).toBe(trigger);
+  });
+
   test("펴진 목록의 Esc는 목록만 닫고, 보이는 이름이 칸의 이름이 된다", () => {
     render(<Select label="반복" options={OPTIONS} />);
     const trigger = screen.getByRole("button", { name: "반복 일" });
