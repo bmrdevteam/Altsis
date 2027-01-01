@@ -47,10 +47,10 @@ test("출력 양식이 없는 활동은 옮겨도 없다", () => {
 describe("기본 템플릿의 문서", () => {
   const all = Object.entries(ACTIVITY_OUTPUTS).map(([name, parts]) => [name, buildActivityPayload(ACTIVITY_TEMPLATES[name], parts)]);
 
-  test("정의에 있는 활동에만 있고, 결재받는 활동은 예약을 빼고 모두 문서가 있다", () => {
+  test("정의에 있는 활동에만 있고, 결재받는 활동은 모두 문서가 있다", () => {
     expect(Object.keys(ACTIVITY_OUTPUTS).filter((name) => !ACTIVITY_TEMPLATES[name])).toEqual([]);
     const approved = Object.entries(ACTIVITY_TEMPLATES).filter(([, { fields }]) => fields.some(({ type }) => type === "approval"));
-    expect(approved.map(([name]) => name).filter((name) => !ACTIVITY_OUTPUTS[name])).toEqual(["activity-reservation.json"]);
+    expect(approved.map(([name]) => name).filter((name) => !ACTIVITY_OUTPUTS[name])).toEqual([]);
   });
 
   test.each(all)("%s: 낸 사람이 답하는 칸이 문서에 모두 있다", (_name, payload) => {

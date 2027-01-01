@@ -1,0 +1,92 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "입학 설명회 신청",
+  "description": "설명회에 올 가정의 인원과 궁금한 것을 미리 받습니다.",
+  "category": "request",
+  "payload": {
+    "title": "입학 설명회 신청",
+    "description": "설명회에 올 가정의 인원과 궁금한 것을 미리 받습니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "참석할 날",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "1차",
+          "2차"
+        ],
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "신청하는 사람",
+        "type": "text",
+        "required": true,
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "연락처",
+        "type": "text",
+        "required": true,
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "학생의 지금 학년",
+        "type": "select",
+        "required": true,
+        "options": [
+          "초등학교 5학년 이하",
+          "초등학교 6학년",
+          "중학교 1학년",
+          "중학교 2학년",
+          "중학교 3학년",
+          "고등학교"
+        ],
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "오는 사람 수",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "1명",
+          "2명",
+          "3명",
+          "4명"
+        ],
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "궁금한 것",
+        "type": "textarea",
+        "required": false,
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "안내",
+        "type": "text",
+        "required": false,
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 6
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "settings": {
+      "allowResubmit": true,
+      "requiredMode": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

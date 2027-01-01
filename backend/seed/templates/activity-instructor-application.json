@@ -1,0 +1,130 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "강사 지원서",
+  "description": "방과후, 특강 강사가 경력과 수업 계획을 적어 지원합니다.",
+  "category": "request",
+  "payload": {
+    "title": "강사 지원서",
+    "description": "방과후, 특강 강사가 경력과 수업 계획을 적어 지원합니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "지원하는 사람",
+        "type": "text",
+        "required": true,
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "연락처",
+        "type": "text",
+        "required": true,
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "이메일",
+        "type": "text",
+        "required": true,
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "지원하는 수업",
+        "type": "text",
+        "required": true,
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "학력과 자격",
+        "type": "docResponse",
+        "required": true,
+        "content": "| 학교 또는 자격 | 전공 또는 종류 | 마친 때 |\n| --- | --- | --- |\n|   |   |   |\n|   |   |   |\n|   |   |   |",
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "가르친 경력",
+        "type": "docResponse",
+        "required": true,
+        "content": "| 기간 | 곳 | 가르친 것 |\n| --- | --- | --- |\n|   |   |   |\n|   |   |   |\n|   |   |   |",
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "수업 계획",
+        "type": "textarea",
+        "required": true,
+        "order": 6
+      },
+      {
+        "_id": "f8",
+        "label": "경력과 자격 증빙",
+        "type": "file",
+        "required": true,
+        "order": 7
+      },
+      {
+        "_id": "f9",
+        "label": "개인정보 안내",
+        "type": "content",
+        "required": false,
+        "content": "- 쓰는 까닭: 강사 선발\n- 받는 것: 이름, 연락처, 학력, 경력\n- 보관하는 기간: 선발이 끝날 때까지\n- 동의하지 않을 수 있습니다. 그때는 지원할 수 없습니다.",
+        "order": 8
+      },
+      {
+        "_id": "f10",
+        "label": "개인정보 수집에 동의합니다",
+        "type": "checkbox",
+        "required": true,
+        "order": 9
+      },
+      {
+        "_id": "f11",
+        "label": "지원자 서명",
+        "type": "signature",
+        "required": true,
+        "order": 10
+      },
+      {
+        "_id": "f12",
+        "label": "심사 상태",
+        "type": "select",
+        "required": false,
+        "options": [
+          "접수",
+          "면접 안내",
+          "선발",
+          "다음 기회에"
+        ],
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 11
+      },
+      {
+        "_id": "f13",
+        "label": "심사 메모",
+        "type": "textarea",
+        "required": false,
+        "permission": "owner",
+        "visibleToRespondent": false,
+        "order": 12
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "output": {
+      "content": "<h1 style=\"text-align: center\">강사 지원서</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>이름</p></th><td colwidth=\"228\"><p><span data-output=\"field:f1\">지원하는 사람</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>지원 수업</p></th><td colwidth=\"228\"><p><span data-output=\"field:f4\">지원하는 수업</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>연락처</p></th><td colwidth=\"228\"><p><span data-output=\"field:f2\">연락처</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>이메일</p></th><td colwidth=\"228\"><p><span data-output=\"field:f3\">이메일</span></p></td></tr></tbody></table>\n\n### 학력과 자격\n\n<span data-output=\"field:f5\">학력과 자격</span>\n\n### 가르친 경력\n\n<span data-output=\"field:f6\">가르친 경력</span>\n\n### 수업 계획\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>수업 계획</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f7\">수업 계획</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>붙임</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f8\">경력과 자격 증빙</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>개인정보 동의</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f10\">개인정보 수집에 동의합니다</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\">위와 같이 지원합니다.</p>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">지원자 <span data-output=\"field:f1\">지원하는 사람</span> <span data-output=\"field:f11\">지원자 서명</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+    },
+    "settings": {
+      "allowResubmit": true,
+      "requiredMode": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

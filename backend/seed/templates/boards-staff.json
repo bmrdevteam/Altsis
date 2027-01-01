@@ -4,10 +4,10 @@
   "locale": "ko",
   "version": 1,
   "title": "교무 행정 보드",
-  "description": "결재, 근무 신청, 예약, 수리, 사고 보고를 모은 교직원 보드",
+  "description": "결재, 근무 신청, 예약, 수리, 사고 보고, 상장을 모은 교직원 보드",
   "payload": {
     "name": "교무 행정 보드",
-    "description": "결재, 근무 신청, 예약, 수리, 사고 보고를 모은 교직원 보드",
+    "description": "결재, 근무 신청, 예약, 수리, 사고 보고, 상장을 모은 교직원 보드",
     "boardType": "official",
     "boardMode": "alt",
     "contentViewMode": "table",
@@ -116,7 +116,8 @@
         "settings": {
           "allowResubmit": true,
           "allowMultipleResponses": true,
-          "showOwnResponse": true
+          "showOwnResponse": true,
+          "approverRange": "school"
         },
         "kind": "form"
       },
@@ -279,6 +280,7 @@
           "allowResubmit": true,
           "allowMultipleResponses": true,
           "showOwnResponse": true,
+          "approverRange": "school",
           "next": {
             "title": "지출 정산",
             "label": "정산 쓰기",
@@ -479,7 +481,8 @@
         "settings": {
           "allowResubmit": true,
           "allowMultipleResponses": true,
-          "showOwnResponse": true
+          "showOwnResponse": true,
+          "approverRange": "school"
         },
         "kind": "form"
       },
@@ -725,7 +728,8 @@
         "settings": {
           "allowResubmit": true,
           "allowMultipleResponses": true,
-          "showOwnResponse": true
+          "showOwnResponse": true,
+          "approverRange": "school"
         },
         "kind": "form"
       },
@@ -836,6 +840,9 @@
         ],
         "rubrics": [],
         "approvalGroups": [],
+        "output": {
+          "content": "<div data-output-approval=\"f6\"></div>\n\n<h1 style=\"text-align: center\">시설·기자재 사용 신청서</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>신청자</p></th><td colwidth=\"228\"><p><span data-output=\"submitter\">낸 사람</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>신청한 날</p></th><td colwidth=\"228\"><p><span data-output=\"submittedAt\">낸 날</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>빌릴 것</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f1\">빌릴 것</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>날짜</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f2\">날짜</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>교시</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f3\">교시</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>사용 목적</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f4\">사용 목적</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>인원</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f5\">인원</span>명</p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\">위와 같이 사용을 신청합니다.</p>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">신청자 <span data-output=\"submitter\">낸 사람</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+        },
         "settings": {
           "allowResubmit": true,
           "allowMultipleResponses": true,
@@ -924,6 +931,9 @@
         ],
         "rubrics": [],
         "approvalGroups": [],
+        "output": {
+          "content": "<h1 style=\"text-align: center\">수리 요청서</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>요청한 사람</p></th><td colwidth=\"228\"><p><span data-output=\"submitter\">낸 사람</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>요청한 날</p></th><td colwidth=\"228\"><p><span data-output=\"submittedAt\">낸 날</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>장소</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f1\">장소</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>고장 난 것</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f2\">고장 난 것</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>상태</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f3\">어떤 상태인가요</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>급한 정도</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f5\">급한 정도</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>붙임</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f4\">사진</span></p></td></tr></tbody></table>\n\n### 처리 결과\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>처리 상태</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f6\">처리 상태</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>처리 내용</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f7\">처리 내용</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span></h2>"
+        },
         "settings": {
           "allowResubmit": true,
           "allowMultipleResponses": true,
@@ -1083,15 +1093,242 @@
         "settings": {
           "allowResubmit": true,
           "allowMultipleResponses": true,
-          "showOwnResponse": true
+          "showOwnResponse": true,
+          "approverRange": "school"
         },
         "kind": "form"
+      },
+      {
+        "title": "상장 추천",
+        "description": "받을 학생과 구체적인 까닭을 적어 추천합니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "상 이름",
+            "type": "text",
+            "required": true,
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "추천하는 학생",
+            "type": "userSelect",
+            "required": true,
+            "validation": {
+              "people": "student"
+            },
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "추천하는 점",
+            "type": "multiSelect",
+            "required": true,
+            "options": [
+              "배려와 봉사",
+              "꾸준한 노력",
+              "협력",
+              "창의적인 결과",
+              "성실한 생활",
+              "성적 향상"
+            ],
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "본 장면과 추천하는 까닭",
+            "type": "textarea",
+            "required": true,
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "근거 자료",
+            "type": "file",
+            "required": false,
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "상을 주는 날",
+            "type": "date",
+            "required": true,
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "결재",
+            "type": "approval",
+            "required": true,
+            "approvalLine": {
+              "steps": [
+                {
+                  "order": 0,
+                  "label": "담임",
+                  "mode": "pick"
+                },
+                {
+                  "order": 1,
+                  "label": "교감",
+                  "mode": "pick"
+                },
+                {
+                  "order": 2,
+                  "label": "교장",
+                  "mode": "pick"
+                }
+              ],
+              "circulation": {
+                "mode": "off",
+                "users": []
+              }
+            },
+            "order": 6
+          },
+          {
+            "_id": "f8",
+            "label": "결과",
+            "type": "select",
+            "required": false,
+            "options": [
+              "심사 중",
+              "선정",
+              "다음 기회에"
+            ],
+            "permission": "owner",
+            "visibleToRespondent": true,
+            "order": 7
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "output": {
+          "content": "<div data-output-approval=\"f7\"></div>\n\n<h1 style=\"text-align: center\">상장 추천서</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>상 이름</p></th><td colwidth=\"228\"><p><span data-output=\"field:f1\">상 이름</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>주는 날</p></th><td colwidth=\"228\"><p><span data-output=\"field:f6\">상을 주는 날</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학생</p></th><td colwidth=\"228\"><p><span data-output=\"field:f2\">추천하는 학생</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학년·반</p></th><td colwidth=\"228\"><p><span data-output=\"class:f2\">추천하는 학생 학년·반</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>추천하는 점</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f3\">추천하는 점</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>추천하는 까닭</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f4\">본 장면과 추천하는 까닭</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>붙임</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f5\">근거 자료</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>심사 결과</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f8\">결과</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\">위 학생을 추천합니다.</p>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">추천한 사람 <span data-output=\"submitter\">낸 사람</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+        },
+        "settings": {
+          "allowResubmit": true,
+          "allowMultipleResponses": true,
+          "showOwnResponse": true,
+          "approverRange": "school",
+          "next": {
+            "title": "상장",
+            "label": "상장 쓰기",
+            "when": "approved",
+            "map": [
+              {
+                "from": "f1",
+                "toLabel": "상 이름"
+              },
+              {
+                "from": "f2",
+                "toLabel": "받는 학생"
+              },
+              {
+                "from": "f6",
+                "toLabel": "상장의 날짜"
+              }
+            ]
+          }
+        },
+        "kind": "form"
+      },
+      {
+        "title": "상장",
+        "description": "받을 학생과 상장의 글을 적으면 상장 한 장이 됩니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "상 이름",
+            "type": "text",
+            "required": true,
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "받는 학생",
+            "type": "userSelect",
+            "required": true,
+            "validation": {
+              "people": "student"
+            },
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "상장의 글",
+            "type": "textarea",
+            "required": true,
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "상장의 날짜",
+            "type": "date",
+            "required": true,
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "결재",
+            "type": "approval",
+            "required": true,
+            "approvalLine": {
+              "steps": [
+                {
+                  "order": 0,
+                  "label": "교감",
+                  "mode": "pick"
+                },
+                {
+                  "order": 1,
+                  "label": "교장",
+                  "mode": "pick"
+                }
+              ],
+              "circulation": {
+                "mode": "off",
+                "users": []
+              }
+            },
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "상장 번호",
+            "type": "text",
+            "required": false,
+            "permission": "owner",
+            "visibleToRespondent": true,
+            "order": 5
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "output": {
+          "content": "<p style=\"text-align: left\">제 <span data-output=\"field:f6\">상장 번호</span> 호</p>\n\n<p></p>\n\n<p style=\"text-align: center\"><span style=\"font-size: 52px\"><strong>상　장</strong></span></p>\n\n<p></p>\n\n<p style=\"text-align: center\"><span style=\"font-size: 26px\"><strong><span data-output=\"field:f1\">상 이름</span></strong></span></p>\n\n<p></p>\n\n<p style=\"text-align: right\"><span style=\"font-size: 20px\"><span data-output=\"class:f2\">받는 학생 학년·반</span></span></p>\n\n<p style=\"text-align: right\"><span style=\"font-size: 26px\"><strong><span data-output=\"field:f2\">받는 학생</span></strong></span></p>\n\n<p></p>\n\n<p style=\"text-align: left\"><span style=\"font-size: 20px\"><span data-output=\"field:f3\">상장의 글</span></span></p>\n\n<p></p>\n\n<p></p>\n\n<p style=\"text-align: center\"><span style=\"font-size: 18px\"><span data-output=\"field:f4\">상장의 날짜</span></span></p>\n\n<p></p>\n\n<p style=\"text-align: center\"><span style=\"font-size: 30px\"><strong><span data-output=\"school\">학교 이름</span>장　<span data-output=\"merge:f5:%EA%B5%90%EC%9E%A5\">교장</span></strong></span></p>"
+        },
+        "settings": {
+          "allowResubmit": true,
+          "allowMultipleResponses": true,
+          "showOwnResponse": true,
+          "approverRange": "school"
+        },
+        "kind": "form",
+        "members": {
+          "groups": {
+            "manager": true,
+            "teacher": true,
+            "student": false,
+            "parent": false
+          },
+          "users": []
+        }
       }
     ],
     "posts": [
       {
         "title": "업무 안내",
-        "content": "## 이 보드에서 하는 일\n\n| 업무 | 올리는 곳 | 결재선 | 담당 |\n| --- | --- | --- | --- |\n| 문서 결재 | 기안 |  |  |\n| 물품 구입 | 지출 품의 |  |  |\n| 영수증 정산 | 지출 정산 |  |  |\n| 휴가·출장 | 근무 신청 |  |  |\n| 장소·기자재 | 시설·기자재 예약 |  |  |\n| 고장 | 고장 수리 요청 |  |  |\n| 사고 | 안전사고 보고 |  |  |\n\n## 처리 기한\n\n## 알아 둘 것",
+        "content": "## 이 보드에서 하는 일\n\n| 업무 | 올리는 곳 | 결재선 | 담당 |\n| --- | --- | --- | --- |\n| 문서 결재 | 기안 |  |  |\n| 물품 구입 | 지출 품의 |  |  |\n| 영수증 정산 | 지출 정산 |  |  |\n| 휴가·출장 | 근무 신청 |  |  |\n| 장소·기자재 | 시설·기자재 예약 |  |  |\n| 고장 | 고장 수리 요청 |  |  |\n| 사고 | 안전사고 보고 |  |  |\n| 상 추천 | 상장 추천 |  |  |\n| 상장 쓰기 | 상장 |  |  |\n\n## 처리 기한\n\n## 알아 둘 것",
         "isPinned": true,
         "category": "안내"
       },

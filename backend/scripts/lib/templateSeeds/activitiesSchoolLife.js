@@ -2,7 +2,7 @@
  * 기본 보드 활동: 한 해의 학교살이(수강 희망, 진로, 기숙사, 통학, 봉사, 시상, 예산, 의견, 교육비).
  * 신청 자격이나 금액 기준은 학교마다 달라 칸에 넣지 않는다.
  */
-import { GRADES, ONCE, REPEATED, REPLY, REQUIRED, approval, choice, field, guide, when, student, priced, total } from "./fields.js";
+import { GRADES, ONCE, REPEATED, REPLY, REQUIRED, approval, choice, field, guide, when, student, priced, total, nextActivity } from "./fields.js";
 
 const agree = (label) => field("scale", label, { ...REQUIRED, validation: { min: 1, max: 5, minLabel: "전혀 아니다", maxLabel: "매우 그렇다" } });
 
@@ -94,7 +94,7 @@ export const SCHOOL_LIFE_ACTIVITIES = Object.freeze({
     title: "상장 추천",
     description: "받을 학생과 구체적인 까닭을 적어 추천합니다.",
     category: "request",
-    settings: REPEATED,
+    settings: { ...REPEATED, ...nextActivity("상장", "상장 쓰기", "approved", { "상 이름": "상 이름", "추천하는 학생": "받는 학생", "상을 주는 날": "상장의 날짜" }) },
     fields: [
       field("text", "상 이름", REQUIRED),
       student("추천하는 학생", REQUIRED),

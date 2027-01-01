@@ -116,7 +116,27 @@
     "settings": {
       "allowResubmit": true,
       "allowMultipleResponses": true,
-      "showOwnResponse": true
+      "showOwnResponse": true,
+      "approverRange": "school",
+      "next": {
+        "title": "상장",
+        "label": "상장 쓰기",
+        "when": "approved",
+        "map": [
+          {
+            "from": "f1",
+            "toLabel": "상 이름"
+          },
+          {
+            "from": "f2",
+            "toLabel": "받는 학생"
+          },
+          {
+            "from": "f6",
+            "toLabel": "상장의 날짜"
+          }
+        ]
+      }
     },
     "kind": "form"
   }
