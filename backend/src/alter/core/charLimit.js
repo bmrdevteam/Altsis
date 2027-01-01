@@ -54,6 +54,13 @@ export const limitOf = ({ request = "", heard = "", prior = "", title = "", cont
   return mine ? { max: limit.max, real } : null;
 };
 
+/** 다듬은 글이 그 때문에 한도를 넘었으면(날짜에 해를 덧붙임) 다듬기 전의 글. */
+export const keepWithin = (before, after, about) => {
+  const size = (draft) => limitOf({ ...about, title: draft.title, content: draft.content });
+  const limit = size(after);
+  return limit && limit.real > limit.max && size(before)?.real <= limit.max ? { ...after, content: before.content } : after;
+};
+
 /** 한도를 넘었으면 다시 쓰라는 말, 아니면 "". */
 export const overLimitNote = (about) => {
   const limit = limitOf(about);

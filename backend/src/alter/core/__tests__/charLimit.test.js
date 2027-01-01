@@ -1,4 +1,4 @@
-import { charLimit, limitOf, overLimitNote, pastedLength, statedLimit } from "../charLimit.js";
+import { keepWithin, charLimit, limitOf, overLimitNote, pastedLength, statedLimit } from "../charLimit.js";
 
 const ASK = "학부모 안내문이랑, 문자로 보낼 건 공백 포함 80자 이내로 하나 써 줘.";
 const text = (size) => "가나 ".repeat(size).slice(0, size - 1) + "다";
@@ -35,4 +35,10 @@ test("답이 말한 글자 수를 센 수로 적고, 넘으면 밝힌다", () =>
   expect(over).toContain("80자 이내로 맞춰 110자로");
   expect(over).toContain("110자로, 말씀하신 80자를 넘습니다");
   expect(statedLimit("3월 15일 안내입니다.", { request: "안내문 써 줘", content: text(50) })).toBe("3월 15일 안내입니다.");
+});
+
+test("날짜에 해를 덧붙여 한도를 넘으면 덧붙이기 전의 글을 둔다", () => {
+  const before = { title: "안내 문자", content: text(78) };
+  expect(keepWithin(before, { ...before, content: `2027. ${text(78)}` }, { request: ASK }).content).toBe(before.content);
+  expect(keepWithin(before, { ...before, content: text(80) }, { request: ASK }).content).toBe(text(80));
 });

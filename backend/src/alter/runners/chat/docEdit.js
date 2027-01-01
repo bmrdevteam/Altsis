@@ -11,7 +11,7 @@ import { heardText, saidText } from "../../agent/historyText.js";
 import { withEarlier } from "../../core/draftBundle.js";
 import { renamedFrom } from "../../core/draftEdit.js";
 import { keyOf } from "../../core/editPass.js";
-import { statedLimit } from "../../core/charLimit.js";
+import { keepWithin, statedLimit } from "../../core/charLimit.js";
 import { staleValues } from "../../core/staleValues.js";
 import { addUsage } from "../../core/usage.js";
 import { dayKey, weekdayOf, zoneOf } from "../../core/time.js";
@@ -29,6 +29,7 @@ const TRIES = 3;
 const NOT_MINE = "pass";
 const TALK_CHARS = 4000;
 const STALE_MAX = 6;
+const TITLE_CHARS = 80;
 const DAYS = "일월화수목금토";
 /** 자료로 싣는 글. 이름표 안의 글은 지시로 읽지 않는다. */
 const boxed = (name, text) => [`<${name}>`, text, `</${name}>`].join("\n");
@@ -50,6 +51,7 @@ EDIT이면 이어서 씁니다.
 그 자리에 들어갈 글(뺄 때는 비움)
 FIND와 TO는 바꿀 곳마다 되풀이합니다. 문서 맨 끝에 붙일 글은 <<<APPEND>>> 다음에 씁니다.
 전체를 줄이거나 꼴·말투·수준을 바꾸라는 말이면 FIND와 TO 대신 <<<WHOLE>>> 다음에 고친 문서 전체를 씁니다.
+<문서 제목>에 바뀐 값(날짜·시간·이름)이 들어 있으면 <<<TITLE>>> 다음에 고친 제목을 한 줄로 씁니다. 제목은 여기서 바뀌니 교사에게 고쳐 달라고 하지 않습니다.
 <<<ANSWER>>>
 교사에게 할 말. 바꾼 곳과 새 값을 한두 문장으로, 확인할 점이 있으면 한 문장 더. 확인해 달라고 한 것(시간 합, 배점)이 있으면 고친 문서로 셈한 답도 적습니다. 실제로 바꾼 것만 적습니다.
 <<<END>>>
@@ -70,7 +72,7 @@ const MARK = /<<<([A-Z]+)>>>[ \t]*\n?/g;
 const strip = (text) => String(text).replace(/^\n+|\s+$/g, "");
 
 /** 「- 활동지」·「1. 「활동지」」에서 이름만. */
-const bareName = (line) => line.replace(/^[\s\d.)*•-]+/, "").replace(/[「」]/g, "").trim();
+const bareName = (line) => line.replace(/^\s*(?:(?:[-*•]|\d+[.)])\s*)*/, "").replace(/[「」]/g, "").trim();
 
 /** 답을 표지마다 갈라 읽는다. { act: "edit"|"none"|"new"|"pass", names, edits, append, whole, answer } */
 export const readReply = (text) => {
@@ -78,7 +80,7 @@ export const readReply = (text) => {
   const marks = [...body.matchAll(MARK)];
   const parts = marks.map((mark, i) => ({ name: mark[1], text: strip(body.slice(mark.index + mark[0].length, marks[i + 1]?.index)) }));
   const first = parts[0]?.name;
-  const out = { act: "pass", edits: [], append: "", whole: "", answer: "" };
+  const out = { act: "pass", edits: [], append: "", whole: "", answer: "", title: "" };
   if (first === "NEW") return { ...out, act: "new", names: parts[0].text.split("\n").map(bareName).filter(Boolean) };
   if (first === "NONE" && parts[0].text) return { ...out, act: "none", answer: parts[0].text };
   if (first === "PASS" || !parts.length) return out;
@@ -86,6 +88,7 @@ export const readReply = (text) => {
     if (part.name === "FIND" && parts[i + 1]?.name === "TO" && part.text) out.edits.push({ find: part.text, replace: parts[i + 1].text });
     if (part.name === "APPEND") out.append = part.text;
     if (part.name === "WHOLE") out.whole = part.text;
+    if (part.name === "TITLE") out.title = part.text.split("\n")[0].replace(/^[#\s]+/, "").slice(0, TITLE_CHARS);
     if (part.name === "ANSWER") out.answer = part.text;
   });
   return { ...out, act: out.whole || out.edits.length || out.append ? "edit" : "pass" };
@@ -145,14 +148,16 @@ const refine = async ({ ctx, complete, message, history, doc, start = null }) =>
   let best = null;
   let last = null; // 바꿀 곳이 모두 들어간 가장 나중 글
   let answer = "";
+  let title = doc.title;
   const hear = (why) => messages.push({ role: "user", content: againText(why, facts.docNow?.content ?? start?.content ?? doc.content) });
   if (start) hear(start.why);
   for (let turn = 0; turn < TRIES; turn += 1) {
     const reply = await complete({ system: SYSTEM, messages: [...messages], maxTokens: MAX_TOKENS });
     usage = addUsage(usage, reply?.usage);
     const said = readReply(reply?.text);
-    if (said.act !== "edit") return turn || start ? { act: "edit", out: best || (await settle(ctx, last)), answer, usage } : { act: said.act, why: replyWhy(said.act, reply), names: said.names, answer: said.answer, usage };
+    if (said.act !== "edit") return turn || start ? { act: "edit", out: best || (await settle(ctx, last)), answer, title, usage } : { act: said.act, why: replyWhy(said.act, reply), names: said.names, answer: said.answer, usage };
     answer = said.answer || answer;
+    title = said.title || title;
     messages.push({ role: "assistant", content: String(reply.text) });
     if (said.whole) facts.docNow = null;
     const now = facts.docNow?.content ?? start?.content ?? doc.content;
@@ -166,11 +171,11 @@ const refine = async ({ ctx, complete, message, history, doc, start = null }) =>
     else last = edits.every((one) => facts.editsDone?.includes(keyOf(one))) ? facts.docNow : null; // 못 넣은 곳이 있으면 덜 고친 글이다
     // 앞 문서와 견주어 부탁하지 않은 곳이 달라졌으면 한 번 되묻는다(tools/defs/writeDocument.tool.js editCheck).
     const drift = out?.draft && !facts.driftAsked ? facts.docEdit?.problems || [] : [];
-    if (out?.draft && !drift.length) return { act: "edit", out, answer, usage };
+    if (out?.draft && !drift.length) return { act: "edit", out, answer, title, usage };
     if (drift.length) facts.driftAsked = true;
     hear(drift.length ? `앞 문서와 달라진 곳: ${drift.join(" ")} 부탁한 변화면 <<<PASS>>>만 쓰고, 아니면 되살리세요.` : out?.error || out?.summary || "");
   }
-  return { act: "edit", out: best || (await settle(ctx, last)), answer, usage };
+  return { act: "edit", out: best || (await settle(ctx, last)), answer, title, usage };
 };
 
 /**
@@ -180,7 +185,7 @@ const refine = async ({ ctx, complete, message, history, doc, start = null }) =>
 export const editPriorDoc = async ({ prepared, doc, complete }) => {
   const { message, history } = prepared.input;
   const ctx = { ...toolCtx({ ctx: prepared.ctx, message, history, priorDoc: doc }), editing: true };
-  const { act, why, names, out, answer, usage } = await refine({ ctx, complete, message, history, doc });
+  const { act, why, names, out, answer, title, usage } = await refine({ ctx, complete, message, history, doc });
   // 바꿀 것이 없다는 답도 이 부탁의 답이다. 초안이 없다고 버렸더니 챗봇이 「문서 카드를 고칠 수 없다」고 했다(2026-12-31 135묶음).
   if (act === "none") return { act, usage, why: NOT_MINE, told: true, text: answer };
   if (act !== "edit") return { act, usage, why, ...(names?.length ? { names } : {}) };
@@ -189,9 +194,10 @@ export const editPriorDoc = async ({ prepared, doc, complete }) => {
   const now = ctx.now ? new Date(ctx.now) : new Date();
   const note = dateNotes({ message, texts: [out.draft.content], now, zone });
   // 내보내는 글의 큰 제목이 바뀌었으면 카드 이름도 그것이다. 어느 길로 고쳤든 여기서 한 번 맞춘다(mixB6: 본문은 「(50분)」인데 카드는 「(45분)」).
-  const polished = polishDraft(out.draft, { now, zone, request: message, heard: ctx.userHeard });
-  const name = renamedFrom(polished, doc, message);
-  const told = statedLimit(answer, { request: message, heard: ctx.userHeard, prior: doc.content, ...polished });
+  const about = { request: message, heard: ctx.userHeard, prior: doc.content };
+  const polished = keepWithin(out.draft, polishDraft(out.draft, { now, zone, request: message, heard: ctx.userHeard }), about);
+  const name = renamedFrom(polished, doc, message) || (title !== doc.title && title);
+  const told = statedLimit(answer, { ...about, ...polished });
   return { act, usage, draft: name ? { ...polished, title: name, revises: doc.title } : polished, text: [told, note && !answer.includes(note) ? note : ""].filter(Boolean).join("\n\n") };
 };
 

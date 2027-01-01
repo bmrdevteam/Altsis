@@ -261,3 +261,15 @@ describe("앞 글의 영어판", () => {
     expect(editableDoc(ask(message))?.english).toBeUndefined();
   });
 });
+
+test("고친 값이 든 제목도 바꾸고, 앞 이름을 revises로 남긴다", async () => {
+  const sms = { title: "1월 14일 급식 안내 문자", content: "1월 14일(목) 급식이 없습니다. 도시락을 싸 주세요." };
+  const complete = async () => ({ text: "<<<EDIT>>>\n<<<FIND>>>\n1월 14일(목) 급식이\n<<<TO>>>\n1월 15일(금) 급식이\n<<<TITLE>>>\n1월 15일 급식 안내 문자\n<<<ANSWER>>>\n15일로 바꿨습니다.\n<<<END>>>", usage: null });
+  const out = await workOnPriorDoc({ prepared: turn("15일 금요일로 바뀌었어. 고쳐 줘"), doc: sms, complete });
+  expect(out.draft).toMatchObject({ title: "1월 15일 급식 안내 문자", revises: sms.title });
+  expect(out.draft.content).toContain("15일(금)");
+});
+
+test("새 문서 이름의 앞 숫자는 목록 번호가 아니면 지우지 않는다", () => {
+  expect(readReply("<<<NEW>>>\n1. 2학년 활동지\n- 「1월 안내 문자」").names).toEqual(["2학년 활동지", "1월 안내 문자"]);
+});

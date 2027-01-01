@@ -287,6 +287,7 @@ export const withSelfName = ({ text, title = "", request = "", name = "", studen
 };
 
 const BLANK = "○○";
+export const SCHOOL_LEFT_BLANK = "(학교 이름)"; // 교사가 비워 달라고 한 자리. 이 표시가 있으면 이름을 채우지 않는다
 const schoolBlanks = () => Object.keys(SCHOOL_KIND_EN).flatMap((kind) => [`${BLANK}${kind}`, `${BLANK}${kind.slice(-2)}`]);
 /** 문서 안 「○○학교장」을 이 학교 이름으로. 사용자가 그렇게 적어 준 글이면 둔다(2026-12-26 tc-draft-letter: 공문 발신이 「○○학교장」). */
 const fillSchoolBlank = (text, request, school) =>
@@ -294,7 +295,7 @@ const fillSchoolBlank = (text, request, school) =>
 
 export const withSender = ({ text, title = "", request = "", schoolName = "", inline = false }) => {
   const school = String(schoolName || "").trim();
-  if (!String(text || "").trim() || !school) return String(text || "");
+  if (!String(text || "").trim() || !school || String(text).includes(SCHOOL_LEFT_BLANK)) return String(text || "");
   const body = fillSchoolBlank(String(text), request, school);
   if (squash(body).includes(schoolStem(school))) return closeEnglishLetter(body, school, contractFor({ title, request })?.signed && !inline);
   // 서명 자리의 대신 말은 학교 이름으로 바꾼다(2026-12-11 6차 측정: 영어 공지 서명이 "The School").
