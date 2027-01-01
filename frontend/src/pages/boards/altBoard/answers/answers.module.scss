@@ -212,6 +212,7 @@ $line: 1px solid var(--border-default-color, var(--border-color));
   output {
     line-height: 40px;
     font-weight: 600;
+    white-space: nowrap;
   }
 
   [data-number] {
@@ -223,11 +224,15 @@ $line: 1px solid var(--border-default-color, var(--border-color));
   }
 
   td:first-child {
-    width: 30%;
+    width: 28%;
   }
 
   td[data-number] {
-    width: 15%;
+    width: 14%;
+  }
+
+  td[data-auto] {
+    width: 19%;
   }
 
   [data-auto] {
