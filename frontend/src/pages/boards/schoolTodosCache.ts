@@ -28,6 +28,7 @@ export type TSchoolTodoItem = {
   myResponseCount?: number;
   requiredResponseCount?: number | null;
   submittedAt?: string;
+  outside?: boolean;
   quizMode?: boolean;
   assessmentMode?: boolean;
   closeAt?: string | null;

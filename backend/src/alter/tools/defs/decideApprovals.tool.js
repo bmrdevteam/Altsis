@@ -100,7 +100,7 @@ const groupByForm = (items) => {
   const groups = new Map();
   for (const item of items) {
     const id = idText(item.formId);
-    if (!groups.has(id)) groups.set(id, { formId: id, boardId: idText(item.boardId), formTitle: item.formTitle, boardTitle: item.boardTitle, items: [] });
+    if (!groups.has(id)) groups.set(id, { formId: id, boardId: idText(item.boardId), formTitle: item.formTitle, boardTitle: item.boardTitle, outside: item.outside, items: [] });
     groups.get(id).items.push(item);
   }
   return [...groups.values()];
@@ -242,7 +242,8 @@ const decideApprovals = defineTool({
       for (const miss of body?.failed || []) {
         failed.push(`${byKey.get(String(miss.rowId))?.respondentName || "한 건"}(${miss.message})`);
       }
-      if (links.length < 3) links.push(responsesLink(group.formTitle, group.boardId, group.formId));
+      // 들어갈 수 없는 보드는 끝난 결재를 다시 열 자리가 없다
+      if (links.length < 3 && !group.outside) links.push(responsesLink(group.formTitle, group.boardId, group.formId));
     }
     if (!done) throw new AlterError("TOOL_ERROR", 400, `처리하지 못했습니다: ${failed.join(", ")}`);
     const verb = VERB[data.decision];

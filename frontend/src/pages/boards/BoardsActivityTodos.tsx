@@ -32,6 +32,8 @@ export type TSchoolTodoItem = {
   myResponseCount?: number;
   requiredResponseCount?: number | null;
   submittedAt?: string;
+  /** approve 전용 — 들어갈 수 없는 보드에서 온 결재 */
+  outside?: boolean;
   /** unsubmitted 전용 — 보드 내부 활동 카드와 맞춤 */
   quizMode?: boolean;
   assessmentMode?: boolean;
