@@ -104,3 +104,15 @@ test("정한 자리인데 만들어 둔 자리가 없으면 빈칸 대신 까닭
   await open();
   expect(await screen.findByText("아직 열린 자리가 없습니다.")).toBeTruthy();
 });
+
+test("정한 자리: 일부만 고르고 내면 남은 칸을 알려 준다", async () => {
+  mockForm = formOf([{ _id: "d", label: "날짜", type: "date", duplicateCheck: dup("preRegistration", 1) }]);
+  mockCombos.mockResolvedValue({ combinations: [{ values: { d: "2027-01-11" }, total: 1, availableCount: 1 }] });
+  await open();
+  await screen.findByRole("radio");
+  fireEvent.click(screen.getByRole("radio"));
+  mockSubmit.mockRejectedValue({ response: { status: 409, data: { code: "COMBINATION_INCOMPLETE", message: "x", params: { fields: "교시" } } } });
+  await submit();
+  expect((await screen.findByRole("alert")).textContent).toContain("자리를 다 고르지 않았어요: 교시");
+  expect(mockAlert).not.toHaveBeenCalled();
+});

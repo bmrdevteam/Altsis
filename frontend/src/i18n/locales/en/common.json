@@ -935,6 +935,7 @@
     "COMBINATION_CLOSED": "This spot is already full.",
     "COMBINATION_CLOSED_ON": "This spot is already full. ({{date}})",
     "COMBINATION_TAKEN": "This spot is already full.",
+    "COMBINATION_INCOMPLETE": "Your slot is not complete: {{fields}}",
     "COMBINATION_MINE": "You have already signed up for this spot.",
     "COMBINATION_TAKEN_ON": "This spot is already full. ({{date}})",
     "COMBINATION_MINE_ON": "You have already signed up for this spot. ({{date}})",
