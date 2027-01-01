@@ -78,6 +78,7 @@ export default {
   directInputNoResponse: { code: "DIRECT_INPUT_NO_RESPONSE", ko: () => "직접 입력 활동은 응답을 받지 않습니다." },
   formNotOpenYet: { code: "FORM_NOT_OPEN_YET", ko: () => "양식이 아직 공개되지 않았습니다." },
   formClosed: { code: "FORM_CLOSED", ko: () => "양식이 마감되었습니다." },
+  formPeriodOrder: { code: "FORM_PERIOD_ORDER", ko: () => "시작 시각이 마감 시각보다 앞서야 합니다." },
   notSubmissionPeriod: { code: "NOT_SUBMISSION_PERIOD", ko: () => "지금은 제출 기간이 아닙니다." },
   notOccurrencePeriod: { code: "NOT_OCCURRENCE_PERIOD", ko: () => "지금은 해당 회차 제출 기간이 아닙니다." },
   occurrenceAlreadySubmitted: { code: "OCCURRENCE_ALREADY_SUBMITTED", ko: () => "이번 회차 제출을 이미 완료했습니다." },

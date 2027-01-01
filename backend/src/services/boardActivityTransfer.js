@@ -3,6 +3,7 @@
  * 항목을 옮겨 적는 일은 변환기(services/templateConverter)가 하고, 이 파일은 받은 값을 검사해 활동과 빈 기록 시트를 만든다.
  */
 import { AltForm, AltSheet } from "../models/index.js";
+import { settleFormPeriod } from "./formPeriod.js";
 import { applyWeekdayScheduleNormalize, syncWeekdayRequiredCount, validateExclusiveFormModes, EXCLUSIVE_FORM_MODES_CODE } from "./altForms.js";
 import { normalizeFormMembers, normalizeFormWriters } from "../utils/formAccess.js";
 import { assertNewAiChatFieldsAllowed } from "./formAiChat.js";
@@ -94,6 +95,8 @@ export const receiveBoardActivity = async ({ academyId, board, user, portable, z
   for (const key of ["openAt", "closeAt"]) {
     if (period?.[key]) settings[key] = period[key];
   }
+  const periodError = settleFormPeriod(settings);
+  if (periodError) throw refusal(400, periodError);
   // 템플릿에는 날짜가 없다. 받는 쪽이 기간을 넣지 않았으면 요일마다 설정은 끈 채로 만든다(기간 없이는 켤 수 없다).
   if (period && settings.weekdaySchedule?.enabled && !(settings.openAt && settings.closeAt)) delete settings.weekdaySchedule;
   const schedule = applyWeekdayScheduleNormalize(settings);
