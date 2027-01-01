@@ -113,7 +113,8 @@ const School = (props: Props) => {
         return navigate(
           isSchoolManager(currentUser, currentSchool?._id)
             ? "/admin/schools/" + currentSchool._id
-            : "/"
+            : "/",
+          { replace: true }
         );
       }
       SchoolAPI.RSchool({ params: { _id: pid } })

@@ -6,6 +6,7 @@ import style from "./sidebar.module.scss";
 import { profileSrc } from "utils/avatarFallback";
 import { useAuth } from "contexts/authContext";
 import { useAppNavigate } from "hooks/useAppNavigate";
+import { useMenuNavigate } from "hooks/useMenuNavigate";
 import Popup from "components/popup/Popup";
 import Button from "components/button/Button";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
@@ -87,7 +88,7 @@ const NavLink = ({
   type?: "default" | "link";
   badge?: number;
 }) => {
-  const navigate = useAppNavigate();
+  const navigate = useMenuNavigate();
   const { currentUser } = useAuth();
   const [expanded, setExpanded] = useState<boolean | null>(null);
 
@@ -122,7 +123,7 @@ const NavLink = ({
           if (subLink) {
             setExpanded((prev) => (prev !== null ? !prev : !active));
           }
-          currentUser && path && navigate(path, { replace: true });
+          currentUser && path && navigate(path);
         }}
       >
         <span className={style.icon}>
@@ -177,7 +178,7 @@ const SubLink = ({
   active?: boolean;
   type?: "default" | "link";
 }) => {
-  const navigate = useAppNavigate();
+  const navigate = useMenuNavigate();
   const { currentUser } = useAuth();
 
   return (
@@ -189,7 +190,7 @@ const SubLink = ({
           if (type === "link") {
             window.open(path, "_blank", "noopener, noreferrer");
           } else {
-            currentUser && path && navigate(path, { replace: true });
+            currentUser && path && navigate(path);
           }
         }}
         title={type === "link" ? path : undefined}

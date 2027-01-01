@@ -130,9 +130,7 @@ const CoursesMentoring = (props: Props) => {
             },
           ]}
           onClickDetail={(e: any) => {
-            navigate(`/courses/mentoring/${e._id}`, {
-              replace: true,
-            });
+            navigate(`/courses/mentoring/${e._id}`);
           }}
           showStatus={true}
           isMentor={true}

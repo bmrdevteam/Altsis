@@ -28,7 +28,7 @@
  */
 
 import { useLocation } from "react-router-dom";
-import { useAppNavigate } from "hooks/useAppNavigate";
+import { useMenuNavigate } from "hooks/useMenuNavigate";
 
 /**
  * NavigationLinks component
@@ -39,7 +39,7 @@ import { useAppNavigate } from "hooks/useAppNavigate";
  */
 
 const NavigationLinks = () => {
-  const navigate = useAppNavigate();
+  const navigate = useMenuNavigate();
   const location = useLocation();
   const allSegments = location.pathname.split("/").filter((x) => x !== "");
   // Skip first 2 segments (academyId, schoolId)
@@ -67,7 +67,7 @@ const NavigationLinks = () => {
             <span
               style={{ cursor: "pointer" }}
               onClick={() => {
-                navigate(to, { replace: true });
+                navigate(to);
               }}
             >
               {value}
