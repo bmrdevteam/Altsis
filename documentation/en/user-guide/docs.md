@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-cb0d80ff48776ef9 -->
+<!-- guide-source-ko: sha256-b4cebb0c96d8b8f1 -->
 # Documents
 
 “Documents” in the left menu is where you preview, issue, and print report cards, student record books, and certificates of enrollment. Choose a student, and course evaluations and student records take their places in the form. It is a different place from the “Documents” tab inside a board ([Writing posts and documents](writing.md)).
@@ -161,6 +161,6 @@ At the top, choose a season when the student was at the school, and find the stu
 
 ## See also
 
-- [Lesson: Issue a report card](../learn/class.md#print)
+- [Lesson: Issue a report card](../learn/grade.md#print)
 - [Evaluation](evaluation.md), [Student records](archive.md)
 - [Print forms, document numbers, and signatures](../admin-guide/print-forms.md)

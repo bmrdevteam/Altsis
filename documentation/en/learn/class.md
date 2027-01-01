@@ -1,13 +1,14 @@
-<!-- guide-source-ko: sha256-8917ef3c3c5707c6 -->
-# From courses to report cards
+<!-- guide-source-ko: sha256-74993c3f4640f216 -->
+# Courses and enrollment
 
-Open courses, take enrollments, evaluate, and issue documents.
+Open a course, gather students, and take attendance.
 
 ## Open a course <!-- syllabus -->
 
 Write a syllabus, and you have a course.
 
 - **Who**: Teacher
+- **Group**: Open courses
 - **Where**: Courses › Open a course
 - **Training**: 17
 
@@ -27,11 +28,60 @@ Write a syllabus, and you have a course.
 
 See also: [Opening courses](../features/alt.md#course), [Courses](../user-guide/courses.md)
 
+## Load a past syllabus <!-- loadsyllabus -->
+
+If you teach the course every year, loading last year's plan is faster.
+
+- **Who**: Teacher
+- **Group**: Open courses
+- **Where**: Courses › Open a course
+
+1. Press the load button at the top right of “Open a course”
+2. Choose from “My syllabuses”
+3. Narrow by school year and season, or search by course, creator, or subject
+4. Press “Select” in that row
+
+![The window for choosing a course from a past season in “My syllabuses”](/guide-images/en/1-04-3.webp)
+
+**Done when**: The subject, course name, and contents of the past syllabus fill in.
+
+**Good to know**
+
+- The time, classroom, and capacity do not come along. Set them again.
+- To use a colleague's plan, change to “Whole school”.
+
+See also: [Opening courses](../features/alt.md#course), [Courses](../user-guide/courses.md)
+
+## Choose a free classroom and time <!-- freeroom -->
+
+Choose a classroom first, and you see when it is free. Pick a time that no other course uses.
+
+- **Who**: Teacher
+- **Group**: Open courses
+- **Where**: Courses › Open a course
+
+1. Press “Choose classroom and time”
+2. Choose a room in “Choose classroom”
+3. Check the empty cells
+4. Press “Select”
+
+![Choose the workshop, and other courses show in the times it is already used](/guide-images/en/1-04-2.webp)
+
+**Done when**: The time and room show on the screen, and “Credits” fills in with the number of cells.
+
+**Good to know**
+
+- Altsis checks the classroom, not you. It does not stop you from teaching two courses at once.
+- To see only when rooms are free, open Courses › Classroom status.
+
+See also: [Opening courses](../features/alt.md#course), [Courses](../user-guide/courses.md)
+
 ## Approve a syllabus <!-- approve -->
 
 Students see a course in the enrollment list only after its teachers approve it.
 
 - **Who**: Teacher
+- **Group**: Open courses
 - **Where**: Courses › Courses I teach
 - **Training**: 17
 
@@ -54,6 +104,7 @@ See also: [Opening courses](../features/alt.md#course), [Courses](../user-guide/
 Choose courses while you watch the seats and credits left.
 
 - **Who**: Student
+- **Group**: Gather students
 - **Where**: Courses › Enrollment
 - **Training**: 18
 
@@ -71,105 +122,104 @@ Choose courses while you watch the seats and credits left.
 
 See also: [Opening courses](../features/alt.md#course), [Courses](../user-guide/courses.md)
 
-## Write evaluations <!-- evaluate -->
+## Invite students to a course <!-- invite -->
 
-Enter the level, score, and comments right in each student's row.
+A student missed the enrollment period. The teacher can add the student to the list.
 
 - **Who**: Teacher
-- **Where**: Courses › Courses I teach › Course › Evaluation
-- **Training**: 19
+- **Group**: Gather students
+- **Where**: Courses › Courses I teach › Users
 
-1. Enter A in the level cell <!-- evt-0 e00 -->
-2. Enter the score <!-- evt-1 e01 -->
-3. Write a comment <!-- evt-2 e02 -->
-4. Press a cell of the next student <!-- evt-3 e10 -->
-5. The row you wrote is saved for you <!-- evt-4 -->
+1. In the “Users” tab, press “Invite” at the top right of the list
+2. Check the students and press “Invite”
+3. When the progress bar is full, press “OK”
 
-**Done when**: No red “Save” is left, so everything is saved. Press any that remain.
+![You can choose several students at once](/guide-images/en/1-04-6.webp)
+
+**Done when**: The student's name shows in the list.
 
 **Good to know**
 
-- Drag beside a column name to change its width.
-- An evaluation also shows in other courses with the same subject for that student.
+- Students do not accept or decline. Talk to them before you press it.
+- If the course is full or the time overlaps, the student is not added and you see why.
 
-See also: [Evaluation](../features/alt.md#evaluation), [Evaluation guide](../user-guide/evaluation.md)
+See also: [Enrollment](../features/alt.md#enroll), [Courses](../user-guide/courses.md)
 
-## Fill in many evaluations at once <!-- bulkeval -->
+## See your timetable and enrollment <!-- mycourses -->
 
-Bring scores from Excel, or responses from a board activity, into the empty cells.
+See how many courses and credits you take in one table.
 
 - **Who**: Teacher
-- **Where**: Courses › Courses I teach › Course › Evaluation › Import CSV
-- **Training**: 19
+- **Group**: Gather students
+- **Where**: Courses › Enrollment status
 
-1. Use “Download CSV template” to get a file with your students
-2. Fill in the scores in Excel. Leave the ID column as it is
-3. Choose the file in “Import CSV”
-4. Check how many students match and how many cells will be filled
-5. Press “Fill empty cells only”
+1. Check your courses, credits, and hours per week
+2. See your courses in the table
+3. Press the three dots and choose “Download as CSV”
 
-<!-- screen evt-0: Only the empty cells are filled -->
+![“Enrollment status”. One more credit is needed to reach the minimum](/guide-images/en/1-05-4.webp)
 
-**Done when**: You see how many cells were filled and how many were left alone.
+**Done when**: The same table opens in Excel.
 
 **Good to know**
 
-- Evaluations you already wrote do not change.
-- For responses from the course board, use “Import from activities”.
+- “Cancel” shows in each row only while enrollment is open.
 
-See also: [Evaluation](../features/alt.md#evaluation), [Evaluation guide](../user-guide/evaluation.md)
+See also: [Enrollment](../features/alt.md#enroll), [Courses](../user-guide/courses.md)
 
-## Keep student records <!-- record -->
+## Take attendance <!-- attendance -->
 
-Collect attendance, counseling, and activities for each student.
+You do not have to press every name. Mark the students who are late or absent, then fill in the rest at once.
 
 - **Who**: Teacher
-- **Where**: Records
-- **Training**: 20
+- **Group**: Attendance and events
+- **Where**: Courses › Courses I teach › Users › Attendance
 
-1. Choose the item you need under “Records” in the left menu
-2. Choose students. Your choice stays when you change items
-3. Fill in the new row at the top and press “Add”
-4. If you made a mistake, undo it from “History”
+1. Press “Attendance”
+2. Press “Late” or “Absent” for students who are late or missing
+3. Press “Mark remaining n present”
+4. You are done when you see “Saved”
 
-**Done when**: The row is in the table, and the history shows your name and the time.
+![The register for Exploring literature. Five students are marked and three are left](/guide-images/en/1-06-1.webp)
+
+**Done when**: The top shows that everyone is marked, and “Saved” shows.
 
 **Good to know**
 
-- Set the student cell to “All” to add the same row for every student you chose.
-- Several teachers can edit together. A cell shows the name of the person editing it.
-- For large amounts, a school admin can upload everything with “Excel”.
-- To bring in activity responses that have been approved, press “Add to record” in that activity's records.
+- If you press the wrong one, press the right one again.
+- To see another day, press the date in the middle.
 
-See also: [Student records](../features/alt.md#record), [Records guide](../user-guide/archive.md)
+See also: [Timetable and classrooms](../features/alt.md#timetable), [Attendance register](../user-guide/attendance.md)
 
-## Issue a report card <!-- print -->
+## See a season of attendance <!-- attendancesum -->
 
-Check the document filled in from evaluations and records, then issue it with a number and a signature.
+Who is often late these days? See the whole season in one place.
 
 - **Who**: Teacher
-- **Where**: Documents
-- **Training**: 20
+- **Group**: Attendance and events
+- **Where**: Courses › Courses I teach › Users › Attendance
 
-1. Choose a student <!-- out-0 p1 -->
-2. Read it through and press “Issue” <!-- out-1 iss -->
-3. The document number and school signature are on it <!-- out-2 -->
+1. Press “Summary”
+2. Choose the period
+3. Press a name to see each day
 
-**Done when**: The “Issued” tab has a document with its number.
+![“Summary”. Somi Yoon is open to show records by date](/guide-images/en/1-06-3.webp)
+
+**Done when**: Students with the lowest attendance show at the top.
 
 **Good to know**
 
-- An admin sets the number rule and signature in “Numbers and signatures” under the gear icon, for example “2024-206”.
-- An issued document stays as it is, even if you change an evaluation later.
-- “Issue settings” decides whether students and parents see it and whether it needs approval.
+- Late and left early count as present.
+- You can download the table as an Excel or CSV file.
 
-See also: [Issuing documents](../features/alt.md#print), [Documents guide](../user-guide/docs.md)
+See also: [Timetable and classrooms](../features/alt.md#timetable), [Attendance register](../user-guide/attendance.md)
 
 ## Schedule and notes <!-- calendar -->
 
 Add your own events to the first screen, where courses and school events come together.
 
 - **Who**: Everyone
+- **Group**: Attendance and events
 - **Where**: Schedule
 
 1. Refresh to load your course schedule <!-- week-0 ref -->
@@ -185,3 +235,27 @@ Add your own events to the first screen, where courses and school events come to
 - Only admins add events to the school calendar.
 
 See also: [Schedule and notes](../features/alt.md#calendar), [Schedule guide](../user-guide/calendar.md)
+
+## Make a repeating event <!-- repeat -->
+
+Do not enter the Monday meeting sixteen times. Enter it once and repeat it.
+
+- **Who**: Teacher, Admin, Student
+- **Group**: Attendance and events
+- **Where**: Schedule › Add event
+
+1. Choose “Weekly” in “Repeat”
+2. Press the days to repeat
+3. Enter the start and end times
+4. Check “Repeat until”
+5. Press “Save”
+
+![Left: an event that repeats every week. Right: changing one day of it](/guide-images/en/1-02-3.webp)
+
+**Done when**: The event also shows on the same day next week.
+
+**Good to know**
+
+- If one week changes, edit that event and choose “This date only”.
+
+See also: [Schedule and notes](../features/alt.md#calendar), [Schedule](../user-guide/calendar.md)

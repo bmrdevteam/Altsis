@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-347faf0d1766b825 -->
+<!-- guide-source-ko: sha256-7354906a03cafcae -->
 # School essentials
 
 ## Opening courses <!-- course syl -->
@@ -81,7 +81,7 @@ Evaluate each student with the items your school set.
 - A cell saves itself when you leave it. If a red “Save” stays on a row, press it.
 - If two people edit the same cell, the value saved last stays.
 
-Lessons: [Write evaluations](../learn/class.md#evaluate), [Fill in many evaluations at once](../learn/class.md#bulkeval), [Choose what to evaluate](../learn/forms.md#evalform), [Get draft evaluation comments](../learn/alter.md#evaldraft)
+Lessons: [Write evaluations](../learn/grade.md#evaluate), [Fill in many evaluations at once](../learn/grade.md#bulkeval), [Choose what to evaluate](../learn/forms.md#evalform), [Get draft evaluation comments](../learn/alter.md#evaldraft)
 
 ## Student records <!-- record -->
 
@@ -105,7 +105,7 @@ Keep attendance, counseling, reading, and personal details in your school's own 
 - What teachers can see differs by item: all students, or only the students assigned to them.
 - Only school admins can upload with Excel. Others cannot save while it runs.
 
-Lessons: [Keep student records](../learn/class.md#record), [Create student record items](../learn/forms.md#recordform)
+Lessons: [Keep student records](../learn/grade.md#record), [Create student record items](../learn/forms.md#recordform)
 
 ## Issuing documents <!-- print out -->
 
@@ -127,7 +127,7 @@ Report cards and certificates fill themselves with student details.
 - For a PDF, choose “Save as PDF” in the print window.
 - Forms with a signature cannot be issued until a signature is registered.
 
-Lessons: [Issue a report card](../learn/class.md#print), [Report cards and student records](../learn/forms.md#printform), [Connect evaluations and records](../learn/forms.md#databind)
+Lessons: [Issue a report card](../learn/grade.md#print), [Report cards and student records](../learn/forms.md#printform), [Connect evaluations and records](../learn/forms.md#databind)
 
 ## Form editor <!-- form form -->
 

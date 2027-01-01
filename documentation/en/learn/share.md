@@ -1,13 +1,14 @@
-<!-- guide-source-ko: sha256-e81b33d9c3b2fcc8 -->
-# Work together on boards
+<!-- guide-source-ko: sha256-f616e18b31d7d0f7 -->
+# Boards and activities
 
-Sign-ups, exams, approvals, documents, and chat, all on one board.
+Write posts, take sign-ups, give assignments, and approve forms.
 
 ## Create a board <!-- board -->
 
 Open a space for a course, a department, or a club to share.
 
 - **Who**: Teacher
+- **Group**: Boards
 - **Where**: Boards › +
 - **Training**: 22
 
@@ -29,11 +30,36 @@ Open a space for a course, a department, or a club to share.
 
 See also: [Activities and sign-ups](../features/shift.md#activity), [Boards guide](../user-guide/boards.md)
 
+## Choose who joins a board <!-- members -->
+
+A new board has only the person who made it. Add the people who will use it.
+
+- **Who**: Teacher
+- **Group**: Boards
+- **Where**: Boards › ⋮ › Manage board
+
+1. Open the board, press “⋮” at the top right, and choose “Manage board”
+2. Find people by name or grade in “Members” and check them
+3. Also check “Editors” for people who write posts and make activities
+4. Press “Save” next to the title
+
+![Where you choose members and editors in “Manage board”](/guide-images/en/1-10-4.webp)
+
+**Done when**: The board shows in the list of the people you added.
+
+**Good to know**
+
+- Editors see everyone's responses.
+- Students who join later are not added by themselves. Check them yourself.
+
+See also: [Activities and sign-ups](../features/shift.md#activity), [Boards](../user-guide/boards.md)
+
 ## Run surveys and sign-ups <!-- signup -->
 
 Set how people sign up, publish it, and see the results in tables and charts.
 
 - **Who**: Teacher
+- **Group**: Sign-ups
 - **Where**: Boards › Activities › New activity
 - **Training**: 22, 24
 
@@ -59,6 +85,7 @@ See also: [Activities and sign-ups](../features/shift.md#activity), [Boards guid
 Choose a group and a fee on your phone, then sign up.
 
 - **Who**: Student
+- **Group**: Sign-ups
 - **Where**: Boards › Activities
 - **Training**: 24
 
@@ -76,11 +103,150 @@ Choose a group and a fee on your phone, then sign up.
 
 See also: [Activities and sign-ups](../features/shift.md#activity), [Boards guide](../user-guide/boards.md)
 
+## Choose a question type <!-- questions -->
+
+There are more than twenty question types. Start from what you want to collect.
+
+- **Who**: Teacher
+- **Group**: Sign-ups
+- **Where**: Activity › Form
+
+1. Decide what you want to collect
+2. Choose the matching question type
+3. Turn on “Required” for questions that must be answered
+
+![Editing one question in the “Form” tab](/guide-images/en/1-11-2.webp)
+
+**Done when**: When you open the activity, the question shows in the type you chose.
+
+**Good to know**
+
+- To allow several answers, use checkboxes, not multiple choice.
+- Each file can be up to 20MB.
+
+See also: [Activities and sign-ups](../features/shift.md#activity), [Activities](../user-guide/forms.md)
+
+## Take sign-ups with limited seats <!-- limited -->
+
+If the workshop has eight benches, take only eight people.
+
+- **Who**: Teacher
+- **Group**: Sign-ups
+- **Where**: Activity › Form › Advanced
+
+1. Press the question with limited seats and open “Advanced”
+2. Choose “First come” in “Sign-up method”
+3. Enter how many people next to “per option, up to”
+4. Press “Publish”
+
+![A sign-up method that takes up to eight people per option](/guide-images/en/1-11-4.webp)
+
+**Done when**: People see how many seats are left, and a full option says “Full”.
+
+**Good to know**
+
+- A seat is taken only when you press “Submit”.
+- If you delete a response, the seat opens again.
+
+See also: [Activities and sign-ups](../features/shift.md#activity), [Activities](../user-guide/forms.md)
+
+## Collect fees with a bank account <!-- payment -->
+
+Show a bank account in the form when you collect bus or field trip fees.
+
+- **Who**: Teacher
+- **Group**: Sign-ups
+- **Where**: Activity › Form
+
+1. Choose “Bank account” as the question type
+2. Enter the bank, account number, holder, and amount
+3. If there are several amounts, press “Add option”
+
+![Left: what the teacher fills in. Right: the account as a student sees it on a phone](/guide-images/en/1-11-5.webp)
+
+**Done when**: The activity shows the amount and the account, and “Copy” works.
+
+**Good to know**
+
+- Altsis cannot tell whether the money arrived. Check your bank account.
+- Check your school's accounting rules before you choose an account.
+
+See also: [Activities and sign-ups](../features/shift.md#activity), [Activities](../user-guide/forms.md)
+
+## Remind only those who have not submitted <!-- nudge -->
+
+You do not have to ask one by one. Send a reminder only to those who have not submitted.
+
+- **Who**: Teacher
+- **Group**: Sign-ups
+- **Where**: Activity › Edit form › Submissions
+
+1. Press “Edit form” on the activity
+2. Press “Submissions” at the top
+3. Press “Remind n who have not submitted”
+
+**Done when**: Only the people who have not submitted get a notification.
+
+**Good to know**
+
+- Students who only saved a draft count as not submitted.
+- If your school turned this notification off, you cannot send it.
+
+See also: [Activities and sign-ups](../features/shift.md#activity), [Activities](../user-guide/forms.md)
+
+## View responses and download them <!-- answers -->
+
+See responses as a table, one by one, or as charts. Download the list as a file.
+
+- **Who**: Teacher
+- **Group**: Assignments and exams
+- **Where**: Activity › Records
+
+1. Press “Records”
+2. Switch between “Sheet”, “Document”, and “Summary”
+3. Use the funnel button to find a name or an answer
+4. Choose “Download CSV” in “⋮”
+
+![Sign-ups by group in the “Summary” view](/guide-images/en/1-11-8.webp)
+
+**Done when**: The file has only the people you found and the columns you left on.
+
+**Good to know**
+
+- For a list to post on the bus, keep only names and teams.
+
+See also: [Activities and sign-ups](../features/shift.md#activity), [Activities](../user-guide/forms.md)
+
+## Grade with a rubric <!-- rubric -->
+
+A reading report has no single right answer. Grade it against a rubric.
+
+- **Who**: Teacher
+- **Group**: Assignments and exams
+- **Where**: Activity › Settings
+
+1. In the “Settings” tab, turn on “Assessment mode” and press “+ Add rubric”
+2. In the question's “Advanced”, choose the grading method and points
+3. When students submit, choose a level in the “Document” view and write a comment
+4. Press “Confirm”
+
+![Grading one report in the “Document” view](/guide-images/en/1-11-9.webp)
+
+**Done when**: The student sees the score and the comment.
+
+**Good to know**
+
+- “Save grading” is a draft only teachers see. Students see it after you press “Confirm”.
+- If a student edits and submits again, it is no longer confirmed.
+
+See also: [Activities and sign-ups](../features/shift.md#activity), [Activities](../user-guide/forms.md)
+
 ## Make and take an exam <!-- exam -->
 
 Teachers set answers and points. Students solve one question at a time.
 
-- **Who**: Student
+- **Who**: Teacher, Student
+- **Group**: Assignments and exams
 - **Where**: Boards › Activities
 - **Training**: 23
 
@@ -99,11 +265,35 @@ Teachers set answers and points. Students solve one question at a time.
 
 See also: [Quizzes, exams, and grading](../features/shift.md#exam), [Boards guide](../user-guide/boards.md)
 
+## Print a response as one document <!-- formprint -->
+
+Show the answers as one proposal or application.
+
+- **Who**: Teacher
+- **Group**: Assignments and exams
+- **Where**: Activity › Edit form › Print form
+
+1. Open the “Print form” tab
+2. Press “Auto-create”
+3. Edit the text and tables as in a board document
+4. Press “Document” at the top to see it with sample answers
+5. Press “Save”
+
+**Done when**: When you open a response, the answers are inside the document.
+
+**Good to know**
+
+- To place an answer, press the question in the list on the right.
+- Cells with no answer are left out of the submitted document.
+
+See also: [Activities and sign-ups](../features/shift.md#activity), [Activities](../user-guide/forms.md)
+
 ## Approve documents online <!-- approval -->
 
 Approve absence notes and field trip requests in order.
 
 - **Who**: Teacher
+- **Group**: Approval
 - **Where**: Boards › Activities › Records › Approval
 - **Training**: 25–26
 
@@ -125,71 +315,72 @@ Approve absence notes and field trip requests in order.
 
 See also: [Approvals](../features/shift.md#approval), [Approval guide](../user-guide/approval.md)
 
-## Edit docs, sheets, and slides <!-- docs -->
+## Resubmit a returned form <!-- resubmit -->
 
-Edit files on the screen without downloading them.
+Your form came back. Read the reason, copy what you wrote, and submit a new one.
+
+- **Who**: Teacher, Admin, Student
+- **Group**: Approval
+- **Where**: Activity › My responses
+
+1. Read the reason in “Approval progress”
+2. Press “Reuse” in your response
+3. Change only what you need and submit it
+
+![The window where you open a document, read it, and approve it](/guide-images/en/1-14-4.webp)
+
+**Done when**: The approval of the new form starts again from the first person.
+
+**Good to know**
+
+- “Reuse” shows only in activities you can submit more than once.
+
+See also: [Approvals](../features/shift.md#approval), [Approvals](../user-guide/approval.md)
+
+## Approve many at once <!-- approvebatch -->
+
+When more than ten short forms pile up, handle them together in the list.
 
 - **Who**: Teacher
-- **Where**: Boards › Drive
-- **Training**: 25–26
+- **Group**: Approval
+- **Where**: Activity › Records › Approval
 
-1. Open the budget sheet and press “Edit” <!-- drive-1 xlsx -->
-2. Enter an amount in the first cell <!-- sheet-0 E2 -->
-3. Fill in the next one <!-- sheet-1 E3 -->
-4. Fill in the last one and the total changes <!-- sheet-2 E4 -->
-5. Save, and the same file is updated <!-- sheet-4 via:sheet-3 -->
+1. Check the boxes to the left of the documents
+2. Write a comment
+3. Press “Approve all” or “Reject all”, then confirm
 
-**Done when**: The file's time in Drive changes to just now.
+![“Approval” in “Records”. Rows with a red line on the left are waiting for you](/guide-images/en/1-14-6.webp)
 
-**Good to know**
-
-- Bring in Word, Excel, PowerPoint, and Hangul files, edit them, and download them in the same format.
-- Go back to earlier content in “Version history”. The last 30 versions are kept.
-- Use a web page to publish a page about your school.
-
-See also: [Docs, sheets, slides, and web pages](../features/shift.md#docs), [Boards guide](../user-guide/boards.md)
-
-## Send a file outside the school <!-- external -->
-
-Send one link to parents and organizations who do not sign in.
-
-- **Who**: Teacher
-- **Where**: Boards › Drive › Share outside
-
-1. Press “Share outside” in the menu of the file <!-- drive-1 pdf-m -->
-2. Press “Create link” <!-- drive-2 mk -->
-3. Check the end date and press “Copy” <!-- drive-3 copy -->
-4. This link opens without signing in <!-- drive-4 -->
-
-**Done when**: The file opens when you paste the link into a window where you are signed out.
+**Done when**: The documents leave “Awaiting me”.
 
 **Good to know**
 
-- A school admin needs to turn on outside sharing first in “On and off”.
-- A link lasts 30 days at first. Turn it off and it stops opening right away.
-- Students cannot share outside.
+- You must write a comment to reject. You cannot undo a rejection.
+- To start with the oldest, change the order to “Longest waiting”.
 
-See also: [Sharing outside](../features/shift.md#sharing), [Boards guide](../user-guide/boards.md)
+See also: [Approvals](../features/shift.md#approval), [Approvals](../user-guide/approval.md)
 
-## Chat on a board <!-- chat -->
+## Make approval groups <!-- approvalgroup -->
 
-Share notices and talk without leaving the board.
+Different amounts need different approvers. Save them as groups, and people just choose a name.
 
-- **Who**: Everyone
-- **Where**: Boards › Chat
-- **Training**: 27
+- **Who**: Admin
+- **Group**: Approval
+- **Where**: Activity › Settings › Approval & circulation
 
-1. Write a message <!-- chat-1 ta -->
-2. Press send <!-- chat-2 send -->
-3. Your message is up <!-- chat-3 -->
-4. Replies follow <!-- chat-4 -->
+1. Find “Approval & circulation” in the activity's “Settings” tab
+2. Press “+ Add group” and enter a name
+3. Choose “Approvers”, “Circulation”, or “Approval & circulation”
+4. Add a name and people for each step
+5. Save the activity
 
-**Done when**: The number beside a message shows how many people have not read it yet.
+![Where you keep approval lines as groups, in the “Settings” tab of an activity](/guide-images/en/2-13-4.webp)
+
+**Done when**: The group name shows in “Load group” for people who submit.
 
 **Good to know**
 
-- Everyone on the board sees the general chat. There are also team rooms for invited people.
-- See 1:1 chats in the window under the chat icon at the top. Pressing a member's name on a board opens it too.
-- Press and hold a message to reply or add an emoji.
+- This shows only in activities with an approval or circulation question.
+- Set people who must always approve to “Fixed”.
 
-See also: [Chat](../features/shift.md#chat), [Chat guide](../user-guide/chat.md)
+See also: [Approvals](../features/shift.md#approval), [Approval lines and circulation](../admin-guide/approval-lines.md)

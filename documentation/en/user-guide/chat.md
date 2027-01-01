@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-691e96c795634f1f -->
+<!-- guide-source-ko: sha256-670b9c0c566edb42 -->
 # Chat
 
 In Altsis, chat sits right where the work is. You talk about camp on the camp board and about class on the class board. The members of a board are the people in its chat, so there is no need to gather anyone. When you have something to say to just one person, send it in a 1:1 chat.
@@ -160,7 +160,7 @@ The old way of sending private messages is gone. To reach one person, use a 1:1 
 
 ## See also
 
-- [Chat on a board](../learn/share.md#chat): lessons on sending a message and getting an answer
+- [Chat on a board](../learn/files.md#chat): lessons on sending a message and getting an answer
 - [Boards](boards.md): the place where chat lives
 - [Notifications](notifications.md): turn chat notifications on and off
 - [Drive and sharing outside](drive.md): keep files together
