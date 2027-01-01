@@ -93,7 +93,7 @@
   },
   "created": {
     "toList": "Go to list",
-    "crumb": "Courses I opened / {{pid}}"
+    "crumb": "Courses I opened / {{name}}"
   },
   "enrolled": {
     "goMentoring": "You teach this course. Go to the teaching page?",

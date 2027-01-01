@@ -34,6 +34,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useAppNavigate } from "hooks/useAppNavigate";
 import { useAuth } from "contexts/authContext";
+import { isMaker } from "utils/duty";
 import { isCourseMentor } from "utils/evaluationForm";
 import { seasonStatus } from "utils/seasonStatus";
 import { printPage } from "utils/printArea";
@@ -129,7 +130,7 @@ const CoursePid = (props: Props) => {
         if (isCourseMentor(currentUser, syllabus, currentSchool?._id)) {
           return navigate("/courses/mentoring/" + syllabus._id, { replace: true });
         }
-        if (syllabus.user !== currentUser._id) return toList();
+        if (!isMaker(currentUser, syllabus.user)) return toList();
         // 등록한 학기가 없으면 수업의 학기를 읽는다
         const season =
           seasonState === "ready" ? currentSeason : (await SeasonAPI.RSeason({ params: { _id: syllabus.season } })).season;
@@ -186,7 +187,7 @@ const CoursePid = (props: Props) => {
                 navigate(courseListPath(COURSE_LIST_TAB.created), { replace: true });
               }}
             >
-              {i18n.t("courses:created.crumb", { pid })}
+              {i18n.t("courses:created.crumb", { name: syllabus?.classTitle })}
             </span>
           </div>
           <div className={style.no_print} style={{ display: "flex", gap: "8px", alignItems: "center" }}>
