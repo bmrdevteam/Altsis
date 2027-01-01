@@ -1,3 +1,4 @@
+import type { TNextActivity } from "types/activityLink";
 import { TBoardMembers } from "./board";
 import { TQuizExamSettings } from "./quizExam";
 
@@ -290,6 +291,8 @@ export type TAltFormSettings = {
   shareResponses?: boolean;
   /** 결재자를 고르는 범위. 없으면 보드에서 고른다 */
   approverRange?: "board" | "school";
+  /** 이어 쓸 다음 활동. 보낼 때 null이면 지운다 */
+  next?: TNextActivity | null;
   showOwnerFields?: boolean;
   showOwnResponse?: boolean;
   /** 이 활동의 AI 사용 범위. 정하지 않았으면 없다(저장할 때 null이면 지운다) */

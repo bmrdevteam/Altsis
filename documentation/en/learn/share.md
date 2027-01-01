@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-f616e18b31d7d0f7 -->
+<!-- guide-source-ko: sha256-0395535b2946af0c -->
 # Boards and activities
 
 Write posts, take sign-ups, give assignments, and approve forms.
@@ -273,8 +273,8 @@ Show the answers as one proposal or application.
 - **Group**: Assignments and exams
 - **Where**: Activity › Edit form › Print form
 
-1. Open the “Print form” tab
-2. Press “Auto-create”
+1. Turn on “Print form” in “Settings”
+2. Open the “Print form” tab
 3. Edit the text and tables as in a board document
 4. Press “Document” at the top to see it with sample answers
 5. Press “Save”
@@ -309,7 +309,7 @@ Approve absence notes and field trip requests in order.
 
 - Once anyone approves it, the person who submitted cannot edit it.
 - Add people who only need to read it under “Circulation”.
-- Press “Auto-create” in the activity's “Print form” tab, and each response shows as a one-page document with its approval box.
+- Turn on “Print form” in the activity's “Settings”, and each response shows as a one-page document with its approval box.
 - If an approver is not on the board, turn on “Choose approvers from the whole school” in “Settings”.
 - Notifications arrive only if the school, the board, and your own settings are all on.
 

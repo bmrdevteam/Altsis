@@ -57,6 +57,7 @@ import {
   removeHiddenActivityParams,
   removeParams,
 } from "./activityHistory";
+import type { TOpenActivity } from "./carry/openActivity";
 import { TFormViewMode, urlModeToViewMode, viewModeToUrlMode } from "./reuseResponseDraft";
 
 import {
@@ -184,7 +185,9 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
   const urlSheetId = embedded ? null : searchParams.get("sheet");
   const urlMode = embedded ? null : searchParams.get("mode");
   const urlApprovalRowId = embedded ? null : searchParams.get("approval");
-  const urlRowId = embedded ? null : searchParams.get("row");
+  const [embeddedOpening, setEmbeddedOpening] = useState<TOpenActivity | null>(null);
+  const urlRowId = embedded ? embeddedOpening?.row ?? null : searchParams.get("row");
+  const urlFrom = embedded ? embeddedOpening?.from ?? null : searchParams.get("from");
   const urlEdit = !embedded && searchParams.get("edit") === "1";
   const activeSheetFormId = embedded ? embeddedSheetFormId : urlSheetId;
 
@@ -389,7 +392,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
     } else {
       // 잘못된 formId — 파라미터 제거
       updateLiveSearchParams((params) =>
-        removeParams(params, ["form", "mode", "row"])
+        removeParams(params, ["form", "mode", "row", "from"])
       );
     }
   }, [isLoading, urlFormId, urlMode, forms, canManage, builderFormId]);
@@ -452,12 +455,23 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
 
   // Form renderer 열기 (작성)
   const handleOpenRenderer = (formId: string) => {
+    setEmbeddedOpening(null);
     setReuseSeed(null);
     setRendererFormId(formId);
     setBuilderFormId(null);
     setEmbeddedSheetFormId(null);
     setEmbeddedRendererMode("compose");
     navigateActivity(`/boards/${board._id}?form=${formId}&mode=respond#${BOARD_TAB.activities}`);
+  };
+
+  /** 이어 쓰기: 같은 보드의 다음 활동이나 앞 응답을 연다 */
+  const handleOpenLinked = (formId: string, opening: TOpenActivity) => {
+    setReuseSeed(null);
+    setRendererFormId(formId);
+    setEmbeddedOpening(opening);
+    setEmbeddedRendererMode(urlModeToViewMode(opening.mode));
+    const extra = (["row", "from"] as const).map((key) => (opening[key] ? `&${key}=${opening[key]}` : "")).join("");
+    navigateActivity(`/boards/${board._id}?form=${formId}&mode=${opening.mode}${extra}#${BOARD_TAB.activities}`);
   };
 
   const handleOpenDrafts = (formId: string) => {
@@ -488,6 +502,7 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
 
   // 내 응답 개별 보기
   const handleOpenMyResponses = (formId: string) => {
+    setEmbeddedOpening(null);
     setReuseSeed(null);
     setRendererFormId(formId);
     setBuilderFormId(null);
@@ -678,6 +693,8 @@ const AltBoardView = ({ board, embedded, surface }: Props) => {
           onBack={handleBackToList}
           initialViewMode={rendererMode}
           initialReviewRowId={urlRowId}
+          initialFrom={urlFrom}
+          onOpenLinked={handleOpenLinked}
           onViewModeChange={handleRendererViewModeChange}
           initialReuseData={
             reuseSeed?.formId === shownRendererFormId ? reuseSeed.data : null
