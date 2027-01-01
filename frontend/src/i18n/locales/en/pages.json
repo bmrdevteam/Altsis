@@ -207,7 +207,7 @@
     "enableInSettings": "Turn back on in school settings",
     "noSeason": "No registered season.",
     "eyebrow": "School goals",
-    "desc": "Tap a card to choose what shows in the sidebar. Section titles open the related screen.",
+    "desc": "Tap a card to choose what shows in the sidebar.",
     "itemsN": "{{n}} items",
     "itemsNOne": "{{n}} item",
     "itemsNMany": "{{n}} items",
@@ -373,9 +373,9 @@
     "desktop": {
       "prompt": "In Chrome or Edge you can install it as an app in the Start menu or Dock.",
       "install": "Install as app",
-      "step1": "Click the install icon at the right of the Chrome or Edge address bar, or",
-      "step2": "choose <strong>Install app</strong> / <strong>Install as app</strong> from the menu.",
-      "step3": "In Safari, add it to the Dock/Home from the File or Share menu."
+      "address": "Click the install icon at the right of the Chrome or Edge address bar.",
+      "menu": "Or choose <strong>Install app</strong> / <strong>Install as app</strong> from the menu.",
+      "safari": "In Safari, add it to the Dock/Home from the File or Share menu."
     },
     "title": "Install app",
     "installed": "Installed",

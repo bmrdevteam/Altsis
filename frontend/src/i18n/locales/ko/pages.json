@@ -207,7 +207,7 @@
     "enableInSettings": "학교 설정에서 다시 켜기",
     "noSeason": "등록된 학기가 없습니다.",
     "eyebrow": "학교 목표",
-    "desc": "카드를 눌러 사이드바에 표시할 항목을 고르세요. 섹션 제목은 해당 화면으로 이동합니다.",
+    "desc": "카드를 눌러 사이드바에 표시할 항목을 고르세요.",
     "itemsN": "항목 {{n}}개",
     "itemsNOne": "항목 {{n}}개",
     "itemsNMany": "항목 {{n}}개",
@@ -373,9 +373,9 @@
     "desktop": {
       "prompt": "Chrome 또는 Edge에서 시작 메뉴·Dock에 앱으로 설치할 수 있습니다.",
       "install": "앱으로 설치",
-      "step1": "Chrome 또는 Edge 주소창 오른쪽의 설치 아이콘을 누르거나,",
-      "step2": "메뉴에서 <strong>앱 설치</strong> / <strong>앱으로 설치</strong>를 선택합니다.",
-      "step3": "Safari는 「파일」 또는 공유 메뉴에서 Dock/홈에 추가할 수 있습니다."
+      "address": "Chrome 또는 Edge 주소창 오른쪽의 설치 아이콘을 누릅니다.",
+      "menu": "또는 메뉴에서 <strong>앱 설치</strong> / <strong>앱으로 설치</strong>를 선택합니다.",
+      "safari": "Safari는 「파일」 또는 공유 메뉴에서 Dock/홈에 추가할 수 있습니다."
     },
     "title": "앱 설치",
     "installed": "설치됨",
