@@ -102,7 +102,7 @@ Altsis(Alternative School Information System)의 프로젝트 역사, 기술 스
 
 ### 1. 아카데미 시스템
 
-하나의 Altsis 인스턴스에서 **복수의 학교(아카데미)**를 독립적으로 운영할 수 있습니다.
+하나의 Altsis 인스턴스에서 **복수의 학교**(아카데미)를 독립적으로 운영할 수 있습니다.
 
 ```
 Altsis 시스템
