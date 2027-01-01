@@ -1,5 +1,5 @@
 /**
- * 발급 정보 — 출력 양식이 `학교//issue//<이름>`으로 읽는 날짜·문서번호·서명. DB를 읽거나 쓰지 않는다.
+ * 발급 정보 — 출력 양식이 `학교//issue//<이름>`으로 읽는 날짜·문서번호·학교 이름·서명. DB를 읽거나 쓰지 않는다.
  *
  * 기록(`archive`)·평가(`evaluation`)와 같은 자료 갈래 하나라, 양식의 자료 칸이 읽는 길도 옮기는 길(템플릿)도 같다.
  * - 실시간 보기·결재 미리 보기: 날짜는 오늘, 번호와 서명은 없다(아직 발급한 문서가 아니다).
@@ -11,10 +11,11 @@ import { DEFAULT_TIME_ZONE, zonedParts } from "../utils/schoolTime.js";
 
 export const ISSUE_SECTION = "issue";
 const SIGN = "sign";
+const SCHOOL = "school";
 const MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 /** 양식에 넣을 수 있는 발급 정보(서명 빼고). 화면 목록은 frontend/src/editor/functions/issueFields.ts */
-export const ISSUE_FIELDS = Object.freeze(["no", "date", "dateDot", "dateEn", "year", "month", "day"]);
+export const ISSUE_FIELDS = Object.freeze(["no", SCHOOL, "date", "dateDot", "dateEn", "year", "month", "day"]);
 
 /**
  * 그 순간의 학교 날짜를 문서에 적는 글자로.
@@ -34,10 +35,10 @@ export const issueDates = (at, zone = DEFAULT_TIME_ZONE) => {
 };
 
 /** 아직 발급하지 않은 문서(실시간·결재 미리 보기)의 발급 정보. 번호·서명 자리는 화면이 이름만 흐리게 보인다. */
-export const draftIssueInfo = (at = new Date(), zone) => ({ ...issueDates(at, zone), draft: true });
+export const draftIssueInfo = ({ at = new Date(), zone, schoolName = "" } = {}) => ({ ...issueDates(at, zone), [SCHOOL]: schoolName, draft: true });
 
-/** 발급본의 발급 정보. */
-export const issuedInfo = ({ at, zone, no, signs = {} }) => ({ ...issueDates(at, zone), no, [SIGN]: signs });
+/** 발급본의 발급 정보. 학교 이름도 발급한 날의 이름으로 남는다. */
+export const issuedInfo = ({ at, zone, no, schoolName = "", signs = {} }) => ({ ...issueDates(at, zone), no, [SCHOOL]: schoolName, [SIGN]: signs });
 
 /** `학교//issue//date` */
 export const issueLocation = (schoolId, field) => `${schoolId}//${ISSUE_SECTION}//${field}`;

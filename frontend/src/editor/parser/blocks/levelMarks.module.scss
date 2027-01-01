@@ -1,0 +1,19 @@
+.marks {
+  display: inline-flex;
+  gap: 3px;
+  margin-right: 8px;
+  vertical-align: -1px;
+
+  // 바탕색은 인쇄에서 빠지므로 테두리의 두께로 채운다.
+  i {
+    box-sizing: border-box;
+    width: 9px;
+    height: 11px;
+    border: 1px solid #26304f;
+    border-radius: 2px;
+
+    &[data-on] {
+      border-width: 6px 5px;
+    }
+  }
+}

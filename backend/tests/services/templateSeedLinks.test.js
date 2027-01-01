@@ -186,7 +186,7 @@ describe("출력 양식의 자료 연결", () => {
 });
 
 describe("출력 양식은 편집기가 읽는 형식이다", () => {
-  const BLOCK_TYPES = ["paragraph", "table"];
+  const BLOCK_TYPES = ["paragraph", "table", "divider", "frame"];
   const CELL_TYPES = ["paragraph", "data"];
 
   test.each(PACK_FILES)("%s: 블록·칸의 모양과 번호, 표의 칸 수가 맞고 받기 검사와 적용을 거쳐도 그대로다", (name) => {
@@ -201,6 +201,7 @@ describe("출력 양식은 편집기가 읽는 형식이다", () => {
         expect(block.data.text).not.toMatch(/[<>]/);
         continue;
       }
+      if (block.type !== "table") continue;
       const { columns, table, dataRepeat } = block.data;
       expect(columns.every((width) => typeof width === "number" && width > 0)).toBe(true);
       for (const row of table) {
@@ -249,7 +250,7 @@ describe("「U.S. High School」의 성적증명서", () => {
     const file = seedOf(US_PACK_FILE);
     expect([file.locale, file.payload.language]).toEqual(["en", "en"]);
     expect(JSON.stringify(file).replace(BUILT_IN_KEYS, "")).not.toMatch(HANGUL);
-    const shown = printOf(US_PACK_FILE).data.flatMap((block) => (block.type === "paragraph" ? [block.data.text] : block.data.table.flat().map((cell) => cell.data.text)));
+    const shown = printOf(US_PACK_FILE).data.flatMap((block) => (block.type !== "table" ? [block.data.text || ""] : block.data.table.flat().map((cell) => cell.data.text)));
     const names = [file.title, file.description, ...pack().formArchive.flatMap((one) => [one.label, ...one.fields.map((field) => field.label)]), ...pack().formEvaluation.flatMap((one) => [one.label, ...one.options])];
     expect([...shown, ...names].filter((value) => HANGUL.test(value))).toEqual([]);
   });

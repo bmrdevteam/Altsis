@@ -27,7 +27,7 @@ export type TSampleContext = {
 export type TDocBlock =
   | { kind: "text"; text: string }
   | { kind: "heading"; text: string }
-  | { kind: "facts"; rows: [label: string, value: string][] }
+  | { kind: "facts"; rows: [label: string, value: string][]; /** 표로 적은 것이면 그 표 */ html?: string }
   | { kind: "table"; head: string[]; rows: string[][]; /** 칸 너비(px). 0인 칸들이 남는 너비를 나눠 쓴다(휴대폰에서도 읽히게 하나보다 많이 둔다) */ widths: number[]; center?: number[] }
   | { kind: "list"; items: string[] }
   | { kind: "note"; title: string; lines: string[] }

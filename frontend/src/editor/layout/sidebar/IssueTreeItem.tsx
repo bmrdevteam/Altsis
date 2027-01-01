@@ -2,7 +2,8 @@
 import i18n from "i18n";
 import { TreeItem } from "components/tree/Tree";
 import { useDocSetting } from "editor/functions/useDocSetting";
-import { ISSUE_FIELDS, issueDateExamples, issueLabelOf, issueLocation, signLocation } from "editor/functions/issueFields";
+import { useAuth } from "contexts/authContext";
+import { ISSUE_FIELDS, issueDateExamples, issueLabelOf, issueLocation, signLocation, TIssueField } from "editor/functions/issueFields";
 
 type Props = {
   school: { _id: string; schoolId: string };
@@ -11,7 +12,8 @@ type Props = {
 
 const IssueTreeItem = ({ school, onPick }: Props) => {
   const { setting } = useDocSetting(school._id);
-  const examples = issueDateExamples();
+  const { currentSchool } = useAuth();
+  const examples: Partial<Record<TIssueField, string>> = { ...issueDateExamples(), school: currentSchool?.schoolName };
   const item = (location: string, example?: string) => {
     const label = issueLabelOf(location) || "";
     return <TreeItem key={location} text={example ? `${label} (${example})` : label} onClick={() => onPick({ location, label })} />;
@@ -21,7 +23,7 @@ const IssueTreeItem = ({ school, onPick }: Props) => {
     <TreeItem
       text={i18n.t("editor:issue.title")}
       subItem={[
-        ...ISSUE_FIELDS.map((field) => item(issueLocation(school.schoolId, field), field === "no" ? undefined : examples[field])),
+        ...ISSUE_FIELDS.map((field) => item(issueLocation(school.schoolId, field), examples[field])),
         ...(setting?.signs || []).map((sign) => item(signLocation(school.schoolId, sign.label))),
       ]}
     />

@@ -542,6 +542,7 @@
                 [
                   {
                     "id": "std000000002-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "졸업대장번호"
@@ -549,10 +550,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000002-c00000000002",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -567,6 +569,7 @@
                   },
                   {
                     "id": "std000000002-c00000000003",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "사진"
@@ -574,10 +577,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000002-c00000000004",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -612,6 +616,7 @@
                 [
                   {
                     "id": "std000000003-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학년"
@@ -619,10 +624,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000003-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학과"
@@ -630,10 +636,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000003-c00000000003",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "반"
@@ -641,10 +648,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000003-c00000000004",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "번호"
@@ -652,10 +660,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000003-c00000000005",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "담임성명"
@@ -663,10 +672,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000003-c00000000006",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "전공·과정(1학기)"
@@ -674,10 +684,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000003-c00000000007",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "전공·과정(2학기)"
@@ -685,10 +696,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000003-c00000000008",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "비고"
@@ -696,12 +708,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
                     "id": "std000000003-c00000000009",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -716,6 +729,7 @@
                   },
                   {
                     "id": "std000000003-c00000000010",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -730,6 +744,7 @@
                   },
                   {
                     "id": "std000000003-c00000000011",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -744,6 +759,7 @@
                   },
                   {
                     "id": "std000000003-c00000000012",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -758,6 +774,7 @@
                   },
                   {
                     "id": "std000000003-c00000000013",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -772,6 +789,7 @@
                   },
                   {
                     "id": "std000000003-c00000000014",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -786,6 +804,7 @@
                   },
                   {
                     "id": "std000000003-c00000000015",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -800,6 +819,7 @@
                   },
                   {
                     "id": "std000000003-c00000000016",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -850,6 +870,7 @@
                 [
                   {
                     "id": "std000000005-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학생정보"
@@ -857,10 +878,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000005-c00000000002",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -895,6 +917,7 @@
                 [
                   {
                     "id": "std000000005-c00000000003",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학적사항"
@@ -902,10 +925,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000005-c00000000004",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -921,6 +945,7 @@
                 [
                   {
                     "id": "std000000005-c00000000005",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "특기사항"
@@ -928,10 +953,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000005-c00000000006",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -961,26 +987,27 @@
             "type": "table",
             "data": {
               "columns": [
-                1,
-                1.2,
-                0.8,
-                0.8,
-                0.8,
-                0.8,
-                0.8,
-                0.8,
-                0.8,
-                0.8,
-                0.8,
-                0.8,
-                0.8,
-                0.8,
-                3
+                0.9,
+                1.3,
+                0.95,
+                0.95,
+                0.95,
+                0.95,
+                0.95,
+                0.95,
+                0.95,
+                0.95,
+                0.95,
+                0.95,
+                0.95,
+                0.95,
+                2.4
               ],
               "table": [
                 [
                   {
                     "id": "std000000007-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학년"
@@ -988,11 +1015,12 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6",
+                    "backgroundColor": "#f1f2f4",
                     "rowSpan": 2
                   },
                   {
                     "id": "std000000007-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "수업일수"
@@ -1000,11 +1028,12 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6",
+                    "backgroundColor": "#f1f2f4",
                     "rowSpan": 2
                   },
                   {
                     "id": "std000000007-c00000000003",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "결석일수"
@@ -1012,11 +1041,12 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6",
+                    "backgroundColor": "#f1f2f4",
                     "colSpan": 3
                   },
                   {
                     "id": "std000000007-c00000000004",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": ""
@@ -1024,6 +1054,7 @@
                   },
                   {
                     "id": "std000000007-c00000000005",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": ""
@@ -1031,6 +1062,7 @@
                   },
                   {
                     "id": "std000000007-c00000000006",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "지각"
@@ -1038,11 +1070,12 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6",
+                    "backgroundColor": "#f1f2f4",
                     "colSpan": 3
                   },
                   {
                     "id": "std000000007-c00000000007",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": ""
@@ -1050,6 +1083,7 @@
                   },
                   {
                     "id": "std000000007-c00000000008",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": ""
@@ -1057,6 +1091,7 @@
                   },
                   {
                     "id": "std000000007-c00000000009",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "조퇴"
@@ -1064,11 +1099,12 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6",
+                    "backgroundColor": "#f1f2f4",
                     "colSpan": 3
                   },
                   {
                     "id": "std000000007-c00000000010",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": ""
@@ -1076,6 +1112,7 @@
                   },
                   {
                     "id": "std000000007-c00000000011",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": ""
@@ -1083,6 +1120,7 @@
                   },
                   {
                     "id": "std000000007-c00000000012",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "결과"
@@ -1090,11 +1128,12 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6",
+                    "backgroundColor": "#f1f2f4",
                     "colSpan": 3
                   },
                   {
                     "id": "std000000007-c00000000013",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": ""
@@ -1102,6 +1141,7 @@
                   },
                   {
                     "id": "std000000007-c00000000014",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": ""
@@ -1109,6 +1149,7 @@
                   },
                   {
                     "id": "std000000007-c00000000015",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "특기사항"
@@ -1116,13 +1157,14 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6",
+                    "backgroundColor": "#f1f2f4",
                     "rowSpan": 2
                   }
                 ],
                 [
                   {
                     "id": "std000000007-c00000000016",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": ""
@@ -1130,6 +1172,7 @@
                   },
                   {
                     "id": "std000000007-c00000000017",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": ""
@@ -1137,6 +1180,7 @@
                   },
                   {
                     "id": "std000000007-c00000000018",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "질병"
@@ -1144,10 +1188,12 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4",
+                    "fontSize": "10px"
                   },
                   {
                     "id": "std000000007-c00000000019",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "미인정"
@@ -1155,10 +1201,12 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4",
+                    "fontSize": "10px"
                   },
                   {
                     "id": "std000000007-c00000000020",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "기타"
@@ -1166,10 +1214,12 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4",
+                    "fontSize": "10px"
                   },
                   {
                     "id": "std000000007-c00000000021",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "질병"
@@ -1177,10 +1227,12 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4",
+                    "fontSize": "10px"
                   },
                   {
                     "id": "std000000007-c00000000022",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "미인정"
@@ -1188,10 +1240,12 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4",
+                    "fontSize": "10px"
                   },
                   {
                     "id": "std000000007-c00000000023",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "기타"
@@ -1199,10 +1253,12 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4",
+                    "fontSize": "10px"
                   },
                   {
                     "id": "std000000007-c00000000024",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "질병"
@@ -1210,10 +1266,12 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4",
+                    "fontSize": "10px"
                   },
                   {
                     "id": "std000000007-c00000000025",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "미인정"
@@ -1221,10 +1279,12 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4",
+                    "fontSize": "10px"
                   },
                   {
                     "id": "std000000007-c00000000026",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "기타"
@@ -1232,10 +1292,12 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4",
+                    "fontSize": "10px"
                   },
                   {
                     "id": "std000000007-c00000000027",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "질병"
@@ -1243,10 +1305,12 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4",
+                    "fontSize": "10px"
                   },
                   {
                     "id": "std000000007-c00000000028",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "미인정"
@@ -1254,10 +1318,12 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4",
+                    "fontSize": "10px"
                   },
                   {
                     "id": "std000000007-c00000000029",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "기타"
@@ -1265,10 +1331,12 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4",
+                    "fontSize": "10px"
                   },
                   {
                     "id": "std000000007-c00000000030",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": ""
@@ -1278,6 +1346,7 @@
                 [
                   {
                     "id": "std000000007-c00000000031",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -1292,6 +1361,7 @@
                   },
                   {
                     "id": "std000000007-c00000000032",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -1306,6 +1376,7 @@
                   },
                   {
                     "id": "std000000007-c00000000033",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -1320,6 +1391,7 @@
                   },
                   {
                     "id": "std000000007-c00000000034",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -1334,6 +1406,7 @@
                   },
                   {
                     "id": "std000000007-c00000000035",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -1348,6 +1421,7 @@
                   },
                   {
                     "id": "std000000007-c00000000036",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -1362,6 +1436,7 @@
                   },
                   {
                     "id": "std000000007-c00000000037",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -1376,6 +1451,7 @@
                   },
                   {
                     "id": "std000000007-c00000000038",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -1390,6 +1466,7 @@
                   },
                   {
                     "id": "std000000007-c00000000039",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -1404,6 +1481,7 @@
                   },
                   {
                     "id": "std000000007-c00000000040",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -1418,6 +1496,7 @@
                   },
                   {
                     "id": "std000000007-c00000000041",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -1432,6 +1511,7 @@
                   },
                   {
                     "id": "std000000007-c00000000042",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -1446,6 +1526,7 @@
                   },
                   {
                     "id": "std000000007-c00000000043",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -1460,6 +1541,7 @@
                   },
                   {
                     "id": "std000000007-c00000000044",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -1474,6 +1556,7 @@
                   },
                   {
                     "id": "std000000007-c00000000045",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -1528,6 +1611,7 @@
                 [
                   {
                     "id": "std000000009-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학년(학기)"
@@ -1535,10 +1619,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000009-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "수상명"
@@ -1546,10 +1631,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000009-c00000000003",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "등급(위)"
@@ -1557,10 +1643,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000009-c00000000004",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "수상연월일"
@@ -1568,10 +1655,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000009-c00000000005",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "수여기관"
@@ -1579,10 +1667,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000009-c00000000006",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "참가대상(참가인원)"
@@ -1590,12 +1679,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
                     "id": "std000000009-c00000000007",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -1610,6 +1700,7 @@
                   },
                   {
                     "id": "std000000009-c00000000008",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -1623,6 +1714,7 @@
                   },
                   {
                     "id": "std000000009-c00000000009",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -1636,6 +1728,7 @@
                   },
                   {
                     "id": "std000000009-c00000000010",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -1649,6 +1742,7 @@
                   },
                   {
                     "id": "std000000009-c00000000011",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -1662,6 +1756,7 @@
                   },
                   {
                     "id": "std000000009-c00000000012",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -1723,6 +1818,7 @@
                 [
                   {
                     "id": "std000000012-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "구분"
@@ -1730,10 +1826,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000012-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "명칭 또는 종류"
@@ -1741,10 +1838,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000012-c00000000003",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "번호 또는 내용"
@@ -1752,10 +1850,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000012-c00000000004",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "취득연월일"
@@ -1763,10 +1862,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000012-c00000000005",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "발급기관"
@@ -1774,12 +1874,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
                     "id": "std000000012-c00000000006",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -1793,6 +1894,7 @@
                   },
                   {
                     "id": "std000000012-c00000000007",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -1806,6 +1908,7 @@
                   },
                   {
                     "id": "std000000012-c00000000008",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -1819,6 +1922,7 @@
                   },
                   {
                     "id": "std000000012-c00000000009",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -1832,6 +1936,7 @@
                   },
                   {
                     "id": "std000000012-c00000000010",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -1879,6 +1984,7 @@
                 [
                   {
                     "id": "std000000014-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학년"
@@ -1886,10 +1992,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000014-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학기"
@@ -1897,10 +2004,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000014-c00000000003",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "세분류"
@@ -1908,10 +2016,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000014-c00000000004",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "능력단위(능력단위코드)"
@@ -1919,10 +2028,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000014-c00000000005",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "이수시간"
@@ -1930,10 +2040,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000014-c00000000006",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "원점수"
@@ -1941,10 +2052,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000014-c00000000007",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "성취도"
@@ -1952,10 +2064,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000014-c00000000008",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "비고"
@@ -1963,12 +2076,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
                     "id": "std000000014-c00000000009",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -1983,6 +2097,7 @@
                   },
                   {
                     "id": "std000000014-c00000000010",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -1997,6 +2112,7 @@
                   },
                   {
                     "id": "std000000014-c00000000011",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2010,6 +2126,7 @@
                   },
                   {
                     "id": "std000000014-c00000000012",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2023,6 +2140,7 @@
                   },
                   {
                     "id": "std000000014-c00000000013",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2037,6 +2155,7 @@
                   },
                   {
                     "id": "std000000014-c00000000014",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2051,6 +2170,7 @@
                   },
                   {
                     "id": "std000000014-c00000000015",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2065,6 +2185,7 @@
                   },
                   {
                     "id": "std000000014-c00000000016",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2116,6 +2237,7 @@
                 [
                   {
                     "id": "std000000016-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학년"
@@ -2123,10 +2245,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000016-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "조치결정 일자"
@@ -2134,10 +2257,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000016-c00000000003",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "조치사항"
@@ -2145,12 +2269,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
                     "id": "std000000016-c00000000004",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2165,6 +2290,7 @@
                   },
                   {
                     "id": "std000000016-c00000000005",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2179,6 +2305,7 @@
                   },
                   {
                     "id": "std000000016-c00000000006",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2230,6 +2357,7 @@
                 [
                   {
                     "id": "std000000018-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학년"
@@ -2237,10 +2365,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000018-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "영역"
@@ -2248,10 +2377,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000018-c00000000003",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "시간"
@@ -2259,10 +2389,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000018-c00000000004",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "특기사항"
@@ -2270,12 +2401,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
                     "id": "std000000018-c00000000005",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2290,6 +2422,7 @@
                   },
                   {
                     "id": "std000000018-c00000000006",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2304,6 +2437,7 @@
                   },
                   {
                     "id": "std000000018-c00000000007",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2318,6 +2452,7 @@
                   },
                   {
                     "id": "std000000018-c00000000008",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2358,6 +2493,7 @@
                 [
                   {
                     "id": "std000000019-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학년"
@@ -2365,10 +2501,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000019-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "자율동아리"
@@ -2376,12 +2513,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
                     "id": "std000000019-c00000000003",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2396,6 +2534,7 @@
                   },
                   {
                     "id": "std000000019-c00000000004",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2450,6 +2589,7 @@
                 [
                   {
                     "id": "std000000020-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학년"
@@ -2457,10 +2597,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000020-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "희망분야(※ 상급학교 미제공)"
@@ -2468,12 +2609,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
                     "id": "std000000020-c00000000003",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2488,6 +2630,7 @@
                   },
                   {
                     "id": "std000000020-c00000000004",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2555,6 +2698,7 @@
                 [
                   {
                     "id": "std000000022-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학년"
@@ -2562,10 +2706,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000022-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "일자 또는 기간"
@@ -2573,10 +2718,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000022-c00000000003",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "장소 또는 주관기관명"
@@ -2584,10 +2730,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000022-c00000000004",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "활동내용"
@@ -2595,10 +2742,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000022-c00000000005",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "시간"
@@ -2606,10 +2754,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000022-c00000000006",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "누계시간"
@@ -2617,12 +2766,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
                     "id": "std000000022-c00000000007",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2637,6 +2787,7 @@
                   },
                   {
                     "id": "std000000022-c00000000008",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2650,6 +2801,7 @@
                   },
                   {
                     "id": "std000000022-c00000000009",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2663,6 +2815,7 @@
                   },
                   {
                     "id": "std000000022-c00000000010",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2676,6 +2829,7 @@
                   },
                   {
                     "id": "std000000022-c00000000011",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2690,6 +2844,7 @@
                   },
                   {
                     "id": "std000000022-c00000000012",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2757,6 +2912,7 @@
                 [
                   {
                     "id": "std000000025-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학기"
@@ -2764,10 +2920,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000025-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "교과"
@@ -2775,10 +2932,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000025-c00000000003",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "과목"
@@ -2786,10 +2944,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000025-c00000000004",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학점"
@@ -2797,10 +2956,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000025-c00000000005",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "원점수/과목평균"
@@ -2808,10 +2968,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000025-c00000000006",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "성취도"
@@ -2819,10 +2980,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000025-c00000000007",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "성취도별 분포비율"
@@ -2830,32 +2992,35 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000025-c00000000008",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
-                      "text": "석차등급"
+                      "text": "석차\n등급"
                     },
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000025-c00000000009",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
-                      "text": "수강자수"
+                      "text": "수강\n자수"
                     },
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000025-c00000000010",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "비고"
@@ -2863,12 +3028,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
                     "id": "std000000025-c00000000011",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "1"
@@ -2877,6 +3043,7 @@
                   },
                   {
                     "id": "std000000025-c00000000012",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2890,6 +3057,7 @@
                   },
                   {
                     "id": "std000000025-c00000000013",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2903,6 +3071,7 @@
                   },
                   {
                     "id": "std000000025-c00000000014",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2917,6 +3086,7 @@
                   },
                   {
                     "id": "std000000025-c00000000015",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2936,6 +3106,7 @@
                   },
                   {
                     "id": "std000000025-c00000000016",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2950,6 +3121,7 @@
                   },
                   {
                     "id": "std000000025-c00000000017",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2964,6 +3136,7 @@
                   },
                   {
                     "id": "std000000025-c00000000018",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2978,6 +3151,7 @@
                   },
                   {
                     "id": "std000000025-c00000000019",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -2992,6 +3166,7 @@
                   },
                   {
                     "id": "std000000025-c00000000020",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3083,6 +3258,7 @@
                 [
                   {
                     "id": "std000000026-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "2"
@@ -3091,6 +3267,7 @@
                   },
                   {
                     "id": "std000000026-c00000000002",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3104,6 +3281,7 @@
                   },
                   {
                     "id": "std000000026-c00000000003",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3117,6 +3295,7 @@
                   },
                   {
                     "id": "std000000026-c00000000004",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3131,6 +3310,7 @@
                   },
                   {
                     "id": "std000000026-c00000000005",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3150,6 +3330,7 @@
                   },
                   {
                     "id": "std000000026-c00000000006",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3164,6 +3345,7 @@
                   },
                   {
                     "id": "std000000026-c00000000007",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3178,6 +3360,7 @@
                   },
                   {
                     "id": "std000000026-c00000000008",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3192,6 +3375,7 @@
                   },
                   {
                     "id": "std000000026-c00000000009",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3206,6 +3390,7 @@
                   },
                   {
                     "id": "std000000026-c00000000010",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3289,6 +3474,7 @@
                 [
                   {
                     "id": "std000000027-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "이수학점 합계(1학기)"
@@ -3296,10 +3482,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000027-c00000000002",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3389,6 +3576,7 @@
                 [
                   {
                     "id": "std000000028-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "이수학점 합계(2학기)"
@@ -3396,10 +3584,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000028-c00000000002",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3497,6 +3686,7 @@
                 [
                   {
                     "id": "std000000030-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "과목"
@@ -3504,10 +3694,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000030-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "세부능력 및 특기사항"
@@ -3515,12 +3706,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
                     "id": "std000000030-c00000000003",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3534,6 +3726,7 @@
                   },
                   {
                     "id": "std000000030-c00000000004",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3616,6 +3809,7 @@
                 [
                   {
                     "id": "std000000031-c00000000001",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3629,6 +3823,7 @@
                   },
                   {
                     "id": "std000000031-c00000000002",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3724,6 +3919,7 @@
                 [
                   {
                     "id": "std000000033-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학기"
@@ -3731,10 +3927,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000033-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "교과"
@@ -3742,10 +3939,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000033-c00000000003",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "과목"
@@ -3753,10 +3951,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000033-c00000000004",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학점"
@@ -3764,10 +3963,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000033-c00000000005",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "성취도"
@@ -3775,10 +3975,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000033-c00000000006",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "비고"
@@ -3786,12 +3987,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
                     "id": "std000000033-c00000000007",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "1"
@@ -3800,6 +4002,7 @@
                   },
                   {
                     "id": "std000000033-c00000000008",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3813,6 +4016,7 @@
                   },
                   {
                     "id": "std000000033-c00000000009",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3826,6 +4030,7 @@
                   },
                   {
                     "id": "std000000033-c00000000010",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3840,6 +4045,7 @@
                   },
                   {
                     "id": "std000000033-c00000000011",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3854,6 +4060,7 @@
                   },
                   {
                     "id": "std000000033-c00000000012",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3937,6 +4144,7 @@
                 [
                   {
                     "id": "std000000034-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "2"
@@ -3945,6 +4153,7 @@
                   },
                   {
                     "id": "std000000034-c00000000002",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3958,6 +4167,7 @@
                   },
                   {
                     "id": "std000000034-c00000000003",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3971,6 +4181,7 @@
                   },
                   {
                     "id": "std000000034-c00000000004",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3985,6 +4196,7 @@
                   },
                   {
                     "id": "std000000034-c00000000005",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -3999,6 +4211,7 @@
                   },
                   {
                     "id": "std000000034-c00000000006",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -4078,6 +4291,7 @@
                 [
                   {
                     "id": "std000000035-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "이수학점 합계(1학기)"
@@ -4085,10 +4299,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000035-c00000000002",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -4174,6 +4389,7 @@
                 [
                   {
                     "id": "std000000036-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "이수학점 합계(2학기)"
@@ -4181,10 +4397,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000036-c00000000002",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -4270,6 +4487,7 @@
                 [
                   {
                     "id": "std000000037-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "과목"
@@ -4277,10 +4495,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000037-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "세부능력 및 특기사항"
@@ -4288,12 +4507,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
                     "id": "std000000037-c00000000003",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -4307,6 +4527,7 @@
                   },
                   {
                     "id": "std000000037-c00000000004",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -4385,6 +4606,7 @@
                 [
                   {
                     "id": "std000000038-c00000000001",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -4398,6 +4620,7 @@
                   },
                   {
                     "id": "std000000038-c00000000002",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -4489,6 +4712,7 @@
                 [
                   {
                     "id": "std000000040-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학기"
@@ -4496,10 +4720,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000040-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "교과"
@@ -4507,10 +4732,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000040-c00000000003",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "과목"
@@ -4518,10 +4744,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000040-c00000000004",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학점"
@@ -4529,10 +4756,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000040-c00000000005",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "이수여부"
@@ -4540,10 +4768,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000040-c00000000006",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "비고"
@@ -4551,12 +4780,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
                     "id": "std000000040-c00000000007",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "1"
@@ -4565,6 +4795,7 @@
                   },
                   {
                     "id": "std000000040-c00000000008",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -4578,6 +4809,7 @@
                   },
                   {
                     "id": "std000000040-c00000000009",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -4591,6 +4823,7 @@
                   },
                   {
                     "id": "std000000040-c00000000010",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -4605,6 +4838,7 @@
                   },
                   {
                     "id": "std000000040-c00000000011",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -4619,6 +4853,7 @@
                   },
                   {
                     "id": "std000000040-c00000000012",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -4676,6 +4911,7 @@
                 [
                   {
                     "id": "std000000041-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "2"
@@ -4684,6 +4920,7 @@
                   },
                   {
                     "id": "std000000041-c00000000002",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -4697,6 +4934,7 @@
                   },
                   {
                     "id": "std000000041-c00000000003",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -4710,6 +4948,7 @@
                   },
                   {
                     "id": "std000000041-c00000000004",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -4724,6 +4963,7 @@
                   },
                   {
                     "id": "std000000041-c00000000005",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -4738,6 +4978,7 @@
                   },
                   {
                     "id": "std000000041-c00000000006",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -4791,6 +5032,7 @@
                 [
                   {
                     "id": "std000000042-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "이수학점 합계(1학기)"
@@ -4798,10 +5040,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000042-c00000000002",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -4861,6 +5104,7 @@
                 [
                   {
                     "id": "std000000043-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "이수학점 합계(2학기)"
@@ -4868,10 +5112,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000043-c00000000002",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -4931,6 +5176,7 @@
                 [
                   {
                     "id": "std000000044-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "과목"
@@ -4938,10 +5184,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000044-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "세부능력 및 특기사항"
@@ -4949,12 +5196,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
                     "id": "std000000044-c00000000003",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -4968,6 +5216,7 @@
                   },
                   {
                     "id": "std000000044-c00000000004",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -5020,6 +5269,7 @@
                 [
                   {
                     "id": "std000000045-c00000000001",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -5033,6 +5283,7 @@
                   },
                   {
                     "id": "std000000045-c00000000002",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -5102,6 +5353,7 @@
                 [
                   {
                     "id": "std000000047-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학기"
@@ -5109,10 +5361,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000047-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "교과"
@@ -5120,10 +5373,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000047-c00000000003",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "과목"
@@ -5131,10 +5385,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000047-c00000000004",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학점"
@@ -5142,10 +5397,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000047-c00000000005",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "원점수/과목평균"
@@ -5153,10 +5409,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000047-c00000000006",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "성취도"
@@ -5164,10 +5421,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000047-c00000000007",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "성취도별 분포비율"
@@ -5175,32 +5433,35 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000047-c00000000008",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
-                      "text": "석차등급"
+                      "text": "석차\n등급"
                     },
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000047-c00000000009",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
-                      "text": "수강자수"
+                      "text": "수강\n자수"
                     },
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000047-c00000000010",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "비고"
@@ -5208,12 +5469,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
                     "id": "std000000047-c00000000011",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "1"
@@ -5222,6 +5484,7 @@
                   },
                   {
                     "id": "std000000047-c00000000012",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -5235,6 +5498,7 @@
                   },
                   {
                     "id": "std000000047-c00000000013",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -5248,6 +5512,7 @@
                   },
                   {
                     "id": "std000000047-c00000000014",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -5262,6 +5527,7 @@
                   },
                   {
                     "id": "std000000047-c00000000015",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -5281,6 +5547,7 @@
                   },
                   {
                     "id": "std000000047-c00000000016",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -5295,6 +5562,7 @@
                   },
                   {
                     "id": "std000000047-c00000000017",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -5309,6 +5577,7 @@
                   },
                   {
                     "id": "std000000047-c00000000018",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -5323,6 +5592,7 @@
                   },
                   {
                     "id": "std000000047-c00000000019",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -5337,6 +5607,7 @@
                   },
                   {
                     "id": "std000000047-c00000000020",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -5428,6 +5699,7 @@
                 [
                   {
                     "id": "std000000048-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "2"
@@ -5436,6 +5708,7 @@
                   },
                   {
                     "id": "std000000048-c00000000002",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -5449,6 +5722,7 @@
                   },
                   {
                     "id": "std000000048-c00000000003",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -5462,6 +5736,7 @@
                   },
                   {
                     "id": "std000000048-c00000000004",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -5476,6 +5751,7 @@
                   },
                   {
                     "id": "std000000048-c00000000005",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -5495,6 +5771,7 @@
                   },
                   {
                     "id": "std000000048-c00000000006",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -5509,6 +5786,7 @@
                   },
                   {
                     "id": "std000000048-c00000000007",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -5523,6 +5801,7 @@
                   },
                   {
                     "id": "std000000048-c00000000008",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -5537,6 +5816,7 @@
                   },
                   {
                     "id": "std000000048-c00000000009",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -5551,6 +5831,7 @@
                   },
                   {
                     "id": "std000000048-c00000000010",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -5634,6 +5915,7 @@
                 [
                   {
                     "id": "std000000049-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "이수학점 합계(1학기)"
@@ -5641,10 +5923,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000049-c00000000002",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -5734,6 +6017,7 @@
                 [
                   {
                     "id": "std000000050-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "이수학점 합계(2학기)"
@@ -5741,10 +6025,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000050-c00000000002",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -5842,6 +6127,7 @@
                 [
                   {
                     "id": "std000000052-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "과목"
@@ -5849,10 +6135,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000052-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "세부능력 및 특기사항"
@@ -5860,12 +6147,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
                     "id": "std000000052-c00000000003",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -5879,6 +6167,7 @@
                   },
                   {
                     "id": "std000000052-c00000000004",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -5961,6 +6250,7 @@
                 [
                   {
                     "id": "std000000053-c00000000001",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -5974,6 +6264,7 @@
                   },
                   {
                     "id": "std000000053-c00000000002",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -6069,6 +6360,7 @@
                 [
                   {
                     "id": "std000000055-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학기"
@@ -6076,10 +6368,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000055-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "교과"
@@ -6087,10 +6380,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000055-c00000000003",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "과목"
@@ -6098,10 +6392,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000055-c00000000004",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학점"
@@ -6109,10 +6404,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000055-c00000000005",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "성취도"
@@ -6120,10 +6416,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000055-c00000000006",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "비고"
@@ -6131,12 +6428,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
                     "id": "std000000055-c00000000007",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "1"
@@ -6145,6 +6443,7 @@
                   },
                   {
                     "id": "std000000055-c00000000008",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -6158,6 +6457,7 @@
                   },
                   {
                     "id": "std000000055-c00000000009",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -6171,6 +6471,7 @@
                   },
                   {
                     "id": "std000000055-c00000000010",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -6185,6 +6486,7 @@
                   },
                   {
                     "id": "std000000055-c00000000011",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -6199,6 +6501,7 @@
                   },
                   {
                     "id": "std000000055-c00000000012",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -6282,6 +6585,7 @@
                 [
                   {
                     "id": "std000000056-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "2"
@@ -6290,6 +6594,7 @@
                   },
                   {
                     "id": "std000000056-c00000000002",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -6303,6 +6608,7 @@
                   },
                   {
                     "id": "std000000056-c00000000003",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -6316,6 +6622,7 @@
                   },
                   {
                     "id": "std000000056-c00000000004",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -6330,6 +6637,7 @@
                   },
                   {
                     "id": "std000000056-c00000000005",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -6344,6 +6652,7 @@
                   },
                   {
                     "id": "std000000056-c00000000006",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -6423,6 +6732,7 @@
                 [
                   {
                     "id": "std000000057-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "이수학점 합계(1학기)"
@@ -6430,10 +6740,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000057-c00000000002",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -6519,6 +6830,7 @@
                 [
                   {
                     "id": "std000000058-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "이수학점 합계(2학기)"
@@ -6526,10 +6838,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000058-c00000000002",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -6615,6 +6928,7 @@
                 [
                   {
                     "id": "std000000059-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "과목"
@@ -6622,10 +6936,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000059-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "세부능력 및 특기사항"
@@ -6633,12 +6948,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
                     "id": "std000000059-c00000000003",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -6652,6 +6968,7 @@
                   },
                   {
                     "id": "std000000059-c00000000004",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -6730,6 +7047,7 @@
                 [
                   {
                     "id": "std000000060-c00000000001",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -6743,6 +7061,7 @@
                   },
                   {
                     "id": "std000000060-c00000000002",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -6834,6 +7153,7 @@
                 [
                   {
                     "id": "std000000062-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학기"
@@ -6841,10 +7161,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000062-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "교과"
@@ -6852,10 +7173,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000062-c00000000003",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "과목"
@@ -6863,10 +7185,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000062-c00000000004",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학점"
@@ -6874,10 +7197,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000062-c00000000005",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "이수여부"
@@ -6885,10 +7209,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000062-c00000000006",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "비고"
@@ -6896,12 +7221,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
                     "id": "std000000062-c00000000007",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "1"
@@ -6910,6 +7236,7 @@
                   },
                   {
                     "id": "std000000062-c00000000008",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -6923,6 +7250,7 @@
                   },
                   {
                     "id": "std000000062-c00000000009",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -6936,6 +7264,7 @@
                   },
                   {
                     "id": "std000000062-c00000000010",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -6950,6 +7279,7 @@
                   },
                   {
                     "id": "std000000062-c00000000011",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -6964,6 +7294,7 @@
                   },
                   {
                     "id": "std000000062-c00000000012",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -7021,6 +7352,7 @@
                 [
                   {
                     "id": "std000000063-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "2"
@@ -7029,6 +7361,7 @@
                   },
                   {
                     "id": "std000000063-c00000000002",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -7042,6 +7375,7 @@
                   },
                   {
                     "id": "std000000063-c00000000003",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -7055,6 +7389,7 @@
                   },
                   {
                     "id": "std000000063-c00000000004",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -7069,6 +7404,7 @@
                   },
                   {
                     "id": "std000000063-c00000000005",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -7083,6 +7419,7 @@
                   },
                   {
                     "id": "std000000063-c00000000006",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -7136,6 +7473,7 @@
                 [
                   {
                     "id": "std000000064-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "이수학점 합계(1학기)"
@@ -7143,10 +7481,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000064-c00000000002",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -7206,6 +7545,7 @@
                 [
                   {
                     "id": "std000000065-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "이수학점 합계(2학기)"
@@ -7213,10 +7553,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000065-c00000000002",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -7276,6 +7617,7 @@
                 [
                   {
                     "id": "std000000066-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "과목"
@@ -7283,10 +7625,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000066-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "세부능력 및 특기사항"
@@ -7294,12 +7637,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
                     "id": "std000000066-c00000000003",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -7313,6 +7657,7 @@
                   },
                   {
                     "id": "std000000066-c00000000004",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -7365,6 +7710,7 @@
                 [
                   {
                     "id": "std000000067-c00000000001",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -7378,6 +7724,7 @@
                   },
                   {
                     "id": "std000000067-c00000000002",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -7447,6 +7794,7 @@
                 [
                   {
                     "id": "std000000069-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학기"
@@ -7454,10 +7802,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000069-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "교과"
@@ -7465,10 +7814,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000069-c00000000003",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "과목"
@@ -7476,10 +7826,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000069-c00000000004",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학점"
@@ -7487,10 +7838,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000069-c00000000005",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "원점수/과목평균"
@@ -7498,10 +7850,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000069-c00000000006",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "성취도"
@@ -7509,10 +7862,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000069-c00000000007",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "성취도별 분포비율"
@@ -7520,32 +7874,35 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000069-c00000000008",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
-                      "text": "석차등급"
+                      "text": "석차\n등급"
                     },
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000069-c00000000009",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
-                      "text": "수강자수"
+                      "text": "수강\n자수"
                     },
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000069-c00000000010",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "비고"
@@ -7553,12 +7910,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
                     "id": "std000000069-c00000000011",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "1"
@@ -7567,6 +7925,7 @@
                   },
                   {
                     "id": "std000000069-c00000000012",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -7580,6 +7939,7 @@
                   },
                   {
                     "id": "std000000069-c00000000013",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -7593,6 +7953,7 @@
                   },
                   {
                     "id": "std000000069-c00000000014",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -7607,6 +7968,7 @@
                   },
                   {
                     "id": "std000000069-c00000000015",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -7626,6 +7988,7 @@
                   },
                   {
                     "id": "std000000069-c00000000016",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -7640,6 +8003,7 @@
                   },
                   {
                     "id": "std000000069-c00000000017",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -7654,6 +8018,7 @@
                   },
                   {
                     "id": "std000000069-c00000000018",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -7668,6 +8033,7 @@
                   },
                   {
                     "id": "std000000069-c00000000019",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -7682,6 +8048,7 @@
                   },
                   {
                     "id": "std000000069-c00000000020",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -7773,6 +8140,7 @@
                 [
                   {
                     "id": "std000000070-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "2"
@@ -7781,6 +8149,7 @@
                   },
                   {
                     "id": "std000000070-c00000000002",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -7794,6 +8163,7 @@
                   },
                   {
                     "id": "std000000070-c00000000003",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -7807,6 +8177,7 @@
                   },
                   {
                     "id": "std000000070-c00000000004",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -7821,6 +8192,7 @@
                   },
                   {
                     "id": "std000000070-c00000000005",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -7840,6 +8212,7 @@
                   },
                   {
                     "id": "std000000070-c00000000006",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -7854,6 +8227,7 @@
                   },
                   {
                     "id": "std000000070-c00000000007",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -7868,6 +8242,7 @@
                   },
                   {
                     "id": "std000000070-c00000000008",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -7882,6 +8257,7 @@
                   },
                   {
                     "id": "std000000070-c00000000009",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -7896,6 +8272,7 @@
                   },
                   {
                     "id": "std000000070-c00000000010",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -7979,6 +8356,7 @@
                 [
                   {
                     "id": "std000000071-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "이수학점 합계(1학기)"
@@ -7986,10 +8364,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000071-c00000000002",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -8079,6 +8458,7 @@
                 [
                   {
                     "id": "std000000072-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "이수학점 합계(2학기)"
@@ -8086,10 +8466,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000072-c00000000002",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -8187,6 +8568,7 @@
                 [
                   {
                     "id": "std000000074-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "과목"
@@ -8194,10 +8576,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000074-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "세부능력 및 특기사항"
@@ -8205,12 +8588,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
                     "id": "std000000074-c00000000003",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -8224,6 +8608,7 @@
                   },
                   {
                     "id": "std000000074-c00000000004",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -8306,6 +8691,7 @@
                 [
                   {
                     "id": "std000000075-c00000000001",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -8319,6 +8705,7 @@
                   },
                   {
                     "id": "std000000075-c00000000002",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -8414,6 +8801,7 @@
                 [
                   {
                     "id": "std000000077-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학기"
@@ -8421,10 +8809,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000077-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "교과"
@@ -8432,10 +8821,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000077-c00000000003",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "과목"
@@ -8443,10 +8833,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000077-c00000000004",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학점"
@@ -8454,10 +8845,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000077-c00000000005",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "성취도"
@@ -8465,10 +8857,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000077-c00000000006",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "비고"
@@ -8476,12 +8869,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
                     "id": "std000000077-c00000000007",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "1"
@@ -8490,6 +8884,7 @@
                   },
                   {
                     "id": "std000000077-c00000000008",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -8503,6 +8898,7 @@
                   },
                   {
                     "id": "std000000077-c00000000009",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -8516,6 +8912,7 @@
                   },
                   {
                     "id": "std000000077-c00000000010",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -8530,6 +8927,7 @@
                   },
                   {
                     "id": "std000000077-c00000000011",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -8544,6 +8942,7 @@
                   },
                   {
                     "id": "std000000077-c00000000012",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -8627,6 +9026,7 @@
                 [
                   {
                     "id": "std000000078-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "2"
@@ -8635,6 +9035,7 @@
                   },
                   {
                     "id": "std000000078-c00000000002",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -8648,6 +9049,7 @@
                   },
                   {
                     "id": "std000000078-c00000000003",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -8661,6 +9063,7 @@
                   },
                   {
                     "id": "std000000078-c00000000004",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -8675,6 +9078,7 @@
                   },
                   {
                     "id": "std000000078-c00000000005",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -8689,6 +9093,7 @@
                   },
                   {
                     "id": "std000000078-c00000000006",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -8768,6 +9173,7 @@
                 [
                   {
                     "id": "std000000079-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "이수학점 합계(1학기)"
@@ -8775,10 +9181,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000079-c00000000002",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -8864,6 +9271,7 @@
                 [
                   {
                     "id": "std000000080-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "이수학점 합계(2학기)"
@@ -8871,10 +9279,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000080-c00000000002",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -8960,6 +9369,7 @@
                 [
                   {
                     "id": "std000000081-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "과목"
@@ -8967,10 +9377,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000081-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "세부능력 및 특기사항"
@@ -8978,12 +9389,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
                     "id": "std000000081-c00000000003",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -8997,6 +9409,7 @@
                   },
                   {
                     "id": "std000000081-c00000000004",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -9075,6 +9488,7 @@
                 [
                   {
                     "id": "std000000082-c00000000001",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -9088,6 +9502,7 @@
                   },
                   {
                     "id": "std000000082-c00000000002",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -9179,6 +9594,7 @@
                 [
                   {
                     "id": "std000000084-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학기"
@@ -9186,10 +9602,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000084-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "교과"
@@ -9197,10 +9614,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000084-c00000000003",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "과목"
@@ -9208,10 +9626,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000084-c00000000004",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학점"
@@ -9219,10 +9638,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000084-c00000000005",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "이수여부"
@@ -9230,10 +9650,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000084-c00000000006",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "비고"
@@ -9241,12 +9662,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
                     "id": "std000000084-c00000000007",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "1"
@@ -9255,6 +9677,7 @@
                   },
                   {
                     "id": "std000000084-c00000000008",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -9268,6 +9691,7 @@
                   },
                   {
                     "id": "std000000084-c00000000009",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -9281,6 +9705,7 @@
                   },
                   {
                     "id": "std000000084-c00000000010",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -9295,6 +9720,7 @@
                   },
                   {
                     "id": "std000000084-c00000000011",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -9309,6 +9735,7 @@
                   },
                   {
                     "id": "std000000084-c00000000012",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -9366,6 +9793,7 @@
                 [
                   {
                     "id": "std000000085-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "2"
@@ -9374,6 +9802,7 @@
                   },
                   {
                     "id": "std000000085-c00000000002",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -9387,6 +9816,7 @@
                   },
                   {
                     "id": "std000000085-c00000000003",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -9400,6 +9830,7 @@
                   },
                   {
                     "id": "std000000085-c00000000004",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -9414,6 +9845,7 @@
                   },
                   {
                     "id": "std000000085-c00000000005",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -9428,6 +9860,7 @@
                   },
                   {
                     "id": "std000000085-c00000000006",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -9481,6 +9914,7 @@
                 [
                   {
                     "id": "std000000086-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "이수학점 합계(1학기)"
@@ -9488,10 +9922,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000086-c00000000002",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -9551,6 +9986,7 @@
                 [
                   {
                     "id": "std000000087-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "이수학점 합계(2학기)"
@@ -9558,10 +9994,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000087-c00000000002",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -9621,6 +10058,7 @@
                 [
                   {
                     "id": "std000000088-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "과목"
@@ -9628,10 +10066,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000088-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "세부능력 및 특기사항"
@@ -9639,12 +10078,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
                     "id": "std000000088-c00000000003",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -9658,6 +10098,7 @@
                   },
                   {
                     "id": "std000000088-c00000000004",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -9710,6 +10151,7 @@
                 [
                   {
                     "id": "std000000089-c00000000001",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -9723,6 +10165,7 @@
                   },
                   {
                     "id": "std000000089-c00000000002",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -9785,6 +10228,7 @@
                 [
                   {
                     "id": "std000000091-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학년"
@@ -9792,10 +10236,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000091-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "과목 또는 영역"
@@ -9803,10 +10248,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000091-c00000000003",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "독서 활동 상황"
@@ -9814,12 +10260,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
                     "id": "std000000091-c00000000004",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -9834,6 +10281,7 @@
                   },
                   {
                     "id": "std000000091-c00000000005",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -9847,6 +10295,7 @@
                   },
                   {
                     "id": "std000000091-c00000000006",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -9896,6 +10345,7 @@
                 [
                   {
                     "id": "std000000093-c00000000001",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "학년"
@@ -9903,10 +10353,11 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   },
                   {
                     "id": "std000000093-c00000000002",
+                    "borderColor": "#444444",
                     "type": "paragraph",
                     "data": {
                       "text": "행동특성 및 종합의견"
@@ -9914,12 +10365,13 @@
                     "isHeader": true,
                     "align": "center",
                     "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6"
+                    "backgroundColor": "#f1f2f4"
                   }
                 ],
                 [
                   {
                     "id": "std000000093-c00000000003",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -9934,6 +10386,7 @@
                   },
                   {
                     "id": "std000000093-c00000000004",
+                    "borderColor": "#444444",
                     "type": "data",
                     "data": {
                       "text": ""

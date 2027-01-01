@@ -17,11 +17,23 @@ const FACT = /^[-*]\s+([^:：]{1,30})[:：]\s*(.*)$/;
 const ITEM = /^[-*]\s+(.*)$/;
 const RULE = /^\|(?:\s*:?-+:?\s*\|)+$/;
 
+/** 이름과 값의 표(HTML): 한 줄이 모두 「머리 칸 | 글 칸」의 짝 */
+const FACT_TABLE = /^<table[^>]*>(?:<colgroup>.*?<\/colgroup>)?<tbody>.*<\/tbody><\/table>$/;
+const FACT_PAIR = /<th[^>]*><p>([^<]*)<\/p><\/th><td[^>]*><p>([^<]*)<\/p><\/td>/g;
+const factTable = (text: string): TDocBlock | null => {
+  if (!FACT_TABLE.test(text)) return null;
+  const rows = Array.from(text.matchAll(FACT_PAIR), ([, label, value]): [string, string] => [label, value]);
+  const isWhole = !/<t[hd]/.test(text.replace(FACT_PAIR, ""));
+  return rows.length && isWhole ? { kind: "facts", rows, html: text } : null;
+};
+
 const cellsOf = (line: string) => line.trim().replace(/^\||\|$/g, "").split("|").map((cell) => cell.trim());
 
 const blockOf = (text: string): TDocBlock => {
   const raw: TDocBlock = { kind: "raw", markdown: text };
   const lines = text.split("\n");
+  const facts = factTable(text);
+  if (facts) return facts;
   const heading = lines.length === 1 && HEADING.exec(text);
   if (heading) return MARKED.test(heading[1]) ? raw : { kind: "heading", text: heading[1] };
   if (MARKED.test(text)) return raw;
@@ -53,8 +65,12 @@ const markdownOf = (block: TDocBlock): string => {
       return `## ${block.text}`;
     case "text":
       return block.text;
-    case "facts":
+    case "facts": {
+      // 표로 적은 것은 표 그대로 두고 값만 채운다
+      let at = 0;
+      if (block.html) return block.html.replace(FACT_PAIR, (pair) => `${pair.slice(0, pair.lastIndexOf("<p>"))}<p>${block.rows[at++][1]}</p></td>`);
       return block.rows.map(([label, value]) => `- ${label}: ${value}`).join("\n");
+    }
     case "list":
       return block.items.map((item) => `- ${item}`).join("\n");
     case "table":
@@ -83,7 +99,7 @@ const fill = (blocks: TDocBlock[], { columns, facts, texts, approvalColumn }: TE
       return [{ ...block, rows: block.rows.map((row, r) => row.map((cell, c) => cell || example(row, r, block.head[c]) || "")) }];
     }
     const next = blocks[i + 1];
-    const isEmpty = block.kind === "heading" && (!next || next.kind === "heading");
+    const isEmpty = block.kind === "heading" && (!next || next.kind === "heading" || (next.kind === "raw" && next.markdown === "---"));
     return isEmpty && texts[block.text] ? [block, { kind: "text", text: texts[block.text] }] : [block];
   });
 

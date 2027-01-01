@@ -2,16 +2,32 @@
  * 기본 보드 문서 틀(#2825). 문서 템플릿과, 보드 템플릿이 담는 문서가 같은 틀을 쓴다(두 벌로 두지 않는다).
  *
  * 본문은 보드 문서가 저장하는 마크다운 그대로다(글 에디터의 `serializeEditorMarkdown`이 내는 모양):
- * 블록 사이는 빈 줄 하나, 목록은 `- `, 꾸밈 없는 표는 파이프 표(빈 칸은 공백 둘), 끝에 줄 바꿈이 없다.
+ * 블록 사이는 빈 줄 하나, 꾸밈 없는 표는 파이프 표(빈 칸은 공백 둘), 이름과 값의 표는 활동의 출력 문서와 같은 HTML 표, 끝에 줄 바꿈이 없다.
  * 편집기에서 열어 저장해도 글자가 달라지지 않는 모양만 쓴다 — 그래서 빈 목록 줄(`- <p></p>`로 저장된다)은 쓰지 않고,
- * 채울 자리는 머리말(제목만 있는 구역), 이름표만 있는 목록 줄(`- 일시:`), 빈 줄이 있는 표로 둔다. 문서는 표로 끝내지 않는다
+ * 채울 자리는 머리말(제목만 있는 구역), 이름 옆의 빈 칸, 빈 줄이 있는 표로 둔다. 문서는 표로 끝내지 않는다
  * (편집기가 표 뒤에 빈 문단을 붙여 저장한다).
  * 실제 학교·사람 이름, 날짜, 연락처는 넣지 않는다.
  */
 
+import { say, sign, titled, to } from "./outputParts.js";
+
+const plain = { idOf: () => "", locale: "ko" };
+/** 출력 문서의 부품을 글 그대로 */
+const part = (build) => build(plain);
 const section = (title) => `## ${title}`;
-/** 이름표만 있는 목록: `- 일시:` */
-const labels = (...names) => names.map((name) => `- ${name}:`).join("\n");
+const WIDTHS = [100, 228, 100, 228];
+const COLUMNS = `<table style="width: 656px;"><colgroup>${WIDTHS.map((width) => `<col style="width: ${width}px;">`).join("")}</colgroup><tbody>`;
+/**
+ * 이름과 값의 표. 한 줄은 `[이름, 값]`(한 줄을 다 쓴다) 또는 `[이름, 값, 이름, 값]`.
+ * 모양은 출력 문서의 rows()와 같고, 글자는 편집기가 저장하는 그대로다(열어 보기만 해도 「고침」이 되지 않게).
+ */
+const pairs = (...lines) => {
+  const name = (text) => `<th colspan="1" rowspan="1" colwidth="100" style="background-color: rgb(241, 242, 244);"><p>${text}</p></th>`;
+  const value = (text, wide) => `<td colspan="${wide ? 3 : 1}" rowspan="1" colwidth="${wide ? WIDTHS.slice(1).join(",") : WIDTHS[1]}"><p>${text}</p></td>`;
+  return `${COLUMNS}${lines.map(([a, first, b, second]) => `<tr>${name(a)}${value(first, !b)}${b ? name(b) + value(second) : ""}</tr>`).join("")}</tbody></table>`;
+};
+/** 이름과 빈 칸의 표. 줄마다 이름 하나 또는 둘 */
+const facts = (...lines) => pairs(...lines.map((line) => [line].flat().flatMap((name) => [name, ""])));
 const row = (cells) => `| ${cells.join(" | ")} |`;
 /**
  * 파이프 표. rows가 수면 그만큼의 빈 줄, 배열이면 줄마다 앞 칸부터 채우고 나머지는 비운다.
@@ -22,6 +38,8 @@ const table = (heads, rows) => {
   const lines = typeof rows === "number" ? Array.from({ length: rows }, () => []) : rows;
   return [row(heads), row(heads.map(() => "---")), ...lines.map((cells) => row(heads.map((_, index) => cells[index] || "")))].join("\n");
 };
+/** 잘라서 내는 아래쪽의 제목 */
+const titledSmall = (text) => () => `<h3 style="text-align: center">${text}</h3>`;
 const body = (...blocks) => blocks.join("\n\n");
 
 const todoTable = () => table(["할 일", "맡은 사람", "기한"], 3);
@@ -38,12 +56,17 @@ export const BOARD_DOCS = Object.freeze({
     category: "News",
     description: "Dates, class news and what families need to send back, on one page",
     content: body(
+      part(titled("Family Newsletter")),
+      part(say("Class and date")),
       section("Hello families"),
       section("Dates to remember"),
-      table(["Date", "Event", "What to bring"], 3),
+      table(["Date", "Event", "What to bring"], 4),
       section("What we are learning"),
-      section("Please send back"),
-      labels("Form", "Due", "Questions")
+      section("How to help at home"),
+      "---",
+      part(titledSmall("Please return this part")),
+      pairs(["Student", ""], ["Reply", "☐ Yes / ☐ No"], ["Questions", ""], ["Signature", ""]),
+      part(say("Return this part to the homeroom teacher."))
     ),
   },
   staffMeeting: {
@@ -53,27 +76,34 @@ export const BOARD_DOCS = Object.freeze({
     description: "Topics, decisions and who does what by when",
     content: body(
       section("Meeting details"),
-      labels("Date and time", "Place", "Attendees", "Notes by"),
+      facts(["Date and time", "Place"], "Attendees"),
       section("Topics and decisions"),
       table(["Topic", "Discussion", "Decision"], 3),
       section("Next steps"),
       table(["Task", "Owner", "Due"], 3),
       section("Next meeting"),
-      labels("Date and time", "Topics")
+      facts("Date and time", "Topics"),
+      part(sign("Notes by ______"))
     ),
   },
   parentLetter: {
     title: "가정통신문",
     category: "안내",
-    description: "일정, 준비물, 회신할 것을 한 장으로 알리는 가정통신문",
+    description: "일정과 준비물을 알리고, 아래를 잘라 회신받는 한 장짜리 가정통신문",
     content: body(
-      section("안녕하십니까"),
-      section("알려 드립니다"),
-      labels("일시", "장소", "대상", "비용", "준비물"),
+      part(sign("가정통신문 제 ○○호")),
+      part(titled("○○○ 안내")),
+      "학부모님, 안녕하십니까?",
+      facts("언제", "어디서", "누가", "비용", "준비물"),
       section("일정"),
-      table(["날짜", "내용", "비고"], 3),
-      section("회신"),
-      labels("내는 것", "기한", "문의")
+      table(["시각", "내용", "알아 둘 것"], 4),
+      "궁금한 점은 담임에게 물어 주세요.",
+      part(say("○○○○년 ○월 ○일")),
+      part(to("○○학교장")),
+      "---",
+      part(titledSmall("회신서")),
+      pairs(["학생", "○학년 ○반 이름:"], ["참가", "☐ 합니다 / ☐ 하지 않습니다"], ["알릴 것", ""], ["보호자", "(서명)"]),
+      part(say("○월 ○일까지 담임에게 내 주세요."))
     ),
   },
   meetingNotes: {
@@ -82,13 +112,14 @@ export const BOARD_DOCS = Object.freeze({
     description: "안건마다 논의와 결정, 맡은 사람과 기한을 남기는 회의록",
     content: body(
       section("회의 정보"),
-      labels("일시", "장소", "참석", "기록"),
+      facts(["일시", "장소"], "참석"),
       section("안건과 결정"),
       table(["안건", "논의", "결정"], 3),
       section("다음 할 일"),
       todoTable(),
       section("다음 회의"),
-      labels("일시", "안건")
+      facts("일시", "안건"),
+      part(sign("기록한 사람 ○○○"))
     ),
   },
   eventPlan: {
@@ -97,7 +128,7 @@ export const BOARD_DOCS = Object.freeze({
     description: "일정, 역할, 예산에 안전 계획과 비상 연락까지 담은 운영 계획",
     content: body(
       section("개요"),
-      labels("행사 이름", "일시", "장소", "대상과 인원", "담당"),
+      facts("행사 이름", ["일시", "장소"], "대상과 인원", "담당"),
       section("목적"),
       section("일정"),
       table(["시간", "활동", "장소", "담당"], 4),
@@ -117,7 +148,7 @@ export const BOARD_DOCS = Object.freeze({
     description: "맡은 업무, 달마다 할 일, 남은 일, 자료 위치를 넘겨주는 문서",
     content: body(
       section("인계 정보"),
-      labels("업무", "넘기는 사람", "받는 사람", "인계한 날"),
+      facts("업무", ["넘기는 사람", "받는 사람"], "인계한 날"),
       section("업무 개요"),
       table(["업무", "하는 일", "함께하는 곳"], 4),
       section("달마다 할 일"),
@@ -135,7 +166,7 @@ export const BOARD_DOCS = Object.freeze({
     description: "반영 비율, 수행평가 과제와 채점 기준, 미응시 처리를 정한 학기 평가 계획",
     content: body(
       section("과목 정보"),
-      labels("과목", "학년과 학기", "담당 교사"),
+      facts(["과목", "학년과 학기"]),
       section("평가 방향"),
       section("평가 방법과 반영 비율"),
       table(["구분", "평가 내용", "반영 비율", "시기"], [["지필평가"], ["수행평가"], ["수행평가"]]),
@@ -145,7 +176,8 @@ export const BOARD_DOCS = Object.freeze({
       table(["수준", "할 수 있는 것"], [["A"], ["B"], ["C"], ["D"], ["E"]]),
       section("시험을 보지 못했을 때"),
       section("결과 확인과 이의 신청"),
-      labels("확인하는 때", "신청 방법", "기한")
+      facts(["확인하는 때", "기한"], "신청 방법"),
+      part(sign("담당 교사 ○○○ (서명)"))
     ),
   },
   lessonPlan: {
@@ -154,7 +186,7 @@ export const BOARD_DOCS = Object.freeze({
     description: "학습 목표, 흐름, 평가를 한눈에 보는 수업안",
     content: body(
       section("수업 정보"),
-      labels("과목과 단원", "일시와 교시", "대상", "수업자"),
+      facts(["과목과 단원", "일시와 교시"], ["대상", "수업자"]),
       section("학습 목표"),
       section("수업 흐름"),
       table(["단계", "학생이 하는 일", "교사가 하는 일", "자료"], [["여는 활동"], ["펼치는 활동"], ["정리"]]),
@@ -174,7 +206,8 @@ export const BOARD_DOCS = Object.freeze({
       table(["약속", "지키는 방법"], 5),
       section("지키지 못했을 때"),
       section("규칙을 고칠 때"),
-      labels("제안하는 방법", "정하는 때")
+      facts("제안하는 방법", "정하는 때"),
+      part(say("우리가 함께 정했습니다. ○○○○년 ○월 ○일"))
     ),
   },
   lessonGuide: {
@@ -183,7 +216,7 @@ export const BOARD_DOCS = Object.freeze({
     description: "수업 목표, 주차별 계획, 평가 방법을 알리는 안내문 틀",
     content: body(
       section("수업 개요"),
-      labels("과목", "대상", "시간", "장소"),
+      facts(["과목", "대상"], ["시간", "장소"]),
       section("수업 목표"),
       section("주차별 계획"),
       table(["주차", "주제", "활동", "과제"], 4),
@@ -198,7 +231,7 @@ export const BOARD_DOCS = Object.freeze({
     description: "탐구 질문, 역할, 일정, 산출물을 정하는 계획서 틀",
     content: body(
       section("개요"),
-      labels("프로젝트 이름", "기간", "모둠"),
+      facts("프로젝트 이름", "기간", "모둠"),
       section("탐구 질문"),
       section("목표"),
       section("역할"),

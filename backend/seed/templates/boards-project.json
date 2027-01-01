@@ -359,7 +359,7 @@
       },
       {
         "title": "프로젝트 계획서",
-        "content": "## 개요\n\n- 프로젝트 이름:\n- 기간:\n- 모둠:\n\n## 탐구 질문\n\n## 목표\n\n## 역할\n\n| 이름 | 맡은 일 |\n| --- | --- |\n|  |  |\n|  |  |\n|  |  |\n|  |  |\n\n## 일정\n\n| 주차 | 할 일 | 산출물 |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |\n|  |  |  |\n|  |  |  |\n\n## 필요한 것\n\n## 발표와 공유",
+        "content": "## 개요\n\n<table style=\"width: 656px;\"><colgroup><col style=\"width: 100px;\"><col style=\"width: 228px;\"><col style=\"width: 100px;\"><col style=\"width: 228px;\"></colgroup><tbody><tr><th colspan=\"1\" rowspan=\"1\" colwidth=\"100\" style=\"background-color: rgb(241, 242, 244);\"><p>프로젝트 이름</p></th><td colspan=\"3\" rowspan=\"1\" colwidth=\"228,100,228\"><p></p></td></tr><tr><th colspan=\"1\" rowspan=\"1\" colwidth=\"100\" style=\"background-color: rgb(241, 242, 244);\"><p>기간</p></th><td colspan=\"3\" rowspan=\"1\" colwidth=\"228,100,228\"><p></p></td></tr><tr><th colspan=\"1\" rowspan=\"1\" colwidth=\"100\" style=\"background-color: rgb(241, 242, 244);\"><p>모둠</p></th><td colspan=\"3\" rowspan=\"1\" colwidth=\"228,100,228\"><p></p></td></tr></tbody></table>\n\n## 탐구 질문\n\n## 목표\n\n## 역할\n\n| 이름 | 맡은 일 |\n| --- | --- |\n|  |  |\n|  |  |\n|  |  |\n|  |  |\n\n## 일정\n\n| 주차 | 할 일 | 산출물 |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |\n|  |  |  |\n|  |  |  |\n\n## 필요한 것\n\n## 발표와 공유",
         "isPinned": false,
         "category": "계획"
       }

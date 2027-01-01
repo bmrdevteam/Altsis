@@ -192,6 +192,10 @@ const ParagraphPanel = () => {
             step={1}
           />
         </div>
+        <div className={style.grid_item}>
+          <label htmlFor="text-color">{i18n.t("editor:border.color")}</label>
+          <input id="text-color" type="color" value={data?.color || "#000000"} onChange={(e) => updateBlockData(blockId, { color: e.target.value })} />
+        </div>
       </SubSection>
     </Menu>
   );

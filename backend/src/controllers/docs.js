@@ -39,10 +39,10 @@ const serverFail = (res, err) => {
 /** 발급하지 못한 까닭(서명 없음 등)이 있으면 그 문장으로, 아니면 서버 오류로 답한다. */
 const issueFail = (res, err) => (err?.status && err.code ? res.status(err.status).send(bodyOf(err)) : serverFail(res, err));
 
-/** 아직 발급하지 않은 문서의 자료: 오늘 날짜를 더한다. 번호와 서명은 발급해야 생긴다. */
+/** 아직 발급하지 않은 문서의 자료: 오늘 날짜와 학교 이름을 더한다. 번호와 서명은 발급해야 생긴다. */
 const draftData = async (req, { dbData, school }) => ({
   ...dbData,
-  [school.schoolId]: { ...dbData[school.schoolId], issue: draftIssueInfo(new Date(), await requestTimeZone(req)) },
+  [school.schoolId]: { ...dbData[school.schoolId], issue: draftIssueInfo({ zone: await requestTimeZone(req), schoolName: school.schoolName }) },
 });
 
 /** 결재할 신청의 문서 미리 보기: 결재선에 든 사람이면 발급될 모양(양식 항목 모두)을 본다. */

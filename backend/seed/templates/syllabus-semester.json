@@ -32,6 +32,7 @@
             [
               {
                 "id": "sem000000002-c00000000001",
+                "borderColor": "#444444",
                 "type": "paragraph",
                 "data": {
                   "text": "수강 대상"
@@ -39,10 +40,11 @@
                 "isHeader": true,
                 "align": "center",
                 "fontWeight": 600,
-                "backgroundColor": "#f3f4f6"
+                "backgroundColor": "#f1f2f4"
               },
               {
                 "id": "sem000000002-c00000000002",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -52,6 +54,7 @@
               },
               {
                 "id": "sem000000002-c00000000003",
+                "borderColor": "#444444",
                 "type": "paragraph",
                 "data": {
                   "text": "교재"
@@ -59,10 +62,11 @@
                 "isHeader": true,
                 "align": "center",
                 "fontWeight": 600,
-                "backgroundColor": "#f3f4f6"
+                "backgroundColor": "#f1f2f4"
               },
               {
                 "id": "sem000000002-c00000000004",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -74,6 +78,7 @@
             [
               {
                 "id": "sem000000002-c00000000005",
+                "borderColor": "#444444",
                 "type": "paragraph",
                 "data": {
                   "text": "수업 소개"
@@ -81,10 +86,11 @@
                 "isHeader": true,
                 "align": "center",
                 "fontWeight": 600,
-                "backgroundColor": "#f3f4f6"
+                "backgroundColor": "#f1f2f4"
               },
               {
                 "id": "sem000000002-c00000000006",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -95,6 +101,7 @@
               },
               {
                 "id": "sem000000002-c00000000007",
+                "borderColor": "#444444",
                 "type": "paragraph",
                 "data": {
                   "text": ""
@@ -102,6 +109,7 @@
               },
               {
                 "id": "sem000000002-c00000000008",
+                "borderColor": "#444444",
                 "type": "paragraph",
                 "data": {
                   "text": ""
@@ -111,6 +119,7 @@
             [
               {
                 "id": "sem000000002-c00000000009",
+                "borderColor": "#444444",
                 "type": "paragraph",
                 "data": {
                   "text": "수업 목표"
@@ -118,10 +127,11 @@
                 "isHeader": true,
                 "align": "center",
                 "fontWeight": 600,
-                "backgroundColor": "#f3f4f6"
+                "backgroundColor": "#f1f2f4"
               },
               {
                 "id": "sem000000002-c00000000010",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -132,6 +142,7 @@
               },
               {
                 "id": "sem000000002-c00000000011",
+                "borderColor": "#444444",
                 "type": "paragraph",
                 "data": {
                   "text": ""
@@ -139,6 +150,7 @@
               },
               {
                 "id": "sem000000002-c00000000012",
+                "borderColor": "#444444",
                 "type": "paragraph",
                 "data": {
                   "text": ""
@@ -148,6 +160,7 @@
             [
               {
                 "id": "sem000000002-c00000000013",
+                "borderColor": "#444444",
                 "type": "paragraph",
                 "data": {
                   "text": "수업 방법"
@@ -155,10 +168,11 @@
                 "isHeader": true,
                 "align": "center",
                 "fontWeight": 600,
-                "backgroundColor": "#f3f4f6"
+                "backgroundColor": "#f1f2f4"
               },
               {
                 "id": "sem000000002-c00000000014",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -169,6 +183,7 @@
               },
               {
                 "id": "sem000000002-c00000000015",
+                "borderColor": "#444444",
                 "type": "paragraph",
                 "data": {
                   "text": ""
@@ -176,6 +191,7 @@
               },
               {
                 "id": "sem000000002-c00000000016",
+                "borderColor": "#444444",
                 "type": "paragraph",
                 "data": {
                   "text": ""
@@ -207,6 +223,7 @@
             [
               {
                 "id": "sem000000004-c00000000001",
+                "borderColor": "#444444",
                 "type": "paragraph",
                 "data": {
                   "text": "주차"
@@ -214,10 +231,11 @@
                 "isHeader": true,
                 "align": "center",
                 "fontWeight": 600,
-                "backgroundColor": "#f3f4f6"
+                "backgroundColor": "#f1f2f4"
               },
               {
                 "id": "sem000000004-c00000000002",
+                "borderColor": "#444444",
                 "type": "paragraph",
                 "data": {
                   "text": "학습 내용"
@@ -225,10 +243,11 @@
                 "isHeader": true,
                 "align": "center",
                 "fontWeight": 600,
-                "backgroundColor": "#f3f4f6"
+                "backgroundColor": "#f1f2f4"
               },
               {
                 "id": "sem000000004-c00000000003",
+                "borderColor": "#444444",
                 "type": "paragraph",
                 "data": {
                   "text": "활동과 과제"
@@ -236,12 +255,13 @@
                 "isHeader": true,
                 "align": "center",
                 "fontWeight": 600,
-                "backgroundColor": "#f3f4f6"
+                "backgroundColor": "#f1f2f4"
               }
             ],
             [
               {
                 "id": "sem000000004-c00000000004",
+                "borderColor": "#444444",
                 "type": "paragraph",
                 "data": {
                   "text": "1주차"
@@ -250,6 +270,7 @@
               },
               {
                 "id": "sem000000004-c00000000005",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -259,6 +280,7 @@
               },
               {
                 "id": "sem000000004-c00000000006",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -270,6 +292,7 @@
             [
               {
                 "id": "sem000000004-c00000000007",
+                "borderColor": "#444444",
                 "type": "paragraph",
                 "data": {
                   "text": "2주차"
@@ -278,6 +301,7 @@
               },
               {
                 "id": "sem000000004-c00000000008",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -287,6 +311,7 @@
               },
               {
                 "id": "sem000000004-c00000000009",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -298,6 +323,7 @@
             [
               {
                 "id": "sem000000004-c00000000010",
+                "borderColor": "#444444",
                 "type": "paragraph",
                 "data": {
                   "text": "3주차"
@@ -306,6 +332,7 @@
               },
               {
                 "id": "sem000000004-c00000000011",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -315,6 +342,7 @@
               },
               {
                 "id": "sem000000004-c00000000012",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -326,6 +354,7 @@
             [
               {
                 "id": "sem000000004-c00000000013",
+                "borderColor": "#444444",
                 "type": "paragraph",
                 "data": {
                   "text": "4주차"
@@ -334,6 +363,7 @@
               },
               {
                 "id": "sem000000004-c00000000014",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -343,6 +373,7 @@
               },
               {
                 "id": "sem000000004-c00000000015",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -354,6 +385,7 @@
             [
               {
                 "id": "sem000000004-c00000000016",
+                "borderColor": "#444444",
                 "type": "paragraph",
                 "data": {
                   "text": "5주차"
@@ -362,6 +394,7 @@
               },
               {
                 "id": "sem000000004-c00000000017",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -371,6 +404,7 @@
               },
               {
                 "id": "sem000000004-c00000000018",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -382,6 +416,7 @@
             [
               {
                 "id": "sem000000004-c00000000019",
+                "borderColor": "#444444",
                 "type": "paragraph",
                 "data": {
                   "text": "6주차"
@@ -390,6 +425,7 @@
               },
               {
                 "id": "sem000000004-c00000000020",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -399,6 +435,7 @@
               },
               {
                 "id": "sem000000004-c00000000021",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -410,6 +447,7 @@
             [
               {
                 "id": "sem000000004-c00000000022",
+                "borderColor": "#444444",
                 "type": "paragraph",
                 "data": {
                   "text": "7주차"
@@ -418,6 +456,7 @@
               },
               {
                 "id": "sem000000004-c00000000023",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -427,6 +466,7 @@
               },
               {
                 "id": "sem000000004-c00000000024",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -438,6 +478,7 @@
             [
               {
                 "id": "sem000000004-c00000000025",
+                "borderColor": "#444444",
                 "type": "paragraph",
                 "data": {
                   "text": "8주차"
@@ -446,6 +487,7 @@
               },
               {
                 "id": "sem000000004-c00000000026",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -455,6 +497,7 @@
               },
               {
                 "id": "sem000000004-c00000000027",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -466,6 +509,7 @@
             [
               {
                 "id": "sem000000004-c00000000028",
+                "borderColor": "#444444",
                 "type": "paragraph",
                 "data": {
                   "text": "9주차"
@@ -474,6 +518,7 @@
               },
               {
                 "id": "sem000000004-c00000000029",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -483,6 +528,7 @@
               },
               {
                 "id": "sem000000004-c00000000030",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -494,6 +540,7 @@
             [
               {
                 "id": "sem000000004-c00000000031",
+                "borderColor": "#444444",
                 "type": "paragraph",
                 "data": {
                   "text": "10주차"
@@ -502,6 +549,7 @@
               },
               {
                 "id": "sem000000004-c00000000032",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -511,6 +559,7 @@
               },
               {
                 "id": "sem000000004-c00000000033",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -522,6 +571,7 @@
             [
               {
                 "id": "sem000000004-c00000000034",
+                "borderColor": "#444444",
                 "type": "paragraph",
                 "data": {
                   "text": "11주차"
@@ -530,6 +580,7 @@
               },
               {
                 "id": "sem000000004-c00000000035",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -539,6 +590,7 @@
               },
               {
                 "id": "sem000000004-c00000000036",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -550,6 +602,7 @@
             [
               {
                 "id": "sem000000004-c00000000037",
+                "borderColor": "#444444",
                 "type": "paragraph",
                 "data": {
                   "text": "12주차"
@@ -558,6 +611,7 @@
               },
               {
                 "id": "sem000000004-c00000000038",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -567,6 +621,7 @@
               },
               {
                 "id": "sem000000004-c00000000039",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -578,6 +633,7 @@
             [
               {
                 "id": "sem000000004-c00000000040",
+                "borderColor": "#444444",
                 "type": "paragraph",
                 "data": {
                   "text": "13주차"
@@ -586,6 +642,7 @@
               },
               {
                 "id": "sem000000004-c00000000041",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -595,6 +652,7 @@
               },
               {
                 "id": "sem000000004-c00000000042",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -606,6 +664,7 @@
             [
               {
                 "id": "sem000000004-c00000000043",
+                "borderColor": "#444444",
                 "type": "paragraph",
                 "data": {
                   "text": "14주차"
@@ -614,6 +673,7 @@
               },
               {
                 "id": "sem000000004-c00000000044",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -623,6 +683,7 @@
               },
               {
                 "id": "sem000000004-c00000000045",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -634,6 +695,7 @@
             [
               {
                 "id": "sem000000004-c00000000046",
+                "borderColor": "#444444",
                 "type": "paragraph",
                 "data": {
                   "text": "15주차"
@@ -642,6 +704,7 @@
               },
               {
                 "id": "sem000000004-c00000000047",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -651,6 +714,7 @@
               },
               {
                 "id": "sem000000004-c00000000048",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -662,6 +726,7 @@
             [
               {
                 "id": "sem000000004-c00000000049",
+                "borderColor": "#444444",
                 "type": "paragraph",
                 "data": {
                   "text": "16주차"
@@ -670,6 +735,7 @@
               },
               {
                 "id": "sem000000004-c00000000050",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -679,6 +745,7 @@
               },
               {
                 "id": "sem000000004-c00000000051",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -690,6 +757,7 @@
             [
               {
                 "id": "sem000000004-c00000000052",
+                "borderColor": "#444444",
                 "type": "paragraph",
                 "data": {
                   "text": "17주차"
@@ -698,6 +766,7 @@
               },
               {
                 "id": "sem000000004-c00000000053",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -707,6 +776,7 @@
               },
               {
                 "id": "sem000000004-c00000000054",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -741,6 +811,7 @@
             [
               {
                 "id": "sem000000006-c00000000001",
+                "borderColor": "#444444",
                 "type": "paragraph",
                 "data": {
                   "text": "구분"
@@ -748,10 +819,11 @@
                 "isHeader": true,
                 "align": "center",
                 "fontWeight": 600,
-                "backgroundColor": "#f3f4f6"
+                "backgroundColor": "#f1f2f4"
               },
               {
                 "id": "sem000000006-c00000000002",
+                "borderColor": "#444444",
                 "type": "paragraph",
                 "data": {
                   "text": "비율(%)"
@@ -759,10 +831,11 @@
                 "isHeader": true,
                 "align": "center",
                 "fontWeight": 600,
-                "backgroundColor": "#f3f4f6"
+                "backgroundColor": "#f1f2f4"
               },
               {
                 "id": "sem000000006-c00000000003",
+                "borderColor": "#444444",
                 "type": "paragraph",
                 "data": {
                   "text": "평가 내용"
@@ -770,10 +843,11 @@
                 "isHeader": true,
                 "align": "center",
                 "fontWeight": 600,
-                "backgroundColor": "#f3f4f6"
+                "backgroundColor": "#f1f2f4"
               },
               {
                 "id": "sem000000006-c00000000004",
+                "borderColor": "#444444",
                 "type": "paragraph",
                 "data": {
                   "text": "시기"
@@ -781,12 +855,13 @@
                 "isHeader": true,
                 "align": "center",
                 "fontWeight": 600,
-                "backgroundColor": "#f3f4f6"
+                "backgroundColor": "#f1f2f4"
               }
             ],
             [
               {
                 "id": "sem000000006-c00000000005",
+                "borderColor": "#444444",
                 "type": "paragraph",
                 "data": {
                   "text": "지필평가"
@@ -795,6 +870,7 @@
               },
               {
                 "id": "sem000000006-c00000000006",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -804,6 +880,7 @@
               },
               {
                 "id": "sem000000006-c00000000007",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -813,6 +890,7 @@
               },
               {
                 "id": "sem000000006-c00000000008",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -824,6 +902,7 @@
             [
               {
                 "id": "sem000000006-c00000000009",
+                "borderColor": "#444444",
                 "type": "paragraph",
                 "data": {
                   "text": "수행평가 1"
@@ -832,6 +911,7 @@
               },
               {
                 "id": "sem000000006-c00000000010",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -841,6 +921,7 @@
               },
               {
                 "id": "sem000000006-c00000000011",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -850,6 +931,7 @@
               },
               {
                 "id": "sem000000006-c00000000012",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -861,6 +943,7 @@
             [
               {
                 "id": "sem000000006-c00000000013",
+                "borderColor": "#444444",
                 "type": "paragraph",
                 "data": {
                   "text": "수행평가 2"
@@ -869,6 +952,7 @@
               },
               {
                 "id": "sem000000006-c00000000014",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -878,6 +962,7 @@
               },
               {
                 "id": "sem000000006-c00000000015",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -887,6 +972,7 @@
               },
               {
                 "id": "sem000000006-c00000000016",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -898,6 +984,7 @@
             [
               {
                 "id": "sem000000006-c00000000017",
+                "borderColor": "#444444",
                 "type": "paragraph",
                 "data": {
                   "text": "수행평가 3"
@@ -906,6 +993,7 @@
               },
               {
                 "id": "sem000000006-c00000000018",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -915,6 +1003,7 @@
               },
               {
                 "id": "sem000000006-c00000000019",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -924,6 +1013,7 @@
               },
               {
                 "id": "sem000000006-c00000000020",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -958,6 +1048,7 @@
             [
               {
                 "id": "sem000000008-c00000000001",
+                "borderColor": "#444444",
                 "type": "paragraph",
                 "data": {
                   "text": "평가 요소"
@@ -965,10 +1056,11 @@
                 "isHeader": true,
                 "align": "center",
                 "fontWeight": 600,
-                "backgroundColor": "#f3f4f6"
+                "backgroundColor": "#f1f2f4"
               },
               {
                 "id": "sem000000008-c00000000002",
+                "borderColor": "#444444",
                 "type": "paragraph",
                 "data": {
                   "text": "상"
@@ -976,10 +1068,11 @@
                 "isHeader": true,
                 "align": "center",
                 "fontWeight": 600,
-                "backgroundColor": "#f3f4f6"
+                "backgroundColor": "#f1f2f4"
               },
               {
                 "id": "sem000000008-c00000000003",
+                "borderColor": "#444444",
                 "type": "paragraph",
                 "data": {
                   "text": "중"
@@ -987,10 +1080,11 @@
                 "isHeader": true,
                 "align": "center",
                 "fontWeight": 600,
-                "backgroundColor": "#f3f4f6"
+                "backgroundColor": "#f1f2f4"
               },
               {
                 "id": "sem000000008-c00000000004",
+                "borderColor": "#444444",
                 "type": "paragraph",
                 "data": {
                   "text": "하"
@@ -998,12 +1092,13 @@
                 "isHeader": true,
                 "align": "center",
                 "fontWeight": 600,
-                "backgroundColor": "#f3f4f6"
+                "backgroundColor": "#f1f2f4"
               }
             ],
             [
               {
                 "id": "sem000000008-c00000000005",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -1013,6 +1108,7 @@
               },
               {
                 "id": "sem000000008-c00000000006",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -1022,6 +1118,7 @@
               },
               {
                 "id": "sem000000008-c00000000007",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -1031,6 +1128,7 @@
               },
               {
                 "id": "sem000000008-c00000000008",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -1042,6 +1140,7 @@
             [
               {
                 "id": "sem000000008-c00000000009",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -1051,6 +1150,7 @@
               },
               {
                 "id": "sem000000008-c00000000010",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -1060,6 +1160,7 @@
               },
               {
                 "id": "sem000000008-c00000000011",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -1069,6 +1170,7 @@
               },
               {
                 "id": "sem000000008-c00000000012",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -1080,6 +1182,7 @@
             [
               {
                 "id": "sem000000008-c00000000013",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -1089,6 +1192,7 @@
               },
               {
                 "id": "sem000000008-c00000000014",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -1098,6 +1202,7 @@
               },
               {
                 "id": "sem000000008-c00000000015",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -1107,6 +1212,7 @@
               },
               {
                 "id": "sem000000008-c00000000016",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -1139,6 +1245,7 @@
             [
               {
                 "id": "sem000000010-c00000000001",
+                "borderColor": "#444444",
                 "type": "paragraph",
                 "data": {
                   "text": "준비물"
@@ -1146,10 +1253,11 @@
                 "isHeader": true,
                 "align": "center",
                 "fontWeight": 600,
-                "backgroundColor": "#f3f4f6"
+                "backgroundColor": "#f1f2f4"
               },
               {
                 "id": "sem000000010-c00000000002",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""
@@ -1161,6 +1269,7 @@
             [
               {
                 "id": "sem000000010-c00000000003",
+                "borderColor": "#444444",
                 "type": "paragraph",
                 "data": {
                   "text": "약속"
@@ -1168,10 +1277,11 @@
                 "isHeader": true,
                 "align": "center",
                 "fontWeight": 600,
-                "backgroundColor": "#f3f4f6"
+                "backgroundColor": "#f1f2f4"
               },
               {
                 "id": "sem000000010-c00000000004",
+                "borderColor": "#444444",
                 "type": "input",
                 "data": {
                   "text": ""

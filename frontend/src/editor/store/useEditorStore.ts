@@ -362,6 +362,8 @@ const useEditorStore = create<EditorStore>()(
         data = createDefaultTableData(blockId);
       } else if (blockType === "paragraph") {
         data = { text: "" };
+      } else if (blockType === "frame") {
+        data = { line: "double" };
       } else if (blockType === "divider") {
         data = {};
       } else if (blockType === "input") {
@@ -497,7 +499,8 @@ const useEditorStore = create<EditorStore>()(
       set((state) => {
         const block = state.blocks.find((b) => b.id === blockId);
         if (block) {
-          Object.assign(block.data, data);
+          // 비어 있던 설정({})은 DB가 지워 다시 열면 없다(구분선)
+          block.data = { ...block.data, ...data } as EditorBlock["data"];
         }
       });
       get().saveSnapshot();

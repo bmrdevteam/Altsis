@@ -8,8 +8,9 @@ import { matchesDataFilter } from "../../functions/dataConnFilters";
 import { sortDataRows } from "../../functions/sortDataRows";
 import ParsedDataText from "./ParsedDataText";
 import ParsedFileCell from "./ParsedFileCell";
+import LevelMarks from "./LevelMarks";
 import { parsedCellStyle, parsedTableStyle } from "./parsedCellStyle";
-import { repeatRowIndex } from "../tableRepeat";
+import { headRows, repeatRowIndex } from "../tableRepeat";
 import { fillSubjectItems } from "../../functions/subjectItemFallback";
 import { docFormArchive } from "../../functions/docFormArchive";
 import { cellHtml, cellPlainText, isPlainCellText } from "../../functions/cellText";
@@ -57,6 +58,15 @@ function deleteByCellId(store: any, data: { id?: string; name?: string }) {
 /** 글 칸의 글. 서식이 없는 값은 글자 그대로 그린다. */
 const CellText = ({ text }: { text?: string }) =>
   isPlainCellText(String(text ?? "")) ? <>{text}</> : <span dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(cellHtml(text)) }} />;
+
+/** 인쇄할 때 쪽을 나누지 않고 통째로 넘기는 표의 줄 수(기준표, 서명). 더 긴 표를 넘기면 앞쪽이 비어 보인다 */
+const WHOLE_ROWS = 8;
+
+/** 반복 줄에서 칸이 읽는 첫 자료의 값 */
+const levelOf = (cell: CellData, row: any) => {
+  const piece = cell.dataText?.find((one): one is { tag: "DATA"; location: string } => typeof one === "object" && one.tag === "DATA");
+  return piece && row[piece.location.split("//").pop() || ""];
+};
 
 /** 시간표에서 고른 시간의 요일: 첫 줄에 적힌 글 */
 const dayOf = (head: CellData | undefined) => (head?.data?.text === undefined ? undefined : cellPlainText(head.data.text));
@@ -193,6 +203,7 @@ const ParsedTableBlock = (props: Props) => {
             className={style.cell}
             style={{ textAlign: data.align, fontSize: data.fontSize }}
           >
+            {data.levelMax ? <LevelMarks max={data.levelMax} value={dataRepeat ? levelOf(data, dataRepeat) : undefined} /> : null}
             <ParsedDataText dataText={data?.dataText} dbData={props.dbData} repeatRow={dataRepeat} />
           </div>
         );
@@ -379,9 +390,19 @@ const ParsedTableBlock = (props: Props) => {
     );
   };
 
+  const rows = drawnRows(table, repeatRow, filteredRepeat);
+  const heads = headRows(table, repeatRow);
+  const renderRow = (drawn: DrawnRow<any>) => (
+    <tr key={drawn.copy === undefined ? drawn.row : `${drawn.row}-${drawn.copy}`} style={{ height: props.blockData.data.rowHeight }}>
+      {drawn.cells.map((cell, ind) => (drawn.covered[ind] ? null : renderCell(cell, ind, drawn)))}
+    </tr>
+  );
+  // 반복할 자료가 없어 한 줄도 그리지 않는 표는 빈 자리도 남기지 않는다.
+  if (!rows.length) return null;
+
   return (
     <div
-      className={style.parsed_block}
+      className={repeatRow === null && rows.length <= WHOLE_ROWS ? `${style.parsed_block} ${style.whole}` : style.parsed_block}
       style={{ width: `${props.blockData.data.width ?? 100}%` }}
     >
       <table
@@ -389,13 +410,8 @@ const ParsedTableBlock = (props: Props) => {
         style={parsedTableStyle(props.blockData.data)}
       >
       <SetColumn />
-      <tbody>
-      {drawnRows(table, repeatRow, filteredRepeat).map((drawn) => (
-        <tr key={drawn.copy === undefined ? drawn.row : `${drawn.row}-${drawn.copy}`}>
-          {drawn.cells.map((cell, ind) => (drawn.covered[ind] ? null : renderCell(cell, ind, drawn)))}
-        </tr>
-      ))}
-      </tbody>
+      {heads > 0 && <thead>{rows.slice(0, heads).map(renderRow)}</thead>}
+      <tbody>{rows.slice(heads).map(renderRow)}</tbody>
       </table>
     </div>
   );
