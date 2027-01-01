@@ -502,12 +502,25 @@
   border-radius: var(--card-radius, 12px);
   padding: 16px 18px;
   margin: 12px 0;
+}
 
-  > .container_subtitle {
-    margin-bottom: 4px;
-    font-size: 14px;
-    color: var(--accent-1);
+.form_head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+
+  .routine_actions {
+    margin-top: 0;
   }
+}
+
+.form_title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent-1);
 }
 
 .alter_card_highlight {

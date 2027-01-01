@@ -18,7 +18,7 @@ import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import Popup from "components/popup/Popup";
 import useCloseGuard from "components/popup/useCloseGuard";
 import Input from "components/input/Input";
-import Button from "components/button/Button";
+import { PanelButton } from "components/panel/Panel";
 import Textarea from "components/textarea/Textarea";
 import CourseCoverImageEditor from "pages/courses/view/CourseCoverImageEditor";
 import { saveBoardCover } from "./saveBoardCover";
@@ -124,17 +124,13 @@ const BoardCreatePopup = ({ setState, onSuccess }: Props) => {
       title={t("create.title")}
       closeBtn
       style={{ maxWidth: "500px", width: "100%" }}
-      footer={
-        <div
-          style={{ display: "flex", gap: "12px", justifyContent: "flex-end" }}
-        >
-          <Button type="ghost" onClick={close}>
-            {t("manage.cancel")}
-          </Button>
-          <Button type="ghost" onClick={handleSubmit} disabled={isSubmitting}>
+      headActions={
+        <>
+          <PanelButton onClick={close}>{t("manage.cancel")}</PanelButton>
+          <PanelButton kind="primary" onClick={handleSubmit} disabled={isSubmitting}>
             {isSubmitting ? t("create.creating") : t("create.create")}
-          </Button>
-        </div>
+          </PanelButton>
+        </>
       }
     >
       <div>
@@ -185,18 +181,11 @@ const BoardCreatePopup = ({ setState, onSuccess }: Props) => {
               {t("create.scopeSeasonOnly")}
             </button>
           </div>
-          <p
-            style={{
-              fontSize: "12px",
-              color: "var(--text-color-2)",
-              marginTop: "6px",
-              marginBottom: 0,
-            }}
-          >
-            {scope === "season"
-              ? t("create.seasonNote", { season: seasonLabel })
-              : t("create.allNote")}
-          </p>
+          {scope === "season" && (
+            <p style={{ fontSize: "12px", color: "var(--text-color-2)", margin: "6px 0 0" }}>
+              {t("create.seasonNote", { season: seasonLabel })}
+            </p>
+          )}
         </div>
         <div style={{ marginBottom: "16px" }}>
           <div
@@ -229,16 +218,6 @@ const BoardCreatePopup = ({ setState, onSuccess }: Props) => {
               {t("manage.blog")}
             </button>
           </div>
-          <p
-            style={{
-              fontSize: "12px",
-              color: "var(--text-color-2)",
-              marginTop: "6px",
-              marginBottom: 0,
-            }}
-          >
-            {t("create.viewDefault")}
-          </p>
         </div>
         <div>
           <label
@@ -251,15 +230,6 @@ const BoardCreatePopup = ({ setState, onSuccess }: Props) => {
           >
             {t("create.coverOptional")}
           </label>
-          <p
-            style={{
-              fontSize: "12px",
-              color: "var(--text-color-2)",
-              margin: "0 0 8px",
-            }}
-          >
-            {t("create.coverNote")}
-          </p>
           <CourseCoverImageEditor
             coverColor={coverColor}
             onImageSelected={(file) => {

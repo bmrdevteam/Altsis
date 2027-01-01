@@ -34,7 +34,7 @@ test("담당 학생만 보는 양식인데 담당 학생이 없다", async () =>
   as("viewMyStudents", [student]);
   await open();
   expect(screen.getByText("담당 학생이 없습니다.")).toBeInTheDocument();
-  expect(pick()).toHaveAttribute("aria-disabled", "true");
+  expect(pick()).toBeDisabled();
 });
 
 test("모든 학생을 보는 양식이면 그렇게 말한다", async () => {
@@ -47,5 +47,5 @@ test("학생이 있으면 「선택」이 켜진다", async () => {
   as("viewStudents", [student]);
   await open();
   expect(screen.getByText("김하늘")).toBeInTheDocument();
-  expect(pick()).not.toHaveAttribute("aria-disabled", "true");
+  expect(pick()).toBeEnabled();
 });

@@ -19,6 +19,7 @@ import {
 } from "./memorySettingsModel";
 import SchoolMemorySection from "./SchoolMemorySection";
 import useDraftSwitch from "hooks/useDraftSwitch";
+import FormCardHead from "./FormCardHead";
 
 const errorMessage = messageFromResponseOrError;
 
@@ -170,7 +171,21 @@ const MemorySettings = () => {
       ) : null}
 
       <div className={style.routine_card}>
-        <div className={style.container_subtitle}>{editing ? i18n.t("settings:memory.editTitle") : i18n.t("settings:memory.newTitle")}</div>
+        <FormCardHead title={editing ? i18n.t("settings:memory.editTitle") : i18n.t("settings:memory.newTitle")}>
+          <button
+            type="button"
+            className={style.btn_primary}
+            onClick={() => void save()}
+            disabled={busy || !content.trim() || full}
+          >
+            {i18n.t("settings:act.save")}
+          </button>
+          {editing ? (
+            <button type="button" onClick={reset}>
+              {i18n.t("settings:act.cancel")}
+            </button>
+          ) : null}
+        </FormCardHead>
         <label className={style.routine_label}>
           {i18n.t("settings:memory.kindLabel")}
           <select value={kind} onChange={(e) => setKind(e.target.value as MemoryKind)}>
@@ -192,21 +207,6 @@ const MemorySettings = () => {
         <p id="memory-count" className={style.routine_help}>
           {i18n.t("settings:memory.count", { len: content.length, max: MAX_CONTENT, n: rows.length, limit })}
         </p>
-        <div className={style.routine_actions}>
-          <button
-            type="button"
-            className={style.btn_primary}
-            onClick={() => void save()}
-            disabled={busy || !content.trim() || full}
-          >
-            {i18n.t("settings:act.save")}
-          </button>
-          {editing ? (
-            <button type="button" onClick={reset}>
-              {i18n.t("settings:act.cancel")}
-            </button>
-          ) : null}
-        </div>
       </div>
 
       <div className={style.alter_list_head}>

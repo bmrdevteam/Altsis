@@ -9,7 +9,7 @@ import { useAppNavigate } from "hooks/useAppNavigate";
 import style from "style/pages/archive.module.scss";
 import Table from "components/tableV2/Table";
 import Popup from "components/popup/Popup";
-import Button from "components/button/Button";
+import { PanelButton } from "components/panel/Panel";
 import EnrollFilterBar from "pages/courses/EnrollFilterBar";
 import Svg from "assets/svg/Svg";
 
@@ -359,9 +359,9 @@ const ArchiveField = () => {
           title={i18n.t("pages:archive.pickStudents")}
           closeBtn
           contentScroll
-          footer={
-            <Button
-              type="ghost"
+          headActions={
+            <PanelButton
+              kind="primary"
               disabled={registrationList.length === 0}
               onClick={() => {
                 commitSelectedRegistrationList(
@@ -373,7 +373,7 @@ const ArchiveField = () => {
               }}
             >
               {i18n.t("pages:archive.select")}
-            </Button>
+            </PanelButton>
           }
         >
           <EnrollFilterBar

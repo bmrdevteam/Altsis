@@ -175,7 +175,6 @@ const CommandPalette = ({ onClose }: Props) => {
                         </span>
                       )}
                     </div>
-                    <span className={style.categoryBadge}>{group.label}</span>
                   </div>
                 );
               })}
