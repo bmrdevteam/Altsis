@@ -4273,7 +4273,7 @@ const AltFormBuilder = ({
 
       {showTracker && currentFormId && (
         <AltSubmissionTracker
-          form={{ _id: currentFormId, title } as TAltForm}
+          form={{ _id: currentFormId, title, settings }}
           onClose={() => setShowTracker(false)}
         />
       )}
