@@ -493,7 +493,9 @@ const AltSheetView = ({
       return;
     }
     if (viewMode === "doc") {
-      printArea(docPrintRootRef.current);
+      // 출력 양식을 보고 있으면 종이만(제출자 줄·결재 카드는 화면용)
+      const paper = docPrintRootRef.current?.querySelector<HTMLElement>("[data-output-paper]");
+      printArea(paper ?? docPrintRootRef.current, paper ? { title: selectedForm?.title } : undefined);
       return;
     }
     if (viewMode === "timetable") {
