@@ -306,7 +306,20 @@
     "url": "URL 입력",
     "imageUpload": "이미지 업로드",
     "apply": "적용",
-    "placeholderColor": "플레이스홀더 색상",
+    "placeholderColor": "바탕색",
+    "customColor": "직접 고르기",
+    "colorName": {
+      "indigo": "남색",
+      "violet": "보라",
+      "pink": "분홍",
+      "teal": "청록",
+      "amber": "노랑",
+      "blue": "파랑",
+      "green": "초록",
+      "red": "빨강",
+      "gray": "회색",
+      "sky": "하늘"
+    },
     "title": "커버 이미지 설정"
   },
   "view": {

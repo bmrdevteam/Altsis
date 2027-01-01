@@ -306,7 +306,20 @@
     "url": "Enter URL",
     "imageUpload": "Upload image",
     "apply": "Apply",
-    "placeholderColor": "Placeholder color",
+    "placeholderColor": "Background color",
+    "customColor": "Pick your own",
+    "colorName": {
+      "indigo": "Indigo",
+      "violet": "Violet",
+      "pink": "Pink",
+      "teal": "Teal",
+      "amber": "Yellow",
+      "blue": "Blue",
+      "green": "Green",
+      "red": "Red",
+      "gray": "Gray",
+      "sky": "Sky blue"
+    },
     "title": "Cover image"
   },
   "view": {

@@ -339,7 +339,7 @@
     "allNote": "A board that carries on across seasons. Who can see it is set by members.",
     "viewDefault": "The default is Table (card list).",
     "coverOptional": "Cover (optional)",
-    "coverNote": "If you do not pick a placeholder color, one is chosen from the board name."
+    "coverNote": "If you do not pick a background color, one is chosen from the board name."
   },
   "duplicate": {
     "pickFirst": "Select a course in the list, then press Link.",
