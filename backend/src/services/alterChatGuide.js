@@ -4,7 +4,7 @@
  * 답에 필요한 안내를 모델이 고르게 한다. 고른 턴만 그 안내를 싣고 한 번 더 부른다.
  */
 import { CHAT_GUIDE_MARK } from "./alterChatBoundary.js";
-import { guideMenu, readGuides } from "./alterGuideRetrieve.js";
+import { guideMenu, guidePlaces, readGuides } from "./alterGuideRetrieve.js";
 
 const PICKS = 2;
 const MARK_END = "]]";
@@ -34,8 +34,18 @@ export const askedGuides = (text) => {
 /** 고른 안내에서 이 물음에 맞는 곳 */
 export const guidesFor = ({ titles, query, ...who }) => readGuides({ titles, query, ...who });
 
+/** 읽은 글에 없는 소제목만 남긴 목록. 읽은 안내에 답이 없을 때 번호로 다시 고른다. */
+export const placesLeft = ({ hits = [], ...ask }) => guidePlaces(ask).filter((place) => !hits.some((hit) => String(hit.content || "").includes(`# ${place.heading}`)));
+export const placeList = (places) => places.map((place, n) => `${n + 1}. ${place.title} › ${place.heading}`).join("\n");
+/** 적은 번호의 소제목. 번호가 없거나 목록 밖이면 null */
+export const placeAt = (said, places) => places[Number(String(said || "").match(/\d+/)?.[0]) - 1] || null;
+
+const placeNote = (places) => `[다른 안내의 소제목]
+위 안내에 물은 것의 답이 없으면 안내에 없다고 답하기 전에 아래에서 답이 있을 소제목을 찾습니다. 있으면 다른 말 없이 ${CHAT_GUIDE_MARK}번호${MARK_END} 한 줄만 답하세요. 그곳을 받아 다시 답하게 됩니다. 위 안내로 답이 되면 그대로 답합니다.
+${placeList(places)}`;
+
 /**
- * 답을 받는다. 안내를 찾아 달라는 표시가 오면 그 안내를 실은 지시로 한 번만 더 부른다.
+ * 답을 받는다. 안내를 찾아 달라는 표시가 오면 그 안내를 실은 지시로 다시 부르고, 거기에도 답이 없다고 하면 소제목으로 한 번 더 찾는다.
  * @param {{ ask: (systemInstruction: string) => Promise<{ text: string }>, systemInstruction: string, query: string, who: object, withGuides: (hits: object[]) => string }} args
  * @returns {Promise<{ text: string, hits: object[] }>} hits: 읽은 안내(바로가기를 붙인다)
  */
@@ -44,7 +54,13 @@ export const answerWithGuides = async ({ ask, systemInstruction, query, who, wit
   const titles = askedGuides(first?.text);
   if (!titles) return { text: first?.text || "", hits: [] };
   const hits = guidesFor({ titles, query, ...who });
-  const second = await ask(withGuides(hits));
-  // 안내를 받고도 표시만 적으면 답이 없는 것이다. 표시를 화면에 보이지 않는다.
-  return { text: askedGuides(second?.text) ? "" : second?.text || "", hits };
+  const places = placesLeft({ query, hits, ...who });
+  const second = await ask([withGuides(hits), places.length && placeNote(places)].filter(Boolean).join("\n\n"));
+  const again = askedGuides(second?.text);
+  if (!again) return { text: second?.text || "", hits };
+  const place = placeAt(again[0], places);
+  if (!place) return { text: "", hits }; // 안내를 받고도 표시만 적으면 답이 없는 것이다. 표시를 화면에 보이지 않는다.
+  const found = guidesFor({ titles: [place.title], query: place.heading, ...who });
+  const third = await ask(withGuides(found));
+  return { text: askedGuides(third?.text) ? "" : third?.text || "", hits: found };
 };
