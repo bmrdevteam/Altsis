@@ -1749,7 +1749,7 @@ const AltSheetView = ({
               <button
                 className={style.approvalActionBtn}
                 style={{
-                  color: "var(--status-success)",
+                  color: "var(--status-success-text)",
                   background: "var(--status-success-bg)",
                 }}
                 onClick={(e) => {
@@ -1762,7 +1762,7 @@ const AltSheetView = ({
               <button
                 className={style.approvalActionBtn}
                 style={{
-                  color: "var(--status-error)",
+                  color: "var(--status-error-text)",
                   background: "var(--status-error-bg)",
                 }}
                 onClick={(e) => {
@@ -2330,7 +2330,7 @@ const AltSheetView = ({
                               className={style.formCardBadge}
                               style={{
                                 background: "var(--status-info-bg)",
-                                color: "var(--status-info)",
+                                color: "var(--status-info-text)",
                               }}
                             >
                               {t("sheet.list.sharedBadge")}
@@ -2622,7 +2622,7 @@ const AltSheetView = ({
                       style={{
                         padding: "2px 8px",
                         fontSize: "12px",
-                        color: "var(--status-error)",
+                        color: "var(--status-error-text)",
                       }}
                     >
                       {t("renderer.action.delete")}
@@ -3448,7 +3448,7 @@ const AltSheetView = ({
                 type="ghost"
                 onClick={handleDeleteConfirm}
                 disabled={isDeletingRow}
-                style={{ color: "var(--status-error)" }}
+                style={{ color: "var(--status-error-text)" }}
               >
                 {isDeletingRow ? t("builder.delete.deleting") : t("renderer.action.delete")}
               </Button>

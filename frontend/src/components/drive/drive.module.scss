@@ -109,7 +109,7 @@ $line: 1px solid var(--border-default-color);
 
 .danger,
 .error {
-  color: var(--status-error);
+  color: var(--status-error-text);
 }
 
 .danger svg {
@@ -267,7 +267,7 @@ $line: 1px solid var(--border-default-color);
   }
 
   .error {
-    color: var(--status-error);
+    color: var(--status-error-text);
   }
 }
 
@@ -1017,7 +1017,7 @@ $line: 1px solid var(--border-default-color);
   }
 
   &.danger {
-    color: var(--status-error);
+    color: var(--status-error-text);
 
     svg {
       fill: currentColor;
@@ -1475,7 +1475,7 @@ p.error {
   }
 
   small.error {
-    color: var(--status-error);
+    color: var(--status-error-text);
   }
 }
 

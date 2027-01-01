@@ -346,7 +346,7 @@
 
 .tagPin {
   background: var(--status-info-bg);
-  color: var(--status-info);
+  color: var(--status-info-text);
 }
 
 .tagDraft {
@@ -569,7 +569,7 @@
   font-family: inherit;
   font-size: 11.5px;
   font-weight: 700;
-  color: var(--status-success);
+  color: var(--status-success-text);
   white-space: nowrap;
 }
 
@@ -749,7 +749,7 @@ button.pill {
 }
 
 .menuItemDanger {
-  color: var(--status-error);
+  color: var(--status-error-text);
 
   svg {
     fill: var(--status-error);

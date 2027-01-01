@@ -246,7 +246,7 @@ span.open {
 .danger,
 .danger:hover:not(:disabled) {
   background: color-mix(in srgb, var(--status-error) 14%, transparent);
-  color: var(--status-error);
+  color: var(--status-error-text);
 }
 
 .segmented {

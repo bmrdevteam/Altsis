@@ -21,6 +21,7 @@ import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
 import Button from "components/button/Button";
 import NumberField from "components/numberField/NumberField";
 import useColumnWidths from "components/columnWidths/useColumnWidths";
+import { cellInkStyle } from "components/tableV2/cellInk";
 import { ariaSort, isSortable } from "components/tableV2/columnRole";
 import useStickyEnd from "components/stickyEnd/useStickyEnd";
 import TablePager from "components/tablePager/TablePager";
@@ -583,7 +584,7 @@ const Table = (props: Props) => {
                       >
                         <span
                           style={{
-                            color: val.btnStyle?.color,
+                            ...cellInkStyle(val.btnStyle?.color),
                             background: val.btnStyle?.background,
                             border: val.btnStyle?.border ? "1px solid" : "",
                             borderRadius: val.btnStyle?.round ? "4px" : "",
@@ -872,7 +873,7 @@ const Table = (props: Props) => {
                           >
                             <span
                               style={{
-                                color: val.btnStyle?.color,
+                                ...cellInkStyle(val.btnStyle?.color),
                                 background: val.btnStyle?.background,
                                 border: val.btnStyle?.border ? "1px solid" : "",
                                 borderRadius: val.btnStyle?.round ? "4px" : "",
@@ -895,7 +896,7 @@ const Table = (props: Props) => {
                               (val.status[`${row[val.key]}`] ? (
                                 <span
                                   style={{
-                                    color: val.status[`${row[val.key]}`].color,
+                                    ...cellInkStyle(val.status[`${row[val.key]}`].color),
                                     border: "1px solid",
                                     padding: "4px",
                                     fontSize: val.fontSize,

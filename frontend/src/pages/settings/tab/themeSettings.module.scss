@@ -444,7 +444,7 @@
 }
 
 .dangerBtn {
-  color: var(--status-error);
+  color: var(--status-error-text);
 }
 
 .saveState {
@@ -457,7 +457,7 @@
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: var(--status-error);
+  color: var(--status-error-text);
 
   button {
     padding: 0;
@@ -653,12 +653,12 @@
   li > span:first-child {
     width: 12px;
     font-weight: 700;
-    color: var(--status-success);
+    color: var(--status-success-text);
   }
 }
 
 .readabilityList li.checkFail > span:first-child {
-  color: var(--status-error);
+  color: var(--status-error-text);
 }
 
 .checkRatio {

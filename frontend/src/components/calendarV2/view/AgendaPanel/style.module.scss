@@ -221,12 +221,12 @@ button.noteMain {
 
 .noteIconAlert {
   background: var(--status-error-bg);
-  color: var(--status-error);
+  color: var(--status-error-text);
 }
 
 .noteIconDone {
   background: var(--status-success-bg);
-  color: var(--status-success);
+  color: var(--status-success-text);
 }
 
 .noteTitle {
@@ -269,7 +269,7 @@ button.noteMain {
 
   &:hover {
     background-image: var(--hover-layer);
-    color: var(--status-success);
+    color: var(--status-success-text);
   }
 }
 

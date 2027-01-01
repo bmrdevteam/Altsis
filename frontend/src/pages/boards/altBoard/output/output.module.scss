@@ -71,7 +71,7 @@
       box-sizing: border-box;
       border: 2px solid var(--status-error);
       border-radius: 50%;
-      color: var(--status-error);
+      color: var(--status-error-text);
       font-weight: 700;
     }
 
@@ -285,7 +285,7 @@
 
   :global([data-missing]) {
     border-color: var(--status-error) !important;
-    color: var(--status-error) !important;
+    color: var(--status-error-text) !important;
   }
 }
 
