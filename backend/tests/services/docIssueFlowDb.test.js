@@ -5,8 +5,8 @@
  * - 반려는 사유 필수, 결재 차례가 아니면 못 누름, 신청자만 결재 전 취소
  */
 jest.mock("../../src/services/notifications.js", () => ({
+  ...jest.requireActual("../../src/services/notifications.js"),
   sendAutoNotification: jest.fn(async () => []),
-  notifyNotificationsChecked: jest.fn(),
 }));
 
 import mongoose from "mongoose";
