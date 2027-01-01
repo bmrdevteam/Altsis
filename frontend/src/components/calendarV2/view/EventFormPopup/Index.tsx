@@ -12,7 +12,7 @@ import { useAuth } from "contexts/authContext";
 import useAPIv2 from "hooks/useAPIv2";
 import useLeaveGuard from "hooks/useLeaveGuard";
 import { canManageSchoolCalendar } from "components/calendarV2/calendarAuth";
-import { moveStart, endAfterStartTimeMove, endsBeforeStart } from "./eventFormDates";
+import { moveStart, endAfterStartTimeMove, endsBeforeStart, savedEndDate } from "./eventFormDates";
 import useCalendarChoices from "./useCalendarChoices";
 import { textWeekday, todayKey } from "../../calendarTime";
 
@@ -53,6 +53,10 @@ export type EventFormData = {
   notifySchool?: boolean;
 };
 
+/** 저장이 막힌 까닭. 바로 위 칸에 붙어 보인다. */
+const EndBeforeStart = () => (
+  <p className={style.reason} role="alert">{i18n.t("common:cal.form.endBeforeStart")}</p>
+);
 
 const Index = (props: Props) => {
   const { currentUser, currentSchool } = useAuth();
@@ -206,26 +210,18 @@ const Index = (props: Props) => {
   // 시작 날짜 칸은 하나, 옮기면 종료도 같은 날수만큼(#2533 #2538)
   const moveStartDate = moveStart(startDate, setStartDate, setEndDate);
   const moveStartTime = (next: string) => { const end = endAfterStartTimeMove({ startDate, startTime, endDate, endTime }, next); if (recurrenceType === "none") setEndDate(end.date); setEndTime(end.time); setStartTime(next); };
-  const isEndBeforeStart = recurrenceType === "none" && endsBeforeStart({ startDate, startTime, endDate, endTime, isAllDay });
+  const effectiveEndDate = savedEndDate(recurrenceType, startDate, endDate);
+  const isEndBeforeStart = endsBeforeStart({ startDate, startTime, endDate: effectiveEndDate, endTime, isAllDay });
   const handleSave = () => {
     if (!title.trim()) return;
     if (isEndBeforeStart) return;
     if (recurrenceType === "weekly" && daysOfWeek.length === 0) return;
     if (isRecurrenceEndDateInvalid) return;
 
-    let effectiveStartDate = startDate;
-    let effectiveEndDate = endDate;
-
-    if (recurrenceType === "weekly") {
-      effectiveEndDate = effectiveStartDate;
-    } else if (recurrenceType === "daily") {
-      effectiveEndDate = effectiveStartDate;
-    }
-
     props.onSave({
       title,
       description,
-      startDate: effectiveStartDate,
+      startDate,
       startTime,
       endDate: effectiveEndDate,
       endTime,
@@ -325,7 +321,7 @@ const Index = (props: Props) => {
         </div>
 
         {props.occurrenceScope === "this" ? (
-          <div className={style.row} style={{ fontSize: "13px", color: "#666" }}>
+          <div className={`${style.row} ${style.note}`}>
             {i18n.t("common:cal.form.thisOnlyNote")}
           </div>
         ) : (
@@ -460,6 +456,8 @@ const Index = (props: Props) => {
           </div>
         )}
 
+        {isEndBeforeStart && <EndBeforeStart />}
+
         {recurrenceType !== "none" && (
           <>
             {recurrenceType === "weekly" && (
@@ -472,9 +470,11 @@ const Index = (props: Props) => {
                 label={i18n.t("common:cal.form.repeatEnd")}
                 type="date"
                 value={recurrenceEndDate}
+                invalid={isRecurrenceEndDateInvalid}
                 onChange={(e: any) => setRecurrenceEndDate(e.target.value)}
               />
             </div>
+            {isRecurrenceEndDateInvalid && <EndBeforeStart />}
           </>
         )}
 

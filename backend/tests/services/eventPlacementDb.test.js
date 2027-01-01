@@ -128,6 +128,23 @@ test("반복 일정의 한 회차만 옮기면 나머지 회차는 그대로다"
   expect(saved.recurrence.exdates).toEqual(["2026-12-14"]);
 });
 
+test("한 회차만 고쳐도 시작 알림과 학교 전체 알림이 저장되고, 보내지 않으면 반복에서 물려받는다", async () => {
+  const event = await newEvent(manager, {
+    scope: "school",
+    recurrence: { type: "weekly", days: [1] },
+    scheduleStart: { enabled: true },
+    notifySchool: true,
+  });
+  const once = { applyTo: "this", scope: "school" };
+  const kept = await save(manager, event, { ...once, occurrence: "2026-12-14" });
+  expect(kept.body.calendarEvent).toMatchObject({ scheduleStart: { enabled: true }, notifySchool: true });
+  const off = await save(manager, event, { ...once, occurrence: "2026-12-21", scheduleStart: { enabled: false }, notifySchool: false });
+  expect(off.body.calendarEvent).toMatchObject({ scheduleStart: { enabled: false }, notifySchool: false });
+  expect(off.saved).toMatchObject({ scheduleStart: { enabled: true }, notifySchool: true });
+  const personal = await save(manager, event, { applyTo: "this", occurrence: "2026-12-28", scope: "personal", calendarId: null, notifySchool: true });
+  expect(personal.body.calendarEvent.notifySchool).toBe(false);
+});
+
 test("새 일정도 고른 캘린더의 scope로 저장된다", async () => {
   const add = async (user, body) => {
     const out = {};
