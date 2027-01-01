@@ -73,11 +73,11 @@ test("넓은 화면에서는 모두 펼쳐 두고, 가이드 이름은 그 가�
   expect(onPick).toHaveBeenCalledWith("admin-guide/README.md");
 });
 
-test("앱 안에서는 Altsis 페이지를 새 창으로 연다. 로그인하기 전에는 그 자리에서 연다", () => {
+test("앱 안에서는 Altsis 페이지를 새 창으로 연다. Altsis 페이지 안에서는 그 단추가 없다", () => {
   const { rerender } = render(at("INDEX.md", true));
-  const link = () => screen.getByRole("link", { name: "Altsis 페이지" });
+  const link = () => screen.queryByRole("link", { name: "Altsis 페이지" });
   expect(link()).toHaveAttribute("href", "/guide");
   expect(link()).toHaveAttribute("target", "_blank");
   rerender(at("INDEX.md"));
-  expect(link()).not.toHaveAttribute("target");
+  expect(link()).toBeNull();
 });

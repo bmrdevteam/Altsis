@@ -35,6 +35,29 @@
   line-height: 1.7;
   word-break: keep-all;
 
+  :focus-visible {
+    outline: 3px solid var(--amber);
+    outline-offset: 2px;
+  }
+
+  [data-key="alt"] {
+    --key: var(--amber);
+    --key-text: var(--ink);
+  }
+
+  [data-key="shift"] {
+    --key: var(--brand);
+    --key-text: white;
+  }
+
+  [data-key="ctrl"] {
+    --key: var(--dim);
+    --key-text: white;
+  }
+}
+
+// 태그의 기본 모양. 안내 문서는 제 모양(pages/guide)이 있어 입히지 않는다
+.plain {
   a,
   p,
   span,
@@ -62,26 +85,6 @@
 
   button {
     cursor: pointer;
-  }
-
-  :focus-visible {
-    outline: 3px solid var(--amber);
-    outline-offset: 2px;
-  }
-
-  [data-key="alt"] {
-    --key: var(--amber);
-    --key-text: var(--ink);
-  }
-
-  [data-key="shift"] {
-    --key: var(--brand);
-    --key-text: white;
-  }
-
-  [data-key="ctrl"] {
-    --key: var(--dim);
-    --key-text: white;
   }
 }
 

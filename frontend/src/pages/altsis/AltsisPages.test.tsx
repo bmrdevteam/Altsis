@@ -102,8 +102,10 @@ describe("첫 페이지", () => {
   });
 });
 
-test("문서를 가리키는 주소는 전처럼 안내 문서를 연다", () => {
-  open("/guide?doc=user-guide");
+test("로그인하기 전에 문서를 가리키는 주소로 오면 Altsis 페이지 안에서 연다", () => {
+  open("/guide?doc=user-guide#roles");
+  expect(where()).toBe("/guide/docs?doc=user-guide#roles");
+  expect(screen.getByRole("link", { name: "안내 문서" })).toHaveAttribute("aria-current", "page");
   expect(screen.getByText("안내 문서 화면")).toBeInTheDocument();
 });
 
@@ -132,11 +134,14 @@ describe("로그인한 사람", () => {
   });
 });
 
-test("위쪽 메뉴의 「안내 문서」는 전부터 있던 문서를 연다", () => {
+test.each([null, { academyId: "bmr", auth: "member" }])("위쪽 메뉴의 「안내 문서」는 로그인했어도 앱으로 가지 않고 그 페이지 안에서 연다", (user) => {
+  mockUser = user;
   open("/guide/news");
   fireEvent.click(screen.getByRole("link", { name: "안내 문서" }));
-  expect(where()).toBe("/guide?doc=");
+  expect(where()).toBe("/guide/docs?doc=");
   expect(screen.getByText("안내 문서 화면")).toBeInTheDocument();
+  expect(screen.queryByText("앱의 메뉴")).toBeNull();
+  expect(screen.getByRole("navigation", { name: "Altsis 페이지 메뉴" })).toBeInTheDocument();
 });
 
 describe("따라 하기", () => {
@@ -166,7 +171,7 @@ describe("따라 하기", () => {
   test("자세한 글은 기능과 안내 문서로 이어진다", () => {
     open("/guide/learn#syllabus");
     expect(screen.getByRole("link", { name: "수업 개설" })).toHaveAttribute("href", "/guide/features#course");
-    expect(screen.getByRole("link", { name: "수업 관리" }).getAttribute("href")).toMatch(/^\/guide\?doc=user-guide/);
+    expect(screen.getByRole("link", { name: "수업 관리" }).getAttribute("href")).toMatch(/^\/guide\/docs\?doc=user-guide/);
   });
 });
 
