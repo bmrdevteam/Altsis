@@ -5,6 +5,7 @@ import { useAuth } from "contexts/authContext";
 import MarkdownWysiwygView from "components/markdown/MarkdownWysiwygView";
 import { OutputApproval, OutputField } from "components/markdown/extensions/outputNodes";
 import type { TActivityOutput } from "types/altForm";
+import { PAGE_SETUP_ATTR } from "utils/pageSetup";
 import { NO_PRINT_CLASS } from "utils/printArea";
 import { fillOutput, TOutputField } from "utils/activityOutput/fill";
 import FormFileAnswerList from "../FormFileAnswerList";
@@ -41,6 +42,8 @@ const ActivityOutputView = ({ output, fields, data, submitter, submittedAt, onPr
     <div className={style.view} ref={frameRef}>
       <div className={style.paper} style={zoom < 1 ? { zoom } : undefined} data-output-paper>
         <MarkdownWysiwygView content={content} runApps={false} extraExtensions={extensions} />
+        {/* 용지를 정하지 않은 문서도 보통 여백으로 인쇄한다(utils/printArea) */}
+        <div {...{ [PAGE_SETUP_ATTR]: "" }} hidden />
       </div>
       {onPreview && files.length > 0 && (
         <section className={`${style.files} ${NO_PRINT_CLASS}`} aria-label={t("output.attachments")}>

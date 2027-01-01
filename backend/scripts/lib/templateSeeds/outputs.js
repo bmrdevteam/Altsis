@@ -13,7 +13,7 @@ const ending = (sentence, ...signs) => [gap, say(sentence), DATE, ...signs.map(s
 
 export const ACTIVITY_OUTPUTS = Object.freeze({
   // ── 교직원
-  "activity-draft.json": [stamps("결재"), titled("기안문"), rows(["기안자", "{@submitter}", "기안한 날", "{@submittedAt}"], "제목"), whole("기안문"), rows(["붙임", "{첨부 파일}"], "회람"), to("{@school}")],
+  "activity-draft.json": [stamps("결재"), titled("기안문"), rows(["수신", "내부 결재"], ["기안자", "{@submitter}", "기안한 날", "{@submittedAt}"], "제목"), whole("기안문"), rows(["붙임", "{첨부 파일}"], "회람"), to("{@school}")],
   "activity-purchase.json": [
     stamps("결재"),
     titled("지출 품의서"),
@@ -78,7 +78,7 @@ export const ACTIVITY_OUTPUTS = Object.freeze({
     titled("안전사고 보고서"),
     rows(["보고자", "{@submitter}", "보고한 날", "{@submittedAt}"], ["날짜", undefined, "시각"], ["장소", undefined, "때", "{언제 일어났나요}"], ["다친 사람", undefined, "본 사람"], "다친 곳과 정도"),
     heading("경위와 조치"),
-    rows("사고 경위", ["조치", "{바로 한 조치[]}"], ["재발 방지", "{다시 일어나지 않게 할 일}"], ["붙임", "{사진과 자료}"], ["학교안전공제회", "{학교안전공제회[]}"]),
+    rows("사고 경위", ["조치", "{바로 한 조치[]}"], ["재발 방지", "{다시 일어나지 않게 할 일}"], ["붙임", "{사진과 자료}"], ["안전공제회", "{학교안전공제회[]}"]),
     PRINCIPAL,
   ],
   "activity-safety-check.json": [

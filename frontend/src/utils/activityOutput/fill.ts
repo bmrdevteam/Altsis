@@ -7,9 +7,10 @@ import type { TAltFormField } from "types/altForm";
 import { getApprovalLineSteps, normalizeApprovalValue } from "utils/approvalLine";
 import { shownStepLabel } from "utils/approvalStepLabel";
 import { formAnswerText } from "pages/boards/altBoard/formAnswerText";
+import { dayKeyLabel, isDayKey } from "pages/boards/altBoard/formDates";
 import { isFormImageAnswer } from "pages/boards/altBoard/formSpecialAnswer";
 import { APPROVAL_HTML, MARK_HTML, readMark, TOutputMark } from "./marks";
-import { columnSum, koreanNumber } from "./tables";
+import { columnSum, koreanNumber, numberIn } from "./tables";
 
 export type TOutputField = { _id: string; label: string; type: string } & Partial<Pick<TAltFormField, "options" | "content" | "approvalLine" | "permission">>;
 export type TOutputAnswers = {
@@ -34,13 +35,16 @@ const answerText = (field: TOutputField, value: any): string => {
     return (Array.isArray(value) ? value : [value]).map((person) => person?.userName || "").filter(Boolean).join(", ");
   }
   if (field.type === "number" && value !== "" && Number.isFinite(Number(value)) && Math.abs(Number(value)) >= GROUPED) return Number(value).toLocaleString("en-US");
+  // 서류의 날짜에는 연도가 있어야 한다
+  if (field.type === "multiDate" && Array.isArray(value) && isDayKey(value[0])) return [dayKeyLabel(value[0]), formAnswerText(value.slice(1), field)].filter(Boolean).join(", ");
   if (field.type === "docResponse") return String(value).replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, " ").trim();
-  return formAnswerText(value, field);
+  // 미리 보기의 서명은 글이다
+  return typeof value === "string" && field.type === "signature" ? value : formAnswerText(value, field);
 };
 
 const boxes = (field: TOutputField, value: any): string => {
   const picked = new Set((Array.isArray(value) ? value : [value]).map((one) => String(one ?? "")));
-  return (field.options || []).map((option) => `${picked.has(option) ? "☑" : "☐"} ${option}`).join("   ");
+  return (field.options || []).map((option) => `${picked.has(option) ? "☑\uFE0E" : "☐"} ${option}`).join("   ");
 };
 
 const stampDate = (at?: string) => (at && !Number.isNaN(Date.parse(at)) ? formatDateWith(at, { month: "numeric", day: "numeric" }) : "");
@@ -76,8 +80,8 @@ export const fillOutput = (content: string, answers: TOutputAnswers): string => 
     if (mark.kind === "boxes") return plain(boxes(field, value));
     if (mark.kind === "sum" || mark.kind === "won") {
       // 열을 적지 않은 「한글 금액」은 숫자 칸의 답을 읽는다
-      const sum = mark.column ? columnSum(String(value ?? ""), mark.column) : value === "" || value === null || value === undefined ? null : Number(value);
-      if (sum === null || !Number.isFinite(sum)) return "";
+      const sum = mark.column ? columnSum(String(value ?? ""), mark.column) : numberIn(String(value ?? ""));
+      if (sum === null) return "";
       return plain(mark.kind === "sum" ? sum.toLocaleString("en-US") : koreanNumber(sum));
     }
     if (isFormImageAnswer(value)) {

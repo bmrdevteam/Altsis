@@ -52,7 +52,7 @@ export const ACTIVITY_TEMPLATES = Object.freeze({
     settings: REPEATED,
     fields: [
       field("text", "제목", REQUIRED),
-      paper("기안문", "**수신** 내부 결재\n\n**제목** \n\n---\n\n1. 관련 근거: \n2. 내용: \n3. 요청 사항: \n\n**붙임** 1. \n\n끝.", REQUIRED),
+      paper("기안문", "1. 관련 근거: \n2. 내용: \n3. 요청 사항: ", REQUIRED),
       field("file", "첨부 파일"),
       approval("결재", "부장", "교감", "교장"),
       circulation(),

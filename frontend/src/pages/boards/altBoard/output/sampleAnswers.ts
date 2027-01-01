@@ -6,35 +6,24 @@ import type { TOutputField } from "utils/activityOutput/fill";
 import { todayKey } from "i18n/schoolTime";
 
 const ROWS = 3;
+const cellsOf = (line: string) => (line.trim().startsWith("|") ? line.trim().slice(1, -1).split("|").map((cell) => cell.trim()) : null);
 
-/** 빈 표가 든 「응답 문서」면 줄을 예시로 채운다 */
+/** 빈 표가 든 「응답 문서」면 줄을 예시로 채운다. 남는 빈 줄은 뺀다 */
 export const sampleDocument = (content: string, examples: TExamples): string => {
   let head: string[] | null = null;
   let filled = 0;
   return content
     .split("\n")
-    .filter((line) => {
-      const cells = line.trim().startsWith("|") ? line.trim().slice(1, -1).split("|").map((cell) => cell.trim()) : null;
-      if (!cells) {
-        head = null;
-        filled = 0;
-      }
-      return !(cells && head && cells.every((cell) => !cell) && ++filled > ROWS);
-    })
-    .map((line) => {
-      if (!line.trim().startsWith("|")) {
-        head = null;
-        filled = 0;
-        return line;
-      }
-      const cells = line.trim().slice(1, -1).split("|").map((cell) => cell.trim());
-      if (!head) {
+    .flatMap((line) => {
+      const cells = cellsOf(line);
+      if (!cells || !head) {
         head = cells;
-        return line;
+        filled = 0;
+        return [line];
       }
-      if (cells.some(Boolean)) return line;
+      if (cells.some(Boolean)) return [line];
       const at = filled++;
-      return `| ${head.map((name) => examples.columns[name]?.[at] ?? namedExample(examples, name, at) ?? "").join(" | ")} |`;
+      return at < ROWS ? [`| ${head.map((name) => examples.columns[name]?.[at] ?? namedExample(examples, name, at) ?? "").join(" | ")} |`] : [];
     })
     .join("\n");
 };
@@ -53,7 +42,8 @@ export const sampleAnswers = (fields: TOutputField[], locale: string = i18n.lang
         actedAt: new Date().toISOString(),
       }));
       data[field._id] = { version: 2, currentStep: steps.length - 1, overallStatus: "approved", steps };
-    } else if (field.type === "checkbox" || field.type === "multiSelect") data[field._id] = picked;
+    } else if (field.type === "checkbox" || field.type === "multiSelect") data[field._id] = picked.length ? picked : true;
+    else if (field.type === "signature") data[field._id] = i18n.t("forms:output.signature");
     else if (field.type === "docResponse") {
       const document = sampleDocument(field.content || "", examples);
       data[field._id] = document.trim() ? document : answerOf(examples, field);

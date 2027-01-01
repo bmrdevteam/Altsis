@@ -32,7 +32,8 @@ export const tablesIn = (markdown: string): TRows[] => [...pipeTables(markdown),
 /** 표의 머리 줄에 있는 열 이름 */
 export const tableColumns = (markdown: string): string[] => Array.from(new Set(tablesIn(markdown).flatMap(([head]) => head).filter(Boolean)));
 
-const numberIn = (text: string): number | null => {
+/** 「42,000원」 → 42000. 셀 수가 아니면 null */
+export const numberIn = (text: string): number | null => {
   const digits = text.replace(/[,\s₩$]/g, "").replace(/[^\d.]+$/, "");
   return /^-?\d+(\.\d+)?$/.test(digits) ? Number(digits) : null;
 };

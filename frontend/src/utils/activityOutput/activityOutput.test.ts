@@ -75,7 +75,7 @@ describe("채우기", () => {
 
   test("보기, 합계, 학교 이름. 볼 수 없는 칸은 빈칸이다", () => {
     const text = see(fill(`${mark("boxes", "k")} ${mark("sum", "d", "금액")} ${mark("won", "n")} ${markHtml({ kind: "school" }, "학교")} [${mark("field", "없음")}]`, { k: "질병", d: TABLE, n: 223000 }, { schoolName: "데모학교" })).box.textContent;
-    for (const part of ["☑ 질병", "☐ 기타", "78,000", "이십이만삼천", "데모학교", "[]"]) expect(text).toContain(part);
+    for (const part of ["☑\uFE0E 질병", "☐ 기타", "78,000", "이십이만삼천", "데모학교", "[]"]) expect(text).toContain(part);
   });
 });
 

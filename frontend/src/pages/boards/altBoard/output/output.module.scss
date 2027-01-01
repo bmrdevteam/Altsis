@@ -25,7 +25,7 @@
     td {
       min-width: 74px;
       padding: 4px 6px;
-      border: 1px solid var(--accent-3);
+      border: 1px solid var(--accent-4);
       text-align: center;
       vertical-align: middle !important;
     }
@@ -85,6 +85,8 @@
 }
 
 .paper {
+  // 종이 위의 표 줄은 화면의 옅은 줄보다 또렷해야 서류로 읽힌다
+  --border-default: 1px solid var(--accent-4);
   box-sizing: border-box;
   width: 210mm;
   min-height: 297mm;
@@ -96,12 +98,11 @@
 
   @include approval;
 
-  :global(.ProseMirror :is(th, td)) {
-    border-color: var(--accent-3);
+  &.paper.paper :global(.ProseMirror table :is(th, td)) {
     vertical-align: middle;
   }
 
-  :global(.ProseMirror th) {
+  &.paper.paper :global(.ProseMirror table th) {
     text-align: center;
   }
 
@@ -115,7 +116,7 @@
       padding: 0;
       border: 0;
       font-size: 27px;
-      letter-spacing: 0.18em;
+      letter-spacing: 0.1em;
     }
 
     > h2:last-child {

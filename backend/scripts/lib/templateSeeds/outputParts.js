@@ -3,7 +3,7 @@
  * 자리 표식의 모양은 src/utils/activityOutput.js와 같다. 칸은 이름으로 가리키고, 번호는 만들 때(renderOutput) 채운다.
  */
 const HEAD = "background-color: #f1f2f4";
-const WIDTHS = [100, 225, 100, 225];
+const WIDTHS = [100, 228, 100, 228];
 const escaped = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const AUTO = { ko: { school: "학교 이름", submitter: "낸 사람", submittedAt: "낸 날" }, en: { school: "School name", submitter: "Submitted by", submittedAt: "Date submitted" } };
 

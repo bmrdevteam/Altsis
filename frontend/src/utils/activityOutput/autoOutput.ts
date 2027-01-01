@@ -10,7 +10,7 @@ const LEFT_OUT = ["content", "aiChat", "approval", "docResponse", "signature", "
 
 const mark = (field: TOutputField, kind: "field" | "boxes" = "field") => markHtml({ kind, fieldId: String(field._id) }, field.label);
 const th = (text: string) => `<th colwidth="100" style="${HEAD}"><p>${attributeText(text)}</p></th>`;
-const td = (html: string, wide = false) => `<td${wide ? ' colspan="3" colwidth="225,100,225"' : ' colwidth="225"'}><p>${html}</p></td>`;
+const td = (html: string, wide = false) => `<td${wide ? ' colspan="3" colwidth="228,100,228"' : ' colwidth="228"'}><p>${html}</p></td>`;
 const centered = (html: string) => `<p style="text-align: center">${html}</p>`;
 const right = (html: string) => `<p style="text-align: right">${html}</p>`;
 
