@@ -79,6 +79,14 @@ describe("일괄 수정 본문", () => {
     });
   });
 
+  test("고른 학부모는 이미 연결된 학부모에 더한다", () => {
+    const linked = { ...row, parents: [p2] };
+    expect(bulkUpdateData(linked, { role: "student", parents: ["p1"] }).parents).toEqual(["p2", "p1"]);
+    expect(bulkUpdateData(linked, { role: "student", parents: ["p2"] }).parents).toEqual(["p2"]);
+    // 골랐다가 지운 것은 원래 연결을 끊지 않는다
+    expect(bulkUpdateData(linked, { role: "student", parents: [] })).not.toHaveProperty("parents");
+  });
+
   test("고친 칸만 바뀌고, 비운 칸은 비워진다", () => {
     expect(bulkUpdateData(row, { role: "student", grade: "", teacher: null, subTeacher: "t9" })).toEqual({
       role: "student",

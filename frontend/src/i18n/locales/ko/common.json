@@ -130,7 +130,7 @@
     "signIn": "로그인",
     "otherAcademy": "다른 아카데미 선택",
     "idRequiredDot": "아이디를 입력해주세요.",
-    "mailSent": "메일을 보냈습니다.",
+    "mailSent": "계정에 이메일이 등록되어 있으면 메일이 갑니다. 오지 않으면 학교 관리자에게 문의하세요.",
     "passwordMismatch": "비밀번호가 서로 다릅니다.",
     "saved": "저장되었습니다.",
     "newPassword": "새 비밀번호",
