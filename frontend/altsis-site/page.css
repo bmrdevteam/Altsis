@@ -1,6 +1,6 @@
 /**
- * 첫 페이지와 도입 문서의 모양: 안내서(책)의 표지와 본문처럼. 짙은 쪽은 표지, 흰 쪽은 본문이고 설명 글은 본문 글꼴로 쓴다. 만든 문서(public/altsis/*.html)에 함께 담긴다(build.js).
- * 앱의 Altsis 페이지(src/pages/altsis/altsis.module.scss)와 같은 색을 쓴다.
+ * 첫 페이지와 도입 문서의 모양: 안내서(책)의 표지와 본문처럼. 하늘색 쪽은 표지, 흰 쪽은 본문이고 설명 글은 본문 글꼴로 쓴다. 만든 문서(public/altsis/*.html)에 함께 담긴다(build.js).
+ * 앱의 Altsis 페이지와 같은 색을 쓴다(src/style/_altsisColors.scss).
  */
 :root {
   --font: "Pretendard Variable", Pretendard, system-ui, "Malgun Gothic", sans-serif;
@@ -10,32 +10,33 @@
   --t-md: 1.3125rem;
   --t-lg: clamp(1.75rem, 1.2rem + 2vw, 2.75rem);
   --t-xl: clamp(2.75rem, 1.4rem + 6vw, 6.25rem);
-  --brand: #0f766e;
-  --brand-deep: #10302f;
-  --ink: #1a1c1c;
+  --brand: #1f56b0;
+  --brand-deep: #d3e2fa;
+  --ink: #1a1c20;
   --muted: #4f5655;
-  --amber: #ffb020;
+  --press: #1f56b0;
   --paper: #fff;
-  --line: #c9cfce;
-  --band: #eef5f3;
+  --line: #c8cfd9;
+  --band: #edf3fd;
   --body: "Noto Serif KR", serif;
-  --alt-bg: #ffb020;
-  --shift-bg: #8fc4bd;
-  --ctrl-bg: #d9efeb;
-  --alt: #0f766e;
-  --shift: #0f766e;
-  --ctrl: #0f766e;
+  --alt-bg: #1f56b0;
+  --shift-bg: #7799d1;
+  --ctrl-bg: #afcaf3;
+  --alt: #1f56b0;
+  --shift: #1f56b0;
+  --ctrl: #1f56b0;
   --wrap: min(1080px, calc(100vw - 48px));
-  --dim: #174846;
-  --edge: #0a2322;
-  --pale: #8fc4bd;
-  --amber-edge: #c98a12;
+  --dim: #afcaf3;
+  --edge: #7799d1;
+  --pale: #1e488c;
+  --press-edge: #163c7b;
+  --on-press: #fff;
   --side: max(24px, 50vw - 540px);
-  --on: #fff;
-  --on-soft: #d3e6e3;
-  --spark: #ffb020;
-  --rule: #3b6461;
-  --dim-hover: #1f5653;
+  --on: #1a1c20;
+  --on-soft: #1b2b44;
+  --spark: #1f56b0;
+  --rule: #9db8e4;
+  --dim-hover: #c7daf7;
 }
 
 *,
@@ -124,14 +125,14 @@ p {
   transform: translateY(1px) scale(0.99);
 }
 
-.btn-amber {
-  background: var(--amber);
-  border-bottom: 5px solid var(--amber-edge);
-  color: var(--ink);
+.btn-press {
+  background: var(--press);
+  border-bottom: 5px solid var(--press-edge);
+  color: var(--on-press);
 }
 
-.btn-amber:hover {
-  background: #ffc04d;
+.btn-press:hover {
+  background: color-mix(in srgb, var(--press) 86%, #fff);
 }
 
 .btn-ghost {
@@ -322,7 +323,7 @@ p {
   width: 100%;
   transform-origin: 0;
   transform: scaleX(0);
-  background: var(--amber);
+  background: var(--press);
 }
 
 .caption {
@@ -455,8 +456,8 @@ section:not(.hero) {
 }
 
 .badge.def {
-  background: #fdf3dc;
-  color: #8a5a00;
+  background: var(--brand-deep);
+  color: var(--press-edge);
 }
 
 .card h3 {
@@ -765,7 +766,7 @@ section:not(.hero) {
   display: none;
   place-items: center;
   cursor: pointer;
-  background: #10302fcc;
+  background: #163c7bcc;
 }
 
 .js .stop {
@@ -780,7 +781,7 @@ section:not(.hero) {
 
 button:focus-visible,
 a:focus-visible {
-  outline: 3px solid var(--amber);
+  outline: 3px solid var(--press);
   outline-offset: 3px;
 }
 
@@ -826,11 +827,11 @@ a:focus-visible {
 }
 
 .layers g:nth-child(3) rect {
-  fill: var(--pale);
+  fill: var(--edge);
 }
 
 .layers g:nth-child(4) rect {
-  fill: var(--amber);
+  fill: var(--press);
 }
 
 .layers text {
@@ -841,6 +842,10 @@ a:focus-visible {
 
 .layers g:nth-child(-n + 2) text {
   fill: var(--on);
+}
+
+.layers g:nth-child(4) text {
+  fill: var(--on-press);
 }
 
 .js .layers g {
@@ -894,7 +899,7 @@ a:focus-visible {
   top: -7px;
   width: 12px;
   height: 12px;
-  background: var(--amber);
+  background: var(--press);
   transform: scale(0);
   transition: transform 0.5s cubic-bezier(0.34, 1.8, 0.64, 1);
   border-radius: 50%;
@@ -1004,8 +1009,8 @@ a:focus-visible {
   border-radius: 6px;
   border-bottom: 3px solid #00000030;
   padding: 6px 9px 5px;
-  background: var(--amber);
-  color: var(--ink);
+  background: var(--press);
+  color: var(--on-press);
 }
 
 .k.big {
@@ -1063,9 +1068,9 @@ a:focus-visible {
 }
 
 #keys [aria-pressed="true"] {
-  background: var(--amber);
-  border-bottom-color: var(--amber-edge);
-  color: var(--ink);
+  background: var(--press);
+  border-bottom-color: var(--press-edge);
+  color: var(--on-press);
   transform: none;
   box-shadow: none;
 }
@@ -1428,9 +1433,9 @@ a:focus-visible {
   height: 38px;
   margin-bottom: 16px;
   border-radius: 8px;
-  border-bottom: 4px solid var(--amber-edge);
-  background: var(--amber);
-  color: var(--ink);
+  border-bottom: 4px solid var(--press-edge);
+  background: var(--press);
+  color: var(--on-press);
   font-size: 1.0625rem;
   font-weight: 800;
   line-height: 34px;
@@ -1805,23 +1810,23 @@ a:focus-visible {
 [data-key="alt"] > .art .cap[data-key="alt"],
 [data-key="shift"] > .art .cap[data-key="shift"],
 [data-key="ctrl"] > .art .cap[data-key="ctrl"] {
-  background: var(--amber-edge);
+  background: var(--press-edge);
   transform: translateY(5px);
 }
 [data-key="alt"] > .art .cap[data-key="alt"]:before,
 [data-key="shift"] > .art .cap[data-key="shift"]:before,
 [data-key="ctrl"] > .art .cap[data-key="ctrl"]:before {
-  background: var(--amber);
+  background: var(--press);
 }
 [data-key="alt"] > .art .cap[data-key="alt"] i,
 [data-key="shift"] > .art .cap[data-key="shift"] i,
 [data-key="ctrl"] > .art .cap[data-key="ctrl"] i {
-  color: var(--ink);
+  color: var(--on-press);
 }
 [data-key="alt"] > .art .cap[data-key="alt"]:after,
 [data-key="shift"] > .art .cap[data-key="shift"]:after,
 [data-key="ctrl"] > .art .cap[data-key="ctrl"]:after {
-  border-color: var(--amber-edge);
+  border-color: var(--press-edge);
 }
 .hero .art {
   top: 88px;
@@ -1839,8 +1844,8 @@ a:focus-visible {
   box-shadow: none;
 }
 .k[data-key="shift"] {
-  background: var(--brand);
-  color: #fff;
+  background: var(--press-edge);
+  color: var(--on-press);
 }
 .k[data-key="ctrl"] {
   background: var(--dim);
@@ -1849,10 +1854,10 @@ a:focus-visible {
 .k.big,
 .k.big[data-key] {
   position: relative;
-  background: var(--amber);
-  color: var(--ink);
+  background: var(--press);
+  color: var(--on-press);
   border-radius: 11px;
-  border-bottom: 5px solid var(--amber-edge);
+  border-bottom: 5px solid var(--press-edge);
   box-shadow: none;
   padding: 15px 20px 13px;
   font-weight: 800;
@@ -1860,7 +1865,7 @@ a:focus-visible {
 .facts .pg,
 .facts div + div .pg {
   left: 0;
-  background: var(--amber);
+  background: var(--press);
   height: 4px;
 }
 .night .split-head > p,

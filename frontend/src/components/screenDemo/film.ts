@@ -19,7 +19,7 @@ const LENS = 2.3;
 const CLOSER = 0.4;
 /** 손이 없는 장면에서 크게 보일 자리 */
 const LENS_REST: TPoint = [420, 440];
-const LENS_EDGE = "#0f766e";
+const LENS_EDGE = "#1f56b0";
 
 const clamp = (v: number, low = 0, high = 1) => Math.min(high, Math.max(low, v));
 const ease = (u: number) => (u < 0.5 ? 4 * u ** 3 : 1 - (-2 * u + 2) ** 3 / 2);
@@ -70,7 +70,7 @@ const TAP = 0.55;
 export const tap = (ctx: CanvasRenderingContext2D, [x, y]: TPoint, since: number, phone: boolean) => {
   if (since < 0 || since > TAP) return;
   ctx.globalAlpha = 0.3 * (1 - since / TAP);
-  ctx.fillStyle = phone ? "#0b1030" : "#0f766e";
+  ctx.fillStyle = phone ? "#0b1030" : LENS_EDGE;
   ctx.beginPath();
   ctx.arc(x, y, 9 + 34 * smooth(0, TAP, since), 0, 2 * Math.PI);
   ctx.fill();

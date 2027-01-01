@@ -1,23 +1,18 @@
+@use "../../style/altsisColors" as altsis;
+
 /**
  * Altsis 페이지(안내 자리)의 틀과 함께 쓰는 조각.
- * 로그인하지 않은 사람도 보는 소개 페이지라 앱의 테마를 따르지 않고 제 색을 쓴다. 첫 페이지 문서(altsis-site/page.css)와 같은 색이다.
- * 안내서(책)처럼: 짙은 머리는 장을 여는 쪽, 흰 바탕은 본문이고 설명 글은 본문 글꼴(--body)로 쓴다.
+ * 로그인하지 않은 사람도 보는 소개 페이지라 앱의 테마를 따르지 않고 제 색을 쓴다. 색은 style/_altsisColors.scss에 있다.
+ * 안내서(책)처럼: 하늘색 머리는 장을 여는 쪽, 흰 바탕은 본문이고 설명 글은 본문 글꼴(--body)로 쓴다.
  * 좁고 넓음은 창이 아니라 실제로 받은 너비로 정한다(로그인하면 왼쪽에 앱의 메뉴가 있다).
  */
 .shell {
-  --brand: #0f766e;
-  --brand-deep: #10302f;
-  --dim: #174846;
-  --edge: #0a2322;
-  --pale: #8fc4bd;
-  --ink: #1a1c1c;
+  @include altsis.colors;
+
+  --ink: var(--on);
   --muted: #4f5655;
-  --amber: #ffb020;
-  --amber-edge: #c98a12;
   --paper: white;
-  --band: #eef5f3;
   --band-hover: color-mix(in srgb, var(--brand) 16%, var(--paper));
-  --line: #c9cfce;
   --body: "Noto Serif KR", serif;
   --small: 0.875rem;
   --large: 1.25rem;
@@ -36,23 +31,23 @@
   word-break: keep-all;
 
   :focus-visible {
-    outline: 3px solid var(--amber);
+    outline: 3px solid var(--press);
     outline-offset: 2px;
   }
 
   [data-key="alt"] {
-    --key: var(--amber);
-    --key-text: var(--ink);
+    --key: var(--press);
+    --key-text: var(--on-press);
   }
 
   [data-key="shift"] {
-    --key: var(--brand);
-    --key-text: white;
+    --key: var(--press-edge);
+    --key-text: var(--on-press);
   }
 
   [data-key="ctrl"] {
     --key: var(--dim);
-    --key-text: white;
+    --key-text: var(--on);
   }
 }
 
@@ -151,22 +146,17 @@
 
 // 첫 페이지의 맨 위 구역과 이어지는 색
 .shell_home .bar {
-  color: white;
+  color: var(--on);
   background: var(--brand-deep);
   border-bottom-color: transparent;
 
   .menu a {
-    color: rgb(255 255 255 / 80%);
+    color: var(--on-soft);
 
     &:hover,
     &[aria-current] {
-      color: white;
+      color: var(--brand);
     }
-  }
-
-  .login {
-    background: white;
-    color: var(--brand-deep);
   }
 }
 
@@ -203,7 +193,7 @@
 .head {
   padding: clamp(40px, 6cqw, 76px) var(--side) clamp(36px, 4cqw, 52px);
   background: var(--brand-deep);
-  color: white;
+  color: var(--on);
 
   h1 {
     max-width: 14em;
@@ -217,7 +207,7 @@
 
 .eyebrow {
   margin-bottom: 14px !important;
-  color: var(--amber);
+  color: var(--brand);
   font-size: var(--small);
   font-weight: 720;
 }
@@ -225,7 +215,7 @@
 .head_intro {
   max-width: 34em;
   margin-top: 18px !important;
-  color: #d3e6e3;
+  color: var(--on-soft);
   font-family: var(--body) !important;
   font-size: 1.125rem;
   letter-spacing: -0.02em;
@@ -251,15 +241,15 @@
     border-bottom: 4px solid var(--edge);
     border-radius: 8px;
     background: var(--dim);
-    color: #d3e6e3;
+    color: var(--on-soft);
     font-size: var(--small);
     font-weight: 680;
     line-height: 1.4;
 
     &[aria-pressed="true"] {
-      border-bottom-color: var(--amber-edge);
-      background: var(--amber);
-      color: var(--ink);
+      border-bottom-color: var(--press-edge);
+      background: var(--press);
+      color: var(--on-press);
     }
   }
 }

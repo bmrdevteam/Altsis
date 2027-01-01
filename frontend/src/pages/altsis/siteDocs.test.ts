@@ -33,6 +33,13 @@ test.each(["home.html", "start.html", "en/home.html", "en/start.html"])("%s", (n
   expect(html).not.toMatch(/\[[^\]]*입력[^\]]*\]/);
 });
 
+test("첫 페이지의 색이 앱의 Altsis 페이지와 같다", () => {
+  const colors = (text: string) => Object.fromEntries(Array.from(text.matchAll(/--([\w-]+): (#\w+);/g), ([, name, value]) => [name, value]));
+  const shared = colors(readFileSync(join(__dirname, "../../style/_altsisColors.scss"), "utf8").split("@mixin dark")[0]);
+  expect(Object.keys(shared).length).toBeGreaterThan(8);
+  expect(colors(css.slice(0, css.indexOf("}")))).toMatchObject(shared);
+});
+
 /** 글만 빼고 남긴 뼈대: 표시, 장면, 링크, 알림이 뜨는 시각. 한국어로만 나온 책자(<!--ko-->)는 견주지 않는다 */
 const bones = (html: string) =>
   Array.from(html.replace(/<!--ko-->[\s\S]*?<!--\/ko-->/g, "").replace(/-en\.pdf/g, ".pdf").matchAll(/<[^>]+>/g), ([tag]) =>
