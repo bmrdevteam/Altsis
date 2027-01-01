@@ -55,7 +55,10 @@ export const syncParentAccountFlags = async (academyId, userIds) => {
 
 /** 한 계정을 이만큼 지나야 다시 본다. 요청마다 등록을 읽지 않으면서, 이 서버 밖에서 바뀐 등록도 따라간다. */
 const RECHECK_MS = 10 * 60 * 1000;
-/** 계정 → { at, stored, isParent }. stored(그때 적혀 있던 표시)가 달라지면 등록도 바뀐 것이라 다시 본다. */
+/**
+ * 계정 → { at, stored }. 적힌 표시(stored)가 등록과 맞던 계정만 적는다: 그런 계정은 등록이 바뀌면 표시도 바뀌어 다시 보게 된다.
+ * 어긋난 계정은 다른 서버에서 등록이 바뀌어도 표시가 그대로일 수 있어 요청마다 본다.
+ */
 const settled = new Map();
 const settledKey = (academyId, user) => `${academyId}:${idText(user)}`;
 
@@ -67,13 +70,14 @@ const settledKey = (academyId, user) => `${academyId}:${idText(user)}`;
 export const settleParentAccount = async (academyId, user) => {
   const key = settledKey(academyId, user);
   const stored = user.isParent === true;
-  let entry = settled.get(key);
-  if (!entry || entry.stored !== stored || Date.now() - entry.at >= RECHECK_MS) {
-    const isParent = (await findParentAccountIds(academyId, [user])).has(idText(user));
-    entry = { at: Date.now(), stored, isParent };
-    settled.set(key, entry);
+  const entry = settled.get(key);
+  if (entry && entry.stored === stored && Date.now() - entry.at < RECHECK_MS) return;
+  const isParent = (await findParentAccountIds(academyId, [user])).has(idText(user));
+  if (isParent === stored) {
+    settled.set(key, { at: Date.now(), stored });
+    return;
   }
-  if (entry.isParent === stored) return;
-  user.isParent = entry.isParent;
+  settled.delete(key);
+  user.isParent = isParent;
   user.unmarkModified?.("isParent"); // 이 문서를 나중에 save()해도 표시는 적히지 않는다
 };

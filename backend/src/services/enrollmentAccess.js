@@ -10,6 +10,7 @@
  */
 
 import { isSchoolManager } from "../utils/schoolManager.js";
+import { isCourseTeacher } from "./duty.js";
 import { FIELD_INVALID, PERMISSION_DENIED, __NOT_FOUND } from "../messages/index.js";
 import { REGISTRATION_SEASON_MISMATCH, SEASON_NOT_ACTIVATED } from "../messages/enrollment.js";
 
@@ -41,10 +42,10 @@ export const checkEnrollmentTarget = ({ syllabus, registration, season }) => {
   return { ok: true };
 };
 
-/** 그 수업의 담당 교사이거나 그 학교 관리자인지. 수강생 명부와 평가를 담당 화면에서 이미 읽는 사람이다. */
+/** 그 수업의 담당 교사이거나 그 학교 관리자인지. 수업이나 수강 문서를 받는다. 수강생 명부와 평가를 담당 화면에서 이미 읽는 사람이다. */
 export const isCourseStaff = (user, syllabus) =>
   Boolean(syllabus) &&
-  (isSchoolManager(user, syllabus.school) || (syllabus.teachers || []).some((t) => sameId(t?._id, user?._id)));
+  (isSchoolManager(user, syllabus.school) || isCourseTeacher(user, syllabus));
 
 const LIST_FIELDS = ["syllabus", "season", "student"];
 

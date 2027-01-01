@@ -218,6 +218,14 @@ describe("기록: 학부모는 조회 권한이 있는 항목만, 자녀 것만,
   test("쓰기에는 학부모 길이 없다", () => {
     expect(decideArchiveEdit(open, { userId: ME, studentReg: child }).ok).toBe(false);
   });
+
+  test("전에 담임이었어도 학부모 전용 계정에는 교사 길이 없다", () => {
+    const item = { label: "상담", authTeacher: "viewAndEditMyStudents" };
+    const facts = { userId: ME, studentReg: { _id: "r2", user: "u-old", teacher: ME, parents: [] } };
+    expect(decideArchiveView(item, facts)).toEqual({ ok: true, path: "teacherMine" });
+    expect(decideArchiveView(item, { ...facts, parentAccount: true }).ok).toBe(false);
+    expect(decideArchiveEdit(item, { ...facts, parentAccount: true }).ok).toBe(false);
+  });
 });
 
 describe("수강: 학부모는 자녀의 수강만", () => {

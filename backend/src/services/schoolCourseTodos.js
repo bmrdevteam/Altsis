@@ -10,6 +10,7 @@ import {
   Syllabus,
 } from "../models/index.js";
 import { assembleCourseTodos } from "../utils/courseTodosAssemble.js";
+import { isParentAccount } from "./parentAccess.js";
 
 /**
  * @param {string} academyId
@@ -24,7 +25,8 @@ export const getCourseTodosForUser = async (
   user,
   seasonId = null
 ) => {
-  if (!seasonId) {
+  // 학부모 전용 계정은 이름이 옛 수업에 남아 있어도 수업의 할 일이 없다
+  if (!seasonId || isParentAccount(user)) {
     return { items: [], count: 0 };
   }
 

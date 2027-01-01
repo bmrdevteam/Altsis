@@ -30,6 +30,8 @@ import { sendAutoNotification } from "../services/notifications.js";
 import { notices } from "../notices/catalog.js";
 import { syncBoardChatParticipants } from "../services/boardChat.js";
 import { canManageBoard } from "../services/boards.js";
+import { isCourseTeacher, isMaker } from "../services/duty.js";
+import { isCourseStaff } from "../services/enrollmentAccess.js";
 import {
   importEvaluationFromBoardForm,
   importEvaluationFromCsv,
@@ -631,10 +633,7 @@ export const updateV2 = async (req, res) => {
       syllabus.coverColor = req.body.coverColor || undefined;
 
     /* 1. user가 syllabus 작성자이고 멘토가 아닌 경우 */
-    if (
-      user._id.equals(syllabus.user) &&
-      !_.find(syllabus.teachers, { _id: user._id }) && !isSchoolManager(req.user, syllabus.school)
-    ) {
+    if (isMaker(req.user, syllabus.user) && !isCourseStaff(req.user, syllabus)) {
       // 승인이 완료된 강의계획서는 수정할 수 없다.
       if (isFullyConfirmed(syllabus)) {
         return res.status(403).send({
@@ -672,7 +671,7 @@ export const updateV2 = async (req, res) => {
     }
 
     /* 2. user가 syllabus 멘토인 경우 */
-    if (_.find(syllabus.teachers, { _id: user._id }) || isSchoolManager(req.user, syllabus.school)) {
+    if (isCourseStaff(req.user, syllabus)) {
       /* 2-1. 수강생이 없는 경우 */
       if (syllabus.count === 0) {
         /* 강의실 중복 확인 */
@@ -807,7 +806,7 @@ export const updateSubject = async (req, res) => {
     }
 
     // user가 syllabus 멘토이거나 그 학교 관리자인지 확인
-    if (!_.find(syllabus.teachers, { _id: user._id }) && !isSchoolManager(req.user, syllabus.school)) {
+    if (!isCourseStaff(req.user, syllabus)) {
       return res.status(403).send({
         message: PERMISSION_DENIED,
       });
@@ -1076,10 +1075,7 @@ export const remove = async (req, res) => {
     }
 
     /* 1. user가 syllabus 작성자이고 멘토가 아닌 경우 */
-    if (
-      user._id.equals(syllabus.user) &&
-      !_.find(syllabus.teachers, { _id: user._id }) && !isSchoolManager(req.user, syllabus.school)
-    ) {
+    if (isMaker(req.user, syllabus.user) && !isCourseStaff(req.user, syllabus)) {
       // 수강생이 있는 경우 삭제할 수 없다
       if (syllabus.count > 0) {
         return res.status(403).send({
@@ -1092,7 +1088,7 @@ export const remove = async (req, res) => {
     }
 
     /* 2. user가 syllabus 멘토인 경우 */
-    if (_.find(syllabus.teachers, { _id: user._id }) || isSchoolManager(req.user, syllabus.school)) {
+    if (isCourseStaff(req.user, syllabus)) {
       await Enrollment(user.academyId).deleteMany({
         syllabus: syllabus._id,
       });
@@ -1143,8 +1139,8 @@ export const updateCoverImage = async (req, res) => {
         return res.status(404).send({ message: __NOT_FOUND("syllabus") });
       }
 
-      const isCreator = req.user._id.equals(syllabus.user);
-      const isMentor = _.find(syllabus.teachers, { _id: req.user._id });
+      const isCreator = isMaker(req.user, syllabus.user);
+      const isMentor = isCourseTeacher(req.user, syllabus);
       const isManager = isSchoolManager(req.user, syllabus.school);
       if (!isCreator && !isMentor && !isManager) {
         return res.status(403).send({ message: PERMISSION_DENIED });
@@ -1178,8 +1174,8 @@ export const deleteCoverImage = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("syllabus") });
     }
 
-    const isCreator = req.user._id.equals(syllabus.user);
-    const isMentor = _.find(syllabus.teachers, { _id: req.user._id });
+    const isCreator = isMaker(req.user, syllabus.user);
+    const isMentor = isCourseTeacher(req.user, syllabus);
     const isManager = isSchoolManager(req.user, syllabus.school);
     if (!isCreator && !isMentor && !isManager) {
       return res.status(403).send({ message: PERMISSION_DENIED });
@@ -1210,8 +1206,8 @@ export const createAltBoard = async (req, res) => {
     }
 
     // 교사/관리자만 생성 가능
-    const isCreator = req.user._id.equals(syllabus.user);
-    const isMentor = _.find(syllabus.teachers, { _id: req.user._id });
+    const isCreator = isMaker(req.user, syllabus.user);
+    const isMentor = isCourseTeacher(req.user, syllabus);
     const isManager = isSchoolManager(req.user, syllabus.school);
     if (!isCreator && !isMentor && !isManager) {
       return res.status(403).send({ message: PERMISSION_DENIED });
@@ -1378,8 +1374,8 @@ export const syncAltBoard = async (req, res) => {
     }
 
     // 권한 확인: 교사/관리자만 가능
-    const isCreator = req.user._id.equals(syllabus.user);
-    const isMentor = _.find(syllabus.teachers, { _id: req.user._id });
+    const isCreator = isMaker(req.user, syllabus.user);
+    const isMentor = isCourseTeacher(req.user, syllabus);
     const isManager = isSchoolManager(req.user, syllabus.school);
     if (!isCreator && !isMentor && !isManager) {
       return res.status(403).send({ message: PERMISSION_DENIED });
@@ -1470,10 +1466,8 @@ export const linkAltBoard = async (req, res) => {
     }
 
     const userOid = req.user._id.toString();
-    const isCreator = syllabus.user?.toString?.() === userOid;
-    const isMentor = (syllabus.teachers || []).some(
-      (t) => t._id?.toString?.() === userOid
-    );
+    const isCreator = isMaker(req.user, syllabus.user);
+    const isMentor = isCourseTeacher(req.user, syllabus);
     // 개설자·지도교사만 연결 가능 (관리자라도 담당 수업만)
     if (!isCreator && !isMentor) {
       return res.status(403).send({ message: PERMISSION_DENIED });
@@ -1638,11 +1632,8 @@ export const importEvaluationFromBoard = async (req, res) => {
       return fail(res, 400, "courseBoardMissing");
     }
 
-    const userOid = req.user._id.toString();
-    const isCreator = syllabus.user?.toString?.() === userOid;
-    const isMentor = (syllabus.teachers || []).some(
-      (t) => t._id?.toString?.() === userOid
-    );
+    const isCreator = isMaker(req.user, syllabus.user);
+    const isMentor = isCourseTeacher(req.user, syllabus);
     const isManager = isSchoolManager(req.user, syllabus.school);
     if (!isCreator && !isMentor && !isManager) {
       return res.status(403).send({ message: PERMISSION_DENIED });
@@ -1701,11 +1692,8 @@ export const importEvaluationFromCsvHandler = async (req, res) => {
       return res.status(404).send({ message: __NOT_FOUND("syllabus") });
     }
 
-    const userOid = req.user._id.toString();
-    const isCreator = syllabus.user?.toString?.() === userOid;
-    const isMentor = (syllabus.teachers || []).some(
-      (t) => t._id?.toString?.() === userOid
-    );
+    const isCreator = isMaker(req.user, syllabus.user);
+    const isMentor = isCourseTeacher(req.user, syllabus);
     const isManager = isSchoolManager(req.user, syllabus.school);
     if (!isCreator && !isMentor && !isManager) {
       return res.status(403).send({ message: PERMISSION_DENIED });

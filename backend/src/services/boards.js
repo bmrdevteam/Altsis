@@ -3,6 +3,7 @@
  * @namespace Services.BoardService
  */
 
+import { boardRoleFor, isMaker } from "./duty.js";
 import { isParentAccount } from "./parentAccess.js";
 import { findParentAccountIds } from "./parentAccounts.js";
 import { Registration, User } from "../models/index.js";
@@ -37,6 +38,11 @@ export const lookupAltBoardRole = (board, userOid) => {
     ? board.altBoardRole.get(userOid)
     : board.altBoardRole[userOid];
 };
+
+/**
+ * 이 사람이 보드에서 맡는 역할(적힌 역할에 계정을 함께 본다, services/duty.js). 권한 판정은 모두 이것으로 한다.
+ */
+const roleOnBoard = (board, user) => boardRoleFor(user, lookupAltBoardRole(board, String(user?._id ?? "")));
 
 /**
  * 작성자 추가 시 altBoardRole 승격 결과 (admin 유지)
@@ -131,14 +137,7 @@ const pushUniqueMember = (users, u) => {
  */
 export const canManageBoard = (board, user) => {
   if (isSchoolManager(user, boardSchoolRef(board))) return true;
-  if (!user?._id) return false;
-  const userId = user._id?.toString?.() || String(user._id);
-  if (board?.creator) {
-    const creatorId =
-      board.creator?.toString?.() || String(board.creator);
-    if (creatorId === userId) return true;
-  }
-  return lookupAltBoardRole(board, userId) === "admin";
+  return isMaker(user, board?.creator) || roleOnBoard(board, user) === "admin";
 };
 
 /**
@@ -243,19 +242,12 @@ const matchesBoardMembership = (
     return true;
   }
 
-  if (
-    board.creator &&
-    (board.creator.equals?.(user._id) ||
-      String(board.creator) === String(user._id))
-  ) {
-    return true;
-  }
+  if (isMaker(user, board.creator)) return true;
 
   // 기본 보드(공지사항)는 전체 접근 허용
   if (board.isDefault) return true;
 
-  const userOid = user._id?.toString?.() || String(user._id);
-  if (lookupAltBoardRole(board, userOid)) return true;
+  if (roleOnBoard(board, user)) return true;
 
   const members = resolveBoardMembers(board);
 
@@ -311,13 +303,8 @@ export const isBoardMemberAsUser = (board, user, role) => {
 export const resolveAltBoardRole = (board, user, schoolRole = null) => {
   if (!user?._id) return null;
   if (user.auth === "admin") return "admin";
-  const userOid = user._id?.toString?.() || String(user._id);
-  if (board?.creator) {
-    const creatorId =
-      board.creator?.toString?.() || String(board.creator);
-    if (creatorId === userOid) return "admin";
-  }
-  const explicit = lookupAltBoardRole(board, userOid);
+  if (isMaker(user, board?.creator)) return "admin";
+  const explicit = roleOnBoard(board, user);
   if (explicit) return explicit;
   if (isBoardMemberAsUser(board, user, schoolRole)) return "respondent";
   return null;
@@ -352,23 +339,8 @@ export const isBoardMember = (board, user, role) => {
  */
 export const isBoardWriter = (board, user, role) => {
   if (isSchoolManager(user, boardSchoolRef(board))) return true;
-  if (
-    board.creator &&
-    (board.creator.equals?.(user._id) ||
-      String(board.creator) === String(user._id))
-  ) {
-    return true;
-  }
-
-  // Alt Board: altBoardRole의 admin/writer는 작성 권한
-  if (board.altBoardRole) {
-    const userOid = user._id.toString();
-    const altRole =
-      typeof board.altBoardRole.get === "function"
-        ? board.altBoardRole.get(userOid)
-        : board.altBoardRole[userOid];
-    if (altRole === "admin" || altRole === "writer") return true;
-  }
+  // Alt Board: 만든 사람과 altBoardRole의 admin/writer는 작성 권한
+  if (isMaker(user, board.creator) || ["admin", "writer"].includes(roleOnBoard(board, user))) return true;
 
   const writers = resolveBoardWriters(board);
 
@@ -430,6 +402,17 @@ const loadRoleGroupMembers = async (academyId, board, registrations) => {
 };
 
 /**
+ * 보드를 만들었거나 관리자로 적혀 있지만 이제는 학부모 전용인 계정. 접근 판정(roleOnBoard·isMaker)과 같이 그 자리로는 목록에 들지 않는다.
+ * @returns {Promise<Set<string>>} user._id 문자열
+ */
+const loadFormerStaff = async (academyId, board) => {
+  const admins = [...(board.altBoardRole?.entries?.() || [])].filter(([, role]) => role === "admin").map(([oid]) => oid);
+  const ids = [board.creator, ...admins].filter(Boolean);
+  if (ids.length === 0) return new Set();
+  return findParentAccountIds(academyId, await User(academyId).find({ _id: { $in: ids } }).select("isParent auth schools").lean());
+};
+
+/**
  * 보드 멤버 사용자 목록 조회
  * @memberof Services.BoardService
  * @function getBoardMembers
@@ -441,7 +424,7 @@ const loadRoleGroupMembers = async (academyId, board, registrations) => {
  */
 export const getBoardMembers = async (academyId, board) => {
   const users = [];
-  const registrations = await loadBoardRegistrations(academyId, board);
+  const [registrations, formerStaff] = await Promise.all([loadBoardRegistrations(academyId, board), loadFormerStaff(academyId, board)]);
 
   // 기본 보드(공지사항): 전체 학교 구성원 반환
   if (board.isDefault) {
@@ -456,7 +439,7 @@ export const getBoardMembers = async (academyId, board) => {
   } else {
     // Alt Board: altBoardRole에서 멤버 해석
     if (board.altBoardRole && board.altBoardRole.size > 0) {
-      const userOids = Array.from(board.altBoardRole.keys());
+      const userOids = Array.from(board.altBoardRole.keys()).filter((oid) => !(formerStaff.has(String(oid)) && lookupAltBoardRole(board, oid) === "admin"));
       const userData = await User(academyId)
         .find({ _id: { $in: userOids } })
         .select("_id userId userName")
@@ -519,7 +502,7 @@ export const getBoardMembers = async (academyId, board) => {
     // admin/manager/creator는 교집합 밖에서도 유지(운영)
     const opsUsers = await loadSchoolManagers(academyId, board);
     const opsIds = new Set(opsUsers.map((u) => u._id.toString()));
-    if (board.creator) opsIds.add(board.creator.toString());
+    if (board.creator && !formerStaff.has(String(board.creator))) opsIds.add(board.creator.toString());
 
     for (let i = users.length - 1; i >= 0; i--) {
       const uid = users[i].user?.toString?.() ?? String(users[i].user);
