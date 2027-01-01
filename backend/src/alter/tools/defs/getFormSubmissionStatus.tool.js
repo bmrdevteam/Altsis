@@ -34,7 +34,7 @@ export default defineTool({
     const gate = await gateTeacher(ctx);
     if (!gate.ok) return { ...gate.error, forms: [] };
     const formId = asObjectId(rawArgs.formId);
-    const boardId = asObjectId(rawArgs.boardId);
+    let boardId = asObjectId(rawArgs.boardId);
     const query = String(rawArgs.query || "").trim().slice(0, 120);
     if ((rawArgs.formId || rawArgs.boardId) && !formId && !boardId && !query) {
       return { summary: "양식을 찾을 수 없습니다.", error: "양식을 찾을 수 없습니다.", forms: [] };
@@ -43,6 +43,7 @@ export default defineTool({
     if (!formId && !boardId && !query) {
       const admin = await adminFormNoResponses(ctx, "");
       if (admin) return { ...admin, forms: [] };
+      boardId = asObjectId(ctx.pageContext?.boardId); // 이름 없이 물으면 연 보드(보드 화면·메시지 창)의 활동
     }
     try {
       const load = ctx.loadSubmissionStatus || loadSubmissionStatus;

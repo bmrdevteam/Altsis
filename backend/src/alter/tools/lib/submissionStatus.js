@@ -232,7 +232,10 @@ const projectPairs = async (academyId, pairs) => {
   for (const pair of (pairs || []).slice(0, FORM_CAP)) {
     rows.push(await projectFormStatus(academyId, pair.form, pair.board));
   }
-  return summarizeRows(rows);
+  const total = (pairs || []).length;
+  // 앞의 것만 읽었으면 전체 수를 함께 준다. 줄인 목록을 전부로 세지 않게 한다.
+  const cut = total > rows.length ? { total, note: `활동 ${total}개 가운데 앞 ${rows.length}개의 현황만 담았습니다. 나머지는 활동 이름으로 다시 읽으세요.` } : {};
+  return { ...summarizeRows(rows), ...cut };
 };
 
 /** owned class, other teacher's class, or a team/staff board with no syllabus. */
@@ -364,7 +367,6 @@ export const loadSubmissionStatus = async ({
     if (idText(board.school) !== idText(schoolId)) return notFound();
     forms = await AltForm(academyId)
       .find({ board: board._id, isActive: true, isDraft: { $ne: true } })
-      .limit(FORM_CAP)
       .lean();
   }
   return statusForBoard({ academyId, user, schoolId, board, forms, judge });
