@@ -8,7 +8,8 @@ import RoleToggles, { FORM_PERMISSION_ROLES, FormPermissionRole } from "componen
 import Popup from "components/popup/Popup";
 import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
 import { useAuth } from "contexts/authContext";
-import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import useAPIv2 from "hooks/useAPIv2";
+import { alertReason } from "hooks/_message";
 import useDocIssueAPI from "hooks/useDocIssueAPI";
 import { readIssueSettings, TIssueSettings, TIssueView } from "types/docIssues";
 import { TApprovalApprover, TApprovalCirculationMode, TApprovalLineStepDef } from "utils/approvalLine";
@@ -47,7 +48,7 @@ const FormIssuePopup = ({ form, setState, onUpdate }: Props) => {
       .then(({ users }) =>
         setUsers(users.map((u: any) => ({ user: u._id, userId: u.userId, userName: u.userName })))
       )
-      .catch(ALERT_ERROR);
+      .catch(alertReason);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -82,7 +83,7 @@ const FormIssuePopup = ({ form, setState, onUpdate }: Props) => {
       onUpdate?.();
       setState(false);
     } catch (err) {
-      ALERT_ERROR(err);
+      alertReason(err);
     } finally {
       setBusy(false);
     }
