@@ -122,6 +122,8 @@ import {
   TFormViewMode,
 } from "./reuseResponseDraft";
 import { useImportResponse } from "./useImportResponse";
+import { getDeadlineRemainingLabel } from "./activityDeadline";
+import DeadlineLabel from "./DeadlineLabel";
 import RendererCardFoot from "./RendererCardFoot";
 import { ResponseActionRail, ResponseBannerActions, TResponseAction } from "./ResponseActionBar";
 import FormAiChatAnswer from "./FormAiChatAnswer";
@@ -2731,6 +2733,16 @@ const AltFormRenderer = ({
       </span>
     ) : null;
 
+  // 낼 수 있는 동안에는 목록과 같은 남은 시간을 보인다(요일마다면 고른 회차의 마감)
+  const roundCloseAt = openOccurrences.find((occ) => occ.key === selectedOccurrenceKey)?.windowEnd.toISOString();
+  const dueAt = canShowSubmit ? roundCloseAt || form.settings.closeAt : null;
+  const headBadges = (requiredBadge || getDeadlineRemainingLabel(dueAt)) && (
+    <>
+      {requiredBadge}
+      <DeadlineLabel closeAt={dueAt} />
+    </>
+  );
+
   // 새 디자인: 왼쪽 목차 — 내 응답(제출본·작성 중) + 질문 목록과 필수 진행
   const questionFields = respondentFields.filter((f) => f.type !== "content");
   const questionNumbers = new Map(
@@ -2902,7 +2914,7 @@ const AltFormRenderer = ({
               <Svg type="chevronLeft" width="20px" height="20px" />
             </button>
             <span className={style.rendererHeaderTitle}>{form.title}</span>
-            {requiredBadge}
+            {headBadges}
           </div>
         </div>
       )}
@@ -2927,9 +2939,9 @@ const AltFormRenderer = ({
           </div>
         )}
         <div className={style.rendererHeaderBody}>
-          {isModernStyle && requiredBadge && (
+          {isModernStyle && headBadges && (
             <div className={`${style.rendererEyebrow} ${style.noPrint}`}>
-              {requiredBadge}
+              {headBadges}
             </div>
           )}
           <h2 className={style.rendererTitle}>{form.title}</h2>
