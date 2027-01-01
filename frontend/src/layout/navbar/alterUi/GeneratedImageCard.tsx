@@ -1,6 +1,7 @@
 import i18n from "i18n";
 import { useState } from "react";
 import { createPortal } from "react-dom";
+import useEscapeLayer from "components/popup/useEscapeLayer";
 import { itemPath } from "components/drive/driveView";
 import useDriveEnabled from "components/drive/useDriveEnabled";
 import { ALERT_ERROR } from "hooks/useAPIv2";
@@ -52,6 +53,7 @@ const SaveImage = (image: TGeneratedImage) => {
 /** 에이전트가 만든 그림. 누르면 크게 보고, 내려받거나 발표와 드라이브에 옮긴다. */
 const GeneratedImageCard = ({ url, alt, fileKey, onInsert, onAgain }: Props) => {
   const [open, setOpen] = useState(false);
+  useEscapeLayer(() => setOpen(false), open);
   const [placing, setPlacing] = useState<"" | "busy" | "done">("");
   const canSave = useDriveEnabled() && !!fileKey;
 

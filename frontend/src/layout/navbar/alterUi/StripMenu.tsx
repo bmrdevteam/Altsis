@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import useEscapeLayer from "components/popup/useEscapeLayer";
 import AnswerIcon from "./answerIcons";
 import menu from "./AiTask.module.scss";
 
@@ -21,23 +22,20 @@ type Props = {
 const StripMenu = ({ label, className, buttonLabel, ariaLabel, popup = "menu", disabled, onOpen, end, children }: Props) => {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLSpanElement | null>(null);
+  useEscapeLayer(() => {
+    setOpen(false);
+    wrap.current?.querySelector<HTMLButtonElement>("button")?.focus();
+  }, open);
   useEffect(() => {
     if (!open) return undefined;
     const outside = (e: Event) => {
       if (!wrap.current?.contains(e.target as Node)) setOpen(false);
     };
-    const escape = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setOpen(false);
-      wrap.current?.querySelector<HTMLButtonElement>("button")?.focus();
-    };
     document.addEventListener("pointerdown", outside);
     document.addEventListener("mousedown", outside);
-    document.addEventListener("keydown", escape);
     return () => {
       document.removeEventListener("pointerdown", outside);
       document.removeEventListener("mousedown", outside);
-      document.removeEventListener("keydown", escape);
     };
   }, [open]);
   const toggle = () => {

@@ -1,6 +1,6 @@
 <p align="center">
   <img width="100px" src="https://github.com/user-attachments/assets/5ca2ed76-8aca-400c-900e-97d065690102" alt="Altsis Logo" />
-  <h1 align="center">Altsis Documentation</h1>
+  <h1 align="center">Altsis 문서</h1>
   <p align="center">모든 학교를 위한 대안적인 학교 정보 시스템 — 공식 문서</p>
 </p>
 

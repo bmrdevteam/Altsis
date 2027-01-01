@@ -8,6 +8,7 @@
 import i18n from "i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import useEscapeLayer from "components/popup/useEscapeLayer";
 import style from "./AskConfirm.module.scss";
 
 type Pending = { message: string; confirmLabel: string; resolve: (ok: boolean) => void };
@@ -37,14 +38,7 @@ export const useAskConfirm = () => {
   // 패널이 닫히면 기다리던 쪽은 취소로 끝난다.
   useEffect(() => () => current.current?.resolve(false), []);
 
-  useEffect(() => {
-    if (!pending) return undefined;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [pending, close]);
+  useEscapeLayer(() => close(false), pending !== null);
 
   const dialog = pending
     ? createPortal(

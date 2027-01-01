@@ -454,17 +454,16 @@
   min-width: 2px;
 }
 
+/* 칸 너비를 줄마다가 아니라 목록이 한 번에 정해, 이름이 갈라지지 않고 막대가 같은 자리에서 시작한다 */
 .storageList {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: max-content minmax(40px, 1fr) auto;
   gap: 10px;
+  align-items: center;
 }
 
 .storageRow {
-  display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) auto;
-  gap: 10px;
-  align-items: center;
+  display: contents;
 }
 
 .storageNameRow {
@@ -685,8 +684,12 @@
     grid-template-columns: 1fr;
   }
 
+  .storageList {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .storageRow {
-    grid-template-columns: 1fr;
+    display: grid;
     gap: 4px;
   }
 
