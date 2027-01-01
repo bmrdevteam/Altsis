@@ -157,6 +157,11 @@ type Props = {
   emptyState?: TTableEmptyState;
   defaultPageBy?: 0 | 10 | 50 | 100 | 200;
   onChange?: (value: any[]) => void;
+  /**
+   * 줄이 늘거나 줄어도 찾은 말·정렬·쪽을 남긴다. 늘 같은 목록을 보이는 표(저장하면 다시 읽는 표)에만 준다.
+   * 없으면 줄이 달라질 때 비운다: 학교·학기처럼 다른 목록으로 바꾸는 화면에서 앞 목록의 찾기가 남지 않게.
+   */
+  keepView?: boolean;
   menus?: { onClick: () => void; label: string }[];
 };
 
@@ -209,40 +214,18 @@ const Table = (props: Props) => {
   const nextKey = dataIdKey(nextData);
   const [rowKey, setRowKey] = useState<string | null>(null);
   const rowsChanged = rowKey !== nextKey;
+  const resetView = rowsChanged && rowKey !== null && !props.keepView;
   if (rowsChanged) {
     setRowKey(nextKey);
-    setTableData((prev) => {
-      const reset = rowKey !== null;
-      if (
-        prev.data === nextData &&
-        (!reset ||
-          (prev.orderBy === "" &&
-            prev.searchParam === "" &&
-            prev.order === "desc"))
-      ) {
-        return prev;
-      }
-      return {
-        ...prev,
-        data: nextData,
-        ...(reset
-          ? {
-              orderBy: "",
-              order: "desc" as const,
-              searchParam: "",
-            }
-          : {}),
-      };
-    });
-    if (rowKey !== null) {
-      setTableSettings((prev) =>
-        prev.pageIndex === 1 ? prev : { ...prev, pageIndex: 1 }
-      );
-    }
+    setTableData((prev) => ({
+      ...prev,
+      data: nextData,
+      ...(resetView ? { orderBy: "", order: "desc" as const, searchParam: "" } : {}),
+    }));
+    if (resetView) setTableSettings((prev) => ({ ...prev, pageIndex: 1 }));
   }
 
   const viewData = rowsChanged ? nextData : tableData.data;
-  const resetView = rowsChanged && rowKey !== null;
   const viewOrderBy = resetView ? "" : tableData.orderBy;
   const viewOrder = resetView ? "desc" : tableData.order;
   const viewSearch =

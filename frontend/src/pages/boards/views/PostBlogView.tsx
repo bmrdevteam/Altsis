@@ -8,6 +8,7 @@ import { replyParentId, threadComments } from "../commentThread";
 import { DocumentView } from "components/markdown";
 import { AttachmentEmbedFrame } from "components/markdown/canvas/AttachmentEmbedFrame";
 import { useAuth } from "contexts/authContext";
+import { isMaker } from "utils/duty";
 import { isSchoolManager } from "utils/schoolManager";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { openInNewTab } from "./openInNewTab";
@@ -126,7 +127,7 @@ const PostStreamCard = ({
   );
   const canManage =
     isManager ||
-    (board.creator && board.creator === currentUser?._id) ||
+    isMaker(currentUser, board.creator) ||
     post.author === currentUser?._id;
 
   // 콘텐츠 높이 체크

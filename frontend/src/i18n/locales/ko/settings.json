@@ -562,7 +562,8 @@
       "owner": "소유자",
       "admin": "관리자",
       "manager": "매니저",
-      "member": "멤버"
+      "member": "멤버",
+      "parent": "학부모"
     },
     "emailInvalid": "이메일 형식에 맞지 않습니다.",
     "editEmail": "이메일 수정",

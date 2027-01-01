@@ -91,6 +91,9 @@ function Index(props: Props) {
     if (schoolSelectRef.current.length === 0) {
       return alert(i18n.t("admin:users.schoolBulk.noneSelected"));
     }
+    const n = props.selectedUserList.length;
+    const schools = schoolSelectRef.current.map((school) => school.schoolName).join(", ");
+    if (!window.confirm(i18n.t(n === 1 ? "admin:users.schoolBulk.removeConfirmOne" : "admin:users.schoolBulk.removeConfirmMany", { n, schools }))) return;
 
     const requests = [];
     for (let user of props.selectedUserList) {

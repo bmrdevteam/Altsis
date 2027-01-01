@@ -1,3 +1,4 @@
+import { isParentAccount } from "utils/duty";
 import { hasAnySchoolManagerRole, TSchoolManagerUser } from "utils/schoolManager";
 
 export type GuideTocItem = {
@@ -13,12 +14,16 @@ export type GuideTocSection = {
 
 const MD_LINK = /\[([^\]]+)\]\(([^)]+)\)/;
 
-export function defaultGuidePath(user?: TSchoolManagerUser): string {
+export function defaultGuidePath(user?: TSchoolManagerUser & { isParent?: boolean }): string {
   if (!user?.auth) return "INDEX.md";
   if (user.auth === "owner") return "getting-started/README.md";
   if (hasAnySchoolManagerRole(user)) return "admin-guide/README.md";
-  return "user-guide/README.md";
+  return isParentAccount(user) ? "user-guide/parent.md" : "user-guide/README.md";
 }
+
+/** 메뉴의 「안내」가 여는 문서: 전체 목차. 학부모에게는 학부모 문서다(목차의 대부분이 교사·관리자의 일이다). */
+export const guideHomeKey = (user?: TSchoolManagerUser & { isParent?: boolean }): string =>
+  isParentAccount(user) ? defaultGuidePath(user) : "INDEX.md";
 
 export function guideDocTitle(
   markdown: string,

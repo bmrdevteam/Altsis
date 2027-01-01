@@ -17,6 +17,7 @@ import {
   restAfterGuide,
   rewriteGuideMarkdownLinks,
   urlToGuideKey,
+  guideHomeKey,
 } from "./guidePath";
 
 const DOCS: Record<string, string> = {
@@ -55,6 +56,15 @@ describe("defaultGuidePath", () => {
     expect(defaultGuidePath({ auth: "manager", schools: at("member") })).toBe("user-guide/README.md");
     expect(defaultGuidePath({ auth: "member" })).toBe("user-guide/README.md");
   });
+});
+
+test("학부모의 안내는 학부모 문서로 열린다", () => {
+  const parent = { auth: "member", isParent: true };
+  expect(defaultGuidePath(parent)).toBe("user-guide/parent.md");
+  expect(guideHomeKey(parent)).toBe("user-guide/parent.md");
+  expect(guideHomeKey({ auth: "member" })).toBe("INDEX.md");
+  expect(guideHomeKey()).toBe("INDEX.md");
+  expect(GUIDE_DOCS["user-guide/parent.md"]).toBeTruthy();
 });
 
 describe("posixNormalize / allowlist", () => {

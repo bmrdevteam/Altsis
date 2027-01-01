@@ -353,6 +353,7 @@ const SchoolAISettings = ({ schoolData, setSchoolData, seasonList }: Props) => {
                 width: "80px",
                 textAlign: "center",
                 onClick: (row: TSchoolAiPermissionException) => {
+                  if (!window.confirm(i18n.t("admin:ai.exceptionRemoveConfirm", { name: row.userName || row.userId }))) return;
                   const next = (aiConfig.permission.exceptions || []).filter(
                     (item) =>
                       !(
