@@ -74,7 +74,8 @@ const MergeStyleFilterBar = ({
         aria-expanded={filterMenu.active}
         onClick={() => filterMenu.setActive(!filterMenu.active)}
       >
-        <Svg type="filter" width="18px" height="18px" />
+        {/* 깔때기는 이 줄을 여닫는 단추(FilterCollapseToggle)의 그림이라 다른 그림을 쓴다 */}
+        <Svg type="tune" width="18px" height="18px" />
       </button>
       {filterMenu.active && (
         <div className={style.mergeFilterPanel}>

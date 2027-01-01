@@ -2436,6 +2436,7 @@ const AltSheetView = ({
   /** 응답으로 세는 줄: 빈 예약 자리(#2624)와 값을 넣지 않은 「행 추가」(#2615)를 뺀다 */
   const isResponse = (row: TAltSheetRow) => !isOpenSlot(selectedForm, row) && !isBlankAddedRow(row);
   const responseRows = filteredRows.filter(isResponse);
+  const allResponseRows = rows.filter(isResponse);
 
   const submissionSummary = !needsFullRows
     ? approvalStats
@@ -2449,7 +2450,7 @@ const AltSheetView = ({
           responseRows.map((r) => r._respondent).filter(Boolean)
         ).size;
         const totalUniqueUsers = new Set(
-          rows.filter(isResponse).map((r) => r._respondent).filter(Boolean)
+          allResponseRows.map((r) => r._respondent).filter(Boolean)
         ).size;
         const userLabel = t("sheet.summary.submitted", { n: uniqueUsers });
         const filtered =
@@ -3207,7 +3208,7 @@ const AltSheetView = ({
           onClearSearchAndSort={clearSearchAndSort}
           hasSearchOrSort={!!docKeyword.trim() || !!sortConfig}
           open={sheetFilterOpen}
-          sortSlot={viewMode === "approval" || viewMode === "timetable" ? undefined : (
+          sortSlot={viewMode === "approval" || viewMode === "timetable" || viewMode === "summary" ? undefined : (
             <div className={style.sheetSortControls}>
               <label className={style.sheetSortLabel} htmlFor="sheet-sort-field">
                 {t("sheet.sort.label")}
@@ -3316,6 +3317,7 @@ const AltSheetView = ({
         <SheetSummaryView
           form={selectedForm}
           rows={responseRows}
+          allRows={allResponseRows}
           visibleFields={visibleFields}
           canManage={canManageSelected}
           printRootRef={summaryPrintRootRef}

@@ -1063,6 +1063,7 @@
     "total": "{{n}} responses in total",
     "totalOne": "{{n}} response in total",
     "totalMany": "{{n}} responses in total",
+    "filtered": "{{n}} of {{total}} responses",
     "quiz": "Quiz score",
     "answers": "{{n}} responses",
     "answersOne": "{{n}} response",

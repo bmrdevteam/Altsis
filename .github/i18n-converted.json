@@ -64,6 +64,7 @@
     "frontend/src/pages/boards/altBoard/useBoardChatFileAttach.ts",
     "frontend/src/pages/boards/altBoard/SheetTimetableView.tsx",
     "frontend/src/pages/boards/altBoard/SheetSummaryView.tsx",
+    "frontend/src/pages/boards/altBoard/SheetSummaryChart.tsx",
     "frontend/src/pages/boards/altBoard/sheetSummary.ts",
     "frontend/src/pages/boards/altBoard/SheetAiChatView.tsx",
     "frontend/src/pages/boards/altBoard/RecordsListFilterBar.tsx",

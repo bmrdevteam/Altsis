@@ -1063,6 +1063,7 @@
     "total": "전체 응답 {{n}}개",
     "totalOne": "전체 응답 {{n}}개",
     "totalMany": "전체 응답 {{n}}개",
+    "filtered": "전체 응답 {{total}}개 중 {{n}}개",
     "quiz": "퀴즈 점수",
     "answers": "응답 {{n}}개",
     "answersOne": "응답 {{n}}개",
