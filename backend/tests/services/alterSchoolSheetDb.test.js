@@ -40,6 +40,10 @@ test("남은 내 수업에서 끝난 교시와 공휴일을 빼고, 시험 앞�
   expect(text).toContain("3학년 물리: 4교시 (4월 30일(금) 3교시, 5월 7일(금) 1교시, 5월 7일(금) 3교시, 5월 12일(수) 2교시)");
 });
 
+test("내 수업의 일을 시험 전에 끝낼 수 있는지 물으면 「수업」이라고 하지 않아도 붙인다", async () => {
+  expect(await sheet("물리 발표 네 모둠을 중간고사 전에 다 할 수 있어?")).toContain("3학년 물리: 4교시");
+});
+
 test("말한 교사의 시간표와 함께 비는 교시를 주고, 앞말에서 말한 사람을 이어 간다", async () => {
   const text = await sheet("한바다 선생님이 수업을 바꿔 달래. 언제가 비어?");
   expect(text).toContain("한바다 선생님 수업 시간표: 월 1교시 3학년 역사 / 수 3교시 3학년 역사");
@@ -54,6 +58,7 @@ test("우리 반이면 학생들이 듣는 수업을 모은다", async () => {
 
 test("시간표와 상관없는 글에는 붙이지 않는다", async () => {
   expect(await sheet("물리 수업안 하나 써 줘")).toBe("");
+  expect(await sheet("시험 전에 나눠 줄 안내문 써 줘")).toBe("");
   expect(await sheet("학부모 안내문 써 줘")).toBe("");
   expect(await loadSchoolSheet({ ...ctx, user: null }, { message: "시간표 알려 줘" })).toBe("");
 });

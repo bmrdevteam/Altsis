@@ -71,7 +71,7 @@ const DAYS = "일월화수목금토";
 const DAY_ASK_CHARS = 60;
 const asksDay = (message, families) => families.includes("schedule") && message.length <= DAY_ASK_CHARS && !asksToWrite(message);
 /** 코드가 시간표 한 장을 모은 물음(「기말 전까지 수업 몇 번 남았어」, 「셋 다 비는 교시가 언제야」)은 길어도 여기서 답한다. */
-const asksTimetable = (ctx, message, families) => Boolean(ctx.schoolSheet) && families.includes("schedule") && !asksToWrite(message);
+const asksTimetable = (ctx, message, families) => Boolean(ctx.schoolSheet) && (families.includes("schedule") || !families.length) && !asksToWrite(message);
 const MAX_TOKENS = 5000;
 const TURNS = 6;
 const READS = 16;

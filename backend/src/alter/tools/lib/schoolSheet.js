@@ -33,6 +33,7 @@ const LESSON = "수업";
 const MY_CLASS = "우리 반";
 const TIMETABLE = "시간표";
 const TEACHER = "선생";
+const BEFORE = "전에";
 const SURE_NAME = 3; // 두 글자 이름은 다른 낱말에 들 수 있어 「선생」이 붙었을 때만 사람으로 본다
 export const SHEET_TAG = "school_timetable";
 export const SHEET_NOTE = `${SHEET_TAG}에 이번 말과 관련된 시간표·교시 시각·쉬는 날·빈 교시를 코드가 모아 두었습니다. 이것을 다시 읽지 않고 그대로 씁니다. 끝난 교시와 쉬는 날의 수업은 남은 수업이 아니고 바꾸거나 잡을 수도 없습니다. 말한 사람의 시간표가 있으면 모른다고 하지 않습니다.`;
@@ -154,7 +155,9 @@ export const needsSheet = (message, { now = new Date(), zone } = {}) => {
   const today = kstToday(now, zone);
   const dated = mentionedDates(message, now, zone).some((t) => t >= today && t <= today + AHEAD_DAYS * DAY_MS); // 지난 날과 먼 날의 계획에는 이번 시간표가 근거가 아니다
   const lesson = message.includes(LESSON);
-  return { any: lesson || dated || message.includes(PERIOD) || message.includes(TIMETABLE), timely: message.includes(PERIOD) || message.includes(TIMETABLE) || asksRemaining(message) || (dated && (lesson || message.includes(MY_CLASS))) };
+  // 「발표를 시험 들어가기 전에 다 할 수 있어?」: 내 수업 이름까지 나오면 남은 시간을 셈해 달라는 말이다
+  const beforeExam = EXAM_RE.test(message) && message.includes(BEFORE);
+  return { beforeExam, any: beforeExam || lesson || dated || message.includes(PERIOD) || message.includes(TIMETABLE), timely: message.includes(PERIOD) || message.includes(TIMETABLE) || asksRemaining(message) || (dated && (lesson || message.includes(MY_CLASS))) };
 };
 
 /** 이번 말에 붙일 시간표 한 장. 관련이 없거나 읽지 못하면 "". */
@@ -169,8 +172,8 @@ export const loadSchoolSheet = async (ctx, { message = "", history = [] } = {}) 
     const said = history.filter((row) => row?.role === "user").map((row) => String(row.content || ""));
     const people = namedTeachers(courses, [...said, message].join("\n"), me);
     const called = namedTeachers(courses, message, me).length > 0;
-    if (!need.timely && !called) return "";
     const mine = courses.filter((course) => teachesCourse(course, me));
+    if (!need.timely && !called && !(need.beforeExam && namedCourses(mine, message, []).length)) return "";
     const today = kstToday(now, ctx.timeZone);
     const season = await Season(ctx.academyId).findById(seasonId).select("formTimetable period").lean();
     const end = Date.parse(String(season?.period?.end || "").slice(0, 10));
