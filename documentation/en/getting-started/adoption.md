@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-688172533be830eb -->
+<!-- guide-source-ko: sha256-3c0fb4648406dd85 -->
 # Bringing Altsis to your school
 
 Can your school use it too? You do not need anyone to run a server. When you apply, we open an academy for your school, and you use it in a browser with nothing to install.
@@ -25,7 +25,7 @@ These are monthly prices, and you pay for the year in advance. Start with Alt, t
 |---|---|---|---|
 | **Alt** Courses, evaluation, records, docs | ₩30,000 | ₩60,000 | ₩90,000 |
 | **Shift** Boards, chat, drive | ₩10,000, 100GB | ₩15,000, 150GB | ₩20,000, 200GB |
-| **Ctrl** Alter, the AI assistant | ₩10,000, 30 million tokens | ₩15,000, 45 million tokens | ₩20,000, 60 million tokens |
+| **Ctrl** Alter, the AI assistant | ₩10,000, 3,000 Alt | ₩15,000, 4,500 Alt | ₩20,000, 6,000 Alt |
 
 A school of up to 100 people that uses everything pays ₩50,000 a month, or ₩600,000 a year. For more than 300 people, please write to us.
 
@@ -33,19 +33,28 @@ A school of up to 100 people that uses everything pays ₩50,000 a month, or ₩
 - **Price changes**: The yearly cost can go up if exchange rates or the server provider's prices rise
 - **Receipts**: We issue receipts in the name of the head of AEG. AEG is not a company, so we cannot issue tax invoices
 
-## How much can you do with the tokens
+## How much can you do with your Alt
 
-Tokens measure how much text the AI reads and writes. The number alone does not say whether that is a lot. In teachers and tasks, it looks like this.
+Alt is the unit for how much AI you use. The number alone does not say whether that is a lot. In questions and uses, it looks like this.
 
-| Tokens a month | Questions a day, in all | For example |
-|---|---|---|
-| 30 million (3,000 Alt) | 150 | 10 teachers, 15 questions each |
-| 45 million (4,500 Alt) | 225 | 15 teachers, 15 questions each |
-| 60 million (6,000 Alt) | 300 | 20 teachers, 15 questions each |
+| People | Alt a month | Short questions | Good for |
+|---|---|---|---|
+| Up to 100 | 3,000 Alt | 3,000 | Mostly Chatbot and skills |
+| 101–200 | 4,500 Alt | 4,500 | Plus web search and images |
+| 201–300 | 6,000 Alt | 6,000 | Plus Agent |
 
-In Altsis, 10,000 tokens make 1 Alt. We count one short question as 1 Alt, with 20 school days a month.
+The uses are only suggestions. Every feature is open to schools of any size. With 3,000 questions, 10 teachers can each ask 15 a day for 20 days a month.
 
-It depends on the task. Writing something long, such as a memo or a plan, takes several Alt at a time, and reading a long file or making an image takes more. When the month's tokens run out, Alter rests until the 1st of the next month. That is why an admin sets how much each person can use in a day. See [AI and usage](../admin-guide/ai-settings.md).
+We count one short question as 1 Alt. In tokens, the amount of text the AI reads and writes, that is 10,000. So 3,000 Alt is 30 million tokens, 4,500 Alt is 45 million, and 6,000 Alt is 60 million.
+
+It depends on the task.
+
+- **Long writing and files**: Writing a memo or a plan, or reading a long file, takes several Alt at a time
+- **Web search**: Starts at 15 Alt a search
+- **Images**: Start at 50 Alt an image
+- **Agent**: Takes more than Chatbot, because it works in several steps
+
+When the month's Alt runs out, Alter rests until the 1st of the next month. That is why an admin sets how much each person can use in a day. See [AI and usage](../admin-guide/ai-settings.md).
 
 You can also use your school's own OpenAI or Claude key. You pay that company, and the cost depends on the model.
 
