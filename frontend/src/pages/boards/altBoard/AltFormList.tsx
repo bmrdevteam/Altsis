@@ -410,6 +410,9 @@ const AltFormList = ({
   ]);
 
   const hasActivityFilters = !!activityKeyword.trim() || !!viewFilter;
+  /** 모두 위의 「할 일」에만 있다. 같은 보드에 활동이 있는데 「활동 0」「활동이 없습니다」라고 하지 않는다 */
+  const onlyTodos =
+    !hasActivityFilters && !loadFailed && filteredActivityForms.length === 0 && todoUnsubmitted.length > 0;
 
   const clearActivityFilters = () => {
     setActivityKeyword("");
@@ -946,16 +949,14 @@ const AltFormList = ({
       />
       {!approvalsSettled ? (
         <div className={style.emptyState}>{t("activity.loading")}</div>
-      ) : (
+      ) : onlyTodos && !canManage ? null : (
       // 「할 일」 칩을 골라도 활동 칸(검색·칩·정렬)은 남겨 다른 칩으로 돌아갈 수 있게 한다.
       // 목록만 숨긴다.
       <section className={style.formSectionPanel}>
         <div className={style.formSectionHeaderStatic}>
           <div className={style.formSectionHeaderMain}>
             <h3 className={style.formSectionTitle}>{t("activity.title")}</h3>
-            <span className={style.formSectionCount}>
-              {filteredActivityForms.length}
-            </span>
+            {!onlyTodos && <span className={style.formSectionCount}>{filteredActivityForms.length}</span>}
           </div>
           {!isModernStyle && (
             <div className={style.formSectionStats}>
@@ -1008,7 +1009,7 @@ const AltFormList = ({
             )}
           </div>
         </div>
-        <div className={style.formSectionBody}>
+        {!onlyTodos && <div className={style.formSectionBody}>
           <ActivityListFilterBar
             keyword={activityKeyword}
             onKeywordChange={setActivityKeyword}
@@ -1085,7 +1086,7 @@ const AltFormList = ({
               )}
             </div>
           )}
-        </div>
+        </div>}
       </section>
       )}
 
