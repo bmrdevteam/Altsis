@@ -75,6 +75,9 @@ const GUIDE_PIECES = 4;
 const GUIDE_READ_CHARS = 9000;
 const PIECE_CHARS = 1200;
 const SHELF = 12;
+/** 그 가운데 문단까지 보이는 수와 한 곳의 글자 수 */
+const SHOWN = 8;
+const EXCERPT_CHARS = 320;
 const withoutPictures = (raw) => String(raw || "").replace(/^!\[[^\]]*\]\([^)]*\)\n+/gm, "").trim();
 
 /**
@@ -335,6 +338,20 @@ export const createGuideSearch = ({ docs = {}, localized = {} } = {}) => {
     });
   };
 
+  /** 소제목의 첫 문단과, 물은 말과 가장 가까운 문단들(적힌 차례로) */
+  const nearest = (text, score) => {
+    const [first, ...rest] = withoutPictures(text.split("\n").slice(1).join("\n")).split(/\n\s*\n/).map((part, at) => ({ part: part.trim(), at })).filter((one) => one.part);
+    if (!first) return "";
+    const picked = [{ ...first, part: first.part.slice(0, EXCERPT_CHARS) }];
+    let room = EXCERPT_CHARS - picked[0].part.length;
+    for (const one of rest.map((part) => ({ ...part, score: score(part.part) })).sort((x, y) => y.score - x.score || x.at - y.at)) {
+      if (one.part.length > room) continue;
+      picked.push(one);
+      room -= one.part.length;
+    }
+    return picked.sort((x, y) => x.at - y.at).map((one) => one.part).join("\n");
+  };
+
   /** @type {Map<string, Array<{ title: string, heading: string, text: string }>>} 안내의 소제목마다 한 줄 */
   const placeCache = new Map();
   const placesForKeys = (keys, locale) => {
@@ -355,18 +372,19 @@ export const createGuideSearch = ({ docs = {}, localized = {} } = {}) => {
   /**
    * 물은 말의 낱말이 든 소제목들. 제목만 보고 안내를 고르면 「계정 없이 신청서 받기」가 「활동」 안내의 소제목인 줄 모르고
    * 「양식 관리」를 읽은 뒤 안내에 없다고 답했다(#2847 178묶음). 읽은 안내에 답이 없을 때 모델이 여기서 다시 고른다.
-   * @returns {Array<{ title: string, heading: string }>} title은 readGuides에 그대로 준다
+   * 제목만 주었더니 맞는 곳이 목록에 있어도 안내에 없다고 답했다(180묶음). 앞쪽은 물은 말과 가까운 문단까지 함께 준다.
+   * @returns {Array<{ title: string, heading: string, excerpt: string }>} title은 readGuides에 그대로 준다
    */
   const guidePlaces = ({ query = "", auth, isSchoolManager: schoolMgr, locale } = {}) => {
     const places = placesForKeys(menuKeys(auth, schoolMgr), locale);
     const weights = termWeights(buildSearchQuery(query), places.map((one) => one.text));
     const tokens = [...weights.keys()];
     return places
-      .map(({ title, heading, text }) => ({ title, heading, score: tokenScore(heading, tokens, weights) + tokenScore(text, tokens, weights) }))
+      .map(({ title, heading, text }) => ({ title, heading, text, score: tokenScore(heading, tokens, weights) + tokenScore(text, tokens, weights) }))
       .filter((one) => one.score > 0)
       .sort((a, b) => b.score - a.score)
       .slice(0, SHELF)
-      .map(({ title, heading }) => ({ title, heading }));
+      .map(({ title, heading, text }, at) => ({ title, heading, excerpt: at < SHOWN ? nearest(text, (part) => tokenScore(part, tokens, weights)) : "" }));
   };
 
   return { guideKeysForAuth, guideTermWeights, guideHeadings, retrieveAlterGuide, guideMenu, readGuides, guidePlaces };

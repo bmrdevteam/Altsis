@@ -222,3 +222,28 @@ test("「학생」이라는 말만으로 설정을 바꾸는 말로 보지 않�
   for (const said of ["하늘이 학생 칭찬하는 말 두 줄 적어 줘", "결석한 학생 세 명 이름 표에 넣어 줘"]) expect(names(turn(said))).toBeNull();
   expect(names(turn("학생 수강신청 권한 열어 줘"))).toEqual(["change_setting"]);
 });
+
+describe("학교 관리자 지정", () => {
+  const ASK = "이서진 선생님을 학교 관리자로 바꿔 줘";
+  const reply = () => says(card({ tool: "manage_school_user", args: { level: "manager", people: ["이서진"] } }));
+  const as = (auth) => { const one = turn(ASK); return { ...one, ctx: { ...one.ctx, user: { ...one.ctx.user, auth } } }; };
+
+  test("아카데미 관리자면 바로 확인 카드를 낸다", async () => {
+    const fake = tools();
+    const out = await make(as("admin"), reply(), fake);
+    expect(out.confirmation).toBeTruthy();
+    expect(fake.calls).toEqual([{ name: "manage_school_user", args: { level: "manager", people: ["이서진"] } }]);
+  });
+
+  test("정할 수 없는 사람에게는 도구를 부르지 않고 누가 하는 일인지 답한다", async () => {
+    const fake = tools();
+    const out = await make(as("member"), reply(), fake);
+    expect(out.confirmation).toBeUndefined();
+    expect(out.text).toContain("아카데미 관리자만");
+    expect(fake.calls).toEqual([]);
+  });
+
+  test("누가 관리자인지 묻는 말과 안내문을 쓰라는 말은 받지 않는다", () => {
+    for (const said of ["학교 관리자가 누구야?", "학교 관리자께 드릴 공문 써 줘"]) expect(names(turn(said)) || []).not.toContain("manage_school_user");
+  });
+});

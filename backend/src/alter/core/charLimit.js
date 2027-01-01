@@ -117,7 +117,16 @@ const saysCount = (line) => [...line.matchAll(COUNT)].some((m) => m[3] === CHARS
 const sizeOf = (lines, spaceless) => pastedLength(lines.filter((line) => !saysCount(line)).map((line) => line.replace(QUOTED, "")).join("\n"), spaceless);
 const isHead = (line) => HEADING.test(line);
 
-/** 답에서 한도를 정해 준 글이 든 줄들 [from, to). 칸 이름이 붙은 제목 아래이거나, 글 전체의 한도이고 인용으로 쓴 글이 하나뿐일 때 그 글. */
+/** 인용으로 쓴 글이 하나뿐이면 그 줄들 [from, to), 아니면 null. 그 뒤의 「고쳐 드리겠습니다」까지 세어 94자를 136자라고 했다(#2847 180묶음). */
+const onlyQuote = (lines, from, to) => {
+  const quoted = (at) => at >= from && at < to && QUOTED.test(lines[at]);
+  const starts = lines.flatMap((line, at) => (quoted(at) && !quoted(at - 1) ? [at] : []));
+  if (starts.length !== 1) return null;
+  const end = lines.findIndex((line, at) => at > starts[0] && !quoted(at));
+  return [starts[0], end < 0 ? lines.length : end];
+};
+
+/** 답에서 한도를 정해 준 글이 든 줄들 [from, to)와 그 가운데 글자를 셀 줄들 count. 칸 이름이 붙은 제목 아래이거나, 글 전체의 한도이고 인용으로 쓴 글이 하나뿐이거나 답이 한 문단일 때 그 글. */
 const spanOf = (lines, one) => {
   const head = lines.findIndex((line) => {
     const name = isHead(line) ? squash(line.replace(/\([^)]*\)/g, "").replace(/^[#*\s]*\d+[.)]/, "")) : "";
@@ -125,13 +134,14 @@ const spanOf = (lines, one) => {
   });
   if (head >= 0) {
     const next = lines.findIndex((line, at) => at > head && isHead(line));
-    return { name: lines[head].replace(/\([^)]*\)|[#*]/g, "").trim(), from: head, to: next < 0 ? lines.length : next };
+    const to = next < 0 ? lines.length : next;
+    return { name: lines[head].replace(/\([^)]*\)|[#*]/g, "").trim(), from: head, to, count: onlyQuote(lines, head + 1, to) || [head + 1, to] };
   }
   if (one.boxed || isPart(one.clause, one.after)) return null;
-  const starts = lines.flatMap((line, at) => (QUOTED.test(line) && !QUOTED.test(lines[at - 1] || "") ? [at] : []));
-  if (starts.length !== 1) return null;
-  const end = lines.findIndex((line, at) => at > starts[0] && !QUOTED.test(line));
-  return { name: "", from: starts[0], to: end < 0 ? lines.length : end };
+  const quote = onlyQuote(lines, 0, lines.length);
+  if (quote) return { name: "", from: 0, to: lines.length, count: quote };
+  const text = lines.join("\n").trim();
+  return !text || text.endsWith("?") || /\n\s*\n/.test(text) || lines.some((line) => QUOTED.test(line)) ? null : { name: "", from: 0, to: lines.length, count: [0, lines.length] };
 };
 
 /**
@@ -148,14 +158,41 @@ export const countedAnswer = (answer, said) => {
   for (const one of limits) {
     const span = spanOf(lines, one);
     if (!span) continue;
-    const real = sizeOf(lines.slice(span.from + (span.name ? 1 : 0), span.to), one.spaceless);
+    const real = sizeOf(lines.slice(...span.count), one.spaceless);
     if (!real) continue;
     sizes.push(real);
     if (real > one.max) over.push({ name: span.name, max: one.max, real });
-    const until = span.name ? span.to : lines.length;
-    for (let at = span.name ? span.from : 0; at < until; at += 1) {
+    for (let at = span.from; at < span.to; at += 1) {
       lines[at] = lines[at].replace(/(?<![\d,.])(\d[\d,]*)(\s*)(\p{L})([^\n]{0,8})/gu, (all, n, gap, unit, after) => (unit === CHARS && !isBound(after) && !maxes.includes(plain(n)) ? `${real}${gap}${unit}${after}` : all));
     }
   }
   return { text: lines.join("\n"), over, sizes };
+};
+
+/** 한도를 넘은 글이 있으면 다시 쓰라는 말 */
+export const overAnswerNote = (over) =>
+  `${over.map((one) => `${one.name ? `「${one.name}」 칸의 글은` : "쓴 글은"} ${one.real}자로 한도 ${one.max}자를 넘습니다`).join(". ")}. 꾸미는 말과 되풀이한 말부터 덜어 한도의 90%쯤으로 줄이고`;
+/** 줄여도 넘는 글이 있으면 교사에게 밝히는 말들 */
+export const overAnswerSaid = (over) => over.map((one) => `${one.name ? `「${one.name}」 칸은` : "위의 글은"} ${one.real}자로, 말씀하신 ${one.max}자를 넘습니다. 내기 전에 줄여 주세요.`);
+
+/**
+ * 도구 없이 쓴 답의 글자 수를 센 수로 맞추고, 한도를 넘었으면 한 번 줄여 쓰게 한다.
+ * @param {{ text: string, message: string, generate: Function }} args generate: { systemInstruction, messages }를 받아 { text }를 준다
+ * @returns {Promise<string>} 줄여도 넘으면 넘는다고 밝힌 답
+ */
+export const fitAnswer = async ({ text, message, generate }) => {
+  const first = countedAnswer(text, message);
+  if (!first.over.length) return first.text;
+  let best = first;
+  try {
+    const out = await generate({
+      systemInstruction: `<answer>는 교사의 부탁(<request>)에 쓴 답입니다. ${overAnswerNote(first.over)} 답 전체를 다시 쓰세요. 한도를 넘은 글만 고치고 나머지는 글자 그대로 둡니다. 없던 사실을 넣지 않고, 줄였다는 설명도 적지 않습니다.`,
+      messages: [{ role: "user", content: `<request>\n${message}\n</request>\n<answer>\n${text}\n</answer>` }],
+    });
+    const again = countedAnswer(String(out?.text || "").replace(/^\s*<answer>\s*|\s*<\/answer>\s*$/g, "").trim(), message);
+    if (again.sizes.length >= first.sizes.length && again.over.length < first.over.length) best = again;
+  } catch {
+    // 줄이지 못하면 처음 답에 넘는다고 밝힌다
+  }
+  return [best.text, ...overAnswerSaid(best.over)].join("\n\n");
 };
