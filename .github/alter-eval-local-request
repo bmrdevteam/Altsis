@@ -1,4 +1,4 @@
-/alter-eval set=office only=of-missing-unnamed,of-time-owed,of-time-finish
+/alter-eval set=teacher only=vs-w01,vs-w02,vs-w03,vs-w04,vs-w05,vs-w06,vs-w07,vs-w08,vs-w09,vs-w10,vs-w11,vs-w12,vs-w13,vs-w14,vs-w15,vs-w16,vs-w17,vs-w18,vs-w19,vs-w20,vs-w21,vs-w22,vs-w23,vs-w24
 code=80725c9c8c6b9b651781f2a2c2ad2fcb76ad738a
 at=2026-12-31T14:00+09:00
-# 섞인 부탁 (2027-01-01T05:02:30Z)
+# 섞인 부탁 (2027-01-01T05:05:49Z)
