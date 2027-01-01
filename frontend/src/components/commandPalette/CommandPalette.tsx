@@ -62,6 +62,7 @@ const CommandPalette = ({ onClose }: Props) => {
   const handleKeyDown = (e: React.KeyboardEvent) => {
     // Esc는 결과가 없어도 닫는다(#2475: 결과 0개면 Esc를 보기 전에 끝났다).
     if (e.key === "Escape") {
+      e.preventDefault(); // 뒤에 열린 창·판까지 닫지 않는다(useEscapeLayer)
       onClose();
       return;
     }
