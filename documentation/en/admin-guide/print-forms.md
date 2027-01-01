@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-8240bad509514e3a -->
+<!-- guide-source-ko: sha256-988ebb84df7c16ce -->
 # Print forms, document numbers, and signatures
 
 Report cards, student record books, and certificates of enrollment are papers that go out in your school's name. You make them with print forms. This document covers drawing a form, setting the number and signature, and choosing who can issue it. For how to issue a document from a finished form, see [Issuing documents](../user-guide/docs.md).
@@ -224,4 +224,4 @@ For now, you issue them one student at a time. It is easier to share the work am
 - [Issuing documents](../user-guide/docs.md): Choose a student, issue, and print
 - [Student record forms](record-forms.md): Record items that hold names and personal details
 - [Approval lines and circulation](approval-lines.md): Approval for request forms you receive on a board
-- Lessons: [Report cards and student records](../learn/forms.md#printform), [Connect evaluations and records](../learn/forms.md#databind), [Issue a report card](../learn/class.md#print)
+- Lessons: [Report cards and student records](../learn/forms.md#printform), [Connect evaluations and records](../learn/forms.md#databind), [Issue a report card](../learn/grade.md#print)

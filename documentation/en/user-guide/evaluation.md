@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-0999a69ac70e6739 -->
+<!-- guide-source-ko: sha256-e6dd0190830d8620 -->
 # Evaluation
 
 Evaluation lives inside each course. The course teacher opens the table for that course and writes right in it, and what they write carries through to the report card. This page covers how to write and save evaluations, how to bring in scores from Excel all at once, and what students see.
@@ -163,7 +163,7 @@ No. Grading on a board gives a score to one activity. Evaluation in a course is 
 
 ## See also
 
-- [Lesson: Write evaluations](../learn/class.md#evaluate)
-- [Lesson: Fill in many evaluations at once](../learn/class.md#bulkeval)
+- [Lesson: Write evaluations](../learn/grade.md#evaluate)
+- [Lesson: Fill in many evaluations at once](../learn/grade.md#bulkeval)
 - [Lesson: Get draft evaluation comments](../learn/alter.md#evaldraft)
 - [Issue documents](docs.md)
