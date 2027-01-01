@@ -42,3 +42,28 @@ test("날짜에 해를 덧붙여 한도를 넘으면 덧붙이기 전의 글을 
   expect(keepWithin(before, { ...before, content: `2027. ${text(78)}` }, { request: ASK }).content).toBe(before.content);
   expect(keepWithin(before, { ...before, content: text(80) }, { request: ASK }).content).toBe(text(80));
 });
+
+describe("신청서의 한 칸에 정한 한도", () => {
+  const request = "신청서 써 줘. 칸은 모임 소개(공백 포함 80자 이내), 운영 방법 3가지, 예산표.";
+  const paper = (size) => `# 지원 신청서\n\n## 1. 모임 소개\n\n${text(size)}\n\n## 2. 운영 방법\n\n${text(300)}`;
+  test("그 칸만 세고 전체 길이는 탓하지 않는다", () => {
+    expect(charLimit(request)).toBeNull();
+    expect(limitOf({ request, content: paper(70) })).toEqual({ name: "모임 소개", max: 80, real: 70 });
+    expect(statedLimit("신청서를 썼습니다.", { request, content: paper(70) })).toBe("신청서를 썼습니다.");
+    expect(overLimitNote({ request, content: paper(100) })).toContain("「모임 소개」 칸의 한도는 80자");
+    expect(statedLimit("썼습니다.", { request, content: paper(100) })).toContain("「모임 소개」 칸은 100자로");
+  });
+  test("다음 말에서 그 칸만 줄이라고 해도 그 칸을 센다", () => {
+    const edit = { request: "모임 소개도 60자 이내로 줄여 달래", heard: request, prior: paper(70) };
+    expect(limitOf({ ...edit, content: paper(70) })).toMatchObject({ name: "모임 소개", max: 60, real: 70 });
+    expect(limitOf({ ...edit, request: "날짜만 고쳐 줘", content: paper(90) })).toMatchObject({ max: 80, real: 90 });
+  });
+  test("칸의 제목을 굵은 글씨로 써도 그 칸을 세고, 칸을 찾지 못하면 전체를 탓하지 않는다", () => {
+    const bold = `## 지원 신청서\n\n**1. 모임 소개** (80자 이내)\n\n${text(70)}\n\n**2. 운영 방법**\n\n${text(150)}`;
+    expect(limitOf({ request, content: bold })).toEqual({ name: "모임 소개", max: 80, real: 70 });
+    expect(limitOf({ request: "소개하는 말은 100자 이내로 줄여 줘", content: bold })).toBeNull();
+  });
+  test("그런 칸이 글에 없으면 재지 않는다", () => {
+    expect(limitOf({ request, content: `# 지원 신청서\n\n${text(300)}` })).toBeNull();
+  });
+});
