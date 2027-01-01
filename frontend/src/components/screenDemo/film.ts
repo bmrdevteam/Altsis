@@ -15,9 +15,11 @@ const TALK: Record<"wide" | "phone", TRect> = { wide: [336, 310, 812, 308], phon
 
 /** 좁은 칸의 아래쪽에서 누르는 곳을 얼마나 크게 보이는지. 휴대폰에서 글자가 읽히는 크기 */
 const LENS = 2.3;
+/** 장면이 정한 배율을 얼마나 따를지. 다 따르면 화면이 잘려 무슨 기능인지 보이지 않는다 */
+const CLOSER = 0.4;
 /** 손이 없는 장면에서 크게 보일 자리 */
 const LENS_REST: TPoint = [420, 440];
-const LENS_EDGE = "#0f766e";
+const LENS_EDGE = "#1f56b0";
 
 const clamp = (v: number, low = 0, high = 1) => Math.min(high, Math.max(low, v));
 const ease = (u: number) => (u < 0.5 ? 4 * u ** 3 : 1 - (-2 * u + 2) ** 3 / 2);
@@ -68,7 +70,7 @@ const TAP = 0.55;
 export const tap = (ctx: CanvasRenderingContext2D, [x, y]: TPoint, since: number, phone: boolean) => {
   if (since < 0 || since > TAP) return;
   ctx.globalAlpha = 0.3 * (1 - since / TAP);
-  ctx.fillStyle = phone ? "#0b1030" : "#0f766e";
+  ctx.fillStyle = phone ? "#0b1030" : LENS_EDGE;
   ctx.beginPath();
   ctx.arc(x, y, 9 + 34 * smooth(0, TAP, since), 0, 2 * Math.PI);
   ctx.fill();
@@ -77,12 +79,12 @@ export const tap = (ctx: CanvasRenderingContext2D, [x, y]: TPoint, since: number
 
 const isNarrow = (width: number, height: number, screen: TScreen) => width / height < screen.w / screen.h - 0.1;
 
-/** 좁고 긴 칸에서는 덜 다가가고 왼쪽을 보인다. 화면 밖은 보이지 않게 한다. */
+/** 좁고 긴 칸에서는 왼쪽을 보인다. 화면 밖은 보이지 않게 한다. */
 export const lookAt = (ctx: CanvasRenderingContext2D, width: number, height: number, screen: TScreen, camera: [number, number, number]): TView => {
   const fill = Math.max(width / screen.w, height / screen.h);
   const narrow = isNarrow(width, height, screen);
   const [cx, cy, near] = camera;
-  const zoom = fill * (narrow ? 1 + (near - 1) * 0.4 : near);
+  const zoom = fill * (1 + (near - 1) * CLOSER);
   const [halfW, halfH] = [width / zoom / 2, height / zoom / 2];
   const x = clamp(narrow && near === 1 ? Math.min(cx, 470) : cx, halfW, screen.w - halfW);
   const y = clamp(cy, halfH, screen.h - halfH);

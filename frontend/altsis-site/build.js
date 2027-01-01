@@ -95,7 +95,7 @@ const styles = async () => (await esbuild.transform(read("page.css"), { loader: 
 const page = async (name, { lang, dir, pages }) => {
   const { title, description } = pages[name];
   const body = read(dir, `${name}.html`);
-  const withPictures = body.replace(/src="(posters\/[\w-]+\.webp)"/g, (all, file) => `src="data:image/webp;base64,${fs.readFileSync(path.join(__dirname, dir, file)).toString("base64")}"`);
+  const withPictures = body.replace(/src="((?:posters|covers)\/[\w-]+\.webp)"/g, (all, file) => `src="data:image/webp;base64,${fs.readFileSync(path.join(__dirname, dir, file)).toString("base64")}"`);
   return `<!DOCTYPE html>
 <html lang="${lang}">
 <head>
