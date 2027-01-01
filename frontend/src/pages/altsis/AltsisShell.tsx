@@ -2,6 +2,7 @@ import i18n from "i18n";
 import { ReactNode, useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "contexts/authContext";
+import logo from "assets/img/altsis-logo.png";
 import { useHeadLink } from "pages/share/useHeadTag";
 import { guideHref } from "pages/guide/guidePath";
 import { ALTSIS_PAGES, pageHref, SITE_DOCS_BASE, TAltsisPage } from "./altsisPath";
@@ -60,9 +61,7 @@ const AltsisShell = ({ base, page, title, framed = false, children }: Props) => 
     <div className={`${style.shell} ${framed ? style.shell_framed : ""} ${page ? "" : style.shell_home}`}>
       <div className={`${style.bar} ${style.plain}`}>
         <Link className={style.brand} to={pageHref(base)}>
-          <span className={style.mark} aria-hidden="true">
-            Al
-          </span>
+          <img className={style.mark} src={logo} alt="" />
           Altsis
         </Link>
         <nav className={style.menu} aria-label={i18n.t("pages:altsis.menu")}>
