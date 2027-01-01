@@ -11,11 +11,11 @@ export const VIEW_LABEL = { table: "표", blog: "글 목록" };
 
 /** 보드 관리 화면의 알림 스위치(BoardManage.tsx NOTIF_LABELS)와 같은 이름. 입력 키 → 저장 키·이름. */
 export const NOTIFY = [
-  ["newPost", "newPost", "새 게시글 알림"],
+  ["newPost", "newPost", "새 글 알림"],
   ["invitation", "boardInvitation", "보드 초대 알림"],
   ["approvalRequest", "altFormApprovalRequest", "승인·회람 알림"],
   ["approvalResult", "altFormApprovalResult", "승인 결과 알림"],
-  ["deadlineCalendar", "formDeadlineCalendar", "양식 마감 일정 등록"],
+  ["deadlineCalendar", "formDeadlineCalendar", "활동 마감 일정 등록"],
 ];
 
 export const mergedNotify = (board, notify = {}) =>

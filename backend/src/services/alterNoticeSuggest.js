@@ -93,9 +93,9 @@ const eventSuggestions = async ({ academyId, user, now, timeZone }, notices) => 
   const ids = notices.map((one) => idText(one.relatedEntity.id));
   const [readable, posts] = await Promise.all([
     readablePostIds(academyId, ids, user),
-    Post(academyId).find({ _id: { $in: ids } }).select("title content").lean(),
+    Post(academyId).find({ _id: { $in: ids } }).select("title content createdAt").lean(),
   ]);
-  const dated = new Set(posts.filter((post) => upcomingDates(`${post.title || ""}\n${post.content || ""}`, now, timeZone).length).map(idText));
+  const dated = new Set(posts.filter((post) => upcomingDates(`${post.title || ""}\n${post.content || ""}`, now, timeZone, post.createdAt).length).map(idText));
   return ids.map((id) => (readable.has(id) && dated.has(id) ? { kind: "addEvent", entity: { type: "post", id } } : null));
 };
 
