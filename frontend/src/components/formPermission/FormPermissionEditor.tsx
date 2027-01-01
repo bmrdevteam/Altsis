@@ -6,7 +6,8 @@ import i18n from "i18n";
 import { useEffect, useState } from "react";
 import Autofill from "components/input/Autofill";
 import { useAuth } from "contexts/authContext";
-import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import useAPIv2 from "hooks/useAPIv2";
+import { alertReason } from "hooks/_message";
 import RoleToggles, { FormPermissionRole } from "./RoleToggles";
 import style from "./formPermissionEditor.module.scss";
 
@@ -37,7 +38,7 @@ const FormPermissionEditor = ({ formId, value, onSaved }: Props) => {
   useEffect(() => {
     UserAPI.RUsers({ query: { sid: currentSchool?.school } })
       .then(({ users }) => setUsers(users))
-      .catch(ALERT_ERROR);
+      .catch(alertReason);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -46,7 +47,7 @@ const FormPermissionEditor = ({ formId, value, onSaved }: Props) => {
       const { form } = await request;
       onSaved(form.permissionView);
     } catch (err) {
-      ALERT_ERROR(err);
+      alertReason(err);
     }
   };
 
