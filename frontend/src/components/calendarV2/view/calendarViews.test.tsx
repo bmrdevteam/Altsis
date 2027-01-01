@@ -84,3 +84,20 @@ test("주 보기는 지금 시각이나 첫 일정이 보이게 열린다", () =
   expect(focusTop(new Map([[today, [event(today, 0)]]]))).toBeCloseTo(hoursIntoDay(), 1);
   expect(focusTop(new Map([["2020-03-02", []]]))).toBeCloseTo(hoursIntoDay(), 1);
 });
+
+test("종일 일정은 겹치지 않으면 주·월 보기 모두 첫 줄에 놓인다", () => {
+  const calendar = new Calendar({ startDate: "2027-02-01", endDate: "2027-04-30" });
+  const event = (title: string, start: string, end: string) => ({ _id: title, title, start: `${start}T00:00:00Z`, end: `${end}T00:00:00Z`, isAllDay: true, scope: "personal" });
+  calendar.addCustomEvents([event("답사", "2027-03-08", "2027-03-10"), event("생일", "2027-03-12", "2027-03-12")], "personalCalendar");
+  const first = new DateItem({ text: "2027-03-07" });
+  const onClickEvent = jest.fn();
+  const week = render(<WeeklyView isMounted dayList={["일", "월", "화", "수", "목", "금", "토"]} eventMap={calendar.getEventMap(first, first.getDateItemAfter(6))} onClickEvent={onClickEvent} />);
+  expect([screen.getByText("답사"), screen.getByText("생일")].map((one) => one.style.top)).toEqual(["0px", "0px"]);
+  fireEvent.click(screen.getByText("생일"));
+  expect(onClickEvent).toHaveBeenCalledWith(expect.objectContaining({ eventId: "생일" }));
+  week.unmount();
+  render(<MonthlyView year={2027} month={3} eventMap={calendar.getFullMonthlyEventMap(new DateItem({ fields: { yyyy: 2027, mm: 3, dd: 1 } }))} onClickEvent={onClickEvent} />);
+  const cell = (day: string) => document.querySelector(`[data-value="${day}"]`) as HTMLElement;
+  expect(cell("2027-03-09").querySelector(".spanSpacer")).not.toBeNull();
+  expect(cell("2027-03-12").querySelector(".spanSpacer")).toBeNull();
+});

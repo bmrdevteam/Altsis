@@ -494,7 +494,7 @@ const PostPid = ({
   if (canEdit && onSaveTemplate) {
     moreItems.push({
       label: t("activity.saveAsTemplate"),
-      icon: "save",
+      icon: "article",
       onSelect: () => onSaveTemplate(post),
     });
   }

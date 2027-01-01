@@ -154,6 +154,7 @@ const MarkdownEditor = ({
     immediatelyRender: false,
     shouldRerenderOnTransaction: false,
     editorProps: {
+      attributes: { "aria-label": i18n.t("editor:md.body") },
       clipboardTextSerializer: serializeClipboardPlainText,
       transformPastedHTML: (html) => flattenPastedTableStyles(html),
       handlePaste: (view, event, slice) => {
@@ -693,6 +694,7 @@ const MarkdownEditor = ({
         <div className={style.splitView} style={{ minHeight }}>
           <textarea
             className={style.splitTextarea}
+            aria-label={i18n.t("editor:md.body")}
             value={value}
             onChange={handleSourceChange}
             placeholder={placeholder}
@@ -756,9 +758,7 @@ const MarkdownEditor = ({
         <MathInsertDialog
           title={i18n.t(mathDialog.kind === "edit" ? "editor:math.editTitle" : "editor:math.insertTitle")}
           submitLabel={i18n.t(mathDialog.kind === "edit" ? "editor:c.apply" : "editor:c.insert")}
-          initialLatex={
-            mathDialog.kind === "edit" ? mathDialog.latex : "E = mc^2"
-          }
+          initialLatex={mathDialog.kind === "edit" ? mathDialog.latex : ""}
           initialMode={
             mathDialog.kind === "edit" ? mathDialog.mathMode : "inline"
           }
