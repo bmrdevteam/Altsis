@@ -4,6 +4,7 @@ import { assessmentHasGrades } from "utils/assessmentProgress";
 import { TAltForm, TAltFormField, TAssessmentData, TFormRubric } from "types/altForm";
 import { TAltSheetRow } from "types/altSheet";
 import { normalizeApprovalValue } from "utils/approvalLine";
+import { nameWithLoginId } from "utils/personId";
 import { getFieldRubrics } from "./FieldRubricPanel";
 
 export type TSummaryBarItem = {
@@ -125,19 +126,15 @@ const formatDateLabel = (value: string): string => (isDayKey(value) ? dayKeyLabe
 const formatDisplayValue = (value: unknown, field: TAltFormField): string => {
   if (isEmptyValue(value)) return "";
   if (field.type === "userSelect" && typeof value === "object" && value) {
-    const v = value as { userName?: string; userId?: string };
-    return v.userName
-      ? `${v.userName}${v.userId ? ` (${v.userId})` : ""}`
-      : String((value as { user?: string }).user || "");
+    const v = value as { user?: string; userName?: string; userId?: string };
+    return v.userName ? nameWithLoginId(v, " ") : String(v.user || "");
   }
   if (field.type === "circulation" && Array.isArray(value)) {
     return value
       .map((u) => {
         if (!u || typeof u !== "object") return "";
-        const v = u as { userName?: string; userId?: string };
-        return v.userName
-          ? `${v.userName}${v.userId ? ` (${v.userId})` : ""}`
-          : v.userId || "";
+        const v = u as { user?: string; userName?: string; userId?: string };
+        return v.userName ? nameWithLoginId(v, " ") : v.userId || "";
       })
       .filter(Boolean)
       .join(", ");
