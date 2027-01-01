@@ -14,6 +14,8 @@ import {
   aggregateAiPeriodDetails,
   aggregateTraffic,
   buildFieldDeltas,
+  countStudentsAndTeachers,
+  countStudentsByGrade,
   getDateKeys,
   getPreviousDateKeys,
 } from "./schoolDashboard.js";
@@ -39,7 +41,7 @@ export const buildSchoolDashboard = async (academyId, schoolId, { period, scope,
 
   const registrations = await Registration(academyId)
     .find({ season: { $in: allSeasonIds } })
-    .select("season role grade")
+    .select("season user role grade")
     .lean();
 
   const seasonStats = seasons.map((season) => {
@@ -60,23 +62,11 @@ export const buildSchoolDashboard = async (academyId, schoolId, { period, scope,
     activeSeasonIds.some((id) => id.toString() === r.season.toString())
   );
   const summary = {
-    totalStudents: activeRegs.filter((r) => r.role === "student").length,
-    totalTeachers: activeRegs.filter((r) => r.role === "teacher").length,
+    ...countStudentsAndTeachers(activeRegs),
+    studentsByGrade: countStudentsByGrade(activeRegs, activeSeasons),
     totalCourses: 0,
     totalEnrollments: 0,
   };
-
-  // 활성 학기 학생의 학년별 인원. 학년을 적지 않은 학생은 grade가 빈 글자다.
-  const byGrade = new Map();
-  for (const { role, grade } of activeRegs) {
-    if (role !== "student") continue;
-    // 「1」과 「1학년」을 섞어 적은 학교에서 한 학년이 두 줄로 나왔다(2026-12-26 of-school-stats-real).
-    const key = String(grade || "").trim().replace(/^(\d+)\D*$/, "$1");
-    byGrade.set(key, (byGrade.get(key) || 0) + 1);
-  }
-  summary.studentsByGrade = [...byGrade]
-    .map(([grade, count]) => ({ grade, count }))
-    .sort((a, b) => !a.grade - !b.grade || a.grade.localeCompare(b.grade, "ko", { numeric: true }));
 
   const syllabuses = await Syllabus(academyId)
     .find({ season: { $in: activeSeasonIds } })
@@ -110,8 +100,7 @@ export const buildSchoolDashboard = async (academyId, schoolId, { period, scope,
         .select("count")
         .lean();
       previousSummary = {
-        totalStudents: prevRegs.filter((r) => r.role === "student").length,
-        totalTeachers: prevRegs.filter((r) => r.role === "teacher").length,
+        ...countStudentsAndTeachers(prevRegs),
         totalCourses: prevSyllabuses.length,
         totalEnrollments: prevSyllabuses.reduce(
           (s, syl) => s + (syl.count || 0),

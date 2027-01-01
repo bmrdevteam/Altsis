@@ -23,6 +23,47 @@ export const parseDashboardQuery = (rawPeriod, rawScope) => {
   return { period, scope };
 };
 
+/** 그 역할로 등록된 사람 수. 두 학기에 등록된 사람도 한 명이다. */
+const countPeople = (registrations, role) =>
+  new Set(registrations.filter((r) => r.role === role).map((r) => String(r.user))).size;
+
+/** @param {{ user: unknown, role: string }[]} registrations */
+export const countStudentsAndTeachers = (registrations) => ({
+  totalStudents: countPeople(registrations, "student"),
+  totalTeachers: countPeople(registrations, "teacher"),
+});
+
+// 「1」과 「1학년」을 섞어 적은 학교에서 한 학년이 두 줄로 나왔다(2026-12-26 of-school-stats-real).
+const gradeKeyOf = (grade) => String(grade || "").trim().replace(/^(\d+)\D*$/, "$1");
+
+/** 앞 학기부터 차례로(학년도, 학기 이름). */
+const bySeason = (a, b) =>
+  String(a.year).localeCompare(String(b.year), "ko", { numeric: true }) ||
+  String(a.term).localeCompare(String(b.term), "ko", { numeric: true });
+
+/**
+ * 학년별 학생 수. 학년을 적지 않은 학생은 grade가 빈 글자다.
+ * 여러 학기에 등록된 학생은 가장 나중 학기의 학년으로 한 번만 센다.
+ * @param {{ season: unknown, user: unknown, role: string, grade?: string }[]} registrations
+ * @param {{ _id: unknown, year: string, term: string }[]} seasons
+ * @returns {{ grade: string, count: number }[]}
+ */
+export const countStudentsByGrade = (registrations, seasons) => {
+  const order = new Map([...seasons].sort(bySeason).map((season, at) => [String(season._id), at]));
+  const latest = new Map();
+  for (const registration of registrations) {
+    if (registration.role !== "student") continue;
+    const at = order.get(String(registration.season)) ?? -1;
+    const known = latest.get(String(registration.user));
+    if (!known || at > known.at) latest.set(String(registration.user), { at, grade: gradeKeyOf(registration.grade) });
+  }
+  const counts = new Map();
+  for (const { grade } of latest.values()) counts.set(grade, (counts.get(grade) || 0) + 1);
+  return [...counts]
+    .map(([grade, count]) => ({ grade, count }))
+    .sort((a, b) => !a.grade - !b.grade || a.grade.localeCompare(b.grade, "ko", { numeric: true }));
+};
+
 const dayKeysFrom = (first, count) => Array.from({ length: count }, (_, i) => addDays(first, i));
 
 /**

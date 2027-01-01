@@ -1,4 +1,6 @@
 import {
+  countStudentsAndTeachers,
+  countStudentsByGrade,
   absoluteDelta,
   aggregateAiDaily,
   aggregateAiPeriodDetails,
@@ -48,6 +50,36 @@ describe("date keys", () => {
     const prev = getPreviousDateKeys(7, "UTC", now);
     expect([prev.length, prev[0], prev[6]]).toEqual([7, "2026-07-25", "2026-07-31"]);
     expect(getPreviousDateKeys(7, "Asia/Seoul", now)[6]).toBe("2026-08-01");
+  });
+});
+
+describe("사람 세기", () => {
+  const seasons = [
+    { _id: "s1", year: "2026학년도", term: "1학기" },
+    { _id: "s2", year: "2026학년도", term: "2학기" },
+    { _id: "s0", year: "2025학년도", term: "2학기" },
+  ];
+  const student = (season, user, grade) => ({ season, user, grade, role: "student" });
+  const registrations = [
+    student("s2", "a", "2학년"),
+    student("s1", "a", "1"),
+    student("s0", "b", "1학년"),
+    student("s1", "b", "2"),
+    student("s1", "c", ""),
+    { season: "s1", user: "t", role: "teacher" },
+    { season: "s2", user: "t", role: "teacher" },
+  ];
+
+  test("두 학기에 등록된 사람도 한 번만 센다", () => {
+    expect(countStudentsAndTeachers(registrations)).toEqual({ totalStudents: 3, totalTeachers: 1 });
+    expect(countStudentsAndTeachers([])).toEqual({ totalStudents: 0, totalTeachers: 0 });
+  });
+
+  test("학년은 가장 나중 학기의 것으로 세어, 더하면 학생 수와 같다", () => {
+    expect(countStudentsByGrade(registrations, seasons)).toEqual([
+      { grade: "2", count: 2 },
+      { grade: "", count: 1 },
+    ]);
   });
 });
 

@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-8cec2096e0627b95 -->
+<!-- guide-source-ko: sha256-0df1dca65aa05acc -->
 # Season management
 
 A season is one term of the school year, the place where people, subjects, classrooms, and forms meet. If even one of them is missing, the next person's work stops. This document covers preparing and activating your first season, and copying a past season to move on to the next.
@@ -309,7 +309,7 @@ People choose a season at the top of the screen and move between them. Whether t
 |---|---|---|
 | People's screens | They choose the past season and look back at its courses and evaluations. | It disappears from the list at the top. Not even admins can choose it. |
 | Moving to the new season | Each person has to choose the new season at the top. | They are moved to the new season the next time they open Altsis. |
-| Dashboard | The student counts of both seasons are added together. | Only this season's students are counted. |
+| Dashboard | Counts each student and teacher in the two seasons once. Courses and enrollments are added together. | Only this season is counted. |
 
 This is what we suggest. Close all the permissions, and keep only the one season just before this one active, because new homeroom teachers will need to read last year's evaluations. Deactivate the older ones. Press “Deactivate” in “Basic info” in the season window, and if you need the season again, bring it back at any time with “Activate”. Nothing is deleted.
 
