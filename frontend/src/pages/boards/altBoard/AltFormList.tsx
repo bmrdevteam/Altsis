@@ -742,6 +742,7 @@ const AltFormList = ({
                 type="button"
                 className={style.formCardIconBtn}
                 title={t("activity.more")}
+                aria-expanded={actionMenu === form._id}
                 onClick={() => {
                   setActionMenu(actionMenu === form._id ? null : form._id);
                 }}
@@ -751,7 +752,8 @@ const AltFormList = ({
               {actionMenu === form._id && (
                 <div className={style.formActionMenu}>
                   {onCopyFormLink && (
-                    <div
+                    <button
+                      type="button"
                       className={style.formActionItem}
                       onClick={(e) => {
                         e.stopPropagation();
@@ -761,10 +763,11 @@ const AltFormList = ({
                     >
                       <Svg type="link" width="16px" height="16px" />
                       {t("activity.copyLink")}
-                    </div>
+                    </button>
                   )}
                   {canGuest && canEditForm && !form.isDraft && !form.settings?.directInputMode && (
-                    <div
+                    <button
+                      type="button"
                       className={style.formActionItem}
                       onClick={(e) => {
                         e.stopPropagation();
@@ -774,9 +777,10 @@ const AltFormList = ({
                     >
                       <FormIcon name="ios_share" size={16} />
                       {i18n.t("forms:guest.title")}
-                    </div>
+                    </button>
                   )}
-                  <div
+                  <button
+                    type="button"
                     className={style.formActionItem}
                     onClick={(e) => {
                       e.stopPropagation();
@@ -785,8 +789,9 @@ const AltFormList = ({
                   >
                     <Svg type="download" width="16px" height="16px" />
                     {t("activity.download")}
-                  </div>
-                  <div
+                  </button>
+                  <button
+                    type="button"
                     className={style.formActionItem}
                     onClick={(e) => {
                       e.stopPropagation();
@@ -795,9 +800,10 @@ const AltFormList = ({
                   >
                     <Svg type="copy" width="16px" height="16px" />
                     {t("activity.duplicate")}
-                  </div>
+                  </button>
                   {canEditForm && (
-                    <div
+                    <button
+                      type="button"
                       className={style.formActionItem}
                       onClick={(e) => {
                         e.stopPropagation();
@@ -807,10 +813,11 @@ const AltFormList = ({
                     >
                       <Svg type="article" width="16px" height="16px" />
                       {t("activity.saveAsTemplate")}
-                    </div>
+                    </button>
                   )}
                   {hasPreRegFields(form) && (
-                    <div
+                    <button
+                      type="button"
                       className={style.formActionItem}
                       onClick={(e) => {
                         e.stopPropagation();
@@ -820,11 +827,12 @@ const AltFormList = ({
                     >
                       <Svg type="grid" width="16px" height="16px" />
                       {t("activity.combos")}
-                    </div>
+                    </button>
                   )}
                   {form.isDraft ? (
                     <>
-                      <div
+                      <button
+                        type="button"
                         className={style.formActionItem}
                         onClick={async (e) => {
                           e.stopPropagation();
@@ -843,8 +851,9 @@ const AltFormList = ({
                       >
                         <Svg type="unarchive" width="16px" height="16px" />
                         {t("activity.publish")}
-                      </div>
-                      <div
+                      </button>
+                      <button
+                        type="button"
                         className={`${style.formActionItem} ${style.formActionItemDanger}`}
                         onClick={(e) => {
                           e.stopPropagation();
@@ -854,10 +863,11 @@ const AltFormList = ({
                       >
                         <Svg type="trash" width="16px" height="16px" />
                         {t("activity.delete")}
-                      </div>
+                      </button>
                     </>
                   ) : (
-                    <div
+                    <button
+                      type="button"
                       className={style.formActionItem}
                       onClick={async (e) => {
                         e.stopPropagation();
@@ -875,7 +885,7 @@ const AltFormList = ({
                     >
                       <Svg type="archive" width="16px" height="16px" />
                       {t("activity.unpublish")}
-                    </div>
+                    </button>
                   )}
                 </div>
               )}
