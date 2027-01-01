@@ -14,6 +14,7 @@ import {
   ChatFile,
 } from "../models/index.js";
 import { boardAccess } from "../services/boardAccess.js";
+import { isMaker } from "../services/duty.js";
 import { boardRoster } from "../services/parentRoster.js";
 import {
   getOrCreateBoardChatRoom,
@@ -361,7 +362,7 @@ export const removeBoardChatRoomParticipant = async (req, res) => {
 
     const targetUserId = req.params.userId;
     const isSelf = targetUserId === req.user._id.toString();
-    const isCreator = room.creator?.toString() === req.user._id.toString();
+    const isCreator = isMaker(req.user, room.creator);
     const canManage = canManageBoardChatRooms(board, req.user) || isCreator;
 
     if (!isSelf && !canManage) {
