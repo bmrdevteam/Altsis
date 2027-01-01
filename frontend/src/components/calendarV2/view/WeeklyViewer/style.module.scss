@@ -158,7 +158,8 @@
           position: absolute;
           left: 0;
           width: 100%;
-          height: 1px;
+          /* 시간 줄의 선(고대비는 2px 검정)보다 얇으면 정각 앞뒤에 그 선에 묻혀 검게 보인다 */
+          height: 2px;
           background-color: var(--current-time-color);
           pointer-events: none;
         }

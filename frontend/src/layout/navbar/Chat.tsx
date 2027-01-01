@@ -19,7 +19,8 @@ import { directRoomStub, findDirectRoom } from "./chatWindow/directRoom";
 import { closeReadChatTray } from "utils/pushTray";
 import { useResumeRefresh } from "utils/resumeRefresh";
 import { useSocketReconnect } from "./chatUi/useSocketReconnect";
-import useNavbarPanel from "./useNavbarPanel";
+import useMediaQuery from "hooks/useMediaQuery";
+import useNavbarPanel, { useNavbarPanelOpen } from "./useNavbarPanel";
 import { boardBadgeTotal, isQuietNewMessage } from "pages/boards/altBoard/boardChatWorkspace";
 
 /** 목록에 아직 없는 보드 채팅방 (보드 화면이 알려 준 id만으로 연다) */
@@ -307,11 +308,17 @@ const Chat = () => {
     setChatWindowActive(false);
     if (!options?.skipReload) loadRooms();
   };
-  // 크게 연 메시지 위에서는 보고 있는 방을 Alter에게 물을 수 있게 남는다.
+  // 크게 연 메시지는 보고 있는 방을 Alter에게 물을 수 있게 그 옆에 남는다. 두 창이 나란히 설 너비가 없으면 하나만 연다.
   const chatIsWideRef = useRef(false);
+  const alterOpen = useNavbarPanelOpen("alter");
+  const fitsBoth = useMediaQuery("(min-width: 1100px)");
   useNavbarPanel("chat", chatWindowActive, (opener) => {
-    if (opener !== "alter" || !chatIsWideRef.current) closePanel();
+    if (opener !== "alter" || !chatIsWideRef.current || !fitsBoth) closePanel();
   });
+  useEffect(() => {
+    if (!fitsBoth && alterOpen && chatWindowActive) closePanel();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 나란히 둔 채 브라우저 창을 좁혔을 때만
+  }, [fitsBoth]);
 
   const handleChatIconClick = () => {
     openDirectSeqRef.current += 1;
@@ -352,6 +359,7 @@ const Chat = () => {
           key={panelOpen.key}
           initialFullscreen={panelOpen.fullscreen}
           beside={panelOpen.beside}
+          besideAlter={alterOpen}
           boardRoom={selectedBoardRoom}
           onBoardRoomSelect={setSelectedBoardRoom}
           room={selectedRoom}

@@ -336,7 +336,17 @@
     position: sticky;
     left: 0;
     background: var(--background-color);
-    box-shadow: 1px 0 0 var(--accent-4);
+
+    /* 밑으로 지나가는 칸과의 경계. 표와 같은 선이라 고대비에서도 같은 굵기다 */
+    &::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 100%;
+      border-left: var(--border-default);
+      pointer-events: none;
+    }
   }
 
   .header .sticky {

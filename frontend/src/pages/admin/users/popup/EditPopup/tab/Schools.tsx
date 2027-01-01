@@ -57,16 +57,13 @@ function Schools(props: Props) {
     { _id: string; schoolId: string; schoolName: string }[]
   >([]);
   const selectedSIDRef = useRef<string>("");
-  const schoolsRef = useRef(props.user.schools || []);
-  const saveChainRef = useRef(Promise.resolve());
+  const [isSaving, setIsSaving] = useState<boolean>(false);
   const [newAsManager, setNewAsManager] = useState<boolean>(
     props.user?.auth === "manager"
   );
 
-  const membershipRows = (props.user.schools || []).map((s: any) => ({
-    ...s,
-    isSchoolMgr: resolveSchoolAuth(s.schoolAuth, props.user.auth) === "manager",
-  }));
+  const isManagerOf = (membership: any) =>
+    resolveSchoolAuth(membership.schoolAuth, props.user.auth) === "manager";
 
   const onClickAddHandler = async () => {
     try {
@@ -80,7 +77,6 @@ function Schools(props: Props) {
       });
 
       alert(SUCCESS_MESSAGE);
-      schoolsRef.current = schools;
       props.user.schools = schools;
       props.setUser(props.user);
       setRefresh(true);
@@ -96,7 +92,6 @@ function Schools(props: Props) {
         query: { sid },
       });
       alert(SUCCESS_MESSAGE);
-      schoolsRef.current = schools;
       props.user.schools = schools;
       props.setUser(props.user);
       setRefresh(true);
@@ -105,41 +100,25 @@ function Schools(props: Props) {
     }
   };
 
-  const onToggleSchoolManager = (rows: any[]) => {
-    saveChainRef.current = saveChainRef.current
-      .catch(() => undefined)
-      .then(async () => {
-        for (const row of rows) {
-          const want: "manager" | "member" = row.isSchoolMgr
-            ? "manager"
-            : "member";
-          const current = (schoolsRef.current || []).find(
-            (s: any) => String(s.school) === String(row.school)
-          );
-          const currentAuth = resolveSchoolAuth(
-            current?.schoolAuth,
-            props.user.auth
-          );
-          if (want === currentAuth) continue;
-          try {
-            const { schools } = await UserAPI.UUserSchool({
-              params: { uid: props.user._id },
-              data: { sid: String(row.school), schoolAuth: want },
-            });
-            schoolsRef.current = schools;
-            props.user.schools = schools;
-            props.setUser({ ...props.user, schools });
-          } catch (err: any) {
-            ALERT_ERROR(err);
-            setRefresh(true);
-          }
-        }
+  /** 학교 관리자 권한을 주거나 뺀다. 권한이라 누르는 순간 저장하지 않고 묻는다(계정 등급과 같게) */
+  const onToggleSchoolManager = async (membership: any, on: boolean) => {
+    const name = props.user.userName || i18n.t("admin:users.edit.thisUser");
+    const question = on ? "admin:users.edit.managerOnConfirm" : "admin:users.edit.managerOffConfirm";
+    if (!window.confirm(i18n.t(question, { name, school: membership.schoolName }))) return;
+    setIsSaving(true);
+    try {
+      const { schools } = await UserAPI.UUserSchool({
+        params: { uid: props.user._id },
+        data: { sid: String(membership.school), schoolAuth: on ? "manager" : "member" },
       });
+      alert(SUCCESS_MESSAGE);
+      props.setUser({ ...props.user, schools });
+    } catch (err: any) {
+      ALERT_ERROR(err);
+    } finally {
+      setIsSaving(false);
+    }
   };
-
-  useEffect(() => {
-    schoolsRef.current = props.user.schools || [];
-  }, [props.user._id]);
 
   useEffect(() => {
     if (isLoading) {
@@ -195,8 +174,7 @@ function Schools(props: Props) {
         <div style={{ marginTop: "12px" }}>
           <Table
             type="object-array"
-            data={membershipRows}
-            onChange={onToggleSchoolManager}
+            data={props.user.schools || []}
             header={[
               {
                 text: "No",
@@ -224,8 +202,16 @@ function Schools(props: Props) {
               },
               {
                 text: i18n.t("admin:c.schoolAdmin"),
-                key: "isSchoolMgr",
-                type: "toggle",
+                key: "schoolAuth",
+                type: "text",
+                render: (_auth, row) => (
+                  <ToggleSwitch
+                    ariaLabel={`${row.schoolName} ${i18n.t("admin:c.schoolAdmin")}`}
+                    checked={isManagerOf(row)}
+                    disabled={isSaving}
+                    onChange={(on) => onToggleSchoolManager(row, on)}
+                  />
+                ),
                 textAlign: "center",
                 width: "120px",
               },

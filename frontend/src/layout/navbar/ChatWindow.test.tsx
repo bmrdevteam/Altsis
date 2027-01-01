@@ -2,6 +2,7 @@ import "i18n";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { TChatMessage, TChatRoom } from "types/chat";
 import ChatWindow from "./ChatWindow";
+import { setStorageAccount } from "utils/accountStorage";
 import { directRoomStub } from "./chatWindow/directRoom";
 
 const me = { _id: "me", userId: "mina", userName: "미나" };
@@ -47,11 +48,12 @@ const message = (id: string, sender: typeof me, content: string, minute: number)
   } as unknown as TChatMessage);
 const them = { _id: "joon", userId: "joon", userName: "준" };
 
+const onClose = jest.fn();
 const show = (opened: TChatRoom, onRoomSelect = jest.fn(), isWideRef = { current: false }) => {
   const props = {
     rooms: opened._id ? [opened] : [],
     onBoardRoomSelect: jest.fn(),
-    onClose: jest.fn(),
+    onClose,
     onRoomSelect,
     onNewChatCreated: jest.fn(),
     onRoomLeft: jest.fn(),
@@ -163,4 +165,27 @@ test("where the unread count changes inside a row, both counts are shown", async
   await screen.findByText("둘째 글");
   const unreadOn = (id: string) => document.querySelector(`#board-chat-msg-${id} .unreadCount`)?.textContent;
   expect(["a", "b"].map(unreadOn)).toEqual(["1", "2"]);
+});
+
+test("Esc는 안에서 열린 것부터 하나씩 닫고, 창을 닫아도 쓰던 글은 남는다", async () => {
+  setStorageAccount("me");
+  onClose.mockClear();
+  mockAPI.RChatMessages.mockResolvedValue({ messages: [message("a", them, "안녕", 1)] });
+  const { unmount } = show(room());
+  const escape = () => fireEvent.keyDown(document.body, { key: "Escape" });
+  await screen.findByText("안녕");
+  fireEvent.click(screen.getByRole("button", { name: "전체 화면으로 보기" }));
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: "쓰던 글" } });
+  fireEvent.click(screen.getByRole("button", { name: "메시지 메뉴" }));
+  escape();
+  expect(screen.getByRole("button", { name: "메시지 메뉴" })).toHaveAttribute("aria-expanded", "false");
+  expect(screen.getByRole("button", { name: "전체 화면 끝내기" })).toBeTruthy();
+  escape();
+  expect(screen.getByRole("button", { name: "전체 화면으로 보기" })).toBeTruthy();
+  expect(onClose).not.toHaveBeenCalled();
+  escape();
+  expect(onClose).toHaveBeenCalledTimes(1);
+  unmount();
+  show(room());
+  expect(await screen.findByDisplayValue("쓰던 글")).toBeTruthy();
 });

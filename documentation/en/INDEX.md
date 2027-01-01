@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-a500aa4e2438c5e3 -->
+<!-- guide-source-ko: sha256-8347b1a130a222c9 -->
 <p align="center">
   <img width="100px" src="https://github.com/user-attachments/assets/5ca2ed76-8aca-400c-900e-97d065690102" alt="Altsis Logo" />
   <h1 align="center">Altsis Documentation</h1>

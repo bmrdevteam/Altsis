@@ -191,6 +191,7 @@ const ThemeSettings = () => {
             }`}
             onClick={() => handlePresetSelect(opt.mode)}
             type="button"
+            aria-pressed={theme === opt.mode}
           >
             <div
               className={`${themeStyle.preview} ${

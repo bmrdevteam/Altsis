@@ -76,7 +76,9 @@ const BoardChatSearchPanel = ({ boardId, roomId, messages: loaded, onJump, onClo
           maxLength={50}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Escape") onClose();
+            if (e.key !== "Escape") return;
+            e.preventDefault(); // 이 칸이 받았다: 메시지 창까지 닫히지 않는다
+            onClose();
           }}
           placeholder={t("chat.search.placeholder")}
           aria-label={t("chat.search.placeholder")}

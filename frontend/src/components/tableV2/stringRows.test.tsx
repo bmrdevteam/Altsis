@@ -14,3 +14,8 @@ test.each([[["101"]], [["101", "102"]]])("저장이 막히면 표는 저장된 �
   rerender(table([...saved]));
   expect(screen.getAllByText("삭제")).toHaveLength(saved.length);
 });
+
+test("새 줄의 입력 칸은 열 이름으로 읽힌다", () => {
+  render(<Table type="string-array" data={["101"]} header={[{ text: "강의실", key: "0", type: "text" }, { text: "수정", type: "rowEdit" }]} />);
+  expect(screen.getByRole("textbox", { name: "강의실" })).toBeTruthy();
+});

@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { TAlterSkillId } from "contexts/alterContext";
 import AlterStrip from "./AlterStrip";
 import { skillName } from "./draftLabels";
@@ -76,7 +76,7 @@ describe("입력 상자 안의 단추들", () => {
     setup();
     const button = screen.getByRole("button", { name: "챗봇" });
     fireEvent.click(button);
-    act(() => void document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
+    fireEvent.keyDown(document.body, { key: "Escape" });
     expect(names()).toEqual([]);
     expect(button).toHaveFocus();
     fireEvent.click(button);

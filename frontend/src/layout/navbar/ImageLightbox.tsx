@@ -1,5 +1,5 @@
 import i18n from "i18n";
-import { useEffect } from "react";
+import useEscapeLayer from "components/popup/useEscapeLayer";
 import Svg from "assets/svg/Svg";
 import style from "./chat.module.scss";
 import ChatPortal from "./chatUi/ChatPortal";
@@ -10,14 +10,7 @@ type Props = {
 };
 
 const ImageLightbox = ({ imageUrl, onClose }: Props) => {
-  // ESC key to close
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onClose]);
+  useEscapeLayer(onClose);
 
   return (
     <ChatPortal>

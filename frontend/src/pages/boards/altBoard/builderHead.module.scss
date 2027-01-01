@@ -1,0 +1,47 @@
+/* 활동 편집의 머리 줄: 문항을 쓰는 동안에도 저장·공개를 누를 수 있게 화면 위에 붙어 있다 */
+.head {
+  position: sticky;
+  z-index: 6;
+  top: var(--stick-top, 0px);
+  border-bottom: var(--border-default);
+  background: var(--background-color);
+
+  &.head {
+    padding-block: 8px;
+  }
+}
+
+/* 새 디자인: 뒤로 · 상태 | 삭제 · 저장 · 공개. 고른 항목의 테두리 빛까지 덮게 양옆으로 조금 넓힌다 */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 -8px 12px;
+  padding: 8px;
+
+  .actions {
+    margin-left: auto;
+  }
+
+  @media (max-width: 480px) {
+    .actions svg {
+      display: none;
+    }
+  }
+}
+
+/* 뒤로 단추의 바깥 여백(altBoard.module.scss .rendererCardBack)은 제목 위 줄에 맞춘 것이라 여기서는 뺀다 */
+:global(:root) .row button.back {
+  margin: 0;
+}
+
+/* 머리 줄 아래에서 함께 붙거나 그리로 구르는 것들은 그 높이만큼 내려선다 */
+.under {
+  --builder-stick: calc(var(--stick-top, 0px) + 72px);
+  scroll-margin-top: 72px;
+
+  [data-settings-section] {
+    scroll-margin-top: 72px;
+  }
+}

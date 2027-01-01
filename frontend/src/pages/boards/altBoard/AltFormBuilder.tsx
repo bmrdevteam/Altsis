@@ -20,6 +20,7 @@ import i18n from "i18n";
 import UserTextTrans from "i18n/UserTextTrans";
 import { weekdayLabel } from "i18n/format";
 import style from "./altBoard.module.scss";
+import head from "./builderHead.module.scss";
 import { TBoard, TBoardMembers, TMemberUser } from "types/board";
 import {
   TActivityOutput,
@@ -2787,7 +2788,7 @@ const AltFormBuilder = ({
     </>
   );
 
-  // 저장·공개·삭제 (새 디자인: 문서 작성처럼 화면 아래 고정 줄에 둔다)
+  // 저장·공개·삭제: 화면 위에 붙어 있는 머리 줄에 둔다(builderHead.module.scss)
   const saveActions = source ? (
     source.bar && createPortal(source.saveButton({ onClick: () => handleSave("keep"), disabled: isSaving || !title.trim() }), source.bar)
   ) : (
@@ -2850,6 +2851,21 @@ const AltFormBuilder = ({
       {shortcutActions}
       {saveActions}
     </>
+  );
+  const modernHead = () => (
+    <div className={`${head.head} ${head.row}`}>
+      <button type="button" className={`${style.backBtn} ${style.rendererCardBack} ${head.back}`} onClick={leaveBuilder}
+        title={t("builder.header.back")}
+        aria-label={t("builder.header.back")}
+      >
+        <Svg type="chevronLeft" width="18px" height="18px" />
+        {t("builder.header.backLabel")}
+      </button>
+      {renderStatusBadge()}
+      <div className={`${style.builderSaveBar} ${head.actions}`} role="toolbar" aria-label={t("builder.action.save")}>
+        {saveActions}
+      </div>
+    </div>
   );
 
   const renderStatusBadge = (extraStyle?: CSSProperties) => !source && (
@@ -2967,9 +2983,8 @@ const AltFormBuilder = ({
 
   return (
     <div className={style.builderContainer}>
-      {/* Header — 새 디자인은 제목 카드 안으로 옮김 */}
-      {source ? saveActions : !isModernStyle && (
-        <div className={style.builderHeader}>
+      {source ? saveActions : isModernStyle ? modernHead() : (
+        <div className={`${style.builderHeader} ${head.head}`}>
           <div className={style.builderHeaderLeft}>
             <button type="button" className={style.backBtn} title={t("builder.header.back")} aria-label={t("builder.header.back")} onClick={leaveBuilder}>
               <Svg type="chevronLeft" width="20px" height="20px" />
@@ -2983,26 +2998,12 @@ const AltFormBuilder = ({
         </div>
       )}
 
-      <div className={style.builderBody} ref={builderBodyRef} style={builderTab === "output" ? { maxWidth: isModernStyle ? 1200 : 1130 } : undefined}>
+      <div className={`${style.builderBody} ${source ? "" : head.under}`} ref={builderBodyRef} style={builderTab === "output" ? { maxWidth: isModernStyle ? 1200 : 1130 } : undefined}>
         {isModernStyle && renderOutline()}
 
-        {/* Title Card — 새 디자인: 뒤로·상태·작업 단추를 카드 안에 */}
         <div className={`${style.gfCard} ${style.titleCard}`}>
-          {isModernStyle && !source && (
-            <div className={style.subPageBackRow}>
-              <button type="button" className={`${style.backBtn} ${style.rendererCardBack}`} onClick={leaveBuilder}
-                title={t("builder.header.back")}
-                aria-label={t("builder.header.back")}
-              >
-                <Svg type="chevronLeft" width="18px" height="18px" />
-                {t("builder.header.backLabel")}
-              </button>
-            </div>
-          )}
           <div className={style.titleCardBody}>
-            <span className={style.titleCardEyebrow}>
-              {isModernStyle ? renderStatusBadge() : t("builder.header.info")}
-            </span>
+            {!isModernStyle && <span className={style.titleCardEyebrow}>{t("builder.header.info")}</span>}
             <input
               className={style.gfTitleInput}
               placeholder={t("builder.header.titlePlaceholder")}
@@ -4266,15 +4267,6 @@ const AltFormBuilder = ({
               })}
             </div>
             {renderFloatingToolbar()}
-          </div>
-        )}
-        {isModernStyle && !source && (
-          <div
-            className={style.builderSaveBar}
-            role="toolbar"
-            aria-label={t("builder.action.save")}
-          >
-            {saveActions}
           </div>
         )}
       </div>

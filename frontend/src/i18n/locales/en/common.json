@@ -402,6 +402,7 @@
       "drag": "Drag to reorder",
       "dragDisabled": "Order cannot be changed while searching or sorting",
       "tryOther": "Try another word.",
+      "noResult": "No results",
       "clearSearch": "Clear search",
       "checkAll": "Select all"
     },

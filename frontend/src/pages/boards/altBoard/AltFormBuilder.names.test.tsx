@@ -35,6 +35,14 @@ test("첫 저장 뒤 「삭제」가 생겨도 「저장」·「공개」는 오
   await waitFor(() => expect(saveRow()).toEqual(["삭제", "저장", "공개"]));
 });
 
+test("저장·공개와 상태는 제목보다 위, 화면에 붙는 머리 줄에 있다", () => {
+  open();
+  const bar = screen.getByRole("toolbar", { name: "저장" }).parentElement as HTMLElement;
+  expect(bar).toHaveClass("head");
+  expect(within(bar).getByRole("button", { name: /활동/ })).toBeTruthy();
+  expect(bar.compareDocumentPosition(screen.getAllByRole("textbox")[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
 test("항목의 종류·입력자와 시작일·마감일 칸에 이름이 있다", () => {
   open();
   fireEvent.click(screen.getByRole("button", { name: "항목 추가" }));
