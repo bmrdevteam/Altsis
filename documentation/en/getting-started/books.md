@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-6a2fe80a40657b13 -->
+<!-- guide-source-ko: sha256-12bad1bda95ce8ab -->
 # Download the guide books
 
 Not everyone learns easily on a screen, so we also made the guide into books. They are all PDF files, and you are free to print and share them at your school.
@@ -9,8 +9,8 @@ You do not have to read them from the start. Open the chapter you need and follo
 
 | Book | What is inside | Pages | Read |
 |---|---|---|---|
-| Book 1, School Life | From courses and evaluation to boards, approvals, and Alter | 263 | [Read it here](/guide-books/guide-1-en.pdf) |
-| Book 2, Building a School | From opening a school to starting the first season | 215 | [Read it here](/guide-books/guide-2-en.pdf) |
+| Book 1, School Life | From courses and evaluation to boards, approvals, and Alter | 269 | [Read it here](/guide-books/guide-1-en.pdf) |
+| Book 2, Building a School | From opening a school to starting the first season | 224 | [Read it here](/guide-books/guide-2-en.pdf) |
 
 ## Printing them
 
