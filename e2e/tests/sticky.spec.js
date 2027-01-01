@@ -95,9 +95,6 @@ for (const [name, width, height] of SIZES) {
   test(`평가 표 ${name}`, async ({ openAs }) => {
     const page = await openAs(TEACHER);
     page.on("dialog", (dialog) => say("알림 창", dialog.message()));
-    page.on("response", async (response) => {
-      if (/api\/(enrollments|seasons|syllabuses)/.test(response.url())) say("응답", [response.status(), response.url(), (await response.text().catch(() => "")).slice(0, 700)]);
-    });
     await page.setViewportSize({ width, height });
     await page.goto(`${HOME}courses#mentoring`);
     await page.locator("#content table").getByText("1학기 문학").click();

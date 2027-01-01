@@ -157,6 +157,8 @@ const seedPeople = async ({ academyId, school, season, teacher, student, passwor
 };
 
 const EVALUATION_FORM = [
+  { label: "수행평가", type: "input", combineBy: "term", authOption: "editByTeacher", auth: { edit: { teacher: true, student: false }, view: { teacher: true, student: false } } },
+  { label: "세부 능력 및 특기 사항", type: "input", combineBy: "term", authOption: "editByTeacher", auth: { edit: { teacher: true, student: false }, view: { teacher: true, student: false } } },
   {
     label: "성취도",
     type: "select",
