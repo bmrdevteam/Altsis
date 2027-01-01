@@ -377,7 +377,8 @@
       "features": "기능",
       "usage": "현황",
       "manage": "관리"
-    }
+    },
+    "guest": "계정 없이 받기"
   },
   "dashboard": {
     "feature": {

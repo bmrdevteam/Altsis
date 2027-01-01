@@ -69,6 +69,7 @@ import Svg from "assets/svg/Svg";
 import { MarkdownEditor } from "components/markdown";
 import Button from "components/button/Button";
 import Popup from "components/popup/Popup";
+import GuestLinkButton from "./guest/GuestLinkButton";
 import AltSubmissionTracker from "./AltSubmissionTracker";
 import {
   WEEKDAY_LABELS_MON_FIRST,
@@ -2758,6 +2759,7 @@ const AltFormBuilder = ({
           <Svg type="link" width="20px" height="20px" />
         </button>
       )}
+      {currentFormId && !isDraft && !settings.directInputMode && <GuestLinkButton formId={currentFormId} className={style.formCardIconBtn} />}
       {currentFormId && onRespondForm && !isDraft && !settings.directInputMode && ( // 직접 입력은 응답을 받지 않는다(#2635)
         <button
           type="button"

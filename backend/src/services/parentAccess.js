@@ -152,6 +152,8 @@ const PATH_RULES = Object.freeze([
   { methods: ["POST"], pattern: /^\/files\/form$/ },
   // 외부 공유 링크: 로그인하지 않은 사람도 여는 주소다. 링크를 켜고 끄는 길은 열지 않는다.
   { methods: READ, pattern: /^\/shares\/open\// },
+  // 계정 없이 내는 링크와 접수증(services/guest). 마찬가지로 링크를 켜고 끄는 길은 열지 않는다.
+  { methods: ["GET", "POST", "PUT", "DELETE"], pattern: /^\/guests\/(open|receipt)\// },
 ]);
 
 export const PARENT_DENIED = Object.freeze({

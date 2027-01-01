@@ -117,6 +117,15 @@
     font-size: 21px;
   }
 
+  // 종이를 꽉 채운 표는 오른쪽 테두리가 반 픽셀 넘친다. 글의 폭은 그대로 두고 자르는 선만 2px 밖으로 민다
+  &.paper.paper :global(.tableWrapper) {
+    margin-right: -2px;
+  }
+
+  &.paper.paper > div {
+    overflow: visible; // 넓은 표는 표마다 스스로 넘긴다
+  }
+
   &.paper.paper :global(.ProseMirror table th) {
     text-align: center;
   }
@@ -177,6 +186,7 @@
 
       tbody {
         display: block;
+        padding-top: 1px; // 첫 줄의 위 테두리가 아래 margin-top에 잘리지 않게
       }
 
       tr {

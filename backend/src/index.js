@@ -6,6 +6,7 @@ import { migrateExistingPostsToPublic } from "./migrations/postVisibilityPublic.
 import { migrateSeasonAiToSchool } from "./migrations/migrateSeasonAiToSchool.js";
 import { migrateTemplatePublishRequests } from "./migrations/templatePublishRequests.js";
 import { startDriveCleanup } from "./services/drive/cleanup.js";
+import { startGuestErase } from "./services/guest/erase.js";
 import { startUsageLogJob } from "./services/usage/logJob.js";
 import { startUsageMeter } from "./services/usage/meter.js";
 import { startServiceKeys } from "./services/serviceKeys/store.js";
@@ -33,6 +34,7 @@ const startServer = async () => {
   setAlterScheduleTick(() => processDueAlterSchedules());
   await initializeScheduler();
   startDriveCleanup();
+  startGuestErase();
   startUsageMeter();
   startUsageLogJob();
   startServiceKeyNotices();

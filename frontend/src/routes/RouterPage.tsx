@@ -83,6 +83,8 @@ import GuidePlace from "pages/altsis/GuidePlace";
 import StylePreview from "pages/stylePreview/StylePreview";
 import AcademySite from "pages/share/AcademySite";
 import SharedDocument from "pages/share/SharedDocument";
+import GuestForm from "pages/guest/GuestForm";
+import GuestReceipt from "pages/guest/GuestReceipt";
 import SharedSite from "pages/share/SharedSite";
 import PublicAltApp from "pages/boards/altBoard/altApp/PublicAltApp";
 import SharedAlterApp from "pages/alterApps/SharedAlterApp";
@@ -166,6 +168,8 @@ function RouterPage() {
             <Route path="apps/p/:token" element={<PublicAltApp />} />
             <Route path="share/:token" element={<SharedSite />} />
             <Route path="share/:academyId/:secret" element={<SharedDocument />} />
+            <Route path="apply/:academyId/:secret" element={<GuestForm />} />
+            <Route path="apply/receipt/:academyId/:secret" element={<GuestReceipt />} />
             <Route path="guide" element={<GuidePlace />} />
             {/* 「guide/*」만 두면 /guide/learn이 아래 :academyId/:schoolId의 첫 화면으로 읽힌다 */}
             <Route path="guide/:page" element={<GuidePlace />} />

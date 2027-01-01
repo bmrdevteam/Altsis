@@ -1611,9 +1611,47 @@
       "school": "학교 이름",
       "submittedAt": "낸 날",
       "title": "제목",
-      "addressee": "{{school}}장 귀하"
+      "addressee": "{{school}}장 귀하",
+      "receipt": "접수증",
+      "receiptNo": "접수번호",
+      "receivedAt": "접수한 날",
+      "receiptOf": "제목",
+      "issuer": "{{school}}장"
     },
     "sumOf": "{{label}} 합계",
     "addSum": "합계 넣기"
+  },
+  "guest": {
+    "title": "계정 없이 받기",
+    "keep": "보관 기간",
+    "purpose": "수집 목적",
+    "monthsOne": "마감 뒤 {{n}}개월",
+    "monthsMany": "마감 뒤 {{n}}개월",
+    "leftOut": "밖에서는 보이지 않는 문항: {{labels}}",
+    "choose": "고르세요",
+    "full": "마감",
+    "left": "{{n}}자리",
+    "required": "필수",
+    "removeDay": "{{day}} 빼기",
+    "submit": "제출",
+    "cannotOpen": "열 수 없는 주소입니다.",
+    "before": "아직 받지 않습니다.",
+    "closed": "마감했습니다.",
+    "missing": "「{{label}}」에 답해 주세요.",
+    "agreeFirst": "개인정보 수집과 이용에 동의해 주세요.",
+    "consent": {
+      "title": "개인정보 수집과 이용",
+      "items": "수집 항목",
+      "until": "{{day}}까지 보관한 뒤 지웁니다.",
+      "refuse": "동의하지 않아도 되지만, 그러면 제출할 수 없습니다. 만 14세 미만이면 보호자가 동의하고 제출해 주세요.",
+      "agree": "동의합니다."
+    },
+    "copy": "접수증 링크 복사",
+    "copied": "복사됨",
+    "edit": "고치기",
+    "cancel": "제출 취소",
+    "cancelConfirm": "제출한 내용을 지울까요? 되돌릴 수 없습니다.",
+    "cancelled": "제출을 취소하고 내용을 지웠습니다.",
+    "receiptNote": "접수번호 {{n}} · 이 주소로 다시 볼 수 있습니다. {{day}}까지 보관합니다."
   }
 }

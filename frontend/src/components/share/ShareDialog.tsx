@@ -7,68 +7,12 @@ import ToggleSwitch from "components/toggleSwitch/ToggleSwitch";
 import { useAuthMaybe } from "contexts/authContext";
 import { ALERT_ERROR } from "hooks/useAPIv2";
 import { ShareAPI, TShare, TShareKind } from "hooks/useShareAPI";
-import { formatDayWith } from "i18n/format";
-import { addDays, todayKey } from "i18n/schoolTime";
 // 홈페이지의 공유 창과 같은 모양을 쓴다
 import frame from "pages/boards/postMode/postMode.module.scss";
 import SchoolSwitch from "./SchoolSwitch";
-import style from "./share.module.scss";
+import UntilField from "./UntilField";
 
 type Props = { kind: TShareKind; id: string; /** 내 드라이브의 파일이 어느 학교의 것으로 보일지 */ school?: string; onClose: () => void };
-
-/** 고르기 목록의 날(오늘부터) */
-const DAYS_AHEAD = [7, 30, 90];
-const NO_LIMIT = "none";
-const PICK = "pick";
-
-const dayText = (key: string): string => {
-  const [year, month, day] = key.split("-").map(Number);
-  const sameYear = key.slice(0, 4) === todayKey().slice(0, 4);
-  return i18n.t("boards:shareOut.until", { day: formatDayWith({ year, month, day }, { ...(sameYear ? {} : { year: "numeric" }), month: "long", day: "numeric" }) });
-};
-
-const UntilField = ({ until, onChange }: { until: string | null; onChange: (until: string | null) => void }) => {
-  const [picking, setPicking] = useState(false);
-  const label = i18n.t("boards:shareOut.limit");
-  const ahead = DAYS_AHEAD.map((days) => addDays(todayKey(), days)).filter((day): day is string => Boolean(day));
-  const days = (until && !ahead.includes(until) ? [until, ...ahead] : ahead).sort();
-
-  if (picking) {
-    return (
-      <input
-        type="date"
-        className={style.field}
-        aria-label={label}
-        autoFocus
-        min={todayKey()}
-        defaultValue={until ?? ""}
-        onBlur={({ target }) => {
-          setPicking(false);
-          if (target.value && target.value !== until && target.value >= todayKey()) onChange(target.value);
-        }}
-      />
-    );
-  }
-  return (
-    <select
-      className={style.field}
-      aria-label={label}
-      value={until ?? NO_LIMIT}
-      onChange={({ target }) => {
-        if (target.value === PICK) setPicking(true);
-        else onChange(target.value === NO_LIMIT ? null : target.value);
-      }}
-    >
-      {days.map((day) => (
-        <option key={day} value={day}>
-          {dayText(day)}
-        </option>
-      ))}
-      <option value={PICK}>{i18n.t("boards:shareOut.pickDay")}</option>
-      <option value={NO_LIMIT}>{i18n.t("boards:shareOut.noLimit")}</option>
-    </select>
-  );
-};
 
 const ShareDialog = ({ kind, id, school, onClose }: Props) => {
   const target = useMemo(() => ({ kind, id, school }), [kind, id, school]);
@@ -122,7 +66,7 @@ const ShareDialog = ({ kind, id, school, onClose }: Props) => {
   return (
     <Popup title={title} setState={onClose} closeBtn style={{ maxWidth: "440px", width: "100%" }}>
       <div className={frame.choices} role="dialog" aria-label={title} aria-busy={(!share && !isOff) || busy}>
-        {isOff && <SchoolSwitch />}
+        {isOff && <SchoolSwitch flag="shareEnabled" />}
         {share && !link && (
           <Button disabled={busy} onClick={() => change(() => ShareAPI.UShare(target))}>
             {i18n.t("editor:share.open")}

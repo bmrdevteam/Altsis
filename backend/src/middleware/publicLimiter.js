@@ -11,3 +11,12 @@ export const publicSiteLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
 });
+
+/** 계정 없이 내는 응답(services/guest). 설명회장처럼 여러 사람이 같은 주소(IP)로 낼 수 있어 그만큼은 둔다. */
+export const guestWriteLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: 60,
+  message: sentence("tooManyRequests"),
+  standardHeaders: true,
+  legacyHeaders: false,
+});
