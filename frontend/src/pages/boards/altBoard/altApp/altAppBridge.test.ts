@@ -1,3 +1,4 @@
+import i18n from "i18n";
 import { CANVAS_IFRAME_SANDBOX } from "components/markdown/canvas/canvasModel";
 import { ALT_APP_IFRAME_SANDBOX, injectAltAppBridge, readAltAppRequest } from "./altAppBridge";
 
@@ -39,5 +40,13 @@ describe("alt app bridge", () => {
     expect(ALT_APP_IFRAME_SANDBOX).not.toContain("allow-same-origin");
     expect(ALT_APP_IFRAME_SANDBOX).toContain("allow-scripts");
     expect(ALT_APP_IFRAME_SANDBOX).toContain("allow-forms");
+  });
+
+  test("영어 화면에서는 앱이 받는 실패 글도 영어다", async () => {
+    await i18n.changeLanguage("en");
+    const html = injectAltAppBridge("<html><body></body></html>", token);
+    await i18n.changeLanguage("ko");
+    expect(html).toContain('new Error("No response. Please try again.")');
+    expect(html).not.toMatch(/[가-힣]/);
   });
 });

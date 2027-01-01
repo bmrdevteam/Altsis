@@ -121,7 +121,6 @@
       "frontend/src/functions/functions.ts": "*",
       "frontend/src/pages/admin/users/parentAccount.ts": "*",
       "frontend/src/pages/alterLibrary/libraryDefaults.ts": "*",
-      "frontend/src/pages/boards/altBoard/altApp/altAppBridge.ts": "*",
       "frontend/src/pages/boards/altBoard/boardChatWorkspace.ts": "*",
       "frontend/src/pages/boards/altBoard/timetableFieldHints.ts": "*",
       "frontend/src/pages/boards/altBoard/weekdaySchedule.ts": "*",
