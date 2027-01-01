@@ -35,6 +35,7 @@ import { useAuth } from "contexts/authContext";
 
 // components
 import Popup from "components/popup/Popup";
+import { PanelButton } from "components/panel/Panel";
 import Table from "components/tableV2/Table";
 
 import _ from "lodash";
@@ -102,10 +103,10 @@ const EnrollBulkPopup = (props: Props) => {
         closeBtn
         title={i18n.t("courses:bulk.pickTitle")}
         contentScroll
-        footer={
-          <Button type="ghost" onClick={onClickSubmitHandler}>
+        headActions={
+          <PanelButton kind="primary" onClick={onClickSubmitHandler}>
             {i18n.t("courses:bulk.invite")}
-          </Button>
+          </PanelButton>
         }
       >
         <Table

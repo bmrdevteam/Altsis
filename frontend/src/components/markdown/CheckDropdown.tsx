@@ -1,6 +1,7 @@
 import i18n from "i18n";
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { Editor } from "@tiptap/react";
+import { useDropdownClose } from "./hooks/useDropdownClose";
 import { useKeepInView } from "./hooks/useKeepInView";
 import style from "./markdown.module.scss";
 
@@ -12,16 +13,7 @@ type Props = {
 const CheckDropdown = ({ editor, onClose }: Props) => {
   const ref = useRef<HTMLDivElement>(null);
   useKeepInView(ref);
-
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
-        onClose();
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [onClose]);
+  useDropdownClose(ref, onClose);
 
   return (
     <div

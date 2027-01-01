@@ -314,10 +314,7 @@
     "create": "Create",
     "scopeSeasonOnly": "This season only",
     "seasonNote": "Only people registered in {{season}} can use it. The scope cannot be changed after creation.",
-    "allNote": "A board that carries on across seasons. Who can see it is set by members.",
-    "viewDefault": "The default is Table (card list).",
-    "coverOptional": "Cover (optional)",
-    "coverNote": "If you do not pick a background color, one is chosen from the board name."
+    "coverOptional": "Cover (optional)"
   },
   "duplicate": {
     "pickFirst": "Select a course in the list, then press Link.",

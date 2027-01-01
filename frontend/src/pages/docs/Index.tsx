@@ -57,6 +57,7 @@ function Docs() {
   const [tab, setTab] = useState<TDocTab>(() => docTabAsked(location) || "live");
   const [approvalCount, setApprovalCount] = useState(0);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [issueShown, setIssueShown] = useState(false);
   const [requestOpen, setRequestOpen] = useState(false);
   const [issueSetupOpen, setIssueSetupOpen] = useState(false);
   const [numberOpen, setNumberOpen] = useState(false);
@@ -229,6 +230,7 @@ function Docs() {
           me={currentUser?.userId || ""}
           refreshKey={refreshKey}
           paperClassName={style.paper}
+          onShown={setIssueShown}
         />
       ) : null;
     }
@@ -288,7 +290,7 @@ function Docs() {
               {!noForms && <DocFormPick forms={displayForms} selected={formData?._id} onSelect={loadForm} />}
               <div className={style.actions}>
                 {canPrint && (
-                  <button type="button" className={style.actBtn} disabled={!rid} onClick={() => window.print()}>
+                  <button type="button" className={style.actBtn} disabled={!rid || (shownTab === "issued" && !issueShown)} onClick={() => window.print()}>
                     <Svg type={"print"} />
                     <span>{i18n.t("pages:docs.print")}</span>
                   </button>

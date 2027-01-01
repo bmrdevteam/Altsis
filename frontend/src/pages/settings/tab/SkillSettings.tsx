@@ -37,6 +37,7 @@ import {
   toggleSkillTool,
 } from "./skillSettingsModel";
 import useDraftSwitch from "hooks/useDraftSwitch";
+import FormCardHead from "./FormCardHead";
 
 const errorMessage = messageFromResponseOrError;
 
@@ -288,7 +289,32 @@ const SkillSettings = () => {
       ) : null}
 
       <div className={style.routine_card}>
-        <div className={style.container_subtitle}>{editing ? i18n.t("settings:skill.editTitle") : i18n.t("settings:skill.newTitle")}</div>
+        <FormCardHead title={editing ? i18n.t("settings:skill.editTitle") : i18n.t("settings:skill.newTitle")}>
+          <button type="button" className={style.btn_primary} onClick={save} disabled={busy}>
+            {i18n.t("settings:act.save")}
+          </button>
+          {editing ? (
+            <button type="button" onClick={reset}>
+              {i18n.t("settings:act.cancel")}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => importInput.current?.click()}
+              disabled={busy || tools.length === 0}
+            >
+              {i18n.t("settings:skill.import")}
+            </button>
+          )}
+          <input
+            ref={importInput}
+            type="file"
+            accept="application/json,.json"
+            hidden
+            aria-label={i18n.t("settings:skill.fileAria")}
+            onChange={(e) => void importSkill(e)}
+          />
+        </FormCardHead>
         <label className={style.routine_label}>
           {i18n.t("settings:skill.name")}
           <input
@@ -356,32 +382,6 @@ const SkillSettings = () => {
             </select>
           </label>
         ) : null}
-        <div className={style.routine_actions}>
-          <button type="button" className={style.btn_primary} onClick={save} disabled={busy}>
-            {i18n.t("settings:act.save")}
-          </button>
-          {editing ? (
-            <button type="button" onClick={reset}>
-              {i18n.t("settings:act.cancel")}
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => importInput.current?.click()}
-              disabled={busy || tools.length === 0}
-            >
-              {i18n.t("settings:skill.import")}
-            </button>
-          )}
-          <input
-            ref={importInput}
-            type="file"
-            accept="application/json,.json"
-            hidden
-            aria-label={i18n.t("settings:skill.fileAria")}
-            onChange={(e) => void importSkill(e)}
-          />
-        </div>
         <p className={style.routine_help}>{i18n.t(limits.perUser === 1 ? "settings:skill.perUserOne" : "settings:skill.perUserMany", { n: limits.perUser })}</p>
       </div>
 

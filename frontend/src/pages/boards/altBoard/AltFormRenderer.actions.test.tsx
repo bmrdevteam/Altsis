@@ -282,3 +282,18 @@ describe("한 번만 내는 활동의 임시 저장", () => {
     expect(nav()).toHaveTextContent("1 / 2");
   });
 });
+
+test.each(["modern", "basic"])("응답 화면 머리에도 목록과 같은 남은 시간을 보인다(%s)", async (designStyle) => {
+  mockDesignStyle = designStyle;
+  mockRows = [];
+  mockForm = form({ closeAt: new Date(Date.now() + 25 * 60 * 60 * 1000).toISOString() });
+  await open();
+  expect(screen.getByText("마감 1일 남음")).toBeInTheDocument();
+});
+
+test("낼 수 없으면 남은 시간을 보이지 않는다", async () => {
+  mockRows = [];
+  mockForm = form({ openAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(), closeAt: new Date(Date.now() + 25 * 60 * 60 * 1000).toISOString() });
+  await open();
+  expect(screen.queryByText(/남음/)).toBeNull();
+});

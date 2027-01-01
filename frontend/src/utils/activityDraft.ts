@@ -104,6 +104,10 @@ export const toLocalDatetimeString = (date: Date): string => screenDatetimeLocal
 /** 빌더 datetime-local 입력 값 → 순간. toLocalDatetimeString의 짝이다(같은 화면 시각으로 읽는다). */
 export const fromLocalDatetimeString = (text: string): Date => screenTextToInstant(text);
 
+/** 시작이 마감과 같거나 늦은지(입력 칸의 글로). 하나라도 비었으면 아니다. 서버도 같은 것을 거절한다(services/formPeriod.js). */
+export const isPeriodBackwards = ({ openAt, closeAt }: { openAt: string; closeAt: string }): boolean =>
+  !!openAt && !!closeAt && fromLocalDatetimeString(openAt) >= fromLocalDatetimeString(closeAt);
+
 /** ISO 등 → datetime-local. 이미 local 형이면 그대로. 파싱 실패 시 빈 문자열 */
 export const toBuilderDatetimeLocal = (raw: unknown): string => {
   const str = String(raw ?? "").trim();

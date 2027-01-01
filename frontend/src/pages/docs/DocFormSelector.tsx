@@ -1,6 +1,5 @@
 import i18n from "i18n";
 import Popup from "components/popup/Popup";
-import Svg from "assets/svg/Svg";
 import { useState } from "react";
 import style from "style/pages/docs/docs.module.scss";
 
@@ -18,22 +17,14 @@ const DocFormSelector = (props: Props) => {
     form.title.toLowerCase().includes(searchText.toLowerCase())
   );
 
-  const isSelected = (id: string) => props.selectedIds.includes(id);
+  // 아무것도 추리지 않으면(빈 목록) 모두 보인다. 그래서 모두 켠 것과 같고, 마지막 하나는 끌 수 없다.
+  const allIds = props.forms.map((form) => form._id);
+  const shownIds = props.selectedIds.length > 0 ? props.selectedIds : allIds;
+  const allShown = shownIds.length === allIds.length;
 
   const toggleForm = (id: string) => {
-    if (isSelected(id)) {
-      props.onSelectionChange(props.selectedIds.filter((sid) => sid !== id));
-    } else {
-      props.onSelectionChange([...props.selectedIds, id]);
-    }
-  };
-
-  const selectAll = () => {
-    props.onSelectionChange(props.forms.map((f) => f._id));
-  };
-
-  const deselectAll = () => {
-    props.onSelectionChange([]);
+    const next = shownIds.includes(id) ? shownIds.filter((shown) => shown !== id) : [...shownIds, id];
+    props.onSelectionChange(next.length === allIds.length ? [] : next);
   };
 
   return (
@@ -51,55 +42,34 @@ const DocFormSelector = (props: Props) => {
           value={searchText}
           onChange={(e) => setSearchText(e.target.value)}
           className={style.selectorInput}
+          aria-label={i18n.t("pages:docs.searchDocs")}
         />
       </div>
 
       <div className={style.selectorHeader}>
         <span className={style.selectorCount}>
-          {i18n.t("pages:docs.selectedOf", { n: props.selectedIds.length, total: props.forms.length })}
+          {i18n.t("pages:docs.shownOf", { n: shownIds.length, total: allIds.length })}
         </span>
-        <div className={style.selectorActions}>
-          <span className={style.selectorActionBtn} onClick={selectAll}>
-            {i18n.t("pages:docs.selectAll")}
-          </span>
-          <span className={style.selectorActionBtn} onClick={deselectAll}>
-            {i18n.t("pages:docs.clearAll")}
-          </span>
-        </div>
+        <button type="button" className={style.selectorActionBtn} disabled={allShown} onClick={() => props.onSelectionChange([])}>
+          {i18n.t("pages:docs.showAll")}
+        </button>
       </div>
 
       <div className={style.selectorList}>
-        {filteredForms.map((form) => (
-          <div
-            key={form._id}
-            className={`${style.selectorItem} ${
-              isSelected(form._id) ? style.selectorItemSelected : ""
-            }`}
-            onClick={() => toggleForm(form._id)}
-          >
-            <div
-              className={style.selectorCheckbox}
-              style={{
-                backgroundColor: isSelected(form._id)
-                  ? "var(--accent-1)"
-                  : "transparent",
-                border: `2px solid ${
-                  isSelected(form._id) ? "var(--accent-1)" : "var(--accent-4)"
-                }`,
-              }}
-            >
-              {isSelected(form._id) && (
-                <Svg
-                  type="check"
-                  width="10px"
-                  height="10px"
-                  style={{ fill: "var(--background-color)" }}
-                />
-              )}
-            </div>
-            <span className={style.selectorItemTitle}>{form.title}</span>
-          </div>
-        ))}
+        {filteredForms.map((form) => {
+          const shown = shownIds.includes(form._id);
+          return (
+            <label key={form._id} className={style.selectorItem}>
+              <input
+                type="checkbox"
+                checked={shown}
+                disabled={shown && shownIds.length === 1}
+                onChange={() => toggleForm(form._id)}
+              />
+              <span className={style.selectorItemTitle}>{form.title}</span>
+            </label>
+          );
+        })}
         {filteredForms.length === 0 && (
           <div className={style.selectorEmpty}>{i18n.t("pages:docs.noResults")}</div>
         )}

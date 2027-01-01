@@ -61,6 +61,7 @@ import IconButton from "components/button/IconButton";
 import Tab from "components/tab/Tab";
 
 import EnrollBulkPopup from "./EnrollBulkPopup";
+import EmptyStudents from "./EmptyStudents";
 import UsersTab from "./UsersTab";
 import EvaluationToolbar from "./EvaluationToolbar";
 import SyllabusBoardCreatePanel from "./SyllabusBoardCreatePanel";
@@ -74,6 +75,7 @@ import { canReadRoster } from "pages/courses/rosterAccess";
 import { COURSE_LIST_TAB, COURSE_TAB, courseListPath, courseTab, courseTabOfHash, isLegacyRecordsTab } from "pages/courses/courseTabKeys";
 import { courseEvaluationAlterLabel, courseUserAlterItem, courseUsersAlterLabel, courseUsersAlterSummary } from "pages/courses/courseAlterText";
 import { BOARD_TAB } from "utils/boardTabs";
+import { withSyllabusMeta } from "utils/boardLabels";
 import useAltBoardBadges from "pages/boards/altBoard/useAltBoardBadges";
 import { getMyAltBoardRole } from "pages/boards/altBoard/formAccess";
 import BoardManagePopup from "pages/boards/popup/BoardManage";
@@ -930,7 +932,7 @@ const CoursePid = (props: Props) => {
                         <IconButton
                           className={style.print_btn}
                           icon="settings"
-                          label={i18n.t("courses:mentoring.boardSettings")}
+                          label={i18n.t("courses:mentoring.boardManage")}
                           onClick={() => setShowBoardManagePopup(true)}
                           size="20px"
                         />
@@ -1067,16 +1069,7 @@ const CoursePid = (props: Props) => {
                             >
                               {!isEnrollmentsLoading &&
                               filteredEnrollments.length === 0 ? (
-                                <div
-                                  style={{
-                                    padding: "32px 12px",
-                                    textAlign: "center",
-                                    color: "var(--text-color-2)",
-                                    fontSize: "14px",
-                                  }}
-                                >
-                                  {i18n.t("courses:mentoring.noMatch")}
-                                </div>
+                                <EmptyStudents searching={enrollmentList.length > 0} />
                               ) : (
                                 <div style={{ paddingTop: 12 }}>
                                   <MentoringTable
@@ -1218,7 +1211,7 @@ const CoursePid = (props: Props) => {
       )}
       {showBoardManagePopup && altBoard && (
         <BoardManagePopup
-          board={altBoard}
+          board={withSyllabusMeta(altBoard, syllabus)}
           setState={setShowBoardManagePopup}
           onSuccess={async () => {
             await reloadBoard();

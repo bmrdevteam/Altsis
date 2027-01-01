@@ -44,3 +44,21 @@ test("항목의 종류·입력자와 시작일·마감일 칸에 이름이 있�
   expect(screen.getByLabelText("시작일")).toHaveAttribute("type", "datetime-local");
   expect(screen.getByLabelText("마감일")).toHaveAttribute("type", "datetime-local");
 });
+
+test("시작이 마감보다 늦으면 까닭을 알리고 저장하지 않는다. 비우면 비운 것을 보낸다", async () => {
+  mockCreate.mockReset().mockResolvedValue({ form: { _id: "f1" } });
+  const alert = jest.spyOn(window, "alert").mockImplementation(() => undefined);
+  open();
+  fireEvent.change(screen.getAllByRole("textbox")[0], { target: { value: "새 활동" } });
+  fireEvent.click(screen.getAllByText("설정", { selector: "button" }).slice(-1)[0]);
+  fireEvent.change(screen.getByLabelText("시작일"), { target: { value: "2026-12-31T09:00" } });
+  fireEvent.change(screen.getByLabelText("마감일"), { target: { value: "2026-12-01T09:00" } });
+  const save = () => fireEvent.click(within(screen.getByRole("toolbar", { name: "저장" })).getByText("저장"));
+  save();
+  expect(alert).toHaveBeenCalledWith("시작 시각이 마감 시각보다 앞서야 합니다.");
+  expect(mockCreate).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByLabelText("마감일"), { target: { value: "" } });
+  save();
+  await waitFor(() => expect(mockCreate).toHaveBeenCalled());
+  expect(mockCreate.mock.calls[0][0].data.settings).toMatchObject({ openAt: expect.any(String), closeAt: null });
+});

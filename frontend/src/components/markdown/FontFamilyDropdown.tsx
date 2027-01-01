@@ -1,5 +1,6 @@
 import i18n from "i18n";
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
+import { useDropdownClose } from "./hooks/useDropdownClose";
 import { useKeepInView } from "./hooks/useKeepInView";
 import style from "./markdown.module.scss";
 import { FONT_OPTIONS, canonicalFontFamily } from "./editorFonts";
@@ -13,17 +14,8 @@ type Props = {
 const FontFamilyDropdown = ({ currentFamily, onSelect, onClose }: Props) => {
   const ref = useRef<HTMLDivElement>(null);
   useKeepInView(ref);
+  useDropdownClose(ref, onClose);
   const active = canonicalFontFamily(currentFamily);
-
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
-        onClose();
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [onClose]);
 
   return (
     <div
