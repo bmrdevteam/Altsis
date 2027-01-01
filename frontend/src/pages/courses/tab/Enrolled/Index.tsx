@@ -296,7 +296,7 @@ const CourseEnrollment = (props: Props) => {
       .catch((err) => {
         if (cancelled) return;
         ALERT_ERROR(err);
-        navigate("/courses");
+        navigate("/courses", { replace: true });
       });
     return () => {
       cancelled = true;
@@ -312,7 +312,7 @@ const CourseEnrollment = (props: Props) => {
         })
         .catch((err) => {
           alert(messageFromResponse(err, i18n.t("courses:c.error")));
-          navigate("/courses");
+          navigate("/courses", { replace: true });
         });
     }
     return () => {};

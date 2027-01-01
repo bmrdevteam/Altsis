@@ -46,10 +46,10 @@ const CourseDesign = (props: Props) => {
   useEffect(() => {
     if (!currentRegistration) {
       alert(i18n.t("courses:c.noSeason"));
-      navigate("/");
+      navigate("/", { replace: true });
     } else if (!currentRegistration?.permissionSyllabusV2) {
       alert(i18n.t("courses:design.noPermission"));
-      navigate("/courses");
+      navigate("/courses", { replace: true });
     }
   }, [currentRegistration]);
 

@@ -15,6 +15,7 @@ import Button from "components/button/Button";
 import Popup from "components/popup/Popup";
 import Svg from "assets/svg/Svg";
 import SlotMaker from "./SlotMaker";
+import useEscapeLayer from "components/popup/useEscapeLayer";
 import ActivityCreateMenu from "./ActivityCreateMenu";
 import ActivityTemplateDialogs from "./ActivityTemplateDialogs";
 import { TTemplatePeople } from "types/template";
@@ -36,7 +37,7 @@ import {
   TActivityBadgeKind,
   TActivityLeadTone,
 } from "./activityStatusVisual";
-import { getDeadlineRemainingLabel, isDeadlineUrgent } from "./activityDeadline";
+import DeadlineLabel from "./DeadlineLabel";
 import { shouldShowUnsubmittedTodoForm, getEffectiveTodoCloseAtLocal } from "./weekdaySchedule";
 import { templateSavedNotice } from "components/template/savedNotice";
 import { getSchoolTodosCached, invalidateSchoolTodosCache, schoolTodosCacheKey, TSchoolTodoItem, useTodosVersion } from "../schoolTodosCache";
@@ -167,6 +168,7 @@ const AltFormList = ({
   const [deleteForm, setDeleteForm] = useState<TAltForm | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [actionMenu, setActionMenu] = useState<string | null>(null);
+  useEscapeLayer(() => setActionMenu(null), actionMenu !== null);
   const [approvalsSettled, setApprovalsSettled] = useState(false);
   const [activityKeyword, setActivityKeyword] = useState("");
   const { open: filterBarOpen, onToggle: toggleFilterBar } = useFilterBarOpen(
@@ -564,8 +566,6 @@ const AltFormList = ({
   };
 
   const renderActivityCard = (form: TAltForm) => {
-    const effectiveCloseAt = getEffectiveTodoCloseAtLocal(form);
-    const deadlineLabel = form.submittedCurrentOccurrence ? null : getDeadlineRemainingLabel(effectiveCloseAt); // 이번 회차를 냈으면 남은 시간을 띄우지 않는다(#2632)
     const period = getActivityPeriodKind(form);
     const isDirect = !!form.settings.directInputMode;
     const canEditForm = canModifyForm(form);
@@ -641,17 +641,8 @@ const AltFormList = ({
                   })}
                 </span>
               )}
-              {deadlineLabel && (
-                <span
-                  className={
-                    isDeadlineUrgent(effectiveCloseAt)
-                      ? style.deadlineUrgent
-                      : undefined
-                  }
-                >
-                  {deadlineLabel}
-                </span>
-              )}
+              {/* 이번 회차를 냈으면 남은 시간을 띄우지 않는다(#2632) */}
+              {!form.submittedCurrentOccurrence && <DeadlineLabel closeAt={getEffectiveTodoCloseAtLocal(form)} />}
               {canManage && !form.isDraft && (
                 <span
                   className={`${style.formCardResponseCount} ${style.modernOnly}`}

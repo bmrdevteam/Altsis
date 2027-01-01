@@ -17,6 +17,7 @@ import { logger } from "../log/logger.js";
 import { AltForm, AltFormFavorite, AltSheet, AltSheetOpen, AltSheetRow, CalendarEvent } from "../models/index.js";
 import { AltApp } from "../models/AltApp.js";
 import { AltAppPublicLink } from "../models/AltAppPublicLink.js";
+import { settleFormPeriod } from "../services/formPeriod.js";
 import { canManageForm, canModifyForm, getAltBoardRole, hasSubmittedForList, resolveUnreadResponseCount, validateExclusiveFormModes, EXCLUSIVE_FORM_MODES_CODE, applyWeekdayScheduleNormalize, isWeekdayScheduleEnabled, isInOccurrenceWindow, hasSubmittedCurrentOccurrence, getEffectiveTodoCloseAt, isFormMember, canViewAllRows, resolveFormMemberUsers, estimateWeekdayOccurrenceCount, syncWeekdayRequiredCount, conditionClock } from "../services/altForms.js";
 import { cloneAltFormToBoard } from "../services/altFormClone.js";
 import { receiveBoardActivity } from "../services/boardActivityTransfer.js";
@@ -290,6 +291,8 @@ export const create = async (req, res) => {
 
     const createSettings = req.body.settings || { allowResubmit: false };
     createSettings.aiUse = aiUseOf(createSettings.aiUse);
+    const periodErr = settleFormPeriod(createSettings);
+    if (periodErr) return res.status(400).send(periodErr);
     const wsErr = applyWeekdayScheduleNormalize(createSettings);
     if (wsErr.error) {
       return res.status(400).send({ message: wsErr.error, code: wsErr.code });
@@ -583,6 +586,8 @@ export const update = async (req, res) => {
       // 레거시 필드 정리
       form.settings.maxResponsesPerUser = undefined;
       form.settings.responseInterval = undefined;
+      const periodErr = settleFormPeriod(form.settings);
+      if (periodErr) return res.status(400).send(periodErr);
       const wsErr = applyWeekdayScheduleNormalize(form.settings);
       if (wsErr.error) {
         return res.status(400).send({ message: wsErr.error, code: wsErr.code });

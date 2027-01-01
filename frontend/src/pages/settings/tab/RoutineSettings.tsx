@@ -27,6 +27,7 @@ import {
   wallTimeInZone,
 } from "utils/alterScheduleLabel";
 import useDraftSwitch from "hooks/useDraftSwitch";
+import FormCardHead from "./FormCardHead";
 
 /** 서버가 상한을 보내지 않던 예전 응답용 기본값 */
 const DEFAULT_LIMITS: TAlterScheduleLimits = {
@@ -273,9 +274,24 @@ const RoutineSettings = () => {
 
       {canManage ? (
       <div className={style.routine_card}>
-        <div className={style.container_subtitle}>
-          {editing ? i18n.t("settings:routine.editTitle") : i18n.t("settings:routine.newTitle")}
-        </div>
+        <FormCardHead title={editing ? i18n.t("settings:routine.editTitle") : i18n.t("settings:routine.newTitle")}>
+          <button
+            type="button"
+            className={style.btn_primary}
+            onClick={() => void save()}
+            disabled={busy || !schedulesOn || (rows.length >= limits.perUser && !editing)}
+          >
+            {i18n.t("settings:act.save")}
+          </button>
+          {editing ? (
+            <button
+              type="button"
+              onClick={() => openForm(emptyForm(), null)}
+            >
+              {i18n.t("settings:act.cancel")}
+            </button>
+          ) : null}
+        </FormCardHead>
         <label className={style.routine_label}>
           {i18n.t("settings:routine.name")}
           <input
@@ -450,24 +466,6 @@ const RoutineSettings = () => {
         </label>
         </>
         ) : null}
-        <div className={style.routine_actions}>
-          <button
-            type="button"
-            className={style.btn_primary}
-            onClick={() => void save()}
-            disabled={busy || !schedulesOn || (rows.length >= limits.perUser && !editing)}
-          >
-            {i18n.t("settings:act.save")}
-          </button>
-          {editing ? (
-            <button
-              type="button"
-              onClick={() => openForm(emptyForm(), null)}
-            >
-              {i18n.t("settings:act.cancel")}
-            </button>
-          ) : null}
-        </div>
       </div>
       ) : null}
 

@@ -883,7 +883,7 @@ const BoardManagePopup = ({
           <h4
             style={{
               marginBottom: "12px",
-              fontSize: "112px",
+              fontSize: "14px",
               fontWeight: 600,
             }}
           >
@@ -943,7 +943,7 @@ const BoardManagePopup = ({
           <h4
             style={{
               marginBottom: "12px",
-              fontSize: "112px",
+              fontSize: "14px",
               fontWeight: 600,
             }}
           >
@@ -1015,7 +1015,7 @@ const BoardManagePopup = ({
           <h4
             style={{
               marginBottom: "12px",
-              fontSize: "112px",
+              fontSize: "14px",
               fontWeight: 600,
             }}
           >

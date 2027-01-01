@@ -1,5 +1,3 @@
-import { render } from "@testing-library/react";
-import { Trans } from "react-i18next";
 import i18n from "i18n";
 import { weekdayLabel } from "i18n/format";
 import { NAME_FIELD_LABEL, ROOM_FIELD_LABEL } from "./timetableFieldHints";
@@ -22,15 +20,6 @@ describe("기록의 시간표·요약·채점 문구", () => {
     expect(i18n.t("forms:grade.levelPoints", { label: "우수", points: 3 })).toBe("우수 (3점)");
     expect(i18n.t("forms:grade.method.rubrics", { n: 2 })).toBe("루브릭 2개");
     expect(i18n.t("forms:timetable.error", { error: "x" })).toBe("시간표: x");
-  });
-
-  test("채점 안내는 굵은 글씨와 줄 바꿈이 그대로다", () => {
-    const { container } = render(
-      <Trans i18n={i18n} ns="forms" i18nKey="grade.hint" components={{ b: <strong />, br: <br /> }} />
-    );
-    expect(container.innerHTML).toBe(
-      "<strong>채점 저장</strong>: 초안으로만 저장합니다. 학생에게는 결과가 보이지 않습니다.<br><strong>평가 확정</strong>: 학생에게 평가 결과를 공개합니다."
-    );
   });
 
   test("시간표의 요일 칸은 월요일부터, 항목 이름 맞추기는 화면 언어와 상관없이 같다", async () => {

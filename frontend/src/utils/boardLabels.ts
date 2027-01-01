@@ -35,3 +35,20 @@ export const getBoardScopeLabel = (board: TBoard): string => {
   if ((board.syllabus || board.syllabusMeta) && season) return season;
   return i18n.t("common:util.scopeSchool");
 };
+
+/** 수업 화면에서 연 보드에 그 수업의 이름·학기를 붙인다(보드 목록은 서버가 붙여 보낸다). 이미 있으면 그대로 둔다. */
+export const withSyllabusMeta = (
+  board: TBoard,
+  syllabus?: { _id: string; classTitle: string; year?: string; term?: string } | null
+): TBoard =>
+  board.syllabusMeta || !syllabus
+    ? board
+    : {
+        ...board,
+        syllabusMeta: {
+          _id: syllabus._id,
+          classTitle: syllabus.classTitle,
+          year: syllabus.year,
+          term: syllabus.term,
+        },
+      };

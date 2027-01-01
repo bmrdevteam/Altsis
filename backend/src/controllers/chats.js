@@ -5,13 +5,12 @@
  * @see TChatMessage in {@link Models.ChatMessage}
  */
 
+import mongoose from "mongoose";
 import { logger } from "../log/logger.js";
 import {
   ChatRoom,
   ChatMessage,
   ChatFile,
-  User,
-  Registration,
   Board,
   Syllabus,
   Enrollment,
@@ -21,7 +20,13 @@ import { chatMulter, isImageFile } from "../_s3/chatMulter.js";
 import { signUrl, signUrlForView } from "../_s3/fileBucket.js";
 import { chatAttachmentInput, viewableChatAttachment } from "../services/chatAttachment.js";
 import { tryCommitUpload } from "../services/academyStorage.js";
-import { deliverChatMessage } from "../services/directMessages.js";
+import {
+  createDirectRoom,
+  deliverChatMessage,
+  findDirectRoom,
+  participantOf,
+} from "../services/directMessages.js";
+import { findChatPeople, loadChatPartners } from "../services/chatPeople.js";
 import { boardChatLook } from "../services/boardChatIcon.js";
 import { boardAccessJudge } from "../services/boardAccess.js";
 import {
@@ -58,9 +63,8 @@ import { fail } from "../messages/sentences.js";
  * @param {Object} req.user - logged in user
  *
  * @param {Object} req.body
- * @param {"direct"|"group"} req.body.type
- * @param {Object[]} req.body.participants - array of participant objects
- * @param {string?} req.body.name - room name (for group chats)
+ * @param {"direct"} req.body.type
+ * @param {Object[]} req.body.participants - 상대 한 명 [{ user }]. 이름·사진은 계정에서 읽는다
  *
  * @param {Object} res
  * @param {Object} res.room - created room
@@ -68,7 +72,7 @@ import { fail } from "../messages/sentences.js";
  */
 export const createRoom = async (req, res) => {
   try {
-    const { type, participants, name } = req.body;
+    const { type, participants } = req.body;
 
     if (!type) {
       return res.status(400).send({ message: FIELD_REQUIRED("type") });
@@ -78,76 +82,38 @@ export const createRoom = async (req, res) => {
     if (type === "group") {
       return fail(res, 400, "groupChatBoardOnly");
     }
+    if (type !== "direct") {
+      return res.status(400).send({ message: FIELD_INVALID("type") });
+    }
 
     if (!participants || !Array.isArray(participants) || participants.length === 0) {
       return res.status(400).send({ message: FIELD_REQUIRED("participants") });
     }
 
-    // For direct messages, check if room already exists
-    if (type === "direct") {
-      if (participants.length !== 1) {
-        return res.status(400).send({
-          message: FIELD_INVALID("participants"),
-          detail: "Direct chat requires exactly one other participant"
-        });
-      }
-
-      const existingRoom = await ChatRoom(req.user.academyId).findOne({
-        type: "direct",
-        "participants.user": { $all: [req.user._id, participants[0].user] },
-        isActive: true,
+    const partnerId = String(participants[0]?.user ?? "");
+    if (
+      participants.length !== 1 ||
+      !mongoose.isValidObjectId(partnerId) ||
+      partnerId === String(req.user._id)
+    ) {
+      return res.status(400).send({
+        message: FIELD_INVALID("participants"),
+        detail: "Direct chat requires exactly one other participant",
       });
-
-      if (existingRoom && existingRoom.participants.length === 2) {
-        return res.status(200).send({ room: existingRoom, existing: true });
-      }
     }
 
-    // Filter out current user from participants (will be added automatically)
-    const filteredParticipants = participants.filter(
-      (p) => String(p.user) !== String(req.user._id)
-    );
-
-    // Add current user to participants
-    const allParticipants = [
-      {
-        user: req.user._id,
-        userId: req.user.userId,
-        userName: req.user.userName,
-        profile: req.user.profile,
-        joinedAt: new Date(),
-      },
-      ...filteredParticipants.map((p) => ({
-        user: p.user,
-        userId: p.userId,
-        userName: p.userName,
-        profile: p.profile,
-        joinedAt: new Date(),
-      })),
-    ];
-
-    // For group chats, check if room with same participants already exists
-    if (type === "group") {
-      const allUserIds = allParticipants.map((p) => p.user);
-      const existingRoom = await ChatRoom(req.user.academyId).findOne({
-        type: "group",
-        "participants.user": { $all: allUserIds },
-        isActive: true,
-      });
-
-      if (existingRoom && existingRoom.participants.length === allUserIds.length) {
-        return res.status(200).send({ room: existingRoom, existing: true });
-      }
+    // 이미 말을 나누던 방은 그대로 연다.
+    const { academyId } = req.user;
+    const existingRoom = await findDirectRoom({ academyId, userIds: [req.user._id, partnerId] });
+    if (existingRoom) {
+      return res.status(200).send({ room: existingRoom, existing: true });
     }
 
-    const room = await ChatRoom(req.user.academyId).create({
-      type,
-      name: type === "group" ? name : undefined,
-      creator: req.user._id,
-      creatorId: req.user.userId,
-      creatorName: req.user.userName,
-      participants: allParticipants,
-    });
+    const partners = await loadChatPartners({ viewer: req.user, userIds: [partnerId] });
+    if (!partners) {
+      return res.status(403).send({ message: PERMISSION_DENIED });
+    }
+    const room = await createDirectRoom({ academyId, sender: req.user, recipient: partners[0] });
 
     return res.status(200).send({ room });
   } catch (err) {
@@ -502,7 +468,7 @@ export const updateRoom = async (req, res) => {
  * @param {string} req.params.roomId
  *
  * @param {Object} req.body
- * @param {Object[]} req.body.participants - array of participant objects
+ * @param {Object[]} req.body.participants - 더할 사람들 [{ user }]. 이름·사진은 계정에서 읽는다
  *
  * @param {Object} req.user - logged in user
  *
@@ -547,15 +513,14 @@ export const addParticipants = async (req, res) => {
 
     // Add new participants (avoid duplicates)
     const existingUserIds = room.participants.map((p) => p.user.toString());
-    const newParticipants = participants
-      .filter((p) => !existingUserIds.includes(p.user.toString()))
-      .map((p) => ({
-        user: p.user,
-        userId: p.userId,
-        userName: p.userName,
-        profile: p.profile,
-        joinedAt: new Date(),
-      }));
+    const newUserIds = participants
+      .map((p) => String(p?.user ?? ""))
+      .filter((id) => !existingUserIds.includes(id));
+    const invitees = await loadChatPartners({ viewer: req.user, userIds: newUserIds });
+    if (!invitees) {
+      return res.status(403).send({ message: PERMISSION_DENIED });
+    }
+    const newParticipants = invitees.map(participantOf);
 
     if (newParticipants.length > 0) {
       room.participants.push(...newParticipants);
@@ -1195,6 +1160,8 @@ export const toggleReaction = async (req, res) => {
  * @param {string?} req.query.q - search query (userId or userName)
  * @param {string?} req.query.sid - filter by school ObjectId
  * @param {string?} req.query.seasonId - filter by season (only users registered in this season)
+ * @param {"true"?} req.query.direct - 1:1 메시지 상대 찾기(학부모 전용 계정을 뺀다)
+ *   sid·seasonId가 모두 없으면 아카데미 관리자·소유자만 찾는다.
  *
  * @param {Object} req.user - logged in user
  *
@@ -1203,47 +1170,15 @@ export const toggleReaction = async (req, res) => {
  */
 export const searchUsers = async (req, res) => {
   try {
-    const { q, sid, seasonId } = req.query;
-
-    const escapeRegex = (str) =>
-      str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-    // If seasonId is provided, get user IDs from registrations
-    let seasonUserIds = null;
-    if (seasonId) {
-      const registrations = await Registration(req.user.academyId)
-        .find({ season: seasonId })
-        .select("user")
-        .lean();
-      seasonUserIds = registrations.map((r) => r.user);
+    const { q, sid, seasonId, direct } = req.query;
+    const found = await findChatPeople({ viewer: req.user, q, sid, seasonId, direct: direct === "true" });
+    if (found.status === 400) {
+      return res.status(400).send({ message: FIELD_INVALID("seasonId") });
     }
-
-    const query = {};
-    if (q) {
-      const escaped = escapeRegex(q);
-      query.$or = [
-        { userId: { $regex: escaped, $options: "i" } },
-        { userName: { $regex: escaped, $options: "i" } },
-      ];
+    if (found.status) {
+      return res.status(found.status).send({ message: PERMISSION_DENIED });
     }
-    if (sid) {
-      query["schools.school"] = sid;
-    }
-    if (seasonUserIds) {
-      query._id = { $in: seasonUserIds };
-    }
-
-    const users = await User(req.user.academyId)
-      .find(query)
-      .select("_id userId userName profile schools")
-      .limit(20);
-
-    // Exclude current user
-    const filteredUsers = users.filter(
-      (u) => u._id.toString() !== req.user._id.toString()
-    );
-
-    return res.status(200).send({ users: filteredUsers });
+    return res.status(200).send({ users: found.users });
   } catch (err) {
     logger.error(err.message);
     return fail(res, 500, "serverError");

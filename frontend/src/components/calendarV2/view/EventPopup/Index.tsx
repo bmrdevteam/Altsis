@@ -1,6 +1,7 @@
 import i18n from "i18n";
 import { shownEventDescription } from "components/calendarV2/syncedDescription";
 import { wallTextWithZone } from "components/calendarV2/calendarTime";
+import { alertText } from "components/calendarV2/alertText";
 import { repeatText } from "components/calendarV2/repeatText";
 import { useState } from "react";
 import {
@@ -166,6 +167,7 @@ const Index = (props: Props) => {
   const eventColor = resolveEventColor(props.event, props.customCategoryColors);
   const description = shownEventDescription(props.event);
   const repeat = repeatText(props.event);
+  const alerts = props.readOnly ? "" : alertText(props.event);
 
   return (
     <Popup
@@ -255,6 +257,11 @@ const Index = (props: Props) => {
           {repeat && (
             <div className={style.row}>
               <Input label={i18n.t("common:cal.form.repeat")} type="text" appearence="flat" defaultValue={repeat} disabled />
+            </div>
+          )}
+          {alerts && (
+            <div className={style.row}>
+              <Input label={i18n.t("common:cal.pop.alerts")} type="text" appearence="flat" defaultValue={alerts} disabled />
             </div>
           )}
           {props.event.location && (

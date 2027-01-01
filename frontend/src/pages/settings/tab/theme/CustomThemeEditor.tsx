@@ -224,6 +224,7 @@ const CustomThemeEditor = ({
               ))}
               <div className={themeStyle.swatchCustom} title={i18n.t("settings:theme.editor.otherColor")}>
                 <ColorPicker
+                  ariaLabel={i18n.t("settings:theme.editor.otherColor")}
                   value={theme.colors.primaryColor}
                   onChange={(c) => regenerate(c, recipe)}
                 />
@@ -263,6 +264,7 @@ const CustomThemeEditor = ({
               {group.fields.map((field) => (
                 <div key={field.key} className={themeStyle.detailField}>
                   <ColorPicker
+                    ariaLabel={field.label}
                     value={theme.colors[field.key]}
                     onChange={(c) => handleDetailColor(field.key, c)}
                   />

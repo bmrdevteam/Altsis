@@ -1,4 +1,4 @@
-import { firstOutOfRangeField, isScoreOutOfRange } from "./gradeScore";
+import { draftTotals, firstOutOfRangeField, isScoreOutOfRange } from "./gradeScore";
 
 const field = (over = {}): any => ({
   _id: "q1",
@@ -34,4 +34,24 @@ test("저장을 막을 첫 항목을 찾는다", () => {
   expect(
     firstOutOfRangeField(form, { byField: {}, final: {} }),
   ).toBeUndefined();
+});
+
+test("고르는 중인 수준과 친 점수를 서버와 같은 셈으로 합산한다", () => {
+  const rubrics = [
+    { id: "r1", levels: [{ id: "a", points: 3 }, { id: "b", points: 1 }] },
+    { id: "r2", levels: [{ id: "c", points: 2 }] },
+  ];
+  const form: any = {
+    rubrics,
+    fields: [
+      field({ points: 1 }),
+      field({ _id: "one", gradingMethod: "rubric", rubricId: "r1" }),
+      field({ _id: "two", gradingMethod: "rubric", rubricIds: ["r1", "r2"] }),
+      field({ _id: "none", gradingMethod: "none" }),
+    ],
+  };
+  expect(draftTotals(form, { byField: {}, final: {} })).toEqual({ score: 0, max: 9 });
+  const byField = { q1: { score: NaN }, one: { levelId: "b" }, two: { byRubric: { r1: { levelId: "a" }, r2: { levelId: "c" } } } };
+  expect(draftTotals(form, { byField, final: {} })).toEqual({ score: 6, max: 9 });
+  expect(draftTotals({ fields: [field({ gradingMethod: "none" })] } as any, { byField, final: {} })).toEqual({ score: 0, max: undefined });
 });

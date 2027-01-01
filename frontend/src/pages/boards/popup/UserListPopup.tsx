@@ -14,6 +14,7 @@ import i18n from "i18n";
 import { useEffect, useState } from "react";
 import { ALERT_ERROR } from "hooks/useAPIv2";
 
+import { profileSrc } from "utils/avatarFallback";
 import Popup from "components/popup/Popup";
 import Button from "components/button/Button";
 
@@ -21,6 +22,7 @@ type UserItem = {
   user: string;
   userId: string;
   userName: string;
+  profile?: string;
 };
 
 type Props = {
@@ -100,22 +102,13 @@ const UserListPopup = ({ title, setState, fetchUsers }: Props) => {
                   borderRadius: "6px",
                 }}
               >
-                <div
-                  style={{
-                    width: "28px",
-                    height: "28px",
-                    borderRadius: "50%",
-                    backgroundColor: "var(--background-color-2)",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    fontSize: "12px",
-                    color: "var(--text-color-2)",
-                    flexShrink: 0,
-                  }}
-                >
-                  {u.userName?.charAt(0)}
-                </div>
+                <img
+                  src={profileSrc(u.profile, u.userName, u.user)}
+                  alt=""
+                  width={28}
+                  height={28}
+                  style={{ borderRadius: "50%", objectFit: "cover", flexShrink: 0 }}
+                />
                 <div>
                   <span style={{ fontSize: "14px", fontWeight: 500 }}>
                     {u.userName}

@@ -4,7 +4,7 @@
  */
 import mongoose from "mongoose";
 import { createRoom, deleteRoom, deleteRoomByCreator, findRooms } from "../../src/controllers/chats.js";
-import { ChatRoom } from "../../src/models/index.js";
+import { ChatRoom, User } from "../../src/models/index.js";
 import { EVAL_ACADEMY, startEvalMongo, stopEvalMongo } from "../../src/alter/eval/mongo.js";
 
 jest.mock("../../src/utils/webSocket.js", () => ({
@@ -13,7 +13,15 @@ jest.mock("../../src/utils/webSocket.js", () => ({
 }));
 
 const academyId = EVAL_ACADEMY;
-const person = (userId) => ({ _id: new mongoose.Types.ObjectId(), academyId, userId, userName: userId });
+const school = new mongoose.Types.ObjectId();
+const person = (userId) => ({
+  _id: new mongoose.Types.ObjectId(),
+  academyId,
+  userId,
+  userName: userId,
+  auth: "member",
+  schools: [{ school, schoolId: "s1", schoolName: "학교" }],
+});
 const asParticipant = ({ _id, userId, userName }) => ({ user: _id, userId, userName });
 const mina = person("mina");
 const joon = person("joon");
@@ -30,7 +38,10 @@ const call = async (handler, user, { params = {}, query = {}, body = {} } = {}) 
 const roomIds = async (user, query) =>
   (await call(findRooms, user, { query })).body.rooms.map((room) => String(room._id));
 
-beforeAll(startEvalMongo);
+beforeAll(async () => {
+  await startEvalMongo();
+  await User(academyId).collection.insertMany([{ ...mina }, { ...joon }]);
+});
 afterAll(stopEvalMongo);
 beforeEach(() => ChatRoom(academyId).deleteMany({}));
 

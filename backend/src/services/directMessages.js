@@ -14,7 +14,8 @@ import { chromeText } from "../notices/chrome.js";
 
 export const DIRECT_TEXT_LIMIT = 1000;
 
-const participantOf = (person) => ({
+/** 계정을 방 참가자 한 줄로. */
+export const participantOf = (person) => ({
   user: person._id,
   userId: person.userId,
   userName: person.userName,
@@ -80,22 +81,29 @@ export const deliverChatMessage = async ({ academyId, room, sender, message, mes
   return payload;
 };
 
-/** 두 사람의 활성 1:1 방. 없으면 만든다. */
-export const findOrCreateDirectRoom = async ({ academyId, sender, recipient }) => {
-  const existing = await ChatRoom(academyId).findOne({
+/** 두 사람의 활성 1:1 방. 없으면 null. */
+export const findDirectRoom = async ({ academyId, userIds }) => {
+  const room = await ChatRoom(academyId).findOne({
     type: "direct",
-    "participants.user": { $all: [sender._id, recipient._id] },
+    "participants.user": { $all: userIds },
     isActive: true,
   });
-  if (existing && existing.participants.length === 2) return existing;
-  return ChatRoom(academyId).create({
+  return room && room.participants.length === 2 ? room : null;
+};
+
+export const createDirectRoom = ({ academyId, sender, recipient }) =>
+  ChatRoom(academyId).create({
     type: "direct",
     creator: sender._id,
     creatorId: sender.userId,
     creatorName: sender.userName,
     participants: [participantOf(sender), participantOf(recipient)],
   });
-};
+
+/** 두 사람의 활성 1:1 방. 없으면 만든다. */
+export const findOrCreateDirectRoom = async ({ academyId, sender, recipient }) =>
+  (await findDirectRoom({ academyId, userIds: [sender._id, recipient._id] })) ||
+  createDirectRoom({ academyId, sender, recipient });
 
 /**
  * @param {{ academyId: string, sender: object, recipient: object, content: string }} input

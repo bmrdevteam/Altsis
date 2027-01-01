@@ -94,7 +94,10 @@ const BoardChatMessageRow = ({
   const timeHere = compact ? groupEnd : groupStart;
   const canReact = canQuoteOrReact(msg);
   const canAct = canReact || (isMine && !msg.isDeleted);
+  // 안 읽은 수는 묶음의 마지막 글에 보이고, 묶음 안에서 수가 달라지는 글에도 보인다.
   const unread = isMine ? countUnreadForMessage(msg, readParticipants) : 0;
+  const showUnread =
+    unread > 0 && (groupEnd || unread !== countUnreadForMessage(nextMsg, readParticipants));
   const mentioned =
     !isMine && !msg.isDeleted && mentionsName(msg.content, currentUserName);
   const media =
@@ -104,9 +107,9 @@ const BoardChatMessageRow = ({
   const edited = !!msg.isEdited && !msg.isDeleted;
   // 시안 A: "수정됨 · 시간"을 말풍선 옆에. 고친 글은 묶음 중간이어도 "수정됨"을 보인다.
   const timeMeta =
-    timeHere || edited ? (
+    timeHere || edited || showUnread ? (
       <div className={style.message_time_meta}>
-        {timeHere && unread > 0 ? (
+        {showUnread ? (
           <span className={chatUiStyle.unreadCount}>{unread}</span>
         ) : null}
         {edited ? <span className={style.edited_label}>{i18n.t("boards:chat.edited")}</span> : null}

@@ -1,6 +1,7 @@
 import type { FormEvent } from "react";
 import type { TAltForm, TAltFormField } from "types/altForm";
 import type { TGradeDraft } from "./FieldAssessmentInline";
+import { getFieldRubrics, selectedLevelsFromDraft } from "./FieldRubricPanel";
 
 /**
  * 사람이 치는 채점 점수의 규칙(#2612). 서버 services/assessmentGrade.js와 같다: 0부터 만점까지.
@@ -39,3 +40,26 @@ export const firstOutOfRangeField = (form: TAltForm, draft: TGradeDraft) =>
   );
 
 export const scoreInputId = (fieldId: string) => `grade-score-${fieldId}`;
+
+/** 저장하기 전의 총점. 서버 recomputeAssessmentTotals(services/altForms.js)와 같은 셈: 루브릭은 고른 수준의 점수, 나머지는 친 점수. */
+export const draftTotals = (form: TAltForm, draft: TGradeDraft): { score: number; max?: number } => {
+  let score = 0;
+  let max: number | undefined;
+  for (const field of form.fields) {
+    const method = field.gradingMethod;
+    if (!method || method === "none") continue;
+    const grade = draft.byField[field._id];
+    if (method === "rubric") {
+      const rubrics = getFieldRubrics(field, form.rubrics);
+      const picked = selectedLevelsFromDraft(grade, rubrics);
+      for (const { id, levels } of rubrics) {
+        max = (max ?? 0) + Math.max(0, ...(levels || []).map((level) => Number(level.points) || 0));
+        score += Number(levels?.find((level) => level.id === picked[id])?.points) || 0;
+      }
+    } else {
+      max = (max ?? 0) + maxScoreOf(field);
+      score += Number(grade?.score) || 0;
+    }
+  }
+  return { score, max };
+};

@@ -1,6 +1,7 @@
 import i18n from "i18n";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import useEscapeLayer from "components/popup/useEscapeLayer";
 import style from "./colorPicker.module.scss";
 
 // 10 columns x 5 rows: hue spectrum with lightness variations
@@ -24,17 +25,25 @@ const PRESET_COLORS = [
 
 type Props = {
   label?: string;
+  /** 눈에 보이는 이름이 곁에 따로 있을 때 단추의 이름 */
+  ariaLabel?: string;
   value: string;
   onChange: (color: string) => void;
 };
 
-const ColorPicker = ({ label, value, onChange }: Props) => {
+const ColorPicker = ({ label, ariaLabel, value, onChange }: Props) => {
   const [open, setOpen] = useState(false);
   const [hexInput, setHexInput] = useState(value);
   const containerRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0 });
+
+  const name = ariaLabel ?? label ?? i18n.t("common:ui.colorPick");
+  useEscapeLayer(() => {
+    setOpen(false);
+    triggerRef.current?.focus();
+  }, open);
 
   useEffect(() => {
     setHexInput(value);
@@ -96,16 +105,19 @@ const ColorPicker = ({ label, value, onChange }: Props) => {
   return (
     <div className={style.container} ref={containerRef}>
       {label && <label className={style.label}>{label}</label>}
-      <div
+      <button
+        type="button"
         className={style.trigger}
         ref={triggerRef}
+        aria-label={name}
+        aria-expanded={open}
         onClick={() => setOpen((p) => !p)}
       >
-        <div
+        <span
           className={style.swatch}
           style={{ backgroundColor: value }}
         />
-      </div>
+      </button>
 
       {open &&
         createPortal(
@@ -116,8 +128,11 @@ const ColorPicker = ({ label, value, onChange }: Props) => {
           >
             <div className={style.presets}>
               {PRESET_COLORS.map((c) => (
-                <div
+                <button
                   key={c}
+                  type="button"
+                  aria-label={c}
+                  aria-pressed={value === c}
                   className={`${style.preset} ${value === c ? style.selected : ""}`}
                   style={{ backgroundColor: c }}
                   onClick={() => handlePresetClick(c)}
@@ -142,6 +157,7 @@ const ColorPicker = ({ label, value, onChange }: Props) => {
                 value={hexInput}
                 onChange={(e) => handleHexChange(e.target.value)}
                 className={style.hexInput}
+                aria-label={name}
                 placeholder="#000000"
                 maxLength={7}
               />

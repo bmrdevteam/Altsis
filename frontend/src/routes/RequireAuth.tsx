@@ -24,10 +24,10 @@ const RequireAuth = ({
     alert(i18n.t("common:util.badAccess"));
     if (currentUser.academyId && currentSchool?.schoolId) {
       return (
-        <Navigate to={`/${currentUser.academyId}/${currentSchool.schoolId}/`} />
+        <Navigate to={`/${currentUser.academyId}/${currentSchool.schoolId}/`} replace />
       );
     }
-    return <Navigate to="/login" />;
+    return <Navigate to="/login" replace />;
   }
 
   if (!currentUser) {
