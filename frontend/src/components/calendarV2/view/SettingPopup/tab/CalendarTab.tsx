@@ -428,6 +428,7 @@ const CalendarTab = (props: Props) => {
                 {i18n.t(`common:cal.source.${cat.key}` as "common:cal.source.memos")}
               </span>
               <ColorPicker
+                ariaLabel={i18n.t(`common:cal.source.${cat.key}` as "common:cal.source.memos")}
                 value={color}
                 onChange={(c) => handleCategoryColorChange(cat.key, c)}
               />

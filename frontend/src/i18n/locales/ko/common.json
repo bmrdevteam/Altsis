@@ -605,6 +605,8 @@
       "confirmDeleteSeries": "반복 일정의 모든 회차를 삭제할까요?",
       "time": "시간",
       "repeatUntil": "{{repeat}} · {{date}}까지",
+      "alerts": "알림",
+      "minutesBefore": "{{n}}분 전",
       "place": "장소",
       "classroom": "강의실",
       "scopeEdit": "반복 일정입니다. 어디에 수정을 적용할까요?",

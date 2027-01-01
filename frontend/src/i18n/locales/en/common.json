@@ -605,6 +605,8 @@
       "confirmDeleteSeries": "Delete every date in this series?",
       "time": "Time",
       "repeatUntil": "{{repeat}} · until {{date}}",
+      "alerts": "Notifications",
+      "minutesBefore": "{{n}} min before",
       "place": "Location",
       "classroom": "Classroom",
       "scopeEdit": "This event repeats. Where should the change apply?",
