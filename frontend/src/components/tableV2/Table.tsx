@@ -633,32 +633,7 @@ const Table = (props: Props) => {
                         />
                       </td>
                     );
-                  case "button":
-                    return (
-                      <td
-                        style={{
-                          textAlign: val.textAlign,
-                          fontSize: val.fontSize,
-                          fontWeight: val.fontWeight,
-                          cursor: "pointer",
-                        }}
-                        className={style.item}
-                        key={index}
-                      >
-                        <span
-                          className={style.cell_pill}
-                          style={{
-                            ...cellInkStyle(val.btnStyle?.color),
-                            background: val.btnStyle?.background,
-                            border: val.btnStyle?.border ? "1px solid" : "",
-                            borderRadius: val.btnStyle?.round ? "4px" : "",
-                            padding: val.btnStyle?.padding,
-                          }}
-                        >
-                          {val.text}
-                        </span>
-                      </td>
-                    );
+                  case "button": return <td key={index} className={style.item} />; // 아직 없는 줄이라 누를 것이 없다(눌러도 반응이 없던 단추)
                   case "status":
                     return (
                       <td
