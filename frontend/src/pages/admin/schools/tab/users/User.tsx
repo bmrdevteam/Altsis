@@ -49,6 +49,7 @@ import Registrations from "./tab/Regiatrations";
 import _ from "lodash";
 
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import { activeStatusColumn, withActiveStatus } from "components/userActivation/userActivation";
 import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 
 type Props = { schoolData: any };
@@ -90,7 +91,7 @@ const Users = (props: Props) => {
           <Table
             type="object-array"
             control
-            data={userList || []}
+            data={(userList || []).map(withActiveStatus)}
             defaultPageBy={50}
             // onSelectChange={(value) => {
             //   userSelectRef.current = value;
@@ -130,6 +131,7 @@ const Users = (props: Props) => {
                 },
                 width: "100px",
               },
+              { ...activeStatusColumn(), card: "badge" },
               {
                 text: i18n.t("admin:c.detail"),
                 key: "detail",
