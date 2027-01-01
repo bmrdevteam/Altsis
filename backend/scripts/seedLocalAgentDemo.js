@@ -131,7 +131,6 @@ const academy = await Academy.create({
   adminName: "관리자",
   isActivated: true,
   boardEnabled: true,
-  chatEnabled: true,
   aiEnabled: true,
   aiProvider: demoAi.provider,
   aiModel: demoAi.model,

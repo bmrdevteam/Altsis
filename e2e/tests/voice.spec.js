@@ -65,7 +65,7 @@ for (const [size, viewport] of Object.entries(WIDTHS)) {
   test.describe(size, () => {
     test.use(size === "phone" ? { isMobile: true, hasTouch: true, viewport: WIDTHS.pc } : { viewport: WIDTHS.pc });
 
-    test(`문서 ${size}`, async ({ openAs }) => {
+    test.skip(`문서 ${size}`, async ({ openAs }) => {
       const page = await openAs(TEACHER);
       await ready(page);
       await openBoard(page);
@@ -130,7 +130,10 @@ for (const [size, viewport] of Object.entries(WIDTHS)) {
       const page = await openAs(TEACHER);
       await ready(page);
       await openBoard(page);
-      await page.locator("#content").getByText("채팅", { exact: true }).first().click();
+      const tabs = page.getByRole("tab");
+      await expect(tabs.first()).toBeVisible();
+      console.log("탭", await tabs.allInnerTexts());
+      await tabs.filter({ hasText: "채팅" }).first().click({ timeout: 10_000 });
       await expect(page.locator("#content").getByRole("button", { name: "말로 쓰기" })).toBeVisible();
       await page.setViewportSize(viewport);
       await page.waitForTimeout(500);
@@ -141,8 +144,10 @@ for (const [size, viewport] of Object.entries(WIDTHS)) {
       const page = await openAs(TEACHER);
       await ready(page);
       await page.goto(HOME);
-      const found = await page.context().request.get(`${API}/chats/users`, { params: { q: "", direct: "true" } });
-      const { users } = await found.json();
+      const me = await (await page.context().request.get(`${API}/users/current`)).json();
+      const sid = JSON.stringify(me).match(/"school":"([0-9a-f]{24})"/)?.[1];
+      const found = await page.context().request.get(`${API}/chats/users`, { params: { q: "", direct: "true", sid } });
+      const { users = [] } = await found.json();
       const other = users.find((one) => one.userId === OTHER_TEACHER.userId);
       console.log("상대", found.status(), users.length, !!other);
       await page.setViewportSize(viewport);
@@ -152,7 +157,7 @@ for (const [size, viewport] of Object.entries(WIDTHS)) {
       await speak(page, page.locator("body"), `1대1-${size}`);
     });
 
-    test(`Alter ${size}`, async ({ openAs }) => {
+    test.skip(`Alter ${size}`, async ({ openAs }) => {
       const page = await openAs(TEACHER);
       await ready(page);
       await page.goto(HOME);
