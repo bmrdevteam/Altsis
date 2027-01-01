@@ -251,6 +251,18 @@
   border-radius: 8px;
   overflow: visible;
 
+  // 펼친 창이 잘리지 않게 넘침을 가리지 않으므로, 바탕을 칠한 첫 줄과 본문이 제 모서리를 둥글린다.
+  // 네모난 모서리는 둥근 바깥 선을 덮어 네 귀퉁이에서 선이 끊겨 보인다.
+  &:not(.editorFullscreen) > :first-child {
+    border-top-left-radius: 7px;
+    border-top-right-radius: 7px;
+  }
+
+  &:not(.editorFullscreen) > :last-child {
+    border-bottom-left-radius: 7px;
+    border-bottom-right-radius: 7px;
+  }
+
   // 편집 면(위지윅·마크다운 입력·미리보기)은 테마와 관계없이 흰 바탕으로 고정한다.
   // 툴바는 테마 색을 그대로 따른다.
   .tiptapContent,
@@ -827,6 +839,7 @@
 .splitView {
   display: flex;
   height: 100%;
+  overflow: hidden; // 안의 두 칸이 둥근 모서리를 따라 잘리게. 구르는 것은 두 칸이 저마다 한다
 }
 
 .splitTextarea {
