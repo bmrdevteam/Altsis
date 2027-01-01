@@ -582,6 +582,14 @@
   {
     "kind": "boardActivity",
     "locale": "ko",
+    "title": "체험학습 사전답사 보고",
+    "prints": [
+      "8270ba4be1920f57"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
     "title": "출장 신청",
     "prints": [
       "4d1ffeb815257e40"
