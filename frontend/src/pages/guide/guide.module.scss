@@ -16,8 +16,7 @@
   background-color: var(--background-color);
 }
 
-:global(:root[data-theme="dark"]) .guide_page,
-:global(:root[data-theme="high-contrast"]) .guide_page {
+:global(:root[data-theme="dark"]) .guide_page {
   @include altsis.dark;
 }
 
