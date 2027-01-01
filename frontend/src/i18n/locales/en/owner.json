@@ -202,7 +202,7 @@
     "fileCountMany": "{{n}} files",
     "cat": {
       "chat": "Chat files",
-      "posts": "Post attachments",
+      "posts": "Board attachments",
       "site": "Public website",
       "survey": "Survey files",
       "archive": "Record files",

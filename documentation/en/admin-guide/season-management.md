@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-815a36c71d9e63e0 -->
+<!-- guide-source-ko: sha256-8cec2096e0627b95 -->
 # Season management
 
 A season is one term of the school year, the place where people, subjects, classrooms, and forms meet. If even one of them is missing, the next person's work stops. This document covers preparing and activating your first season, and copying a past season to move on to the next.

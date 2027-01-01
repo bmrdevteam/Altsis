@@ -345,7 +345,7 @@
     "pickFirst": "Select a course in the list, then press Link.",
     "noBoard": "No board to link. Close the popup and try again.",
     "linkIntro": "Links to a course without a board. Only courses you opened or teach are shown, and you can choose another quarter. Linking syncs teacher and student members.",
-    "season": "Season (quarter)",
+    "season": "Season",
     "search": "Search (course, teacher, subject)",
     "loading": "Loading courses…",
     "noneForSeason": "No courses to link in this season. (None you opened or teach, or they already have a board)",
