@@ -53,15 +53,18 @@ export function useBoardChatScroll({
   }, [areaRef]);
 
   // 공지 띠·찾기 칸·수정 줄·휴대폰 자판이 생겨 보이는 높이가 줄면 맨 아래 글이 입력 칸 밑으로 들어간다. 맨 아래를 보던 중이면 맨 아래를 지킨다.
+  // 상자는 대화를 다 불러온 뒤에야 생기므로, 그려질 때마다 지금 상자가 무엇인지 보고 바뀌면 새로 지켜본다.
+  const [area, setArea] = useState<HTMLDivElement | null>(null);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- ref는 바뀌어도 알려 주지 않는다. 같은 상자면 다시 그리지 않는다
+  useEffect(() => setArea(areaRef.current));
   useEffect(() => {
-    const area = areaRef.current;
     if (!area) return undefined;
     const observer = new ResizeObserver(() => {
       if (nearBottomRef.current) area.scrollTop = area.scrollHeight;
     });
     observer.observe(area);
     return () => observer.disconnect();
-  }, [areaRef, resetKey]);
+  }, [area]);
 
   const last = messages[messages.length - 1];
   const lastId = last?._id ?? null;
