@@ -105,7 +105,7 @@ const useVoice = (listener: Listener) => {
     [closeMic, go, show],
   );
 
-  const handle = useRef({ finish });
+  const handle = useRef<{ finish: () => void }>({ finish });
   handle.current.finish = () => void finish();
 
   const start = useCallback(async () => {

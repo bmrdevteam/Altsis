@@ -37,7 +37,7 @@ const HwpEditor = forwardRef<THwpEditorHandle, Props>(({ file, onEdit, onClose }
   const [ready, setReady] = useState(false);
   const [stuck, setStuck] = useState(false);
   const target = useMemo(() => hwpVoiceTarget(() => open.current, setStuck), []);
-  const speaking = useVoiceDocument({ target, on: ready, notice: stuck ? t("common:voice.place") : "" });
+  const speaking = useVoiceDocument({ target, on: ready, stuck });
   // 말을 넣을 자리를 누르면 기다리던 말을 넣는다
   useEffect(() => {
     const page = stuck ? open.current.frame?.contentDocument : null;

@@ -27,11 +27,11 @@ type Options = {
   target: TVoiceTarget;
   /** 단추를 둘 수 있는가 */
   on: boolean;
-  /** 말하는 동안 줄에 보일 말(넣을 자리가 없을 때) */
-  notice?: string;
+  /** 말을 넣을 자리가 없다. 눌러 달라고 한다 */
+  stuck?: boolean;
 };
 
-const useVoiceDocument = ({ target, on, notice }: Options): { button: ReactNode; strip: ReactNode } => {
+const useVoiceDocument = ({ target, on, stuck }: Options): { button: ReactNode; strip: ReactNode } => {
   const { t } = useTranslation("common");
   const auth = useAuthMaybe();
   const alter = useAlterEnabled();
@@ -102,7 +102,7 @@ const useVoiceDocument = ({ target, on, notice }: Options): { button: ReactNode;
     strip: (phase !== "idle" || error) && (
       <VoiceStrip
         voice={voice}
-        partial={notice || partial}
+        partial={stuck ? t("voice.place") : partial}
         written={!!said}
         onClose={close}
         minutes={
