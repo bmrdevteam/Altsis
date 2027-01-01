@@ -659,6 +659,8 @@
     "closed": "This link can't be opened."
   },
   "sheet": {
+    "sidePanel": "Sheet side panel",
+    "sidePanelClose": "Close side panel",
     "loading": "Opening sheet…",
     "engineFailed": "Couldn't open the sheet.",
     "retry": "Try again",
