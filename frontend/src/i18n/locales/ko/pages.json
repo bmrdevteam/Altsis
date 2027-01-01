@@ -27,6 +27,8 @@
     "searchNameField": "이름, 내용 검색",
     "search": "검색",
     "select": "선택",
+    "noMyStudents": "담당 학생이 없습니다.",
+    "noStudents": "학생이 없습니다.",
     "gradeFilter": "학생 학년 필터",
     "searchStudent": "이름, ID, 그룹, 담임 검색",
     "col": {

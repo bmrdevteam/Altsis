@@ -61,6 +61,7 @@ import IconButton from "components/button/IconButton";
 import Tab from "components/tab/Tab";
 
 import EnrollBulkPopup from "./EnrollBulkPopup";
+import EmptyStudents from "./EmptyStudents";
 import UsersTab from "./UsersTab";
 import EvaluationToolbar from "./EvaluationToolbar";
 import SyllabusBoardCreatePanel from "./SyllabusBoardCreatePanel";
@@ -1068,16 +1069,7 @@ const CoursePid = (props: Props) => {
                             >
                               {!isEnrollmentsLoading &&
                               filteredEnrollments.length === 0 ? (
-                                <div
-                                  style={{
-                                    padding: "32px 12px",
-                                    textAlign: "center",
-                                    color: "var(--text-color-2)",
-                                    fontSize: "14px",
-                                  }}
-                                >
-                                  {i18n.t("courses:mentoring.noMatch")}
-                                </div>
+                                <EmptyStudents searching={enrollmentList.length > 0} />
                               ) : (
                                 <div style={{ paddingTop: 12 }}>
                                   <MentoringTable

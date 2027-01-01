@@ -60,6 +60,10 @@ const ArchiveField = () => {
   }
 
   const archiveForm = formArchive();
+  const isManager = isSchoolManager(currentUser, currentSchool?._id);
+  // 교사 권한은 범위(모든 학생/담당 학생)로 본다. 「보기만」 권한도 같은 범위의 학생을 보여 준다.
+  const teacherScope = teacherArchiveAccess(archiveForm.authTeacher).scope;
+  const seesAllStudents = (isManager && archiveForm.authManager === "viewAndEdit") || teacherScope === "all";
   const keptFromAi = currentSchool.formArchive?.some((item) => item.label === _pid && item.keepFromAi === true) ?? false;
   const {
     keyword,
@@ -83,9 +87,6 @@ const ArchiveField = () => {
 
   useEffect(() => {
     if (isLoading) {
-      const isManager = isSchoolManager(currentUser, currentSchool?._id);
-      const hasManagerPermission =
-        formArchive().authManager === "viewAndEdit";
       const isTeacher = currentRegistration?.role === "teacher";
       const access = archiveAccess({ school: currentSchool, label: _pid, isManager, isTeacher });
       setGone(access.kind === "trashed" ? access.message : "");
@@ -101,9 +102,7 @@ const ArchiveField = () => {
       })[] = [];
       let newSelectedRegistrationList: TSeasonRegistration[] = [];
 
-      // 교사 권한은 범위(모든 학생/담당 학생)로 본다. 「보기만」 권한도 같은 범위의 학생을 보여 준다.
-      const teacherScope = teacherArchiveAccess(formArchive().authTeacher).scope;
-      if ((isManager && hasManagerPermission) || teacherScope === "all") {
+      if (seesAllStudents) {
         /* 1. 관리자 권한이 있거나 모든 학생 권한이 있는 양식인 경우 */
         newRegistrationList = currentSeason.registrations.filter(
           (reg) => reg.role === "student"
@@ -116,7 +115,7 @@ const ArchiveField = () => {
             (reg?.teacher === currentUser._id ||
               reg?.subTeacher === currentUser._id)
         );
-      } else if (!(isManager && hasManagerPermission)) {
+      } else {
         alert(i18n.t("pages:archive.badForm"));
         return navigate("/", { replace: true });
       }
@@ -188,6 +187,10 @@ const ArchiveField = () => {
     registrationList,
     selectPopupAtcive,
   ]);
+
+  const emptyPickTitle = i18n.t(
+    registrationList.length > 0 ? "pages:docs.noResults" : seesAllStudents ? "pages:archive.noStudents" : "pages:archive.noMyStudents"
+  );
 
   const openSelectPopup = () => {
     setPopupKeyword("");
@@ -359,6 +362,7 @@ const ArchiveField = () => {
           footer={
             <Button
               type="ghost"
+              disabled={registrationList.length === 0}
               onClick={() => {
                 commitSelectedRegistrationList(
                   _.filter(registrationListRef.current, {
@@ -390,6 +394,7 @@ const ArchiveField = () => {
             searchValue={popupKeyword}
             onSearchChange={setPopupKeyword}
             searchPlaceholder={i18n.t("pages:archive.searchStudent")}
+            emptyState={{ title: emptyPickTitle, noResultTitle: () => emptyPickTitle }}
             onChange={(value: any[]) => {
               syncChecksFromFiltered(value);
             }}

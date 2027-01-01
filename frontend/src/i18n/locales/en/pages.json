@@ -27,6 +27,8 @@
     "searchNameField": "Search name, content",
     "search": "Search",
     "select": "Select",
+    "noMyStudents": "You have no assigned students.",
+    "noStudents": "There are no students.",
     "gradeFilter": "Student grade filter",
     "searchStudent": "Search name, ID, group, homeroom",
     "col": {
