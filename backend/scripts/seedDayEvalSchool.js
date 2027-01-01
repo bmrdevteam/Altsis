@@ -162,6 +162,7 @@ const academy = await Academy.create({
   isActivated: true,
   boardEnabled: true,
   driveEnabled: true, // 시험 서버의 같은 학교처럼 「드라이브」를 켠다
+  alterDmEnabled: true, // 1:1 메시지 보내기(확인 카드까지만 보고 누르지 않는다)
   alterDmReadEnabled: true, // 1:1 메시지 읽기(대화는 가상, eval/live/worlds/directMessages.js)
   aiEnabled: true,
   aiProvider: ai.provider,
