@@ -46,7 +46,7 @@ export const shown = (result = {}) =>
     .join("\n\n")
     .slice(0, SIDE_CHARS);
 
-const talk = (history) =>
+export const talk = (history) =>
   (Array.isArray(history) ? history : [])
     .slice(-TALK_ROWS)
     .map((row) => `${row.role === "user" ? "교사" : "비서"}: ${String(row.content || "").slice(0, ROW_CHARS)}`)
@@ -77,7 +77,7 @@ export const triesTwice = ({ ctx, input } = {}) => {
 
 export const secondTryCtx = (ctx) => ({ ...ctx, secondTry: true, externalTools: [] });
 
-const dropQuietly = async (drop, lost) => {
+export const dropQuietly = async (drop, lost) => {
   if (!lost.confirmation) return;
   try {
     await drop?.(lost);
