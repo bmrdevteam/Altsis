@@ -317,6 +317,8 @@
       "levelPoints": " ({{points}} pts)",
       "levelPointsOne": " ({{points}} pt)",
       "levelPointsMany": " ({{points}} pts)",
+      "schoolApprovers": "Choose approvers from the whole school",
+      "schoolApproversHint": "Teachers and school admins outside the board can also be chosen as approvers. They see only that response, and the board stays closed to them.",
       "approvalHint": "When a submitter loads a group, the pick steps take that group's step names and people. Fixed approvers stay. Only editors and admins can be approvers. Circulation groups hold people without steps.",
       "accessHint": "Same as the board unless set. Members can submit and get to-dos; editors see all records. Only the form's author and board admins can edit the builder.",
       "members": "Members",
