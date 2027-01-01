@@ -1,4 +1,4 @@
-/alter-eval set=office only=of-limit-apply
-code=a858dc588be84ce49cadfdc266e4e518c7406c56
+/alter-eval set=office only=of-limit-apply,of-limit-sms
+code=617a4a38b600c0c75b51109927cc418bcc161498
 at=2026-12-31T14:00+09:00
-# 섞인 부탁 (2027-01-01T06:25:28Z)
+# 섞인 부탁 (2027-01-01T06:29:57Z)
