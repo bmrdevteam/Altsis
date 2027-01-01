@@ -12,6 +12,15 @@
   background: var(--background-color);
 }
 
+/* 말로 쓰기의 줄 아래. 얹는 파일 도구의 자리는 여기서 잰다. */
+.stage {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
 /* 넓으면 파일 도구를 편집기의 메뉴 줄 오른쪽 빈 곳에 얹는다. 그 줄의 높이와 오른쪽 자리는 frontend/hwp/build/src/altsis.css가 맞춘다. */
 @container (min-width: 1000px) {
   .bar {

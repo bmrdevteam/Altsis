@@ -78,6 +78,7 @@ const TextEditor = forwardRef<TFileHandle, TextProps>(({ mode, content, title, o
           }
           title={title}
           pageViewDefault
+          voice
           fill
         />
       ) : (

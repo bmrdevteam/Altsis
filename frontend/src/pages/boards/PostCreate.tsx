@@ -971,6 +971,7 @@ const PostCreate = ({
             draftKey={boardId ? textDraftKey : undefined}
             title={title}
             pageViewDefault
+            voice
             onDraftRestore={(data) => {
               setContent(data.content);
               if (data.title) setTitle(data.title);
