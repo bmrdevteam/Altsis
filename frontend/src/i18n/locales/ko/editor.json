@@ -112,6 +112,7 @@
     "hint": "선택한 텍스트에 연결할 URL을 입력하세요."
   },
   "md": {
+    "body": "본문",
     "placeholder": "내용을 입력하세요...",
     "draftBanner": "저장된 임시글이 있습니다 ({{ago}})",
     "restore": "복원",

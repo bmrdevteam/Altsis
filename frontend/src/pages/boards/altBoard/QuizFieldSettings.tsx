@@ -2,7 +2,7 @@ import i18n from "i18n";
 import { KeyboardEvent, useState } from "react";
 import Svg from "assets/svg/Svg";
 import { TAltFormField } from "types/altForm";
-import { QUIZ_GRADABLE_TYPES, QUIZ_TEXT_TYPES, QUIZ_WORK_TYPES, toggleCorrectOption, withAcceptedAnswer } from "./quizAnswerKey";
+import { QUIZ_GRADABLE_TYPES, QUIZ_TEXT_TYPES, QUIZ_WORK_TYPES, quizShownPoints, toggleCorrectOption, withAcceptedAnswer, withDefaultPoints } from "./quizAnswerKey";
 import boardStyle from "./altBoard.module.scss";
 import style from "./quizGrading.module.scss";
 
@@ -111,8 +111,16 @@ const ChoiceAnswer = ({ field, onChange }: Props) => {
   );
 };
 
+/** 접힌 문항 줄의 배점 */
+export const QuizPointsBadge = ({ field }: { field: TAltFormField }) => {
+  const points = quizShownPoints(field);
+  if (!points) return null;
+  return <span className={boardStyle.fieldCollapsedType}>{i18n.t(points === 1 ? "forms:builder.quiz.shownPointsOne" : "forms:builder.quiz.shownPointsMany", { points })}</span>;
+};
+
 /** 양식 편집: 퀴즈 문항의 배점과 정답 */
 const QuizFieldSettings = ({ field, onChange }: Props) => {
+  const onAnswer = (patch: Partial<TAltFormField>) => onChange(withDefaultPoints(field, patch));
   const isText = QUIZ_TEXT_TYPES.includes(field.type);
   const isWork = QUIZ_WORK_TYPES.includes(field.type);
   const isChoice = QUIZ_GRADABLE_TYPES.includes(field.type);
@@ -125,21 +133,22 @@ const QuizFieldSettings = ({ field, onChange }: Props) => {
           <span className={boardStyle.fieldSubPanelRowLabel}>{i18n.t("forms:builder.quiz.points")}</span>
           <div className={boardStyle.fieldSubPanelInline}>
             <input
+              aria-label={i18n.t("forms:builder.quiz.points")}
               className={boardStyle.fieldSubPanelInput}
               type="number"
               min={0}
-              value={field.points || ""}
-              onChange={(e) => onChange({ points: Math.max(0, Number(e.target.value)) || undefined })}
+              value={field.points ?? ""}
+              onChange={(e) => onChange({ points: e.target.value ? Math.max(0, Number(e.target.value)) : undefined })}
             />
             <span className={boardStyle.fieldSubPanelHint}>{i18n.t("forms:builder.quiz.pointsUnit")}</span>
           </div>
         </div>
       )}
-      {isText && <TextAnswer field={field} onChange={onChange} />}
+      {isText && <TextAnswer field={field} onChange={onAnswer} />}
       {isChoice && (
         <div className={boardStyle.fieldSubPanelRow}>
           <span className={boardStyle.fieldSubPanelRowLabel}>{i18n.t("forms:builder.quiz.answer")}</span>
-          <ChoiceAnswer field={field} onChange={onChange} />
+          <ChoiceAnswer field={field} onChange={onAnswer} />
         </div>
       )}
       {isWork && <div className={boardStyle.fieldSubPanelHint}>{i18n.t("forms:builder.quiz.byHand")}</div>}

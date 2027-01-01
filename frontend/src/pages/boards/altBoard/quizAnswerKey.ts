@@ -50,8 +50,22 @@ export const withAcceptedAnswer = (answers: string[], typed: string) => {
   return !answer || answers.some((one) => loose(one) === loose(answer)) ? answers : [...answers, answer];
 };
 
-/** 배점은 있는데 정답이 없는 자동 채점 문항 이름(공개 전에 짚는다) */
+const autoGraded = (field: TAltFormField) => field.permission !== "owner" && [...QUIZ_GRADABLE_TYPES, ...QUIZ_TEXT_TYPES].includes(field.type);
+
+/** 배점은 있는데 정답이 없는 자동 채점 문항 이름(공개 전에 짚는다). 주관식은 「정답으로 채점」을 고른 것(배열)만 */
 export const quizAnswerMissing = (fields: TAltFormField[]) =>
   fields
-    .filter((f) => Number(f.points) > 0 && answerUnset(f.correctAnswer) && (QUIZ_GRADABLE_TYPES.includes(f.type) || (QUIZ_TEXT_TYPES.includes(f.type) && Array.isArray(f.correctAnswer))))
+    .filter((f) => autoGraded(f) && Number(f.points) > 0 && answerUnset(f.correctAnswer) && (!QUIZ_TEXT_TYPES.includes(f.type) || Array.isArray(f.correctAnswer)))
     .map((f) => f.label);
+
+/** 정답은 있는데 배점이 없는 문항 이름. 서버가 채점에서 빼므로 공개 전에 짚는다 */
+export const quizPointsMissing = (fields: TAltFormField[]) =>
+  fields.filter((f) => autoGraded(f) && !(Number(f.points) > 0) && !answerUnset(f.correctAnswer)).map((f) => f.label);
+
+/** 정답을 넣는데 배점 칸이 비어 있으면 1점을 함께 넣는다. 적어 둔 0은 그대로 둔다 */
+export const withDefaultPoints = (field: TAltFormField, patch: Partial<TAltFormField>): Partial<TAltFormField> =>
+  answerUnset(patch.correctAnswer) || (field.points ?? null) !== null ? patch : { ...patch, points: 1 };
+
+/** 접힌 문항 줄에 보일 배점. 채점하지 않는 문항이면 0 */
+export const quizShownPoints = (field: TAltFormField) =>
+  field.permission === "respondent" && [...QUIZ_GRADABLE_TYPES, ...QUIZ_TEXT_TYPES, ...QUIZ_WORK_TYPES].includes(field.type) ? Number(field.points) || 0 : 0;
