@@ -94,6 +94,10 @@ for (const [name, width, height] of SIZES) {
 
   test(`평가 표 ${name}`, async ({ openAs }) => {
     const page = await openAs(TEACHER);
+    page.on("dialog", (dialog) => say("알림 창", dialog.message()));
+    page.on("response", async (response) => {
+      if (/api\/(enrollments|seasons|syllabuses)/.test(response.url())) say("응답", [response.status(), response.url(), (await response.text().catch(() => "")).slice(0, 700)]);
+    });
     await page.setViewportSize({ width, height });
     await page.goto(`${HOME}courses#mentoring`);
     await page.locator("#content table").getByText("1학기 문학").click();
@@ -101,6 +105,7 @@ for (const [name, width, height] of SIZES) {
     await page.goto(`${page.url().split("#")[0]}#evaluation`);
     await page.reload();
     const table = page.locator("#content table").filter({ hasText: "수행평가" }).first();
+    await table.getByText("홍길동").first().waitFor({ timeout: 8000 }).catch(async () => say("화면 글", [page.url(), await page.locator("#content").innerText()]));
     await expect(table.getByText("홍길동")).toBeVisible();
     await table.evaluate((node) => node.scrollIntoView({ block: "center" }));
     for (const scroll of [0, 120, "끝"]) {
