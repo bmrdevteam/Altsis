@@ -716,7 +716,12 @@
       display: flex;
       align-items: center;
       gap: 12px;
+      width: 100%;
       padding: 12px;
+      border: 0;
+      background-color: transparent;
+      font: inherit;
+      text-align: left;
       border-bottom: 1px solid var(--border-color, #e0e0e0);
       cursor: pointer;
       transition: background-color 0.15s;
@@ -731,6 +736,11 @@
 
       &.selected {
         background-color: var(--component-hover-color, #f0f0f0);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--accent-1);
+        outline-offset: -2px;
       }
 
       .checkbox {
@@ -816,12 +826,6 @@
         color: var(--accent-3);
       }
     }
-  }
-
-  .action_buttons {
-    padding: 16px 0 0 0;
-    display: flex;
-    justify-content: flex-end;
   }
 }
 

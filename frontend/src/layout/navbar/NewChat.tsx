@@ -4,7 +4,7 @@ import { useAuth } from "contexts/authContext";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { TChatRoom, TChatUser } from "types/chat";
 import Popup from "components/popup/Popup";
-import Button from "components/button/Button";
+import { PanelButton } from "components/panel/Panel";
 import { profileSrc } from "utils/avatarFallback";
 import style from "./chat.module.scss";
 
@@ -83,6 +83,11 @@ const NewChat = ({ onClose, onChatCreated }: Props) => {
       title={i18n.t("common:msgr.newMessage")}
       closeBtn
       style={{ maxWidth: "400px", width: "100%" }}
+      headActions={
+        <PanelButton kind="primary" disabled={!selectedUser || isCreating} onClick={handleCreateChat}>
+          {isCreating ? i18n.t("common:msgr.creating") : i18n.t("common:msgr.startChat")}
+        </PanelButton>
+      }
     >
       <div className={style.new_chat}>
         {/* Search Input */}
@@ -90,6 +95,7 @@ const NewChat = ({ onClose, onChatCreated }: Props) => {
           <input
             type="text"
             placeholder={i18n.t("common:msgr.searchUser")}
+            aria-label={i18n.t("common:msgr.searchUser")}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             autoFocus
@@ -108,8 +114,10 @@ const NewChat = ({ onClose, onChatCreated }: Props) => {
             </div>
           ) : (
             users.map((user) => (
-              <div
+              <button
                 key={user._id}
+                type="button"
+                aria-pressed={selectedUser?._id === user._id}
                 className={`${style.user_item} ${
                   selectedUser?._id === user._id ? style.selected : ""
                 }`}
@@ -117,27 +125,16 @@ const NewChat = ({ onClose, onChatCreated }: Props) => {
               >
                 <img
                   src={profileSrc(user.profile, user.userName, user._id)}
-                  alt={user.userName}
+                  alt=""
                   className={style.user_avatar}
                 />
                 <div className={style.user_info}>
                   <div className={style.user_name}>{user.userName}</div>
                   <div className={style.user_id}>{user.userId}</div>
                 </div>
-              </div>
+              </button>
             ))
           )}
-        </div>
-
-        {/* Create Button */}
-        <div className={style.action_buttons}>
-          <Button
-            type="solid"
-            disabled={!selectedUser || isCreating}
-            onClick={handleCreateChat}
-          >
-            {isCreating ? i18n.t("common:msgr.creating") : i18n.t("common:msgr.startChat")}
-          </Button>
         </div>
       </div>
     </Popup>

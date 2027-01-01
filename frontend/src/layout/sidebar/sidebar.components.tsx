@@ -6,8 +6,7 @@ import style from "./sidebar.module.scss";
 import { profileSrc } from "utils/avatarFallback";
 import { useAuth } from "contexts/authContext";
 import { useAppNavigate } from "hooks/useAppNavigate";
-import Popup from "components/popup/Popup";
-import Button from "components/button/Button";
+import { useMenuNavigate } from "hooks/useMenuNavigate";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { clearAuthClientCookies } from "utils/authCookies";
 import { loginPathForAcademy } from "utils/sessionAuth";
@@ -87,7 +86,7 @@ const NavLink = ({
   type?: "default" | "link";
   badge?: number;
 }) => {
-  const navigate = useAppNavigate();
+  const navigate = useMenuNavigate();
   const { currentUser } = useAuth();
   const [expanded, setExpanded] = useState<boolean | null>(null);
 
@@ -122,7 +121,7 @@ const NavLink = ({
           if (subLink) {
             setExpanded((prev) => (prev !== null ? !prev : !active));
           }
-          currentUser && path && navigate(path, { replace: true });
+          currentUser && path && navigate(path);
         }}
       >
         <span className={style.icon}>
@@ -177,7 +176,7 @@ const SubLink = ({
   active?: boolean;
   type?: "default" | "link";
 }) => {
-  const navigate = useAppNavigate();
+  const navigate = useMenuNavigate();
   const { currentUser } = useAuth();
 
   return (
@@ -189,7 +188,7 @@ const SubLink = ({
           if (type === "link") {
             window.open(path, "_blank", "noopener, noreferrer");
           } else {
-            currentUser && path && navigate(path, { replace: true });
+            currentUser && path && navigate(path);
           }
         }}
         title={type === "link" ? path : undefined}
@@ -204,7 +203,6 @@ const SubLink = ({
 const NavProfile = ({ onNavigate }: { onNavigate?: () => void }) => {
   const navigate = useAppNavigate();
   const { currentUser, currentRegistration } = useAuth();
-  const [logoutPopupActive, setLogoutPopupActive] = useState(false);
   const { UserAPI } = useAPIv2();
   const [, , removeCookie] = useCookies();
 
@@ -227,6 +225,17 @@ const NavProfile = ({ onNavigate }: { onNavigate?: () => void }) => {
       navigate("/login");
     }
     onNavigate?.();
+  };
+
+  const signOut = async () => {
+    if (!window.confirm(i18n.t("common:shell.signOutConfirm"))) return;
+    try {
+      await UserAPI.Logout();
+    } catch (err) {
+      ALERT_ERROR(err);
+    }
+    clearAuthClientCookies(removeCookie);
+    window.location.replace(signedOutPath);
   };
 
   return (
@@ -280,9 +289,7 @@ const NavProfile = ({ onNavigate }: { onNavigate?: () => void }) => {
           <button
             type="button"
             className={style.logout}
-            onClick={() => {
-              setLogoutPopupActive(true);
-            }}
+            onClick={signOut}
             title={i18n.t("common:shell.signOut")}
             aria-label={i18n.t("common:shell.signOut")}
           >
@@ -290,31 +297,6 @@ const NavProfile = ({ onNavigate }: { onNavigate?: () => void }) => {
           </button>
         </div>
       </div>
-      {logoutPopupActive && (
-        <Popup setState={setLogoutPopupActive} title={i18n.t("common:shell.signOut")} closeBtn>
-          <div style={{ margin: "24px 0" }}>
-            <Button
-              type="ghost"
-              disableOnclick
-              onClick={() => {
-                UserAPI.Logout()
-                  .then(() => {
-                    clearAuthClientCookies(removeCookie);
-                    window.location.replace(signedOutPath);
-                    setLogoutPopupActive(false);
-                  })
-                  .catch((err: any) => {
-                    ALERT_ERROR(err);
-                    clearAuthClientCookies(removeCookie);
-                    window.location.replace(signedOutPath);
-                  });
-              }}
-            >
-              {i18n.t("common:shell.signOut")}
-            </Button>
-          </div>
-        </Popup>
-      )}
     </>
   );
 };

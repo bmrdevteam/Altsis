@@ -18,13 +18,12 @@ import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import Popup from "components/popup/Popup";
 import useCloseGuard from "components/popup/useCloseGuard";
 import Input from "components/input/Input";
-import { PanelButton } from "components/panel/Panel";
+import { PanelButton, Segmented } from "components/panel/Panel";
 import Textarea from "components/textarea/Textarea";
 import CourseCoverImageEditor from "pages/courses/view/CourseCoverImageEditor";
 import { saveBoardCover } from "./saveBoardCover";
 import { TBoardContentViewMode, TBoardScope } from "types/board";
 import { getBoardPlaceholderColor } from "utils/boardCoverColor";
-import bStyle from "../boards.module.scss";
 
 type Props = {
   setState: (state: boolean) => void;
@@ -160,27 +159,15 @@ const BoardCreatePopup = ({ setState, onSuccess }: Props) => {
           >
             {t("manage.scope")}
           </div>
-          <div className={bStyle.segmentGroup}>
-            <button
-              type="button"
-              className={`${bStyle.segmentBtn} ${
-                scope === "school" ? bStyle.segmentBtnActive : ""
-              }`}
-              onClick={() => setScope("school")}
-            >
-              {t("manage.scopeAll")}
-            </button>
-            <button
-              type="button"
-              className={`${bStyle.segmentBtn} ${
-                scope === "season" ? bStyle.segmentBtnActive : ""
-              }`}
-              onClick={() => setScope("season")}
-              disabled={!seasonId}
-            >
-              {t("create.scopeSeasonOnly")}
-            </button>
-          </div>
+          <Segmented
+            label={t("manage.scope")}
+            value={scope}
+            options={[
+              { value: "school", label: t("manage.scopeAll") },
+              { value: "season", label: t("create.scopeSeasonOnly"), disabled: !seasonId },
+            ]}
+            onChange={setScope}
+          />
           {scope === "season" && (
             <p style={{ fontSize: "12px", color: "var(--text-color-2)", margin: "6px 0 0" }}>
               {t("create.seasonNote", { season: seasonLabel })}
@@ -198,26 +185,15 @@ const BoardCreatePopup = ({ setState, onSuccess }: Props) => {
           >
             {t("manage.docsView")}
           </div>
-          <div className={bStyle.segmentGroup}>
-            <button
-              type="button"
-              className={`${bStyle.segmentBtn} ${
-                contentViewMode === "table" ? bStyle.segmentBtnActive : ""
-              }`}
-              onClick={() => setContentViewMode("table")}
-            >
-              {t("manage.table")}
-            </button>
-            <button
-              type="button"
-              className={`${bStyle.segmentBtn} ${
-                contentViewMode === "blog" ? bStyle.segmentBtnActive : ""
-              }`}
-              onClick={() => setContentViewMode("blog")}
-            >
-              {t("manage.blog")}
-            </button>
-          </div>
+          <Segmented
+            label={t("manage.docsView")}
+            value={contentViewMode}
+            options={[
+              { value: "table", label: t("manage.table") },
+              { value: "blog", label: t("manage.blog") },
+            ]}
+            onChange={setContentViewMode}
+          />
         </div>
         <div>
           <label

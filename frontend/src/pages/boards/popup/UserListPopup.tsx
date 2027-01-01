@@ -16,7 +16,6 @@ import { ALERT_ERROR } from "hooks/useAPIv2";
 
 import { profileSrc } from "utils/avatarFallback";
 import Popup from "components/popup/Popup";
-import Button from "components/button/Button";
 
 type UserItem = {
   user: string;
@@ -54,13 +53,6 @@ const UserListPopup = ({ title, setState, fetchUsers }: Props) => {
       closeBtn
       contentScroll
       style={{ maxWidth: "400px", width: "100%" }}
-      footer={
-        <div style={{ display: "flex", justifyContent: "flex-end" }}>
-          <Button type="ghost" onClick={() => setState(false)}>
-            {i18n.t("boards:misc.userList.close")}
-          </Button>
-        </div>
-      }
     >
       <div>
         {isLoading ? (

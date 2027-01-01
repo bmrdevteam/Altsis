@@ -22,39 +22,6 @@
 }
 
 /* Segment toggle button group (탭/갤러리, 테이블/갤러리/블로그) */
-.segmentGroup {
-  display: inline-flex;
-  border: 1px solid var(--border-color);
-  border-radius: 6px;
-  overflow: hidden;
-}
-
-.segmentBtn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 6px 10px;
-  border: none;
-  cursor: pointer;
-  font-family: inherit;
-  background: transparent;
-  color: var(--text-color-2);
-  transition: background 0.15s ease, color 0.15s ease;
-
-  &:not(:first-child) {
-    border-left: 1px solid var(--border-color);
-  }
-
-  &:hover:not(.segmentBtnActive) {
-    background-image: var(--hover-layer);
-  }
-
-  &.segmentBtnActive {
-    background: var(--accent-1);
-    color: #fff;
-  }
-}
-
 /* Icon button (settings gear, back arrow, toolbar icons) */
 .iconBtn {
   display: flex;

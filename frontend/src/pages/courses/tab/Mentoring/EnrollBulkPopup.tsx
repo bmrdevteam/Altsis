@@ -145,36 +145,42 @@ const EnrollBulkPopup = (props: Props) => {
               key: "grade",
               type: "text",
               textAlign: "center",
+              whiteSpace: "pre",
             },
             {
               text: i18n.t("courses:c.name"),
               key: "userName",
               type: "text",
               textAlign: "center",
+              whiteSpace: "pre",
             },
             {
               text: "ID",
               key: "userId",
               type: "text",
               textAlign: "center",
+              whiteSpace: "pre",
             },
             {
               text: i18n.t("courses:bulk.group"),
               key: "group",
               type: "text",
               textAlign: "center",
+              whiteSpace: "pre",
             },
             {
               text: i18n.t("courses:bulk.teacherId"),
               key: "teacherId",
               type: "text",
               textAlign: "center",
+              whiteSpace: "pre",
             },
             {
               text: i18n.t("courses:bulk.teacherName"),
               key: "teacherName",
               type: "text",
               textAlign: "center",
+              whiteSpace: "pre",
             },
           ]}
         />
