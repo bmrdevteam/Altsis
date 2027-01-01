@@ -23,10 +23,11 @@ type Props = {
 };
 
 const FileFrame = ({ item, label, title, badge, status, actions, onBack, children }: Props) => {
-  const back = useRef<HTMLButtonElement>(null);
+  const screen = useRef<HTMLElement>(null);
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
-    back.current?.focus();
+    // 단추에 두면 Enter를 치는 순간 그 단추를 누른 것이 된다
+    screen.current?.focus();
     const { overflow } = document.body.style;
     document.body.style.overflow = "hidden";
     return () => {
@@ -36,9 +37,9 @@ const FileFrame = ({ item, label, title, badge, status, actions, onBack, childre
   }, []);
 
   return createPortal(
-    <section className={style.screen} aria-label={item?.name ?? label ?? i18n.t("boards:drive.loading")}>
+    <section ref={screen} tabIndex={-1} className={style.screen} aria-label={item?.name ?? label ?? i18n.t("boards:drive.loading")}>
       <header className={`${style.head} ${title ? style.headTitled : ""}`}>
-        <button ref={back} type="button" className={style.back} aria-label={i18n.t("boards:drive.file.back")} onClick={onBack}>
+        <button type="button" className={style.back} aria-label={i18n.t("boards:drive.file.back")} onClick={onBack}>
           <Svg type="chevronLeft" width="22px" height="22px" />
         </button>
         {title}

@@ -172,6 +172,7 @@ export const sheetTools = (univer: Univer, api: FUniver, workbook: TWorkbook, on
   return {
     ...cells,
     ...charts,
+    focus,
     getState: () => state,
     subscribe: (listener: () => void) => {
       listeners.add(listener);

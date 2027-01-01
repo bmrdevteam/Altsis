@@ -112,7 +112,7 @@ const FileEditor = forwardRef<TFileHandle, Props>(({ mode, ...props }, ref) => {
   if (!isSourceMode(mode)) return <TextEditor ref={text} mode={mode} {...props} />;
   return (
     <RibbonHostProvider value={{ title: props.title.replace(/\.[^.]+$/, "") }}>
-      <SourceEditor ref={source} mode={mode} content={props.content} className={style.sourceEditor} onEdit={props.onEdit} onClose={props.onClose} />
+      <SourceEditor ref={source} mode={mode} content={props.content} className={style.sourceEditor} focusOnOpen onEdit={props.onEdit} onClose={props.onClose} />
     </RibbonHostProvider>
   );
 });

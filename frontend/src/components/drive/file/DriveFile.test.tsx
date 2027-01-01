@@ -81,6 +81,11 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+it.each(["", "edit"] as const)("막 연 화면(%s)의 초점은 단추가 아니라 화면에 있어 Enter를 쳐도 나가지 않는다", async (as) => {
+  await show(as);
+  expect(document.activeElement).toBe(screen.getByRole("region", { name: "글.txt" }));
+});
+
 describe("저장", () => {
   it("연 버전 위에 저장하고, 다음 저장은 그 위에 한다", async () => {
     await show("edit");
