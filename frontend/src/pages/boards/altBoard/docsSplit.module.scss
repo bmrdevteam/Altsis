@@ -415,7 +415,7 @@
   }
 
   /* 긴 글에서도 댓글 입력이 화면 아래에 남는다 */
-  .commentForm {
+  .commentDock {
     position: sticky;
     bottom: 8px;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);

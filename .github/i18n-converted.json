@@ -29,6 +29,7 @@
     "frontend/src/pages/boards/popup/BoardDuplicateFlow.tsx",
     "frontend/src/pages/boards/PostCreate.tsx",
     "frontend/src/pages/boards/PostPid.tsx",
+    "frontend/src/pages/boards/PostComments.tsx",
     "frontend/src/pages/boards/altBoard/SheetApprovalListView.tsx",
     "frontend/src/pages/boards/altBoard/PendingApprovalsPanel.tsx",
     "frontend/src/pages/boards/altBoard/SheetApprovalDocSection.tsx",
