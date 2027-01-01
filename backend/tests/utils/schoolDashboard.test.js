@@ -8,7 +8,6 @@ import {
   getPreviousDateKeys,
   parseDashboardQuery,
   percentDelta,
-  toDateKey,
 } from "../../src/services/schoolDashboard.js";
 
 describe("parseDashboardQuery", () => {
@@ -36,24 +35,19 @@ describe("parseDashboardQuery", () => {
 });
 
 describe("date keys", () => {
-  test("getDateKeys returns period-length inclusive UTC window ending today", () => {
-    const now = new Date("2026-08-07T15:00:00.000Z");
-    const keys = getDateKeys(7, now);
-    expect(keys).toHaveLength(7);
-    expect(keys[0]).toBe("2026-08-01");
-    expect(keys[6]).toBe("2026-08-07");
+  const now = new Date("2026-08-07T15:00:00.000Z"); // 서울 8월 8일 0시
+
+  test("오늘까지의 기간을 그 시간대의 날짜로 센다", () => {
+    expect(getDateKeys(7, "UTC", now)).toEqual(["2026-08-01", "2026-08-02", "2026-08-03", "2026-08-04", "2026-08-05", "2026-08-06", "2026-08-07"]);
+    const seoul = getDateKeys(7, "Asia/Seoul", now);
+    expect([seoul.length, seoul[0], seoul[6]]).toEqual([7, "2026-08-02", "2026-08-08"]);
+    expect(getDateKeys(7, "Asia/Seoul", new Date("2026-08-07T14:59:59.000Z"))[6]).toBe("2026-08-07");
   });
 
-  test("getPreviousDateKeys is the UTC window immediately before current", () => {
-    const now = new Date("2026-08-07T15:00:00.000Z");
-    const prev = getPreviousDateKeys(7, now);
-    expect(prev).toHaveLength(7);
-    expect(prev[0]).toBe("2026-07-25");
-    expect(prev[6]).toBe("2026-07-31");
-  });
-
-  test("toDateKey matches RequestStat UTC YMD", () => {
-    expect(toDateKey(new Date("2026-01-05T12:00:00.000Z"))).toBe("2026-01-05");
+  test("앞 기간은 이번 기간 바로 앞에서 끝난다", () => {
+    const prev = getPreviousDateKeys(7, "UTC", now);
+    expect([prev.length, prev[0], prev[6]]).toEqual([7, "2026-07-25", "2026-07-31"]);
+    expect(getPreviousDateKeys(7, "Asia/Seoul", now)[6]).toBe("2026-08-01");
   });
 });
 

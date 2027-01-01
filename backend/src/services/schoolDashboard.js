@@ -2,6 +2,7 @@
  * School dashboard helpers — period ranges, deltas, query parsing.
  */
 import { loggedAltTokens } from "../constants/aiAltRates.js";
+import { addDays, dayKey } from "../utils/schoolTime.js";
 import { tokensToAlts, TOKENS_PER_ALT } from "./aiUsageQuota.js";
 
 const ALLOWED_PERIODS = new Set([7, 14, 30]);
@@ -22,47 +23,21 @@ export const parseDashboardQuery = (rawPeriod, rawScope) => {
   return { period, scope };
 };
 
+const dayKeysFrom = (first, count) => Array.from({ length: count }, (_, i) => addDays(first, i));
+
 /**
- * Inclusive UTC date strings (YYYY-MM-DD) for the last `period` days ending today.
- * Matches RequestStat keys written via `toISOString().slice(0, 10)`.
+ * 오늘까지 `period`일의 날짜 열쇠(YYYY-MM-DD, 오늘 포함).
  * @param {number} period
+ * @param {string} zone 날짜를 가르는 시간대. 기록 하나하나의 시각이 있으면 학교 시간대, 이미 UTC 날짜로 쌓인 RequestStat은 "UTC"
  * @param {Date} [now]
  * @returns {string[]}
  */
-export const getDateKeys = (period, now = new Date()) => {
-  const dates = [];
-  for (let i = period - 1; i >= 0; i--) {
-    const d = new Date(now);
-    d.setUTCHours(12, 0, 0, 0);
-    d.setUTCDate(d.getUTCDate() - i);
-    dates.push(toDateKey(d));
-  }
-  return dates;
-};
+export const getDateKeys = (period, zone, now = new Date()) =>
+  dayKeysFrom(addDays(dayKey(now, zone), 1 - period), period);
 
-/**
- * Previous window of the same length, ending the day before current window starts (UTC).
- * @param {number} period
- * @param {Date} [now]
- * @returns {string[]}
- */
-export const getPreviousDateKeys = (period, now = new Date()) => {
-  const dates = [];
-  for (let i = period * 2 - 1; i >= period; i--) {
-    const d = new Date(now);
-    d.setUTCHours(12, 0, 0, 0);
-    d.setUTCDate(d.getUTCDate() - i);
-    dates.push(toDateKey(d));
-  }
-  return dates;
-};
-
-/**
- * UTC calendar day key — same format as RequestStat / requestTracker.
- * @param {Date} d
- * @returns {string}
- */
-export const toDateKey = (d) => d.toISOString().slice(0, 10);
+/** getDateKeys 바로 앞의 같은 길이 기간. */
+export const getPreviousDateKeys = (period, zone, now = new Date()) =>
+  dayKeysFrom(addDays(dayKey(now, zone), 1 - period * 2), period);
 
 /**
  * Absolute change; null when previous is unavailable.
