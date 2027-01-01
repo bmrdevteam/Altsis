@@ -227,7 +227,7 @@ function Archive(props: Props) {
               width: "80px",
             },
             {
-              text: i18n.t("admin:c.edit"),
+              text: i18n.t("admin:c.delete"),
               type: "rowEdit",
               fontSize: "12px",
               fontWeight: "600",
