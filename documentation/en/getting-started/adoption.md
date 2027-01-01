@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-f9212c0da43fdf29 -->
+<!-- guide-source-ko: sha256-688172533be830eb -->
 # Bringing Altsis to your school
 
 Can your school use it too? You do not need anyone to run a server. When you apply, we open an academy for your school, and you use it in a browser with nothing to install.
@@ -37,15 +37,15 @@ A school of up to 100 people that uses everything pays ₩50,000 a month, or ₩
 
 Tokens measure how much text the AI reads and writes. The number alone does not say whether that is a lot. In teachers and tasks, it looks like this.
 
-| Tokens a month | Requests a day, in all | For example |
+| Tokens a month | Questions a day, in all | For example |
 |---|---|---|
-| 30 million | About 40 | 10 teachers, 4 requests each |
-| 45 million | About 60 | 15 teachers, 4 requests each |
-| 60 million | About 80 | 20 teachers, 4 requests each |
+| 30 million (3,000 Alt) | 150 | 10 teachers, 15 questions each |
+| 45 million (4,500 Alt) | 225 | 15 teachers, 15 questions each |
+| 60 million (6,000 Alt) | 300 | 20 teachers, 15 questions each |
 
-Drafting one memo, one student's evaluation comment, or adding one event by asking counts as one request. We estimated with an average of about 37,000 tokens a request (December 2026 records) and 20 school days a month.
+In Altsis, 10,000 tokens make 1 Alt. We count one short question as 1 Alt, with 20 school days a month.
 
-It depends on the task. Having Alter read a long file or make an image uses much more. When the month's tokens run out, Alter rests until the 1st of the next month. That is why an admin sets how much each person can use in a day. See [AI and usage](../admin-guide/ai-settings.md).
+It depends on the task. Writing something long, such as a memo or a plan, takes several Alt at a time, and reading a long file or making an image takes more. When the month's tokens run out, Alter rests until the 1st of the next month. That is why an admin sets how much each person can use in a day. See [AI and usage](../admin-guide/ai-settings.md).
 
 You can also use your school's own OpenAI or Claude key. You pay that company, and the cost depends on the model.
 

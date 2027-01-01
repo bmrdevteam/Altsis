@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-1697e6c816eb9a6c -->
+<!-- guide-source-ko: sha256-cb0d80ff48776ef9 -->
 # Documents
 
 “Documents” in the left menu is where you preview, issue, and print report cards, student record books, and certificates of enrollment. Choose a student, and course evaluations and student records take their places in the form. It is a different place from the “Documents” tab inside a board ([Writing posts and documents](writing.md)).
@@ -121,7 +121,7 @@ A student who needs a certificate of enrollment can request it right in “Docum
 
 ![The “Request” window. A name without a tag is an approver your school has set](/guide-images/en/1-09-4.webp)
 
-The request appears as “Pending” in the list of the “Issued” tab. If nobody has approved it yet, you can take it back with “Cancel request”. You get a notification when it is issued or rejected. Parents cannot make requests, so the student or the homeroom teacher does it for them.
+The request appears as “Pending” in the list of the “Issued” tab. If nobody has approved it yet, you can take it back with “Cancel request”. You get a notification when it is issued or rejected, and pressing it opens that document. Parents cannot make requests, so the student or the homeroom teacher does it for them.
 
 ## Approve or reject a request
 
