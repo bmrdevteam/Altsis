@@ -75,6 +75,8 @@ export type TAIUsage = {
   totalAlts?: number;
   tokensPerAlt?: number;
   topUsers?: TAIUsageTopUser[];
+  /** 학교 관리자에게는 그 학교 사람만 온다 */
+  topUsersScope?: TDashboardScope;
   byFeature?: TAIUsageByFeature[];
 };
 

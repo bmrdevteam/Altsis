@@ -143,10 +143,16 @@ export const SidebarData = (auth: string, role?: string, tr: TNavTranslate = nav
       const myFormArchive = currentSchool?.formArchive?.filter(
         (form: any) => form.authStudent && form.authStudent !== "undefined"
       );
+      // 관리자이면서 학생인 경우, 관리자 권한이 있는 기록도 표시
+      const managerFormArchive = schoolMgr
+        ? currentSchool?.formArchive?.filter((form: any) => form.authManager === "viewAndEdit") ?? []
+        : [];
+      const managesRecords = managerFormArchive.length > 0;
       if (myFormArchive?.length > 0) {
         data.push({
           title: "myArchive",
-          name: tr("common:nav.records"),
+          // 관리하는 기록과 나란히 보일 때만 이름을 가른다
+          name: tr(managesRecords ? "common:nav.myRecords" : "common:nav.records"),
           path: "/myArchive",
           icon: <Svg type="editNote" />,
           subLink: myFormArchive.map((val: any) => {
@@ -159,27 +165,21 @@ export const SidebarData = (auth: string, role?: string, tr: TNavTranslate = nav
           }),
         });
       }
-      // 관리자이면서 학생인 경우, 관리자 권한이 있는 기록도 표시
-      if (schoolMgr && currentSchool?.formArchive) {
-        const managerFormArchive = currentSchool.formArchive?.filter(
-          (form: any) => form.authManager === "viewAndEdit"
-        );
-        if (managerFormArchive?.length > 0) {
-          data.push({
-            title: "archive",
-            name: tr("common:nav.records"),
-            path: "/archive",
-            icon: <Svg type="editNote" />,
-            subLink: managerFormArchive.map((val: any) => {
-              return {
-                title: val.label,
-                name: val.label,
-                path: `/archive/${val.label}`,
-                icon: <Svg type="file" />,
-              };
-            }),
-          });
-        }
+      if (managesRecords) {
+        data.push({
+          title: "archive",
+          name: tr("common:nav.records"),
+          path: "/archive",
+          icon: <Svg type="editNote" />,
+          subLink: managerFormArchive.map((val: any) => {
+            return {
+              title: val.label,
+              name: val.label,
+              path: `/archive/${val.label}`,
+              icon: <Svg type="file" />,
+            };
+          }),
+        });
       }
     }
     data.push({

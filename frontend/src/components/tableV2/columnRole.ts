@@ -1,4 +1,5 @@
-import type { TTableHeader } from "./Table";
+/** 이름 칸을 고르는 데 보는 것. 두 표(tableV2·수업의 MentoringTable)의 머리글이 모두 이 꼴이다 */
+type TColumn = { type: string; key?: string; card?: string; onClick?: unknown };
 
 const NAME_KEY = /(^|\.)(\w*name|\w*title)$/i;
 
@@ -6,7 +7,7 @@ const NAME_KEY = /(^|\.)(\w*name|\w*title)$/i;
  * 줄을 가리키는 이름이 든 칸. 카드의 제목 칸, 누르면 그 줄이 열리는 글 칸, 이름·제목 칸, 첫 글 칸 순서로 고른다.
  * 첫 글 칸부터 쓰면 수업 표의 줄이 모두 「1학년」으로 읽혔다.
  */
-export const nameColumnOf = (header: TTableHeader[]): TTableHeader | undefined => {
+export const nameColumnOf = <T extends TColumn>(header: T[]): T | undefined => {
   const texts = header.filter(({ type, key }) => type === "text" && key && key !== "tableRowIndex");
   return (
     header.find(({ card }) => card === "title") ??

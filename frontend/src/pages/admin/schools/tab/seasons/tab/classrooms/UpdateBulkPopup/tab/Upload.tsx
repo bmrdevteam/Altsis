@@ -34,7 +34,7 @@ import * as xlsx from "xlsx";
 
 // components
 import Button from "components/button/Button";
-import Table from "components/table/Table";
+import Table from "components/tableV2/Table";
 
 type Props = {
   classroomListRef: React.MutableRefObject<string[]>;
@@ -136,15 +136,15 @@ function Upload(props: Props) {
           header={[
             {
               text: "No",
-              key: "index",
-              type: "index",
+              key: "tableRowIndex",
+              type: "text",
               width: "48px",
-              align: "center",
+              textAlign: "center",
             },
             {
               text: i18n.t("admin:seasons.classroom.name"),
-              key: 0,
-              type: "string",
+              key: "0",
+              type: "text",
             },
           ]}
         />

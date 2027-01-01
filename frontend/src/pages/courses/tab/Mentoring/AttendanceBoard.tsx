@@ -7,7 +7,6 @@ import i18n from "i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ALERT_ERROR } from "hooks/useAPIv2";
 import useAttendanceAPI from "hooks/useAttendanceAPI";
-import { Trans } from "react-i18next";
 import Loading from "components/loading/Loading";
 import {
   TAttendance,
@@ -287,6 +286,11 @@ const AttendanceBoard = ({ syllabusId, students }: Props) => {
                 </span>
               )}
             </div>
+            {canEdit && unmarked > 0 && (
+              <button type="button" className={style.markAll} onClick={onMarkAll}>
+                {i18n.t("courses:att.markRest", { n: unmarked })}
+              </button>
+            )}
           </div>
 
           <div className={style.table} style={{ "--attendance-options": ATTENDANCE_STATUS_OPTIONS.length } as React.CSSProperties}>
@@ -310,21 +314,6 @@ const AttendanceBoard = ({ syllabusId, students }: Props) => {
               />
             ))}
           </div>
-
-          {canEdit && unmarked > 0 && (
-            <div className={style.footer}>
-              <span>
-                <Trans i18n={i18n} ns="courses" i18nKey="att.left" values={{ n: unmarked }} components={{ b: <b /> }} />
-              </span>
-              <button
-                type="button"
-                className={style.markAll}
-                onClick={onMarkAll}
-              >
-                {i18n.t("courses:att.markRest", { n: unmarked })}
-              </button>
-            </div>
-          )}
         </>
       )}
 

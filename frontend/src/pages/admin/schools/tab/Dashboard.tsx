@@ -259,7 +259,7 @@ const SummaryCards = ({
     deltaKey: keyof TDashboardDeltas["summary"];
   }[] = [
     {
-      label: i18n.t("admin:goals.student"),
+      label: i18n.t("admin:dashboard.students"),
       value: summary.totalStudents,
       unit: i18n.t("admin:dashboard.unitPeople"),
       icon: "users",
@@ -267,7 +267,7 @@ const SummaryCards = ({
       deltaKey: "totalStudents",
     },
     {
-      label: i18n.t("admin:goals.teacher"),
+      label: i18n.t("admin:dashboard.teachers"),
       value: summary.totalTeachers,
       unit: i18n.t("admin:dashboard.unitPeople"),
       icon: "user",
@@ -428,7 +428,7 @@ const StorageSection = ({ stats }: { stats: TStorageStat[] }) => {
   const maxSize = Math.max(...stats.map((d) => d.totalSize), 1);
 
   return (
-    <section className={style.section} aria-label={i18n.t("admin:dashboard.s3")}>
+    <section className={`${style.section} ${style.storageSection}`} aria-label={i18n.t("admin:dashboard.s3")}>
       <h3 className={style.sectionTitle}>
         {i18n.t("admin:dashboard.s3")}
         <span className={style.sectionSubLabel}>{i18n.t("admin:dashboard.academyWide")}</span>
@@ -474,7 +474,7 @@ const StorageSection = ({ stats }: { stats: TStorageStat[] }) => {
                 }`}
                 aria-hidden
               />
-              <span className={style.storageName}>{storageCategoryLabel(stat.key, stat.name)}</span>
+              <span className={style.storageName} title={storageCategoryLabel(stat.key, stat.name)}>{storageCategoryLabel(stat.key, stat.name)}</span>
             </div>
             <div className={style.storageBarWrap}>
               <div className={style.barTrack}>
@@ -586,7 +586,7 @@ const AIUsageSection = ({
       )}
       {topUsers.length > 0 && (
         <div className={style.aiTopUsers}>
-          <h4 className={style.aiTopUsersTitle}>{i18n.t("admin:dashboard.topUsers")}</h4>
+          <h4 className={style.aiTopUsersTitle}>{i18n.t(aiUsage.topUsersScope === "school" ? "admin:dashboard.topUsersSchool" : "admin:dashboard.topUsers")}</h4>
           <table className={style.aiTopTable}>
             <thead>
               <tr>
@@ -678,7 +678,7 @@ const SeasonChart = ({ seasonStats }: { seasonStats: TSeasonStat[] }) => {
           </div>
           <div className={style.dualBarGroup}>
             <div className={style.dualBarRow}>
-              <span className={style.dualBarLabel}>{i18n.t("admin:goals.student")}</span>
+              <span className={style.dualBarLabel}>{i18n.t("admin:dashboard.students")}</span>
               <div className={style.barTrack}>
                 <div
                   className={style.barFill}
@@ -690,7 +690,7 @@ const SeasonChart = ({ seasonStats }: { seasonStats: TSeasonStat[] }) => {
               <span className={style.barValue}>{i18n.t("admin:c.people", { n: season.studentCount })}</span>
             </div>
             <div className={style.dualBarRow}>
-              <span className={style.dualBarLabel}>{i18n.t("admin:goals.teacher")}</span>
+              <span className={style.dualBarLabel}>{i18n.t("admin:dashboard.teachers")}</span>
               <div className={style.barTrack}>
                 <div
                   className={`${style.barFill} ${style.barFillSecondary}`}
