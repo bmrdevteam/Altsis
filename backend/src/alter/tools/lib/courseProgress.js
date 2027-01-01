@@ -43,7 +43,7 @@ export const asksCourseProgress = (message = "") => {
 const idOf = (value) => String(value?._id ?? value ?? "");
 const plainText = (html) =>
   String(html || "")
-    .replace(/<[^>]+>/g, " ")
+    .replace(/<[^<>]+>/g, " ")
     .replace(/&nbsp;/g, " ")
     .replace(/\s+/g, " ")
     .trim();

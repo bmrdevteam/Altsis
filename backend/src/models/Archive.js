@@ -11,8 +11,8 @@
  */
 import mongoose from "mongoose";
 import { conn } from "../_database/mongodb/index.js";
-import encrypt from "mongoose-encryption";
 import { encryptedProjection } from "../utils/encryptedProjection.js";
+import { encryptedFieldsPlugin } from "../utils/encryptedFields.js";
 
 /**
  * @memberof Models.Archive
@@ -53,11 +53,7 @@ archiveSchema.index(
 );
 
 archiveSchema.plugin(encryptedProjection, { encryptedFields: ["data"] });
-archiveSchema.plugin(encrypt, {
-  encryptionKey: process.env["ENCKEY_A"],
-  signingKey: process.env["SIGKEY_A"],
-  encryptedFields: ["data"],
-});
+archiveSchema.plugin(encryptedFieldsPlugin, { keySet: "A", encryptedFields: ["data"] });
 
 archiveSchema.methods.clean = async function () {
   const user = this;

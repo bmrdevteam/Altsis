@@ -17,7 +17,7 @@ export const asksCoursePlan = (text = "") => PLAN_RE.test(String(text));
 /** 칸 값 하나를 글로: 문자열은 태그를 걷고, 배열·객체는 안의 글을 잇는다. */
 export const infoText = (value, depth = 0) => {
   if (value == null || depth > 3) return "";
-  if (typeof value === "string") return value.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+  if (typeof value === "string") return value.replace(/<[^<>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
   if (typeof value === "number" || typeof value === "boolean") return String(value);
   if (Array.isArray(value)) return value.map((v) => infoText(v, depth + 1)).filter(Boolean).join(", ");
   if (typeof value === "object") return Object.values(value).map((v) => infoText(v, depth + 1)).filter(Boolean).join(", ");

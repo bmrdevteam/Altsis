@@ -74,9 +74,10 @@ describe("학교 안의 일은 그 학교 관리자만", () => {
   });
 
   describe("강의계획서", () => {
-    const body = { classTitle: "수업", time: [], point: 1, classroom: "", subject: ["국어"], info: {}, limit: 0, teachers: [{ _id: String(oid()), userId: "t", userName: "교사" }] };
+    const teacher = { user: oid(), userId: "t", userName: "교사" };
+    const body = { classTitle: "수업", time: [], point: 1, classroom: "", subject: ["국어"], info: {}, limit: 0, teachers: [{ ...teacher, _id: String(teacher.user) }] };
     const course = (extra = {}) => {
-      fakeModels.put("Registration", { permissionSyllabusV2: true, formEvaluation: [] });
+      fakeModels.put("Registration", { ...teacher, permissionSyllabusV2: true, formEvaluation: [] });
       return fakeModels.put("Syllabus", { _id: "syl1", school: HOME, user: oid(), count: 0, ...body, teachers: [], save: jest.fn(async () => {}), ...extra });
     };
     const changeSubject = (who) => call(syllabuses.updateSubject, who, { params: { _id: "syl1" }, body: { subject: ["영어"] } });

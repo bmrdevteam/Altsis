@@ -98,11 +98,7 @@ bcrypt.compare(plainPassword, hashedPassword)
 
 ```javascript
 // backend/src/models/Enrollment.js
-enrollmentSchema.plugin(encrypt, {
-  encryptionKey: process.env["ENCKEY_E"],
-  signingKey: process.env["SIGKEY_E"],
-  encryptedFields: ["evaluation"],
-});
+enrollmentSchema.plugin(encryptedFieldsPlugin, { keySet: "E", encryptedFields: ["evaluation"] });
 ```
 
 ### 학생 기록 암호화 (mongoose-encryption)
@@ -119,11 +115,7 @@ enrollmentSchema.plugin(encrypt, {
 
 ```javascript
 // backend/src/models/Archive.js
-archiveSchema.plugin(encrypt, {
-  encryptionKey: process.env["ENCKEY_A"],
-  signingKey: process.env["SIGKEY_A"],
-  encryptedFields: ["data"],
-});
+archiveSchema.plugin(encryptedFieldsPlugin, { keySet: "A", encryptedFields: ["data"] });
 ```
 
 > [!CAUTION]
@@ -132,7 +124,17 @@ archiveSchema.plugin(encrypt, {
 > - 암호화 키를 분실하면 암호화된 데이터를 복구할 수 없습니다
 > - 키는 반드시 안전한 곳에 별도로 백업해야 합니다
 > - 평가 정보와 학생 기록에 서로 다른 키 쌍을 사용하여 격리합니다
-> - 키 교체 시에는 기존 데이터를 먼저 복호화한 후 새 키로 재암호화해야 합니다
+> - 키를 바꿀 때는 아래 순서를 지킵니다. 옛 키를 먼저 지우면 옛 키로 잠긴 데이터를 읽을 수 없습니다
+
+### 암호화 키 바꾸기
+
+옛 키를 `_OLD`로 함께 두면 서버가 두 키로 읽고 새 키로만 저장합니다(`backend/src/utils/encryptedFields.js`). 이미 저장된 데이터는 서버가 뒤에서 조금씩 새 키로 옮깁니다(`backend/src/services/keyRotation.js`). 그동안 학교는 그대로 씁니다.
+
+1. DB를 백업합니다. 같은 DB를 쓰는 서버가 더 있으면 모두 이 버전으로 올리거나 끕니다. 새 키를 모르는 서버는 옮긴 데이터를 읽지 못합니다.
+2. 새 키를 만듭니다(아래 「암호화 키 생성 방법」).
+3. 배포 설정에서 지금 값을 `ENCKEY_E_OLD`·`SIGKEY_E_OLD`·`ENCKEY_A_OLD`·`SIGKEY_A_OLD`에 옮겨 적고, 새 값을 `ENCKEY_E`·`SIGKEY_E`·`ENCKEY_A`·`SIGKEY_A`에 넣은 뒤 배포합니다. 한쪽(E나 A)만 바꿔도 되지만, 그 쪽의 두 값은 함께 적습니다.
+4. 서버 로그에 `key rotation: 옛 키로 잠긴 것이 0건입니다`가 나올 때까지 기다립니다. 풀리지 않는 것이 있다고 나오면 지우지 말고 먼저 확인합니다.
+5. `_OLD` 네 값을 지우고 다시 배포합니다. 옛 키는 그 전에 뜬 DB 백업을 버릴 때까지 따로 보관합니다.
 
 ### 암호화 키 생성 방법
 

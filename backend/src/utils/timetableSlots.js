@@ -352,7 +352,7 @@ export function buildWeekGrid(slots, periodOrder, weekStart, dayIndexes) {
  */
 export function parseTimetableAttrs(attrStr) {
   const attrs = {};
-  const re = /(\w+)=([^\s]+)/g;
+  const re = /\b(\w+)=([^\s]+)/g; // \b가 없으면 "="가 없는 긴 낱말을 글자마다 다시 훑는다
   let m;
   while ((m = re.exec(attrStr || "")) !== null) {
     attrs[m[1]] = m[2].trim();
@@ -360,10 +360,8 @@ export function parseTimetableAttrs(attrStr) {
   const dayMap = { 월: 0, 화: 1, 수: 2, 목: 3, 금: 4, 토: 5, 일: 6 };
   let dayIndexes = null;
   if (attrs.days) {
-    dayIndexes = attrs.days
-      .split(",")
-      .map((d) => dayMap[d.trim()])
-      .filter((n) => n !== undefined);
+    const days = attrs.days.split(",").map((d) => dayMap[d.trim()]);
+    dayIndexes = [...new Set(days)].filter((n) => n !== undefined);
     if (dayIndexes.length === 0) dayIndexes = null;
   }
   return {

@@ -13,9 +13,9 @@
 import { bodyHtml, flatTables, hasTable } from "./docForm/body.js";
 
 const HTML_GIVEN = /<\/?(?:p|br|strong|b|em|i|u|span|ul|ol|li|div)\b/i;
-const WRAP_OPEN = /^\s*<(p|div|span|strong|em|b|i|u|h[1-6])\b[^>]*>/i;
+const WRAP_OPEN = /^\s*<(p|div|span|strong|em|b|i|u|h[1-6])\b[^<>]*>/i;
 const BLOCK_NAMES = /^(?:p|div|h[1-6])$/i;
-const OPENING = /<(td|th|p|li|div)\b[^>]*>/gi;
+const OPENING = /<(td|th|p|li|div)\b[^<>]*>/gi;
 
 const escapeHtml = (text) =>
   text
