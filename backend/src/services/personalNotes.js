@@ -82,7 +82,7 @@ const shownOne = async (ctx, kind, row) => (await shown(ctx, [rowOf(kind, row)])
 export const listOpenNotes = async (ctx, { now = new Date() } = {}) => {
   const [reminders, notes] = await Promise.all([
     listOpenReminders(ctx.academyId, ctx.user),
-    PersonalNote(ctx.academyId).find({ user: ctx.user._id, completed: false }).sort({ createdAt: -1 }).limit(OPEN_LIMIT).lean(),
+    PersonalNote(ctx.academyId).find({ user: ctx.user._id, completed: false }).sort({ createdAt: -1, _id: -1 }).limit(OPEN_LIMIT).lean(),
   ]);
   const isStale = (row) => now.getTime() - new Date(row.reminderTime).getTime() > STALE_MS;
   const alarmed = (rows) => rows.map((row) => rowOf("reminder", row));

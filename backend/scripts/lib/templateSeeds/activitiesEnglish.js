@@ -3,7 +3,7 @@
  * Chosen from what US K-12 schools collect every year: absence notes, permission slips, health forms, media release, facility use, referrals.
  * No school names, laws or deadlines that change by state are written here.
  */
-import { ONCE, PRIVATE, REPEATED, REPLY, REQUIRED, approval, choice, field, guide, when } from "./fields.js";
+import { ONCE, PRIVATE, REPEATED, REPLY, REQUIRED, approval, choice, field, guide, when, student } from "./fields.js";
 
 const EN = { locale: "en" };
 const SIGNED = [field("text", "Parent or guardian name", REQUIRED), field("signature", "Parent or guardian signature", REQUIRED)];
@@ -16,7 +16,7 @@ export const ENGLISH_ACTIVITIES = Object.freeze({
     category: "request",
     settings: REPEATED,
     fields: [
-      field("text", "Student name and grade", REQUIRED),
+      student("Student", REQUIRED),
       choice("radio", "Type", ["Absence", "Late arrival", "Early dismissal"], REQUIRED),
       field("multiDate", "Date", REQUIRED),
       field("time", "Time", { ...REQUIRED, ...when("Type", "Late arrival", "Early dismissal") }),
@@ -36,7 +36,7 @@ export const ENGLISH_ACTIVITIES = Object.freeze({
     settings: ONCE,
     fields: [
       guide("- **Destination**: \n- **Date and time**: \n- **Transportation**: \n- **Cost**: \n- **What to bring**: ", "Trip details"),
-      field("text", "Student name and grade", REQUIRED),
+      student("Student", REQUIRED),
       choice("radio", "Permission", ["My student may attend", "My student will not attend"], REQUIRED),
       field("text", "Emergency contact name and phone", { ...REQUIRED, ...when("Permission", "My student may attend") }),
       field("textarea", "Allergies, medication or health needs", when("Permission", "My student may attend")),
@@ -52,7 +52,7 @@ export const ENGLISH_ACTIVITIES = Object.freeze({
     category: "survey",
     settings: ONCE,
     fields: [
-      field("text", "Student name and grade", REQUIRED),
+      student("Student", REQUIRED),
       field("text", "First contact (name, relationship, phone)", REQUIRED),
       field("text", "Second contact (name, relationship, phone)", REQUIRED),
       field("textarea", "People allowed to pick up the student", REQUIRED),
@@ -70,7 +70,7 @@ export const ENGLISH_ACTIVITIES = Object.freeze({
     category: "survey",
     settings: ONCE,
     fields: [
-      field("text", "Student name and grade", REQUIRED),
+      student("Student", REQUIRED),
       choice("radio", "Photos and videos on school channels", ["I give permission", "I do not give permission"], REQUIRED),
       guide("- Use school devices for learning.\n- Keep passwords private.\n- Treat people online with respect.\n- Report damage or anything that feels unsafe.", "Device rules"),
       field("checkbox", "We have read the device rules together", REQUIRED),
@@ -101,7 +101,7 @@ export const ENGLISH_ACTIVITIES = Object.freeze({
     category: "request",
     settings: REPEATED,
     fields: [
-      field("text", "Student name and grade", REQUIRED),
+      student("Student", REQUIRED),
       choice("multiSelect", "Area of concern", ["Academics", "Attendance", "Behavior", "Social or emotional", "Health", "Other"], REQUIRED),
       field("textarea", "What you have seen, with dates", REQUIRED),
       field("textarea", "Student strengths"),

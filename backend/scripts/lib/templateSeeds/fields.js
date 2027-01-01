@@ -11,6 +11,13 @@ export const field = (type, label, extra = {}) => ({ label, type, required: fals
 export const choice = (type, label, options, extra) => field(type, label, { options, ...extra });
 export const guide = (content, label = "안내") => field("content", label, { content });
 export const paper = (label, content, extra) => field("docResponse", label, { content, ...extra });
+/** 학생 한 사람. 고르면 학년과 반이 문서에 들어간다 */
+export const student = (label, extra) => field("userSelect", label, { validation: { people: "student" }, ...extra });
+/** 표만 쓰는 칸. 「수량 × 단가」를 금액 열에 채운다(src/utils/activityCalc.js) */
+export const priced = (label, heads, rows, extra) => paper(label, table(heads, rows), { validation: { table: { product: { left: "수량", right: "단가", target: "금액" } } }, ...extra });
+/** 셈한 값이 들어가는 숫자 칸. 칸은 이름으로 가리키고 번호는 만들 때 채운다 */
+export const total = (label, name, column, extra) => field("number", label, { calc: { op: "sum", field: name, column }, ...extra });
+export const difference = (label, left, right, extra) => field("number", label, { calc: { op: "minus", left, right }, ...extra });
 /** 결재선. 사람은 낼 때 고른다 */
 export const approval = (label, ...steps) =>
   field("approval", label, {
@@ -21,6 +28,12 @@ export const circulation = () => field("circulation", "회람", { circulation: {
 
 /** `name` 칸에서 answers 가운데 하나를 골랐을 때만 보인다. 칸 번호는 만들 때 채운다 */
 export const when = (name, ...answers) => ({ when: { name, answers } });
+/** 셈한 값이 나왔고 0이 아닐 때만 보인다 */
+export const whenNotZero = (name) => ({ whenNotZero: name });
+/** 낸 응답에서 다음 활동을 이어 쓴다. map은 { 이 활동의 칸: 다음 활동의 칸 } */
+export const nextActivity = (title, label, when, map) => ({ next: { title, label, when, map } });
+/** 교직원에게만 보이는 활동 */
+export const STAFF_ONLY = { members: { groups: { manager: true, teacher: true, student: false, parent: false }, users: [] } };
 /** 같은 것을 정해진 수까지만 받는다 */
 export const limit = (allowedCount) => ({ duplicateCheck: { enabled: true, mode: "free", allowedCount } });
 export const WEEKDAYS = { validation: { allowedDays: [1, 2, 3, 4, 5] } };

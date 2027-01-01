@@ -259,6 +259,12 @@ const altFormSettingsSchema = mongoose.Schema(
     /** 결재자를 고르는 범위. school이면 그 학교의 교사·관리자(services/schoolApprovers.js). 없으면 보드에서 고른다. 켰다 끄면 board로 남는다(진행 중인 결재를 할 일에서 찾는다) */
     approverRange: { type: String, enum: ["board", "school"] },
 
+    /** 이어 쓸 다음 활동(services/activityNext.js). 없으면 이어 쓰지 않는다 */
+    next: {
+      type: mongoose.Schema({ form: String, title: String, label: String, when: { type: String, enum: ["submitted", "approved"] }, map: [mongoose.Schema({ from: String, to: String, toLabel: String }, { _id: false })] }, { _id: false }),
+      default: undefined,
+    },
+
     // Phase 2: 직접 입력 모드
     directInputMode: { type: Boolean, default: false },
 

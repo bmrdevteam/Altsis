@@ -9,6 +9,7 @@ import mongoose from "mongoose";
 import { AltSheetRow } from "../models/index.js";
 import { choiceAnswerError } from "../utils/formChoiceAnswer.js";
 import { submittedSheetRowFilter } from "../utils/sheetRowQuery.js";
+import { recalculated } from "../utils/activityCalc.js";
 import { bodyOf, sentence } from "../messages/sentences.js";
 
 /** 한 번에 받는 칸 수. 화면은 이보다 작게 나눠 보낸다. */
@@ -23,7 +24,7 @@ const sameValue = (a, b) => (isBlank(a) && isBlank(b)) || (!isBlank(a) && !isBla
 
 const cellError = (field, value) => {
   if (!field) return sentence("rowItemNotFound");
-  if (!CELL_TYPES.has(field.type)) return sentence("noEditPermission");
+  if (!CELL_TYPES.has(field.type) || field.validation?.calc) return sentence("noEditPermission");
   if (isBlank(value)) return null;
   if (typeof value !== "string" && typeof value !== "number") return sentence("cellTextOnly");
   if (field.type === "date" && !/^\d{4}-\d{2}-\d{2}$/.test(String(value))) return sentence("dateRequired", { label: field.label || "" });
@@ -83,6 +84,9 @@ export const saveSheetCells = async ({ academyId, form, changes }) => {
         set[`data.${cell.field}`] = cell.value;
         filter[`data.${cell.field}`] = cell.now ?? null; // 읽은 뒤에 남이 고쳤으면 맞지 않아 저장되지 않는다
       }
+      // 고친 수에 기대는 합계와 차이도 함께 바꾼다
+      const sent = Object.fromEntries(list.map((cell) => [cell.field, cell.value]));
+      for (const [field, value] of Object.entries(recalculated(form.fields, row.data || {}, sent))) set[`data.${field}`] = value;
       // 빈 행에 값이 들어오면 그때 응답(#2615)
       if (!row._submittedAt && list.some((cell) => !isBlank(cell.value))) set._submittedAt = at;
       // __v를 올려, 같은 행을 문서 보기에서 저장하던 사람도 충돌을 알게 한다(optimisticConcurrency)

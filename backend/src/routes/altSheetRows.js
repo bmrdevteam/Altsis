@@ -2,9 +2,13 @@ import express from "express";
 const router = express.Router();
 import { isLoggedIn } from "../middleware/auth.js";
 
+import * as activityLinks from "../controllers/activityLinks.js";
 import * as altSheetRows from "../controllers/altSheetRows.js";
 
 // 특수 경로 먼저
+router.get("/students", isLoggedIn, activityLinks.findStudents);
+router.get("/carry", isLoggedIn, activityLinks.findCarry);
+router.get("/next", isLoggedIn, activityLinks.findNext);
 router.get("/my", isLoggedIn, altSheetRows.findMy);
 router.get("/submission-status", isLoggedIn, altSheetRows.findSubmissionStatus);
 router.get("/count", isLoggedIn, altSheetRows.findCount);

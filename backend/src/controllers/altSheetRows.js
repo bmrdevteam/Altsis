@@ -60,6 +60,8 @@ import {
 import { loadWorkflowCandidateMaps } from "../services/workflowCandidates.js";
 import { boardAccess } from "../services/boardAccess.js";
 import { respondentOf } from "../services/respondent.js";
+import { fromOf } from "../services/activityNext.js";
+import { recalculated } from "../utils/activityCalc.js";
 import { getSchoolTodosForUser } from "../services/schoolTodos.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import { sendAutoNotification, isBoardNotificationEnabled } from "../services/notifications.js";
@@ -261,7 +263,8 @@ export const saveDraft = async (req, res) => {
 
     const conflict = findRowConflict(existing, req.body); // 그사이 다른 곳에서 저장했으면 알린다
     if (conflict) return res.status(409).send(conflict);
-    const { data } = collectRespondentFieldData(form, req.body.data, await conditionClock(req.user.academyId, form));
+    const { data } = collectRespondentFieldData(form, recalculated(form.fields, readSheetData(existing?.data), req.body.data), await conditionClock(req.user.academyId, form));
+    const from = await fromOf({ academyId: req.user.academyId, user: req.user, target: form, rowId: req.body.from });
     const now = new Date();
     let occurrenceKeyToStamp;
     if (isWeekdayScheduleEnabled(form)) {
@@ -286,6 +289,7 @@ export const saveDraft = async (req, res) => {
       for (const [fieldId, value] of Object.entries(data)) {
         existing.data.set(fieldId, value);
       }
+      if (from) existing._from = from;
       existing.isDraft = true;
       existing._submittedAt = undefined;
       existing._updatedAt = now;
@@ -303,6 +307,7 @@ export const saveDraft = async (req, res) => {
       board: form.board,
       ...respondent,
       data,
+      ...(from ? { _from: from } : {}),
       isDraft: true,
       _updatedAt: now,
       ...(occurrenceKeyToStamp
@@ -441,6 +446,9 @@ export const create = async (req, res) => {
 
     const rowConflict = findRowConflict(existing, req.body); // 그사이 다른 곳에서 저장했으면 알린다
     if (rowConflict) return res.status(409).send(rowConflict);
+    // 화면이 셈해 보낸 값을 믿지 않고 저장하기 전에 다시 셈한다
+    req.body.data = recalculated(form.fields, existing && !promotingDraft ? readSheetData(existing.data) : {}, req.body.data);
+    const from = await fromOf({ academyId: req.user.academyId, user: req.user, target: form, rowId: req.body.from });
     if (existing && !promotingDraft) {
       if (isApprovalLocked(existing, form.fields)) {
         return fail(res, 403, "approvalStartedNoEdit");
@@ -843,6 +851,7 @@ export const create = async (req, res) => {
         }
         existing.isDraft = false;
         existing._respondentClass = respondent._respondentClass;
+        if (from) existing._from = from;
         existing._submittedAt = now;
         existing._updatedAt = now;
         if (occurrenceKeyToStamp) {
@@ -858,6 +867,7 @@ export const create = async (req, res) => {
           board: form.board,
           ...respondent,
           data: rowData,
+          ...(from ? { _from: from } : {}),
           isDraft: false,
           _submittedAt: now,
           _updatedAt: now,
@@ -1180,6 +1190,7 @@ export const update = async (req, res) => {
       return workflowMaps;
     };
     if (req.body.data) {
+      if (isAdmin) req.body.data = recalculated(form.fields, readSheetData(row.data), req.body.data);
       for (const [key, value] of Object.entries(req.body.data)) {
         const field = form.fields.find((f) => f._id.toString() === key);
         const prev = row.data?.get?.(key) || row.data?.[key];

@@ -2,7 +2,7 @@
  * 기본 보드 활동: 한 해의 학교살이(수강 희망, 진로, 기숙사, 통학, 봉사, 시상, 예산, 의견, 교육비).
  * 신청 자격이나 금액 기준은 학교마다 달라 칸에 넣지 않는다.
  */
-import { GRADES, ONCE, REPEATED, REPLY, REQUIRED, approval, choice, field, guide, paper, table, when } from "./fields.js";
+import { GRADES, ONCE, REPEATED, REPLY, REQUIRED, approval, choice, field, guide, when, student, priced, total } from "./fields.js";
 
 const agree = (label) => field("scale", label, { ...REQUIRED, validation: { min: 1, max: 5, minLabel: "전혀 아니다", maxLabel: "매우 그렇다" } });
 
@@ -63,7 +63,7 @@ export const SCHOOL_LIFE_ACTIVITIES = Object.freeze({
     settings: ONCE,
     fields: [
       guide("| 노선 | 정류장 | 아침 시각 |\n| --- | --- | --- |\n| 가 노선 |   |   |\n| 나 노선 |   |   |", "노선 안내"),
-      field("text", "학생 이름과 반", REQUIRED),
+      student("학생", REQUIRED),
       choice("select", "노선", ["가 노선", "나 노선"], REQUIRED),
       field("text", "타는 정류장", REQUIRED),
       choice("multiSelect", "아침에 타는 요일", ["월", "화", "수", "목", "금"], REQUIRED),
@@ -97,7 +97,7 @@ export const SCHOOL_LIFE_ACTIVITIES = Object.freeze({
     settings: REPEATED,
     fields: [
       field("text", "상 이름", REQUIRED),
-      field("text", "추천하는 학생", REQUIRED),
+      student("추천하는 학생", REQUIRED),
       choice("multiSelect", "추천하는 점", ["배려와 봉사", "꾸준한 노력", "협력", "창의적인 결과", "성실한 생활", "성적 향상"], REQUIRED),
       field("textarea", "본 장면과 추천하는 까닭", REQUIRED),
       field("file", "근거 자료"),
@@ -116,8 +116,8 @@ export const SCHOOL_LIFE_ACTIVITIES = Object.freeze({
       field("text", "사업 이름", REQUIRED),
       choice("radio", "사업의 성격", ["이어서 하는 일", "새로 하는 일", "없애도 되는 일"], REQUIRED),
       field("number", "올해 예산(원)", { ...REQUIRED, ...when("사업의 성격", "이어서 하는 일", "없애도 되는 일") }),
-      field("number", "요구하는 금액(원)", REQUIRED),
-      paper("산출 내역", table(["항목", "단가", "수량", "금액", "쓰는 때"], 4), REQUIRED),
+      priced("산출 내역", ["항목", "단가", "수량", "금액", "쓰는 때"], 4, REQUIRED),
+      total("요구하는 금액(원)", "산출 내역", "금액", REQUIRED),
       field("textarea", "학생에게 좋아지는 것", REQUIRED),
       choice("radio", "우선순위", ["꼭 필요함", "필요함", "여유가 있으면"], REQUIRED),
       approval("검토", "부장", "행정실장"),
@@ -158,7 +158,7 @@ export const SCHOOL_LIFE_ACTIVITIES = Object.freeze({
     category: "request",
     settings: REPEATED,
     fields: [
-      field("text", "학생 이름과 반", REQUIRED),
+      student("학생", REQUIRED),
       choice("multiSelect", "지원이 필요한 것", ["수업료", "급식비", "기숙사비", "현장체험학습비", "교재·준비물", "교복", "통신·기기"], REQUIRED),
       field("textarea", "알려 주실 사정"),
       field("file", "증빙 서류"),
