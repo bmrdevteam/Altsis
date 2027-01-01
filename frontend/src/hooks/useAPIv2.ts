@@ -5944,6 +5944,7 @@ export default function useAPIv2() {
       fieldLabel: string;
       stepLabel?: string;
       respondentName?: string;
+      respondentClass?: { grade?: string; group?: string };
       respondentId?: string;
       currentApproverName?: string;
       currentApproverId?: string;
@@ -5981,6 +5982,7 @@ export default function useAPIv2() {
         fieldLabel?: string;
         stepLabel?: string;
         respondentName?: string;
+        respondentClass?: { grade?: string; group?: string };
         respondentId?: string;
         currentApproverName?: string;
         currentApproverId?: string;

@@ -2634,6 +2634,7 @@ const AltFormRenderer = ({
     fields: form.fields,
     data: reading ? activeRow?.data ?? data : data,
     submitter: activeRow?._respondentName || currentUser?.userName,
+    submitterClass: reading ? activeRow?._respondentClass : currentRegistration,
     submittedAt: reading ? activeRow?._submittedAt : null,
   };
 

@@ -1596,7 +1596,6 @@
     "write": "쓰기",
     "viewAria": "보기",
     "print": "인쇄",
-    "signature": "(서명)",
     "attachments": "붙임",
     "missing": "없어진 문항",
     "approval": "결재",
@@ -1623,10 +1622,20 @@
       "receiptNo": "접수번호",
       "receivedAt": "접수한 날",
       "receiptOf": "제목",
-      "issuer": "{{school}}장"
+      "issuer": "{{school}}장",
+      "name": "이름"
     },
     "sumOf": "{{label}} 합계",
-    "addSum": "합계 넣기"
+    "addSum": "합계 넣기",
+    "submitterClass": "학년·반",
+    "word": {
+      "yes": "예",
+      "no": "아니요",
+      "grade": "{{n}}학년",
+      "group": "{{n}}반",
+      "approval": "결재",
+      "signature": "(서명)"
+    }
   },
   "guest": {
     "title": "계정 없이 받기",

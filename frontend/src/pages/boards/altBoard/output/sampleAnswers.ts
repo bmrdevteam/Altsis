@@ -3,6 +3,8 @@ import i18n from "i18n";
 import { examplesOf, chosenOf, answerOf, namedExample } from "components/samples/examples/examples";
 import type { TExamples } from "components/samples/examples/types";
 import type { TOutputField } from "utils/activityOutput/fill";
+import { outputWord } from "utils/activityOutput/locale";
+import { isSupportedLocale, DEFAULT_LOCALE } from "i18n/locale";
 import { todayKey } from "i18n/schoolTime";
 
 const ROWS = 3;
@@ -43,7 +45,7 @@ export const sampleAnswers = (fields: TOutputField[], locale: string = i18n.lang
       }));
       data[field._id] = { version: 2, currentStep: steps.length - 1, overallStatus: "approved", steps };
     } else if (field.type === "checkbox" || field.type === "multiSelect") data[field._id] = picked.length ? picked : true;
-    else if (field.type === "signature") data[field._id] = i18n.t("forms:output.signature");
+    else if (field.type === "signature") data[field._id] = outputWord(isSupportedLocale(locale) ? locale : DEFAULT_LOCALE, "signature");
     else if (field.type === "docResponse") {
       const document = sampleDocument(field.content || "", examples);
       data[field._id] = document.trim() ? document : answerOf(examples, field);
@@ -52,5 +54,5 @@ export const sampleAnswers = (fields: TOutputField[], locale: string = i18n.lang
     else if (field.type === "multiDate") data[field._id] = [answerOf(examples, field) || todayKey()].flat();
     else data[field._id] = answerOf(examples, field);
   });
-  return { data, submitter, submittedAt: new Date().toISOString() };
+  return { data, submitter, submitterClass: { grade: "2", group: "1" }, submittedAt: new Date().toISOString() };
 };
