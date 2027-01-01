@@ -1,4 +1,4 @@
-/alter-eval set=office only=of-after-minutes,of-reply-two,of-reply-student,of-reply-no,of-minutes-talk
+/alter-eval set=office only=of-after-minutes,of-reply-two,of-reply-student
 code=3340cce2cc0bea3ba08e796319fe06d6bfcfa189
 at=2026-12-31T14:00+09:00
-# 섞인 부탁 (2027-01-01T00:03:06Z)
+# 섞인 부탁 (2027-01-01T00:06:49Z)
