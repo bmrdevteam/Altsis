@@ -68,7 +68,7 @@ const School = (props: Props) => {
         <Table
           type="object-array"
           control
-          data={documentList || []}
+          data={documentList}
           defaultPageBy={50}
           header={[
             {

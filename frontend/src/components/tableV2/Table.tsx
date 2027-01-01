@@ -133,7 +133,8 @@ export type TTableHeader = {
 };
 type Props = {
   type: "object-array" | "string-array";
-  data: any[] | string[];
+  /** 아직 받는 중이면 undefined로 둔다. 빈 배열은 「없다」는 뜻이라 표가 그렇게 알린다 */
+  data: any[] | string[] | undefined;
   header: TTableHeader[];
   control?: boolean;
   /** When true with control, hides the built-in search input but keeps pager/page-size UI */
@@ -150,7 +151,7 @@ type Props = {
   /** 내장 검색창 앞에 돋보기 아이콘을 붙인다 */
   searchIcon?: boolean;
   /**
-   * 보이는 행이 없을 때 표 안에 띄울 안내.
+   * 보이는 행이 없을 때 표 안에 띄울 안내. 없으면 짧은 한 줄이 나온다.
    * 검색어가 있으면 noResultTitle과 '검색 지우기' 버튼을 보여 준다.
    */
   emptyState?: TTableEmptyState;
@@ -196,6 +197,7 @@ const Table = (props: Props) => {
   useStickyEnd(tableRef, props.header);
 
   const hasRowOrder = props.header.some((h) => h.type === "rowOrder");
+  const hasAddRow = props.header.some((h) => h.type === "rowEdit");
   const [dragFromIndex, setDragFromIndex] = useState<number | null>(null);
   const [dragOverInsertAt, setDragOverInsertAt] = useState<number | null>(null);
   const dragFromIndexRef = useRef<number | null>(null);
@@ -560,7 +562,7 @@ const Table = (props: Props) => {
           </tr>}
         </thead>
         <tbody>
-          {props.header.filter((h) => h.type === "rowEdit").length > 0 && (
+          {hasAddRow && (
             <tr key={"tableAddRow"} data-alter-add-row>
               {props.header.map((val, index) => {
                 switch (val.type) {
@@ -1134,7 +1136,13 @@ const Table = (props: Props) => {
               );
             })}
           {visibleRowCount === 0 && (
-            <TableEmpty keyword={viewSearch.trim()} colSpan={props.header.length} state={props.emptyState} onClear={() => setSearchParam("")} />
+            <TableEmpty
+              keyword={(props.searchValue ?? viewSearch).trim()}
+              colSpan={props.header.length}
+              state={props.emptyState}
+              quiet={!props.data || hasAddRow}
+              onClear={() => (props.onSearchChange ?? setSearchParam)("")}
+            />
           )}
         </tbody>
       </table>

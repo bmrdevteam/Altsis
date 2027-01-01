@@ -91,7 +91,7 @@ const Users = (props: Props) => {
           <Table
             type="object-array"
             control
-            data={(userList || []).map(withActiveStatus)}
+            data={userList?.map(withActiveStatus)}
             defaultPageBy={50}
             // onSelectChange={(value) => {
             //   userSelectRef.current = value;

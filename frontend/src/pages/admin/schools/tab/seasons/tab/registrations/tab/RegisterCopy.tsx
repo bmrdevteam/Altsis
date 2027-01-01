@@ -67,7 +67,7 @@ function Basic(props: Props) {
         <Table
           type="object-array"
           control
-          data={_.differenceBy(seasonList, [props.seasonData], "_id")}
+          data={seasonList && _.differenceBy(seasonList, [props.seasonData], "_id")}
           header={[
             {
               text: "No",

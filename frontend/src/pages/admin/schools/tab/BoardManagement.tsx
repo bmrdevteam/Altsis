@@ -397,7 +397,7 @@ const BoardManagement = ({ schoolData, setSchoolData }: Props) => {
         searchValue={boardSearch}
         onSearchChange={setBoardSearch}
         searchPlaceholder={i18n.t("admin:bm.search")}
-        data={filteredBoards.map((board) => ({
+        data={isLoading && !boards.length ? undefined : filteredBoards.map((board) => ({
           ...board,
           postCountDisplay: board.postCount || 0,
           boardTypeDisplay: board.boardType === "user" ? i18n.t("admin:bm.typeUser") : i18n.t("admin:bm.typeOfficial"),
