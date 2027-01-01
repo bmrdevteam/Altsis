@@ -11,7 +11,7 @@ const tab = (name: string) => screen.getByRole("tab", { name });
 
 test("고른 탭만 선택으로 읽히고 Tab 키로 한 번에 지나간다", () => {
   render(<Bar />);
-  expect(screen.getAllByRole("tab").map((one) => one.textContent)).toEqual(["양식", "출력 양식", "설정"]);
+  expect(screen.getAllByRole("tab").map((one) => one.textContent)).toEqual(["양식", "출력", "설정"]);
   fireEvent.click(tab("설정"));
   expect(tab("설정")).toHaveAttribute("aria-selected", "true");
   expect(tab("양식")).toHaveAttribute("aria-selected", "false");
@@ -27,9 +27,9 @@ test("화살표는 초점을 옮기고 끝에서 처음으로 돈다", () => {
   render(<Bar />);
   tab("양식").focus();
   fireEvent.keyDown(tab("양식"), { key: "ArrowRight" });
-  expect(tab("출력 양식")).toHaveFocus();
+  expect(tab("출력")).toHaveFocus();
   expect(tab("양식")).toHaveAttribute("aria-selected", "true");
-  fireEvent.keyDown(tab("출력 양식"), { key: "End" });
+  fireEvent.keyDown(tab("출력"), { key: "End" });
   fireEvent.keyDown(tab("설정"), { key: "ArrowRight" });
   expect(tab("양식")).toHaveFocus();
 });

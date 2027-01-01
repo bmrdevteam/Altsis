@@ -1,8 +1,8 @@
 /**
- * 기본 활동 템플릿의 출력 양식. 서류로 남거나 결재받는 활동에만 둔다(설문·예약·수업 쪽지에는 두지 않는다).
+ * 기본 활동 템플릿의 「출력」. 서류로 남거나 결재받는 활동에만 둔다(설문·예약·수업 쪽지에는 두지 않는다).
  * 활동을 정의한 파일과 이름(파일 이름)으로 잇는다.
  */
-import { gap, heading, rows, say, sign, stamps, titled, to, whole } from "./outputParts.js";
+import { gap, heading, lines, optionalLines, rows, rule, say, sign, stamps, titled, to, whole } from "./outputParts.js";
 import { ENGLISH_OUTPUTS } from "./outputsEnglish.js";
 
 const DATE = say("{@submittedAt}");
@@ -13,7 +13,19 @@ const ending = (sentence, ...signs) => [gap, say(sentence), gap, DATE, ...signs.
 
 export const ACTIVITY_OUTPUTS = Object.freeze({
   // ── 교직원
-  "activity-draft.json": [stamps("결재"), titled("기안문"), rows(["수신", "내부 결재"], ["기안자", "{@submitter}", "기안한 날", "{@submittedAt}"], "제목"), whole("기안문"), rows(["붙임", "{첨부 파일}"], "회람"), gap, to("{@school}")],
+  "activity-draft.json": [
+    titled("{@school}"),
+    lines([72, 584], ["수신", "내부 결재"], ["제목", "{제목}"]),
+    rule,
+    whole("기안문"),
+    gap,
+    optionalLines([72, 584], ["붙임", "{첨부 파일}"], ["회람", "{회람}"]),
+    gap,
+    to("{@school}장"),
+    rule,
+    lines([72, 92, 72, 92, 72, 92, 72, 92], ["기안자", "{@submitter}", "부장", "{결재.부장}", "교감", "{결재.교감}", "교장", "{결재.교장}"]),
+    lines([72, 256, 72, 256], ["시행", "{문서 번호}", "결재한 날", "{결재.날짜}"]),
+  ],
   "activity-purchase.json": [
     stamps("결재"),
     titled("지출 품의서"),

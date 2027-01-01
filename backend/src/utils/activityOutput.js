@@ -1,5 +1,5 @@
 /**
- * 활동의 출력 양식(AltForm.output): 낸 응답을 문서 한 장으로 보일 때 쓰는 글.
+ * 활동의 「출력」(AltForm.output): 낸 응답을 문서 한 장으로 보일 때 쓰는 글.
  *
  * 글은 보드 문서와 같은 마크다운이고, 응답이 들어갈 자리는 표식으로 적는다.
  *   <span data-output="종류:문항 id[:표의 열 이름]">보이는 이름</span>   글 가운데의 자리
@@ -8,7 +8,7 @@
  */
 export const OUTPUT_MAX_LENGTH = 200000;
 
-/** 저장할 출력 양식. 비었거나 모양이 다르면 undefined(출력 양식을 쓰지 않는다). */
+/** 저장할 「출력」. 비었거나 모양이 다르면 undefined(「출력」을 쓰지 않는다). */
 export const outputOf = (value) => {
   const content = typeof value?.content === "string" ? value.content : "";
   if (!content.trim() || content.length > OUTPUT_MAX_LENGTH) return undefined;

@@ -1,8 +1,8 @@
 /**
- * 출력 양식의 자리(utils/activityOutput/marks.ts). 활동의 출력 양식을 만들고 보는 화면에서만 넣는다.
+ * 「출력」의 자리(utils/activityOutput/marks.ts). 활동의 「출력」을 만들고 보는 화면에서만 넣는다.
  * 다른 글(보드 글, 응답 문서)에서는 이 노드가 없어 결재란을 흉내 낼 수 없다.
  */
-import { Node } from "@tiptap/core";
+import { InputRule, Node } from "@tiptap/core";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import type { Editor } from "@tiptap/react";
 import { attributeText } from "./attributeText";
@@ -11,6 +11,8 @@ export type TOutputStep = { label: string; name: string; status: string; date: s
 export type TOutputNodeOptions = {
   /** 편집할 때 자리에 보일 이름. 문항 이름이 바뀌어도 지금 이름이 보인다. 없어진 문항이면 null */
   labelOf?: (key: string) => string | null;
+  /** `{{이름}}`을 쓰면 그 자리의 열쇠. 모르는 이름이면 null(쓴 글 그대로 둔다) */
+  keyOf?: (text: string) => string | null;
   stepsOf?: (fieldId: string) => TOutputStep[] | null;
   onReady?: (editor: Editor) => void;
   missing?: string;
@@ -82,6 +84,20 @@ export const OutputField = Node.create<TOutputNodeOptions>({
       parse: {},
     },
   }),
+
+  addInputRules() {
+    const { keyOf, labelOf } = this.options;
+    if (!keyOf) return [];
+    return [
+      new InputRule({
+        find: /\{\{([^{}]+)\}\}$/,
+        handler: ({ state, range, match }) => {
+          const key = keyOf(match[1]);
+          if (key) state.tr.replaceWith(range.from, range.to, this.type.create({ key, label: labelOf?.(key) ?? match[1] }));
+        },
+      }),
+    ];
+  },
 
   onCreate() {
     this.options.onReady?.(this.editor as Editor);

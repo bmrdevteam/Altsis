@@ -1,12 +1,13 @@
 /**
- * 출력 양식의 자리 표식. 저장 모양은 서버(backend/src/utils/activityOutput.js)와 같다.
+ * 「출력」의 자리 표식. 저장 모양은 서버(backend/src/utils/activityOutput.js)와 같다.
  *   <span data-output="종류:문항 id[:표의 열 이름]">보이는 이름</span>
  *   <div data-output-approval="문항 id"></div>
  */
 import { attributeText } from "components/markdown/extensions/attributeText";
 
-/** field: 답 · boxes: 보기를 모두 적고 고른 것에 표시 · sum: 표의 열 합계 · won: 합계를 한글 금액으로 · class: 고른 학생의 학년과 반 */
-export const FIELD_KINDS = ["field", "boxes", "sum", "won", "class"] as const;
+/** field: 답 · boxes: 보기를 모두 적고 고른 것에 표시 · sum: 표의 열 합계 · won: 합계를 한글 금액으로 · class: 고른 학생의 학년과 반
+ * merge: 메일 머지로 꺼낸 값(열 자리에 「부분|가공」을 담는다. utils/mergeValue.ts). 문항이 아닌 자리를 가공할 때는 문항 id 자리에 @종류를 적는다 */
+export const FIELD_KINDS = ["field", "boxes", "sum", "won", "class", "merge"] as const;
 /** 문항이 아닌 자리 */
 export const AUTO_KINDS = ["school", "submitter", "submitterClass", "submittedAt"] as const;
 export type TFieldKind = (typeof FIELD_KINDS)[number];

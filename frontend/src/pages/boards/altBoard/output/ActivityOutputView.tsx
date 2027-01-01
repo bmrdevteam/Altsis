@@ -1,4 +1,4 @@
-/** 낸 응답을 출력 양식에 채워 문서 한 장으로 보인다. 결재 창, 기록, 내 응답, 쓰는 화면, 인쇄가 함께 쓴다. */
+/** 낸 응답을 「출력」에 채워 문서 한 장으로 보인다. 결재 창, 기록, 내 응답, 쓰는 화면, 인쇄가 함께 쓴다. */
 import { useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "contexts/authContext";

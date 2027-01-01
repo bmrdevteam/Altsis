@@ -6,6 +6,7 @@
  *   {{#sheet 시트명}}
  *   {{변수}} {{변수|date:YYYY.MM.DD}} {{변수|number:,}}
  *   {{_respondentName}} {{_respondentId}} {{_submittedAt}} {{_updatedAt}} {{_count}} {{_index}}
+ *   {{결재.교장}} {{학생.학년·반}} {{물품.금액|sum}} — 답 안의 값(mergeValue.js). 표의 열과 거르기에도 쓴다
  *   {{#filter …}} {{#sort …}}
  *   {{#table col1, col2, ...}}
  *   {{#each}}...{{/each}}
@@ -20,6 +21,7 @@ import {
   parseTimetableAttrs,
   weekDates,
 } from "./timetableSlots.js";
+import { isDatePart, partOf, rowWord, sharedPipe, splitMergeName } from "./mergeValue.js";
 import { DEFAULT_TIME_ZONE, dateOnlyKey, zonedParts } from "./schoolTime.js";
 
 export const MERGE_MAX_ROWS = 2000;
@@ -132,17 +134,16 @@ function buildLabelMap(fields) {
   return map;
 }
 
-function getFieldValue(row, label, labelMap) {
-  if (label === "_respondentName") return row._respondentName || "";
-  if (label === "_respondentId") return row._respondentId || "";
-  if (label === "_submittedAt") return row._submittedAt || "";
-  if (label === "_updatedAt") return row._updatedAt || "";
+const ROW_VALUES = ["_respondentName", "_respondentId", "_submittedAt", "_updatedAt"];
+function getFieldValue(row, name, labelMap) {
+  const label = rowWord(name, labelMap);
+  if (ROW_VALUES.includes(label)) return row[label] || "";
 
-  const fieldId = labelMap.get(label);
+  const found = splitMergeName(label, (one) => labelMap.has(one));
+  const fieldId = found && labelMap.get(found.label);
   if (fieldId && row.data) {
-    const val =
-      row.data instanceof Map ? row.data.get(fieldId) : row.data[fieldId];
-    return val !== undefined && val !== null ? val : "";
+    const val = row.data instanceof Map ? row.data.get(fieldId) : row.data[fieldId];
+    return partOf(val, found.part) ?? "";
   }
   return "";
 }
@@ -152,12 +153,11 @@ function stringifyValue(value) {
   if (typeof value === "boolean") return value ? "Y" : "N";
   if (typeof value !== "object") return String(value);
 
-  if (Array.isArray(value)) {
-    return value.map((v) => stringifyValue(v)).join(", ");
-  }
+  if (Array.isArray(value)) return value.map((v) => stringifyValue(v)).join(", ");
 
   if (value.userName !== undefined) return value.userName;
 
+  if (Array.isArray(value.steps)) return stringifyValue(value.steps);
   if (value.approver !== undefined) {
     const name = value.approver?.userName || "";
     const statusMap = { approved: "승인", rejected: "반려", pending: "대기" };
@@ -222,7 +222,7 @@ function applyPipe(value, pipeExpr, zone) {
     case "number":
       return formatNumber(value, arg);
     default:
-      return stringifyValue(value ?? "");
+      return sharedPipe(value, name) ?? stringifyValue(value ?? "");
   }
 }
 
@@ -461,7 +461,7 @@ function renderTimetableMarkdown(weekStart, dayCols, grid, cellTemplate, labelMa
 function replaceVariables(template, row, labelMap, index, zone) {
   return template.replace(/\{\{(.+?)\}\}/g, (match, varExpr) => {
     const parts = varExpr.split("|");
-    const varName = parts[0].trim();
+    const varName = rowWord(parts[0].trim(), labelMap);
 
     if (varName.startsWith("#") || varName.startsWith("/")) return match;
 
@@ -476,8 +476,10 @@ function replaceVariables(template, row, labelMap, index, zone) {
       "_submittedAt",
       "_updatedAt",
     ];
-    if (sysVars.includes(varName) || labelMap.has(varName)) {
+    const found = splitMergeName(varName, (one) => labelMap.has(one));
+    if (sysVars.includes(varName) || found) {
       const value = getFieldValue(row, varName, labelMap);
+      if (found?.part && parts.length === 1 && typeof value === "string" && isDatePart(found.part)) return formatDate(value, "", zone);
       return parts.length > 1 ? applyPipes(value, parts.slice(1), zone) : stringifyValue(value);
     }
 

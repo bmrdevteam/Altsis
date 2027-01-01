@@ -1,5 +1,5 @@
 /**
- * 출력 양식의 자리에 답을 넣어 보기용 글을 만든다. 저장된 글과 응답은 바꾸지 않는다.
+ * 「출력」의 자리에 답을 넣어 보기용 글을 만든다. 저장된 글과 응답은 바꾸지 않는다.
  * 답은 남이 쓴 글이라 마크다운·HTML로 읽히지 않게 엔티티로 바꿔 넣는다. 서식이 있는 「응답 문서」만 서식째 넣되, 결재란을 흉내 내지 못하게 표식을 지운다.
  */
 import { formatDateWith, formatLongDate } from "i18n/format";
@@ -14,7 +14,10 @@ import { APPROVAL_HTML, MARK_HTML, readMark, TOutputMark } from "./marks";
 import { columnSum, koreanNumber, numberIn, tidyAnswerTables } from "./tables";
 import { classText, OUTPUT_INTL, outputLocale, TOutputLocale, outputWord } from "./locale";
 import type { TSubmitterClass } from "./locale";
+import { mergesToMarks } from "./merge";
 import { dropUnanswered } from "./unanswered";
+import { screenDateOnlyKey, screenParts } from "i18n/schoolTime";
+import { isDatePart, partOf, sharedPipe } from "utils/mergeValue";
 
 export type TOutputField = { _id: string; label: string; type: string } & Partial<Pick<TAltFormField, "options" | "validation" | "content" | "approvalLine" | "permission" | "displayCondition">>;
 export type TOutputAnswers = {
@@ -80,16 +83,59 @@ const withoutMarks = (markdown: string) => markdown.replace(/data-output/gi, "da
 /** 문단에 홀로 놓인 자리인가. 그런 「응답 문서」는 서식째 들어간다 */
 const LONE_MARK = /^[ \t]*(?:<p[^>]*>)?[ \t]*<span data-output="field:([^":]+)"[^>]*>[^<]*<\/span>[ \t]*(?:<\/p>)?[ \t]*$/gm;
 
-export const fillOutput = (template: string, answers: TOutputAnswers): string => {
+const TWO = (n: number) => String(n).padStart(2, "0");
+/** 문서 탭의 `|date:YYYY.MM.DD`와 같은 모양. 모양이 없으면 문서의 긴 날짜 */
+const mergeDate = (value: any, shape: string, locale: TOutputLocale): string => {
+  const at = new Date(value);
+  if (!value || Number.isNaN(at.getTime())) return "";
+  if (!shape) return formatLongDate(at, "ymd", OUTPUT_INTL[locale]);
+  const [year, month, day] = (isDayKey(value) ? String(value) : screenDateOnlyKey(at)).split("-");
+  const { hour, minute, second } = screenParts(at);
+  return shape.replace("YYYY", year).replace("YY", year.slice(-2)).replace("MM", month).replace("DD", day).replace("HH", TWO(hour)).replace("mm", TWO(minute)).replace("ss", TWO(second));
+};
+const mergeNumber = (value: any, shape: string): string => {
+  const number = numberIn(String([value].flat()[0] ?? ""));
+  if (number === null) return "";
+  const places = Number.parseInt(shape, 10);
+  return number.toLocaleString("en-US", Number.isNaN(places) ? undefined : { minimumFractionDigits: places, maximumFractionDigits: places });
+};
+/** 「부분|가공」을 답에서 꺼낸 글 */
+const mergedText = (raw: any, rest: string, locale: TOutputLocale, whole: (value: any) => string): string => {
+  const [part, ...pipes] = rest.split("|");
+  const picked = partOf(raw, part);
+  if (!pipes.length) return part && typeof picked === "string" && isDatePart(part) ? mergeDate(picked, "", locale) : [picked].flat().join(", ");
+  const made = pipes.reduce((value, pipe) => {
+    const [name, ...shape] = pipe.split(":");
+    if (name === "date") return mergeDate(value, shape.join(":"), locale);
+    if (name === "number") return mergeNumber(value, shape.join(":"));
+    return sharedPipe(value, name) ?? value;
+  }, picked);
+  return typeof made === "object" ? whole(made) : String(made);
+};
+
+export const fillOutput = (source: string, answers: TOutputAnswers): string => {
+  const template = mergesToMarks(source, answers.fields);
   const byId = new Map(answers.fields.map((field) => [String(field._id), field]));
   const locale = outputLocale(template);
   const isHidden = (id: string) => {
     const field = byId.get(id);
     return !field || !isFieldVisible(field, answers.data || {});
   };
+  const merged = (mark: { fieldId: string; column?: string }): string => {
+    const rest = mark.column || "";
+    if (mark.fieldId === "@submittedAt") return mergedText(answers.submittedAt || new Date().toISOString(), rest, locale, String);
+    if (mark.fieldId.startsWith("@")) return valueOf({ kind: mark.fieldId.slice(1) } as TOutputMark);
+    const field = byId.get(mark.fieldId);
+    if (!field) return "";
+    const value = answers.data?.[mark.fieldId];
+    return mergedText(field.type === "approval" ? normalizeApprovalValue(value, field as TAltFormField) : value, rest, locale, (one) => answerText(field, one, locale));
+  };
   const isUnanswered = (mark: TOutputMark) => {
     if (!("fieldId" in mark)) return mark.kind === "submitterClass" && !classText(answers.submitterClass || {}, locale);
+    if (mark.fieldId.startsWith("@")) return false;
     if (isHidden(mark.fieldId)) return true;
+    // 결재는 아직 끝나지 않았을 뿐이라 자리를 남긴다
+    if (mark.kind === "merge") return !!answers.submittedAt && byId.get(mark.fieldId)!.type !== "approval" && !merged(mark);
     if (mark.kind === "class" && !classText(answers.data?.[mark.fieldId] || {}, locale)) return !!answers.submittedAt;
     // 쓰는 동안에는 아직 비었을 뿐이라 보인다. 고르지 않은 네모는 받는 사람이 표시할 자리다
     return !!answers.submittedAt && mark.kind !== "boxes" && isBlankAnswer(answers.data?.[mark.fieldId]);
@@ -102,6 +148,7 @@ export const fillOutput = (template: string, answers: TOutputAnswers): string =>
       if (mark.kind === "submitterClass") return plain(classText(answers.submitterClass || {}, locale));
       return plain(formatLongDate(answers.submittedAt ? new Date(answers.submittedAt) : new Date(), "ymd", OUTPUT_INTL[locale]));
     }
+    if (mark.kind === "merge") return mark.fieldId.startsWith("@") && mark.fieldId !== "@submittedAt" ? merged(mark) : plain(merged(mark));
     const field = byId.get(mark.fieldId);
     if (!field) return "";
     const value = answers.data?.[mark.fieldId];

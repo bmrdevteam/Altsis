@@ -63,7 +63,7 @@ const withStableIds = (payload) => {
     // 따옴표째 바꾼다: f1이 f10의 앞부분과 겹치지 않게.
     text = text.split(`"${field._id}"`).join(`"field#${index}"`);
     // 출력 양식의 글 속에 적힌 번호(utils/activityOutput.js)
-    text = text.split(`:${field._id}\\"`).join(`:field#${index}\\"`).split(`approval=\\"${field._id}\\"`).join(`approval=\\"field#${index}\\"`);
+    text = text.split(`:${field._id}\\"`).join(`:field#${index}\\"`).split(`:${field._id}:`).join(`:field#${index}:`).split(`approval=\\"${field._id}\\"`).join(`approval=\\"field#${index}\\"`);
   });
   return JSON.parse(text);
 };
