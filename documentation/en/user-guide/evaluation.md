@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-0999a69ac70e6739 -->
+<!-- guide-source-ko: sha256-c4764b288d7642a1 -->
 # Evaluation
 
 Evaluation lives inside each course. The course teacher opens the table for that course and writes right in it, and what they write carries through to the report card. This page covers how to write and save evaluations, how to bring in scores from Excel all at once, and what students see.
@@ -155,7 +155,7 @@ Evaluation permission is closed, or students write that item. If the period has 
 
 ### What happens to the evaluation of a student who drops the course?
 
-It is deleted along with the enrollment. Before an enrollment is canceled, check whether anything has been written.
+It disappears from the screen. If the student signs up for the same class again, it comes back.
 
 ### Is this the same as grading on a board?
 
