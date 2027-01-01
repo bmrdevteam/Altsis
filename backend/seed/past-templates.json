@@ -542,10 +542,66 @@
   },
   {
     "kind": "boardPost",
+    "locale": "en",
+    "title": "Family Newsletter",
+    "prints": [
+      "fa4732b27cc2d8cf",
+      "030ff6e879689972"
+    ]
+  },
+  {
+    "kind": "boardPost",
+    "locale": "en",
+    "title": "Meeting Notes",
+    "prints": [
+      "db53116fa5d7e502",
+      "2c7bfe847dd1591b",
+      "362df4476519aeda"
+    ]
+  },
+  {
+    "kind": "boardPost",
+    "locale": "ko",
+    "title": "가정통신문",
+    "prints": [
+      "8435304ec7248ebe",
+      "3e13b5c76647a7d6"
+    ]
+  },
+  {
+    "kind": "boardPost",
+    "locale": "ko",
+    "title": "교과 평가 계획",
+    "prints": [
+      "48f10fd0a315a039",
+      "8465b7052f3f033c",
+      "e206676a144dfa74"
+    ]
+  },
+  {
+    "kind": "boardPost",
     "locale": "ko",
     "title": "수업 안내문",
     "prints": [
       "f94de5f58c399ff4"
+    ]
+  },
+  {
+    "kind": "boardPost",
+    "locale": "ko",
+    "title": "수업 지도안",
+    "prints": [
+      "cae35ffcb961c221",
+      "9db4b0e21ffe6ce2"
+    ]
+  },
+  {
+    "kind": "boardPost",
+    "locale": "ko",
+    "title": "업무 인수인계서",
+    "prints": [
+      "b9bcc49ad6e1c463",
+      "08b295d4e0083c3a"
     ]
   },
   {
@@ -599,9 +655,28 @@
   {
     "kind": "boardPost",
     "locale": "ko",
+    "title": "행사·체험학습 운영 계획",
+    "prints": [
+      "9c357781b6d94d33",
+      "8cd47b96bcd64f89"
+    ]
+  },
+  {
+    "kind": "boardPost",
+    "locale": "ko",
     "title": "현장체험학습 안내",
     "prints": [
       "34efac82caa6cf54"
+    ]
+  },
+  {
+    "kind": "boardPost",
+    "locale": "ko",
+    "title": "회의록",
+    "prints": [
+      "2cf41e8f54d57fcc",
+      "6a1f2f4dffee2314",
+      "3c70917e4f5bef17"
     ]
   },
   {
@@ -612,7 +687,9 @@
       "be7d5de210f4d9ef",
       "ebe9b14312b75391",
       "7176bde4d332ff19",
-      "de53210f705a94af"
+      "de53210f705a94af",
+      "c2a5d813263fa935",
+      "c421e363e3fd1c92"
     ]
   },
   {
@@ -624,7 +701,10 @@
       "6d13e76c2e35f91f",
       "32ac40380de6d008",
       "bcb4b8b157f3c1dd",
-      "b4bf6895e99c3781"
+      "b4bf6895e99c3781",
+      "ddc868703af6355e",
+      "59c2a4fda35c3652",
+      "ea4c51c86e448aaf"
     ]
   },
   {
@@ -632,7 +712,9 @@
     "locale": "ko",
     "title": "교과 수업 보드",
     "prints": [
-      "88237ea3f80cce67"
+      "88237ea3f80cce67",
+      "717cd6c6553e15a4",
+      "52aec239a61246f2"
     ]
   },
   {
@@ -646,7 +728,10 @@
       "6c114bef4065c449",
       "33e98ae4a5310a41",
       "4446a4c5819ac73f",
-      "e851ef37e7f4d80e"
+      "e851ef37e7f4d80e",
+      "844046016b7ab492",
+      "7835bb1cf6bc1370",
+      "5f772ff02444ed14"
     ]
   },
   {
@@ -675,7 +760,10 @@
       "7f5a6a19dcc11f28",
       "a9790681261f4595",
       "36573d16fb0ab55d",
-      "b1fcf20e19a2da22"
+      "b1fcf20e19a2da22",
+      "369f487526fde536",
+      "25906a05bfaaf106",
+      "80f68ae3b6e93568"
     ]
   },
   {
@@ -684,7 +772,9 @@
     "title": "프로젝트 수업 보드",
     "prints": [
       "e64b1a00cc79e4fd",
-      "0bfbf8248201b1c3"
+      "0bfbf8248201b1c3",
+      "ab602ee15549aa94",
+      "71a0c6c3c9e15041"
     ]
   },
   {
@@ -705,7 +795,10 @@
       "3c9e3e1059bef4c8",
       "830e862bbd72f046",
       "10213288edcae690",
-      "72cbca5c50b0438b"
+      "72cbca5c50b0438b",
+      "d83261fb1268fb31",
+      "b07e0379ba52617c",
+      "1945a1e62653c274"
     ]
   },
   {
@@ -717,7 +810,9 @@
       "d5316096809464a2",
       "eaefcffaf6bc5cc9",
       "71f4bb5090eff1e2",
-      "713e21fed32504ad"
+      "713e21fed32504ad",
+      "16400f32bbbbea6f",
+      "ba5598e4ad4d2336"
     ]
   },
   {
@@ -725,7 +820,13 @@
     "locale": "en",
     "title": "U.S. Elementary Report Card",
     "prints": [
-      "00bdf73b60e49d8c"
+      "00bdf73b60e49d8c",
+      "a0244dfa0fc858c3",
+      "a6b802e5a268b4ec",
+      "9cd68d53b8b6a327",
+      "f20b8a7fa1318422",
+      "ad8584bdb6905e76",
+      "4c18b22f826084bc"
     ]
   },
   {
@@ -733,7 +834,10 @@
     "locale": "en",
     "title": "U.S. High School",
     "prints": [
-      "8edb48fb9083dcb4"
+      "8edb48fb9083dcb4",
+      "82b3e45cb82b9496",
+      "e7d6209268f17cef",
+      "91074fbdf5d7bae9"
     ]
   },
   {
@@ -741,7 +845,14 @@
     "locale": "en",
     "title": "U.S. Middle School Report Card",
     "prints": [
-      "569ace48400f2962"
+      "569ace48400f2962",
+      "e37c97c525dd9ad2",
+      "2161de06249af0bd",
+      "ec551c89d99b32f2",
+      "c2aa85a9bb4602e4",
+      "05aff98c9822c619",
+      "c687e3e265fdc5f8",
+      "10f873304a29d28a"
     ]
   },
   {
@@ -751,7 +862,9 @@
     "prints": [
       "7cdfeebf2dad9638",
       "b874e350c704bfbc",
-      "60d85e97d42f210f"
+      "60d85e97d42f210f",
+      "4c4b1399152d7245",
+      "79fdd363177cfb29"
     ]
   },
   {
@@ -760,7 +873,10 @@
     "title": "중학교 생활기록부",
     "prints": [
       "47d49255032084af",
-      "206139bc258e376e"
+      "206139bc258e376e",
+      "2e0e9d6a3ac5a09c",
+      "fa422b8c9d880b15",
+      "4b56447a1cfeae8d"
     ]
   },
   {
@@ -768,7 +884,9 @@
     "locale": "ko",
     "title": "증명서와 상장",
     "prints": [
-      "a9d46b2b285f322a"
+      "a9d46b2b285f322a",
+      "ff66a2e25bc87aec",
+      "1cf1012bff79a46e"
     ]
   },
   {
@@ -776,7 +894,10 @@
     "locale": "ko",
     "title": "초등학교 생활기록부",
     "prints": [
-      "43d7a52f254b6e6d"
+      "43d7a52f254b6e6d",
+      "4929933fcb147f21",
+      "b9dd57310b8a64bb",
+      "d1cf033a81bafe31"
     ]
   },
   {
@@ -785,7 +906,10 @@
     "title": "프로젝트 학교 방식 (고등)",
     "prints": [
       "f16c7e0c011d926b",
-      "bb0d25b94f2acf8a"
+      "bb0d25b94f2acf8a",
+      "cc702b14b63f2ec3",
+      "e3b0be21f15cf156",
+      "a781a048a96b7fdd"
     ]
   },
   {
@@ -794,7 +918,10 @@
     "title": "학교생활기록부 표준 (고등)",
     "prints": [
       "827f3ff3626d1700",
-      "4454bd05bbc19a79"
+      "4454bd05bbc19a79",
+      "b4037ca1a3f32cbf",
+      "6cd84de5c7f46e6b",
+      "d0171b230b9adaed"
     ]
   },
   {
@@ -811,6 +938,14 @@
     "title": "강의계획서 (9주 과정)",
     "prints": [
       "62cb05b2c4755e15"
+    ]
+  },
+  {
+    "kind": "syllabus",
+    "locale": "ko",
+    "title": "강의계획서 (한 학기)",
+    "prints": [
+      "f139930d32667c4e"
     ]
   },
   {

@@ -165,19 +165,18 @@ describe("문서 틀", () => {
     expect(new Set(titles(docs)).size).toBe(docs.length);
   });
 
-  test.each(Object.entries(BOARD_DOCS))("%s: 편집기가 저장하는 마크다운 모양이다(머리말, 이름표 목록, 파이프 표뿐)", (_key, doc) => {
+  test.each(Object.entries(BOARD_DOCS))("%s: 편집기가 저장하는 마크다운 모양이다(머리말, 글, 이름과 값의 표, 파이프 표)", (_key, doc) => {
     const lines = linesOf(doc);
-    // 줄은 넷 가운데 하나다: 빈 줄, 머리말, 이름표만 있는 목록 줄, 표의 줄
-    const kindOf = (line) => (line === "" ? "blank" : /^## \S/.test(line) ? "head" : /^- \S.*:$/.test(line) ? "label" : /^\| .* \|$/.test(line) ? "table" : "other");
+    const kindOf = (line) =>
+      line === "" ? "blank" : /^(## \S|<h[1-3] )/.test(line) ? "head" : /^<table .*<\/table>$/.test(line) ? "facts" : /^\| .* \|$/.test(line) ? "table" : /^([^\s<|#-]|<p style="text-align: (center|right)">|---$)/.test(line) ? "text" : "other";
     expect(lines.filter((line) => kindOf(line) === "other")).toEqual([]);
-    expect(kindOf(lines[0])).toBe("head");
     // 편집기는 끝에 줄 바꿈을 두지 않고, 표로 끝난 문서에는 빈 문단을 붙인다. 블록 사이는 빈 줄 하나다.
-    expect(["blank", "table"]).not.toContain(kindOf(lines[lines.length - 1]));
+    expect(["blank", "table", "facts"]).not.toContain(kindOf(lines[lines.length - 1]));
     expect(doc.content).not.toMatch(/\n\n\n/);
     lines.forEach((line, index) => {
       const [here, next] = [kindOf(line), kindOf(lines[index + 1] ?? "")];
-      if (here === "head") expect([line, next]).toEqual([line, "blank"]);
-      if (here === "table" || here === "label") expect([line, [here, "blank"].includes(next)]).toEqual([line, true]);
+      const allowed = here === "table" ? ["table", "blank"] : here === "blank" ? [next] : ["blank"];
+      expect([line, allowed.includes(next)]).toEqual([line, true]);
     });
     // 표: 머리 줄 다음이 구분 줄이고, 줄마다 칸 수가 같다.
     const cellsOf = (line) => line.slice(2, -2).split(" | ");
@@ -193,9 +192,10 @@ describe("문서 틀", () => {
 
   test("채울 자리뿐이다: 긴 글, 숫자(날짜·연락처), 꺾쇠, 그림·링크가 없다", () => {
     for (const doc of docs) {
-      expect([doc.title, doc.content.length < 900]).toEqual([doc.title, true]);
-      expect([doc.title, doc.content.replace(/\| [12]학기 /g, "").match(/[0-9<>]|!\[|\]\(|https?:/g)]).toEqual([doc.title, null]);
-      for (const line of linesOf(doc)) expect([line, line.replace(/\|/g, "").trim().length <= 60 || line.startsWith("|")]).toEqual([line, true]);
+      const words = doc.content.replace(/<[^>]*>/g, "");
+      expect([doc.title, words.length < 900]).toEqual([doc.title, true]);
+      expect([doc.title, words.replace(/\| [12]학기 /g, "").match(/[0-9<>]|!\[|\]\(|https?:/g)]).toEqual([doc.title, null]);
+      for (const line of words.split("\n")) expect([line, line.replace(/\|/g, "").trim().length <= 60 || line.startsWith("|")]).toEqual([line, true]);
     }
   });
 });

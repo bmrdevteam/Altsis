@@ -183,7 +183,7 @@ export const issueDocument = async ({ academyId, form, studentReg, issuedBy, fro
   // 번호의 연도, 문서에 찍히는 날짜, 발급일이 모두 이 한 순간이다.
   const issuedAt = new Date();
   const no = await takeDocNo({ academyId, schoolId: studentReg.school, rule: setting?.number, formTitle: form.title, at: issuedAt, zone });
-  schoolData.issue = issuedInfo({ at: issuedAt, zone, no, signs: signed.signs });
+  schoolData.issue = issuedInfo({ at: issuedAt, zone, no, schoolName: school.schoolName, signs: signed.signs });
 
   const issue = await DocIssue(academyId).create({
     _id: issueId,

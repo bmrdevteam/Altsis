@@ -11,8 +11,8 @@ const docs = readdirSync(DIR)
 const columns = (text) => text.split("\n").filter((line) => line.trim().startsWith("|")).map((line) => line.split("|").length);
 
 const valueOf = (slot) => (slot.kind === "check" ? slot.options[0] : slot.kind === "rows" ? slot.columns.map(() => "◆").join(" | ") : "◆");
-// 품목 줄의 번호는 코드가 채우고, 고르는 칸은 네모만 바뀐다.
-const bareText = (text) => text.replace(/☑/g, "□").replace(/\[v\]/g, "[ ]").replace(/\s/g, "").replace(/\|\d+\|/g, "||");
+// 품목 줄의 번호는 코드가 채우고, 고르는 칸은 네모만 바뀐다. 「○○○」과 밑줄은 값이 들어갈 자리라 채우면 없어진다.
+const bareText = (text) => text.replace(/[☑☐]/g, "□").replace(/\[v\]/g, "[ ]").replace(/[\s○_]/g, "").replace(/\|\d+\|/g, "||");
 
 test("기본 문서 템플릿이 있다", () => expect(docs.length).toBeGreaterThan(5));
 

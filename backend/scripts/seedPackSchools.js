@@ -6,6 +6,7 @@
  */
 import { isLocalMongoUrl } from "./lib/demoSeedPlan.js";
 import { PACK_SCHOOLS } from "./lib/packSchools.js";
+import { sampleCourse, sampleRecord } from "./lib/packSamples.js";
 
 if (!isLocalMongoUrl(process.env.DB_URL)) {
   console.error("seedPackSchools: 이 컴퓨터의 MongoDB에서만 돌립니다.");
@@ -21,37 +22,36 @@ const kid = await User(DB).findOne({ userId: "student1" });
 const admin = await User(DB).findOne({ userId: "admin1" });
 const who = (user) => ({ user: user._id, userId: user.userId, userName: user.userName });
 
-const make = async ({ schoolId, name, terms, heads, courses, grade }) => {
+const make = async ({ schoolId, name, terms, heads, courses, grade, years = 1, yearOf = (year) => `${year}학년도` }) => {
   const school = await School(DB).create({ schoolId, schoolName: name });
   const place = { school: school._id, schoolId, schoolName: name };
   for (const user of [teacher, kid, admin]) await User(DB).updateOne({ _id: user._id }, { $push: { schools: { ...place, schoolAuth: "member" } } });
-  for (const [index, term] of terms.entries()) {
-    const span = { period: { start: "2026-03-02", end: "2027-12-20" }, isActivated: true };
-    const season = await Season(DB).create({ ...place, year: "2026학년도", term, ...span, subjects: { label: heads, data: courses } });
+  // 첫 학기가 가장 늦은 해다: 문서는 첫 학기의 학생으로 본다.
+  const seasons = Array.from({ length: years }, (_, back) => terms.map((term) => ({ term, year: yearOf(2026 - back), studentGrade: String(Number(grade) - back) }))).flat();
+  for (const [index, { term, year, studentGrade }] of seasons.entries()) {
+    const span = { period: { start: `${parseInt(year)}-03-02`, end: "2027-12-20" }, isActivated: true };
+    const season = await Season(DB).create({ ...place, year, term, ...span, subjects: { label: heads, data: courses } });
     const base = { ...place, season: season._id, year: season.year, term, ...span };
-    await Registration(DB).create({ ...base, ...who(teacher), role: "teacher" });
-    await Registration(DB).create({ ...base, ...who(kid), role: "student", grade, group: "1", teacher: teacher._id, teacherId: teacher.userId, teacherName: teacher.userName });
+    for (const user of [teacher, admin]) await Registration(DB).create({ ...base, ...who(user), role: "teacher" });
+    await Registration(DB).create({ ...base, ...who(kid), role: "student", grade: studentGrade, group: "1", teacher: teacher._id, teacherId: teacher.userId, teacherName: teacher.userName });
     for (const subject of courses) {
       const teachers = [{ _id: teacher._id, userId: teacher.userId, userName: teacher.userName, confirmed: true }];
       const course = await Syllabus(DB).create({ ...place, season: season._id, year: season.year, term, ...who(teacher), classTitle: subject.at(-1), subject, point: 3, teachers });
       const line = { ...place, syllabus: course._id, season: season._id, year: season.year, term, ...who(teacher), classTitle: course.classTitle, subject, point: 3, teachers };
-      await new (Enrollment(DB))({ ...line, student: kid._id, studentId: kid.userId, studentName: kid.userName, studentGrade: grade, evaluation: {} }).save();
+      await new (Enrollment(DB))({ ...line, student: kid._id, studentId: kid.userId, studentName: kid.userName, studentGrade, evaluation: {} }).save();
     }
-    if (index === 0) console.log(`${schoolId} ${terms.length}학기`);
+    if (index === 0) console.log(`${schoolId} ${seasons.length}학기`);
   }
 };
 
-const valueOf = (field, at = 0) => (field.options?.length ? field.options[at % field.options.length] : /number/.test(field.type) ? 2 + at : `${field.label} 값`);
-
-const fill = async ({ schoolId, grade }) => {
+const fill = async ({ schoolId, grade, heads }) => {
   const school = await School(DB).findOne({ schoolId }).lean();
-  const rowOf = (form, at) => Object.fromEntries(form.fields.filter((one) => !/file/.test(one.type)).map((one) => [one.label, one.label === "학년" ? grade : valueOf(one, at)]));
-  const data = Object.fromEntries(school.formArchive.map((form) => [form.label, form.dataType === "object" ? rowOf(form, 0) : Array.from({ length: 4 }, (_, at) => rowOf(form, at))]));
+  const data = Object.fromEntries(school.formArchive.map((form) => [form.label, sampleRecord(form, { grade })]));
   await Archive(DB).deleteOne({ school: school._id, user: kid._id });
   await new (Archive(DB))({ ...who(kid), school: school._id, schoolId, schoolName: school.schoolName, data }).save();
   for (const season of await Season(DB).find({ school: school._id }).lean())
-    for (const line of await Enrollment(DB).find({ season: season._id })) {
-      line.evaluation = Object.fromEntries((season.formEvaluation || []).map((item) => [item.label, valueOf(item)]));
+    for (const [at, line] of (await Enrollment(DB).find({ season: season._id })).entries()) {
+      line.evaluation = Object.fromEntries((season.formEvaluation || []).map((item) => [item.label, sampleCourse(item, { at: at + season.term.length, subject: line.subject, heads })]));
       line.markModified("evaluation");
       await line.save();
     }

@@ -91,35 +91,9 @@
         "data": [
           {
             "id": "cen000000001",
-            "type": "table",
+            "type": "frame",
             "data": {
-              "columns": [
-                1
-              ],
-              "table": [
-                [
-                  {
-                    "id": "cen000000001-c00000000001",
-                    "type": "data",
-                    "data": {
-                      "text": ""
-                    },
-                    "dataText": [
-                      "문서 번호: ",
-                      {
-                        "tag": "DATA",
-                        "location": "{{schoolId}}//issue//no"
-                      }
-                    ],
-                    "borderStyle": "none",
-                    "borderWidth": 0,
-                    "align": "left",
-                    "fontSize": "13px"
-                  }
-                ]
-              ],
-              "borderStyle": "none",
-              "borderWidth": 0
+              "line": "double"
             }
           },
           {
@@ -133,1113 +107,6 @@
                 [
                   {
                     "id": "cen000000002-c00000000001",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "\n재학 증명서\n"
-                    },
-                    "align": "center",
-                    "borderStyle": "none",
-                    "borderWidth": 0,
-                    "fontSize": "30px",
-                    "fontWeight": 700
-                  }
-                ]
-              ],
-              "borderStyle": "none",
-              "borderWidth": 0
-            }
-          },
-          {
-            "id": "cen000000003",
-            "type": "table",
-            "data": {
-              "columns": [
-                1,
-                2.6
-              ],
-              "table": [
-                [
-                  {
-                    "id": "cen000000003-c00000000001",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "성명"
-                    },
-                    "isHeader": true,
-                    "align": "center",
-                    "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6",
-                    "fontSize": "15px"
-                  },
-                  {
-                    "id": "cen000000003-c00000000002",
-                    "type": "data",
-                    "data": {
-                      "text": ""
-                    },
-                    "dataText": [
-                      {
-                        "tag": "DATA",
-                        "location": "{{schoolId}}//archive//증명서 정보//성명"
-                      }
-                    ],
-                    "fontSize": "15px"
-                  }
-                ],
-                [
-                  {
-                    "id": "cen000000003-c00000000003",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "생년월일"
-                    },
-                    "isHeader": true,
-                    "align": "center",
-                    "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6",
-                    "fontSize": "15px"
-                  },
-                  {
-                    "id": "cen000000003-c00000000004",
-                    "type": "data",
-                    "data": {
-                      "text": ""
-                    },
-                    "dataText": [
-                      {
-                        "tag": "DATA",
-                        "location": "{{schoolId}}//archive//증명서 정보//생년월일"
-                      }
-                    ],
-                    "fontSize": "15px"
-                  }
-                ],
-                [
-                  {
-                    "id": "cen000000003-c00000000005",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "학년과 반"
-                    },
-                    "isHeader": true,
-                    "align": "center",
-                    "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6",
-                    "fontSize": "15px"
-                  },
-                  {
-                    "id": "cen000000003-c00000000006",
-                    "type": "data",
-                    "data": {
-                      "text": ""
-                    },
-                    "dataText": [
-                      {
-                        "tag": "DATA",
-                        "location": "{{schoolId}}//archive//증명서 정보//학년과 반"
-                      }
-                    ],
-                    "fontSize": "15px"
-                  }
-                ],
-                [
-                  {
-                    "id": "cen000000003-c00000000007",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "입학 연월일"
-                    },
-                    "isHeader": true,
-                    "align": "center",
-                    "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6",
-                    "fontSize": "15px"
-                  },
-                  {
-                    "id": "cen000000003-c00000000008",
-                    "type": "data",
-                    "data": {
-                      "text": ""
-                    },
-                    "dataText": [
-                      {
-                        "tag": "DATA",
-                        "location": "{{schoolId}}//archive//증명서 정보//입학 연월일"
-                      }
-                    ],
-                    "fontSize": "15px"
-                  }
-                ]
-              ]
-            }
-          },
-          {
-            "id": "cen000000004",
-            "type": "table",
-            "data": {
-              "columns": [
-                1
-              ],
-              "table": [
-                [
-                  {
-                    "id": "cen000000004-c00000000001",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "\n\n위 사람은 우리 학교에 재학하고 있음을 증명합니다.\n\n"
-                    },
-                    "align": "center",
-                    "borderStyle": "none",
-                    "borderWidth": 0,
-                    "fontSize": "18px"
-                  }
-                ],
-                [
-                  {
-                    "id": "cen000000004-c00000000002",
-                    "type": "data",
-                    "data": {
-                      "text": ""
-                    },
-                    "dataText": [
-                      {
-                        "tag": "DATA",
-                        "location": "{{schoolId}}//issue//date"
-                      },
-                      {
-                        "tag": "BR"
-                      },
-                      {
-                        "tag": "BR"
-                      }
-                    ],
-                    "align": "center",
-                    "borderStyle": "none",
-                    "borderWidth": 0,
-                    "fontSize": "16px"
-                  }
-                ]
-              ],
-              "borderStyle": "none",
-              "borderWidth": 0
-            }
-          },
-          {
-            "id": "cen000000005",
-            "type": "table",
-            "data": {
-              "columns": [
-                3,
-                1
-              ],
-              "table": [
-                [
-                  {
-                    "id": "cen000000005-c00000000001",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "[학교 이름]장"
-                    },
-                    "borderStyle": "none",
-                    "borderWidth": 0,
-                    "align": "right",
-                    "fontSize": "22px",
-                    "fontWeight": 700
-                  },
-                  {
-                    "id": "cen000000005-c00000000002",
-                    "type": "data",
-                    "data": {
-                      "text": ""
-                    },
-                    "dataText": [
-                      {
-                        "tag": "DATA",
-                        "location": "{{schoolId}}//issue//sign//직인"
-                      }
-                    ],
-                    "borderStyle": "none",
-                    "borderWidth": 0,
-                    "align": "left"
-                  }
-                ]
-              ],
-              "borderStyle": "none",
-              "borderWidth": 0
-            }
-          }
-        ]
-      },
-      {
-        "type": "print",
-        "title": "졸업 증명서",
-        "data": [
-          {
-            "id": "cgr000000001",
-            "type": "table",
-            "data": {
-              "columns": [
-                1
-              ],
-              "table": [
-                [
-                  {
-                    "id": "cgr000000001-c00000000001",
-                    "type": "data",
-                    "data": {
-                      "text": ""
-                    },
-                    "dataText": [
-                      "문서 번호: ",
-                      {
-                        "tag": "DATA",
-                        "location": "{{schoolId}}//issue//no"
-                      }
-                    ],
-                    "borderStyle": "none",
-                    "borderWidth": 0,
-                    "align": "left",
-                    "fontSize": "13px"
-                  }
-                ]
-              ],
-              "borderStyle": "none",
-              "borderWidth": 0
-            }
-          },
-          {
-            "id": "cgr000000002",
-            "type": "table",
-            "data": {
-              "columns": [
-                1
-              ],
-              "table": [
-                [
-                  {
-                    "id": "cgr000000002-c00000000001",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "\n졸업 증명서\n"
-                    },
-                    "align": "center",
-                    "borderStyle": "none",
-                    "borderWidth": 0,
-                    "fontSize": "30px",
-                    "fontWeight": 700
-                  }
-                ]
-              ],
-              "borderStyle": "none",
-              "borderWidth": 0
-            }
-          },
-          {
-            "id": "cgr000000003",
-            "type": "table",
-            "data": {
-              "columns": [
-                1,
-                2.6
-              ],
-              "table": [
-                [
-                  {
-                    "id": "cgr000000003-c00000000001",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "성명"
-                    },
-                    "isHeader": true,
-                    "align": "center",
-                    "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6",
-                    "fontSize": "15px"
-                  },
-                  {
-                    "id": "cgr000000003-c00000000002",
-                    "type": "data",
-                    "data": {
-                      "text": ""
-                    },
-                    "dataText": [
-                      {
-                        "tag": "DATA",
-                        "location": "{{schoolId}}//archive//증명서 정보//성명"
-                      }
-                    ],
-                    "fontSize": "15px"
-                  }
-                ],
-                [
-                  {
-                    "id": "cgr000000003-c00000000003",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "생년월일"
-                    },
-                    "isHeader": true,
-                    "align": "center",
-                    "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6",
-                    "fontSize": "15px"
-                  },
-                  {
-                    "id": "cgr000000003-c00000000004",
-                    "type": "data",
-                    "data": {
-                      "text": ""
-                    },
-                    "dataText": [
-                      {
-                        "tag": "DATA",
-                        "location": "{{schoolId}}//archive//증명서 정보//생년월일"
-                      }
-                    ],
-                    "fontSize": "15px"
-                  }
-                ],
-                [
-                  {
-                    "id": "cgr000000003-c00000000005",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "입학 연월일"
-                    },
-                    "isHeader": true,
-                    "align": "center",
-                    "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6",
-                    "fontSize": "15px"
-                  },
-                  {
-                    "id": "cgr000000003-c00000000006",
-                    "type": "data",
-                    "data": {
-                      "text": ""
-                    },
-                    "dataText": [
-                      {
-                        "tag": "DATA",
-                        "location": "{{schoolId}}//archive//증명서 정보//입학 연월일"
-                      }
-                    ],
-                    "fontSize": "15px"
-                  }
-                ],
-                [
-                  {
-                    "id": "cgr000000003-c00000000007",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "졸업 연월일"
-                    },
-                    "isHeader": true,
-                    "align": "center",
-                    "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6",
-                    "fontSize": "15px"
-                  },
-                  {
-                    "id": "cgr000000003-c00000000008",
-                    "type": "data",
-                    "data": {
-                      "text": ""
-                    },
-                    "dataText": [
-                      {
-                        "tag": "DATA",
-                        "location": "{{schoolId}}//archive//증명서 정보//졸업 연월일"
-                      }
-                    ],
-                    "fontSize": "15px"
-                  }
-                ]
-              ]
-            }
-          },
-          {
-            "id": "cgr000000004",
-            "type": "table",
-            "data": {
-              "columns": [
-                1
-              ],
-              "table": [
-                [
-                  {
-                    "id": "cgr000000004-c00000000001",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "\n\n위 사람은 우리 학교를 졸업하였음을 증명합니다.\n\n"
-                    },
-                    "align": "center",
-                    "borderStyle": "none",
-                    "borderWidth": 0,
-                    "fontSize": "18px"
-                  }
-                ],
-                [
-                  {
-                    "id": "cgr000000004-c00000000002",
-                    "type": "data",
-                    "data": {
-                      "text": ""
-                    },
-                    "dataText": [
-                      {
-                        "tag": "DATA",
-                        "location": "{{schoolId}}//issue//date"
-                      },
-                      {
-                        "tag": "BR"
-                      },
-                      {
-                        "tag": "BR"
-                      }
-                    ],
-                    "align": "center",
-                    "borderStyle": "none",
-                    "borderWidth": 0,
-                    "fontSize": "16px"
-                  }
-                ]
-              ],
-              "borderStyle": "none",
-              "borderWidth": 0
-            }
-          },
-          {
-            "id": "cgr000000005",
-            "type": "table",
-            "data": {
-              "columns": [
-                3,
-                1
-              ],
-              "table": [
-                [
-                  {
-                    "id": "cgr000000005-c00000000001",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "[학교 이름]장"
-                    },
-                    "borderStyle": "none",
-                    "borderWidth": 0,
-                    "align": "right",
-                    "fontSize": "22px",
-                    "fontWeight": 700
-                  },
-                  {
-                    "id": "cgr000000005-c00000000002",
-                    "type": "data",
-                    "data": {
-                      "text": ""
-                    },
-                    "dataText": [
-                      {
-                        "tag": "DATA",
-                        "location": "{{schoolId}}//issue//sign//직인"
-                      }
-                    ],
-                    "borderStyle": "none",
-                    "borderWidth": 0,
-                    "align": "left"
-                  }
-                ]
-              ],
-              "borderStyle": "none",
-              "borderWidth": 0
-            }
-          }
-        ]
-      },
-      {
-        "type": "print",
-        "title": "졸업 예정 증명서",
-        "data": [
-          {
-            "id": "cex000000001",
-            "type": "table",
-            "data": {
-              "columns": [
-                1
-              ],
-              "table": [
-                [
-                  {
-                    "id": "cex000000001-c00000000001",
-                    "type": "data",
-                    "data": {
-                      "text": ""
-                    },
-                    "dataText": [
-                      "문서 번호: ",
-                      {
-                        "tag": "DATA",
-                        "location": "{{schoolId}}//issue//no"
-                      }
-                    ],
-                    "borderStyle": "none",
-                    "borderWidth": 0,
-                    "align": "left",
-                    "fontSize": "13px"
-                  }
-                ]
-              ],
-              "borderStyle": "none",
-              "borderWidth": 0
-            }
-          },
-          {
-            "id": "cex000000002",
-            "type": "table",
-            "data": {
-              "columns": [
-                1
-              ],
-              "table": [
-                [
-                  {
-                    "id": "cex000000002-c00000000001",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "\n졸업 예정 증명서\n"
-                    },
-                    "align": "center",
-                    "borderStyle": "none",
-                    "borderWidth": 0,
-                    "fontSize": "30px",
-                    "fontWeight": 700
-                  }
-                ]
-              ],
-              "borderStyle": "none",
-              "borderWidth": 0
-            }
-          },
-          {
-            "id": "cex000000003",
-            "type": "table",
-            "data": {
-              "columns": [
-                1,
-                2.6
-              ],
-              "table": [
-                [
-                  {
-                    "id": "cex000000003-c00000000001",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "성명"
-                    },
-                    "isHeader": true,
-                    "align": "center",
-                    "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6",
-                    "fontSize": "15px"
-                  },
-                  {
-                    "id": "cex000000003-c00000000002",
-                    "type": "data",
-                    "data": {
-                      "text": ""
-                    },
-                    "dataText": [
-                      {
-                        "tag": "DATA",
-                        "location": "{{schoolId}}//archive//증명서 정보//성명"
-                      }
-                    ],
-                    "fontSize": "15px"
-                  }
-                ],
-                [
-                  {
-                    "id": "cex000000003-c00000000003",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "생년월일"
-                    },
-                    "isHeader": true,
-                    "align": "center",
-                    "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6",
-                    "fontSize": "15px"
-                  },
-                  {
-                    "id": "cex000000003-c00000000004",
-                    "type": "data",
-                    "data": {
-                      "text": ""
-                    },
-                    "dataText": [
-                      {
-                        "tag": "DATA",
-                        "location": "{{schoolId}}//archive//증명서 정보//생년월일"
-                      }
-                    ],
-                    "fontSize": "15px"
-                  }
-                ],
-                [
-                  {
-                    "id": "cex000000003-c00000000005",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "학년과 반"
-                    },
-                    "isHeader": true,
-                    "align": "center",
-                    "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6",
-                    "fontSize": "15px"
-                  },
-                  {
-                    "id": "cex000000003-c00000000006",
-                    "type": "data",
-                    "data": {
-                      "text": ""
-                    },
-                    "dataText": [
-                      {
-                        "tag": "DATA",
-                        "location": "{{schoolId}}//archive//증명서 정보//학년과 반"
-                      }
-                    ],
-                    "fontSize": "15px"
-                  }
-                ],
-                [
-                  {
-                    "id": "cex000000003-c00000000007",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "졸업 예정일"
-                    },
-                    "isHeader": true,
-                    "align": "center",
-                    "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6",
-                    "fontSize": "15px"
-                  },
-                  {
-                    "id": "cex000000003-c00000000008",
-                    "type": "data",
-                    "data": {
-                      "text": ""
-                    },
-                    "dataText": [
-                      {
-                        "tag": "DATA",
-                        "location": "{{schoolId}}//archive//증명서 정보//졸업 연월일"
-                      }
-                    ],
-                    "fontSize": "15px"
-                  }
-                ]
-              ]
-            }
-          },
-          {
-            "id": "cex000000004",
-            "type": "table",
-            "data": {
-              "columns": [
-                1
-              ],
-              "table": [
-                [
-                  {
-                    "id": "cex000000004-c00000000001",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "\n\n위 사람은 우리 학교를 졸업할 예정임을 증명합니다.\n\n"
-                    },
-                    "align": "center",
-                    "borderStyle": "none",
-                    "borderWidth": 0,
-                    "fontSize": "18px"
-                  }
-                ],
-                [
-                  {
-                    "id": "cex000000004-c00000000002",
-                    "type": "data",
-                    "data": {
-                      "text": ""
-                    },
-                    "dataText": [
-                      {
-                        "tag": "DATA",
-                        "location": "{{schoolId}}//issue//date"
-                      },
-                      {
-                        "tag": "BR"
-                      },
-                      {
-                        "tag": "BR"
-                      }
-                    ],
-                    "align": "center",
-                    "borderStyle": "none",
-                    "borderWidth": 0,
-                    "fontSize": "16px"
-                  }
-                ]
-              ],
-              "borderStyle": "none",
-              "borderWidth": 0
-            }
-          },
-          {
-            "id": "cex000000005",
-            "type": "table",
-            "data": {
-              "columns": [
-                3,
-                1
-              ],
-              "table": [
-                [
-                  {
-                    "id": "cex000000005-c00000000001",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "[학교 이름]장"
-                    },
-                    "borderStyle": "none",
-                    "borderWidth": 0,
-                    "align": "right",
-                    "fontSize": "22px",
-                    "fontWeight": 700
-                  },
-                  {
-                    "id": "cex000000005-c00000000002",
-                    "type": "data",
-                    "data": {
-                      "text": ""
-                    },
-                    "dataText": [
-                      {
-                        "tag": "DATA",
-                        "location": "{{schoolId}}//issue//sign//직인"
-                      }
-                    ],
-                    "borderStyle": "none",
-                    "borderWidth": 0,
-                    "align": "left"
-                  }
-                ]
-              ],
-              "borderStyle": "none",
-              "borderWidth": 0
-            }
-          }
-        ]
-      },
-      {
-        "type": "print",
-        "title": "Certificate of Enrollment",
-        "data": [
-          {
-            "id": "cee000000001",
-            "type": "table",
-            "data": {
-              "columns": [
-                1
-              ],
-              "table": [
-                [
-                  {
-                    "id": "cee000000001-c00000000001",
-                    "type": "data",
-                    "data": {
-                      "text": ""
-                    },
-                    "dataText": [
-                      "No. ",
-                      {
-                        "tag": "DATA",
-                        "location": "{{schoolId}}//issue//no"
-                      }
-                    ],
-                    "borderStyle": "none",
-                    "borderWidth": 0,
-                    "align": "left",
-                    "fontSize": "13px"
-                  }
-                ]
-              ],
-              "borderStyle": "none",
-              "borderWidth": 0
-            }
-          },
-          {
-            "id": "cee000000002",
-            "type": "table",
-            "data": {
-              "columns": [
-                1
-              ],
-              "table": [
-                [
-                  {
-                    "id": "cee000000002-c00000000001",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "\nCertificate of Enrollment\n"
-                    },
-                    "align": "center",
-                    "borderStyle": "none",
-                    "borderWidth": 0,
-                    "fontSize": "28px",
-                    "fontWeight": 700
-                  }
-                ]
-              ],
-              "borderStyle": "none",
-              "borderWidth": 0
-            }
-          },
-          {
-            "id": "cee000000003",
-            "type": "table",
-            "data": {
-              "columns": [
-                1,
-                2.6
-              ],
-              "table": [
-                [
-                  {
-                    "id": "cee000000003-c00000000001",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "Name"
-                    },
-                    "isHeader": true,
-                    "align": "center",
-                    "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6",
-                    "fontSize": "15px"
-                  },
-                  {
-                    "id": "cee000000003-c00000000002",
-                    "type": "data",
-                    "data": {
-                      "text": ""
-                    },
-                    "dataText": [
-                      {
-                        "tag": "DATA",
-                        "location": "{{schoolId}}//archive//증명서 정보//영문 이름"
-                      }
-                    ],
-                    "fontSize": "15px"
-                  }
-                ],
-                [
-                  {
-                    "id": "cee000000003-c00000000003",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "Date of Birth"
-                    },
-                    "isHeader": true,
-                    "align": "center",
-                    "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6",
-                    "fontSize": "15px"
-                  },
-                  {
-                    "id": "cee000000003-c00000000004",
-                    "type": "data",
-                    "data": {
-                      "text": ""
-                    },
-                    "dataText": [
-                      {
-                        "tag": "DATA",
-                        "location": "{{schoolId}}//archive//증명서 정보//영문 생년월일"
-                      }
-                    ],
-                    "fontSize": "15px"
-                  }
-                ],
-                [
-                  {
-                    "id": "cee000000003-c00000000005",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "Grade"
-                    },
-                    "isHeader": true,
-                    "align": "center",
-                    "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6",
-                    "fontSize": "15px"
-                  },
-                  {
-                    "id": "cee000000003-c00000000006",
-                    "type": "data",
-                    "data": {
-                      "text": ""
-                    },
-                    "dataText": [
-                      {
-                        "tag": "DATA",
-                        "location": "{{schoolId}}//archive//증명서 정보//영문 학년"
-                      }
-                    ],
-                    "fontSize": "15px"
-                  }
-                ],
-                [
-                  {
-                    "id": "cee000000003-c00000000007",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "Date of Admission"
-                    },
-                    "isHeader": true,
-                    "align": "center",
-                    "fontWeight": 600,
-                    "backgroundColor": "#f3f4f6",
-                    "fontSize": "15px"
-                  },
-                  {
-                    "id": "cee000000003-c00000000008",
-                    "type": "data",
-                    "data": {
-                      "text": ""
-                    },
-                    "dataText": [
-                      {
-                        "tag": "DATA",
-                        "location": "{{schoolId}}//archive//증명서 정보//영문 입학일"
-                      }
-                    ],
-                    "fontSize": "15px"
-                  }
-                ]
-              ]
-            }
-          },
-          {
-            "id": "cee000000004",
-            "type": "table",
-            "data": {
-              "columns": [
-                1
-              ],
-              "table": [
-                [
-                  {
-                    "id": "cee000000004-c00000000001",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "\n\nThis is to certify that the student named above is currently enrolled at this school.\n\n"
-                    },
-                    "align": "center",
-                    "borderStyle": "none",
-                    "borderWidth": 0,
-                    "fontSize": "18px"
-                  }
-                ],
-                [
-                  {
-                    "id": "cee000000004-c00000000002",
-                    "type": "data",
-                    "data": {
-                      "text": ""
-                    },
-                    "dataText": [
-                      {
-                        "tag": "DATA",
-                        "location": "{{schoolId}}//issue//dateEn"
-                      },
-                      {
-                        "tag": "BR"
-                      },
-                      {
-                        "tag": "BR"
-                      }
-                    ],
-                    "align": "center",
-                    "borderStyle": "none",
-                    "borderWidth": 0,
-                    "fontSize": "16px"
-                  }
-                ]
-              ],
-              "borderStyle": "none",
-              "borderWidth": 0
-            }
-          },
-          {
-            "id": "cee000000005",
-            "type": "table",
-            "data": {
-              "columns": [
-                3,
-                1
-              ],
-              "table": [
-                [
-                  {
-                    "id": "cee000000005-c00000000001",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "Principal, [School Name]"
-                    },
-                    "borderStyle": "none",
-                    "borderWidth": 0,
-                    "align": "right",
-                    "fontSize": "22px",
-                    "fontWeight": 700
-                  },
-                  {
-                    "id": "cee000000005-c00000000002",
-                    "type": "data",
-                    "data": {
-                      "text": ""
-                    },
-                    "dataText": [
-                      {
-                        "tag": "DATA",
-                        "location": "{{schoolId}}//issue//sign//직인"
-                      }
-                    ],
-                    "borderStyle": "none",
-                    "borderWidth": 0,
-                    "align": "left"
-                  }
-                ]
-              ],
-              "borderStyle": "none",
-              "borderWidth": 0
-            }
-          }
-        ]
-      },
-      {
-        "type": "print",
-        "title": "상장",
-        "data": [
-          {
-            "id": "awd000000001",
-            "type": "table",
-            "data": {
-              "columns": [
-                1
-              ],
-              "table": [
-                [
-                  {
-                    "id": "awd000000001-c00000000001",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -1255,12 +122,1190 @@
                     "borderStyle": "none",
                     "borderWidth": 0,
                     "align": "left",
-                    "fontSize": "13px"
+                    "fontSize": "14px"
                   }
                 ]
               ],
               "borderStyle": "none",
               "borderWidth": 0
+            }
+          },
+          {
+            "id": "cen000000003",
+            "type": "table",
+            "data": {
+              "columns": [
+                1
+              ],
+              "table": [
+                [
+                  {
+                    "id": "cen000000003-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "재 학 증 명 서"
+                    },
+                    "align": "center",
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "40px",
+                    "fontWeight": 700
+                  }
+                ]
+              ],
+              "borderStyle": "none",
+              "borderWidth": 0
+            }
+          },
+          {
+            "id": "cen000000004",
+            "type": "table",
+            "data": {
+              "columns": [
+                1,
+                2.6
+              ],
+              "table": [
+                [
+                  {
+                    "id": "cen000000004-c00000000001",
+                    "borderColor": "#444444",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "성명"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f1f2f4",
+                    "fontSize": "17px"
+                  },
+                  {
+                    "id": "cen000000004-c00000000002",
+                    "borderColor": "#444444",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//증명서 정보//성명"
+                      }
+                    ],
+                    "fontSize": "17px"
+                  }
+                ],
+                [
+                  {
+                    "id": "cen000000004-c00000000003",
+                    "borderColor": "#444444",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "생년월일"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f1f2f4",
+                    "fontSize": "17px"
+                  },
+                  {
+                    "id": "cen000000004-c00000000004",
+                    "borderColor": "#444444",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//증명서 정보//생년월일"
+                      }
+                    ],
+                    "fontSize": "17px"
+                  }
+                ],
+                [
+                  {
+                    "id": "cen000000004-c00000000005",
+                    "borderColor": "#444444",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "학년과 반"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f1f2f4",
+                    "fontSize": "17px"
+                  },
+                  {
+                    "id": "cen000000004-c00000000006",
+                    "borderColor": "#444444",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//증명서 정보//학년과 반"
+                      }
+                    ],
+                    "fontSize": "17px"
+                  }
+                ],
+                [
+                  {
+                    "id": "cen000000004-c00000000007",
+                    "borderColor": "#444444",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "입학 연월일"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f1f2f4",
+                    "fontSize": "17px"
+                  },
+                  {
+                    "id": "cen000000004-c00000000008",
+                    "borderColor": "#444444",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//증명서 정보//입학 연월일"
+                      }
+                    ],
+                    "fontSize": "17px"
+                  }
+                ]
+              ],
+              "rowHeight": 56
+            }
+          },
+          {
+            "id": "cen000000005",
+            "type": "table",
+            "data": {
+              "columns": [
+                1
+              ],
+              "table": [
+                [
+                  {
+                    "id": "cen000000005-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "위 사람은 우리 학교에\n재학하고 있음을 증명합니다."
+                    },
+                    "align": "center",
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "20px"
+                  }
+                ]
+              ],
+              "rowHeight": 120,
+              "borderStyle": "none",
+              "borderWidth": 0
+            }
+          },
+          {
+            "id": "cen000000006",
+            "type": "table",
+            "data": {
+              "columns": [
+                1
+              ],
+              "table": [
+                [
+                  {
+                    "id": "cen000000006-c00000000001",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//issue//date"
+                      }
+                    ],
+                    "align": "center",
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "18px"
+                  }
+                ]
+              ],
+              "borderStyle": "none",
+              "borderWidth": 0
+            }
+          },
+          {
+            "id": "cen000000007",
+            "type": "table",
+            "data": {
+              "columns": [
+                1
+              ],
+              "table": [
+                [
+                  {
+                    "id": "cen000000007-c00000000001",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//issue//school"
+                      },
+                      "장",
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//issue//sign//직인"
+                      }
+                    ],
+                    "align": "center",
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "28px",
+                    "fontWeight": 700
+                  }
+                ]
+              ],
+              "borderStyle": "none",
+              "borderWidth": 0
+            }
+          }
+        ]
+      },
+      {
+        "type": "print",
+        "title": "졸업 증명서",
+        "data": [
+          {
+            "id": "cgr000000001",
+            "type": "frame",
+            "data": {
+              "line": "double"
+            }
+          },
+          {
+            "id": "cgr000000002",
+            "type": "table",
+            "data": {
+              "columns": [
+                1
+              ],
+              "table": [
+                [
+                  {
+                    "id": "cgr000000002-c00000000001",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      "제 ",
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//issue//no"
+                      },
+                      " 호"
+                    ],
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "align": "left",
+                    "fontSize": "14px"
+                  }
+                ]
+              ],
+              "borderStyle": "none",
+              "borderWidth": 0
+            }
+          },
+          {
+            "id": "cgr000000003",
+            "type": "table",
+            "data": {
+              "columns": [
+                1
+              ],
+              "table": [
+                [
+                  {
+                    "id": "cgr000000003-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "졸 업 증 명 서"
+                    },
+                    "align": "center",
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "40px",
+                    "fontWeight": 700
+                  }
+                ]
+              ],
+              "borderStyle": "none",
+              "borderWidth": 0
+            }
+          },
+          {
+            "id": "cgr000000004",
+            "type": "table",
+            "data": {
+              "columns": [
+                1,
+                2.6
+              ],
+              "table": [
+                [
+                  {
+                    "id": "cgr000000004-c00000000001",
+                    "borderColor": "#444444",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "성명"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f1f2f4",
+                    "fontSize": "17px"
+                  },
+                  {
+                    "id": "cgr000000004-c00000000002",
+                    "borderColor": "#444444",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//증명서 정보//성명"
+                      }
+                    ],
+                    "fontSize": "17px"
+                  }
+                ],
+                [
+                  {
+                    "id": "cgr000000004-c00000000003",
+                    "borderColor": "#444444",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "생년월일"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f1f2f4",
+                    "fontSize": "17px"
+                  },
+                  {
+                    "id": "cgr000000004-c00000000004",
+                    "borderColor": "#444444",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//증명서 정보//생년월일"
+                      }
+                    ],
+                    "fontSize": "17px"
+                  }
+                ],
+                [
+                  {
+                    "id": "cgr000000004-c00000000005",
+                    "borderColor": "#444444",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "입학 연월일"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f1f2f4",
+                    "fontSize": "17px"
+                  },
+                  {
+                    "id": "cgr000000004-c00000000006",
+                    "borderColor": "#444444",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//증명서 정보//입학 연월일"
+                      }
+                    ],
+                    "fontSize": "17px"
+                  }
+                ],
+                [
+                  {
+                    "id": "cgr000000004-c00000000007",
+                    "borderColor": "#444444",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "졸업 연월일"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f1f2f4",
+                    "fontSize": "17px"
+                  },
+                  {
+                    "id": "cgr000000004-c00000000008",
+                    "borderColor": "#444444",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//증명서 정보//졸업 연월일"
+                      }
+                    ],
+                    "fontSize": "17px"
+                  }
+                ]
+              ],
+              "rowHeight": 56
+            }
+          },
+          {
+            "id": "cgr000000005",
+            "type": "table",
+            "data": {
+              "columns": [
+                1
+              ],
+              "table": [
+                [
+                  {
+                    "id": "cgr000000005-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "위 사람은 우리 학교를\n졸업하였음을 증명합니다."
+                    },
+                    "align": "center",
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "20px"
+                  }
+                ]
+              ],
+              "rowHeight": 120,
+              "borderStyle": "none",
+              "borderWidth": 0
+            }
+          },
+          {
+            "id": "cgr000000006",
+            "type": "table",
+            "data": {
+              "columns": [
+                1
+              ],
+              "table": [
+                [
+                  {
+                    "id": "cgr000000006-c00000000001",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//issue//date"
+                      }
+                    ],
+                    "align": "center",
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "18px"
+                  }
+                ]
+              ],
+              "borderStyle": "none",
+              "borderWidth": 0
+            }
+          },
+          {
+            "id": "cgr000000007",
+            "type": "table",
+            "data": {
+              "columns": [
+                1
+              ],
+              "table": [
+                [
+                  {
+                    "id": "cgr000000007-c00000000001",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//issue//school"
+                      },
+                      "장",
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//issue//sign//직인"
+                      }
+                    ],
+                    "align": "center",
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "28px",
+                    "fontWeight": 700
+                  }
+                ]
+              ],
+              "borderStyle": "none",
+              "borderWidth": 0
+            }
+          }
+        ]
+      },
+      {
+        "type": "print",
+        "title": "졸업 예정 증명서",
+        "data": [
+          {
+            "id": "cex000000001",
+            "type": "frame",
+            "data": {
+              "line": "double"
+            }
+          },
+          {
+            "id": "cex000000002",
+            "type": "table",
+            "data": {
+              "columns": [
+                1
+              ],
+              "table": [
+                [
+                  {
+                    "id": "cex000000002-c00000000001",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      "제 ",
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//issue//no"
+                      },
+                      " 호"
+                    ],
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "align": "left",
+                    "fontSize": "14px"
+                  }
+                ]
+              ],
+              "borderStyle": "none",
+              "borderWidth": 0
+            }
+          },
+          {
+            "id": "cex000000003",
+            "type": "table",
+            "data": {
+              "columns": [
+                1
+              ],
+              "table": [
+                [
+                  {
+                    "id": "cex000000003-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "졸 업 예 정 증 명 서"
+                    },
+                    "align": "center",
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "40px",
+                    "fontWeight": 700
+                  }
+                ]
+              ],
+              "borderStyle": "none",
+              "borderWidth": 0
+            }
+          },
+          {
+            "id": "cex000000004",
+            "type": "table",
+            "data": {
+              "columns": [
+                1,
+                2.6
+              ],
+              "table": [
+                [
+                  {
+                    "id": "cex000000004-c00000000001",
+                    "borderColor": "#444444",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "성명"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f1f2f4",
+                    "fontSize": "17px"
+                  },
+                  {
+                    "id": "cex000000004-c00000000002",
+                    "borderColor": "#444444",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//증명서 정보//성명"
+                      }
+                    ],
+                    "fontSize": "17px"
+                  }
+                ],
+                [
+                  {
+                    "id": "cex000000004-c00000000003",
+                    "borderColor": "#444444",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "생년월일"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f1f2f4",
+                    "fontSize": "17px"
+                  },
+                  {
+                    "id": "cex000000004-c00000000004",
+                    "borderColor": "#444444",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//증명서 정보//생년월일"
+                      }
+                    ],
+                    "fontSize": "17px"
+                  }
+                ],
+                [
+                  {
+                    "id": "cex000000004-c00000000005",
+                    "borderColor": "#444444",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "학년과 반"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f1f2f4",
+                    "fontSize": "17px"
+                  },
+                  {
+                    "id": "cex000000004-c00000000006",
+                    "borderColor": "#444444",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//증명서 정보//학년과 반"
+                      }
+                    ],
+                    "fontSize": "17px"
+                  }
+                ],
+                [
+                  {
+                    "id": "cex000000004-c00000000007",
+                    "borderColor": "#444444",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "졸업 예정일"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f1f2f4",
+                    "fontSize": "17px"
+                  },
+                  {
+                    "id": "cex000000004-c00000000008",
+                    "borderColor": "#444444",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//증명서 정보//졸업 연월일"
+                      }
+                    ],
+                    "fontSize": "17px"
+                  }
+                ]
+              ],
+              "rowHeight": 56
+            }
+          },
+          {
+            "id": "cex000000005",
+            "type": "table",
+            "data": {
+              "columns": [
+                1
+              ],
+              "table": [
+                [
+                  {
+                    "id": "cex000000005-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "위 사람은 우리 학교를\n졸업할 예정임을 증명합니다."
+                    },
+                    "align": "center",
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "20px"
+                  }
+                ]
+              ],
+              "rowHeight": 120,
+              "borderStyle": "none",
+              "borderWidth": 0
+            }
+          },
+          {
+            "id": "cex000000006",
+            "type": "table",
+            "data": {
+              "columns": [
+                1
+              ],
+              "table": [
+                [
+                  {
+                    "id": "cex000000006-c00000000001",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//issue//date"
+                      }
+                    ],
+                    "align": "center",
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "18px"
+                  }
+                ]
+              ],
+              "borderStyle": "none",
+              "borderWidth": 0
+            }
+          },
+          {
+            "id": "cex000000007",
+            "type": "table",
+            "data": {
+              "columns": [
+                1
+              ],
+              "table": [
+                [
+                  {
+                    "id": "cex000000007-c00000000001",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//issue//school"
+                      },
+                      "장",
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//issue//sign//직인"
+                      }
+                    ],
+                    "align": "center",
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "28px",
+                    "fontWeight": 700
+                  }
+                ]
+              ],
+              "borderStyle": "none",
+              "borderWidth": 0
+            }
+          }
+        ]
+      },
+      {
+        "type": "print",
+        "title": "Certificate of Enrollment",
+        "data": [
+          {
+            "id": "cee000000001",
+            "type": "frame",
+            "data": {
+              "line": "double"
+            }
+          },
+          {
+            "id": "cee000000002",
+            "type": "table",
+            "data": {
+              "columns": [
+                1
+              ],
+              "table": [
+                [
+                  {
+                    "id": "cee000000002-c00000000001",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      "No. ",
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//issue//no"
+                      }
+                    ],
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "align": "left",
+                    "fontSize": "14px"
+                  }
+                ]
+              ],
+              "borderStyle": "none",
+              "borderWidth": 0
+            }
+          },
+          {
+            "id": "cee000000003",
+            "type": "table",
+            "data": {
+              "columns": [
+                1
+              ],
+              "table": [
+                [
+                  {
+                    "id": "cee000000003-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Certificate of Enrollment"
+                    },
+                    "align": "center",
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "34px",
+                    "fontWeight": 700
+                  }
+                ]
+              ],
+              "borderStyle": "none",
+              "borderWidth": 0
+            }
+          },
+          {
+            "id": "cee000000004",
+            "type": "table",
+            "data": {
+              "columns": [
+                1,
+                2.6
+              ],
+              "table": [
+                [
+                  {
+                    "id": "cee000000004-c00000000001",
+                    "borderColor": "#444444",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Name"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f1f2f4",
+                    "fontSize": "17px"
+                  },
+                  {
+                    "id": "cee000000004-c00000000002",
+                    "borderColor": "#444444",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//증명서 정보//영문 이름"
+                      }
+                    ],
+                    "fontSize": "17px"
+                  }
+                ],
+                [
+                  {
+                    "id": "cee000000004-c00000000003",
+                    "borderColor": "#444444",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Date of Birth"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f1f2f4",
+                    "fontSize": "17px"
+                  },
+                  {
+                    "id": "cee000000004-c00000000004",
+                    "borderColor": "#444444",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//증명서 정보//영문 생년월일"
+                      }
+                    ],
+                    "fontSize": "17px"
+                  }
+                ],
+                [
+                  {
+                    "id": "cee000000004-c00000000005",
+                    "borderColor": "#444444",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Grade"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f1f2f4",
+                    "fontSize": "17px"
+                  },
+                  {
+                    "id": "cee000000004-c00000000006",
+                    "borderColor": "#444444",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//증명서 정보//영문 학년"
+                      }
+                    ],
+                    "fontSize": "17px"
+                  }
+                ],
+                [
+                  {
+                    "id": "cee000000004-c00000000007",
+                    "borderColor": "#444444",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "Date of Admission"
+                    },
+                    "isHeader": true,
+                    "align": "center",
+                    "fontWeight": 600,
+                    "backgroundColor": "#f1f2f4",
+                    "fontSize": "17px"
+                  },
+                  {
+                    "id": "cee000000004-c00000000008",
+                    "borderColor": "#444444",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//증명서 정보//영문 입학일"
+                      }
+                    ],
+                    "fontSize": "17px"
+                  }
+                ]
+              ],
+              "rowHeight": 56
+            }
+          },
+          {
+            "id": "cee000000005",
+            "type": "table",
+            "data": {
+              "columns": [
+                1
+              ],
+              "table": [
+                [
+                  {
+                    "id": "cee000000005-c00000000001",
+                    "type": "paragraph",
+                    "data": {
+                      "text": "This is to certify that the student named above\nis currently enrolled at this school."
+                    },
+                    "align": "center",
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "20px"
+                  }
+                ]
+              ],
+              "rowHeight": 120,
+              "borderStyle": "none",
+              "borderWidth": 0
+            }
+          },
+          {
+            "id": "cee000000006",
+            "type": "table",
+            "data": {
+              "columns": [
+                1
+              ],
+              "table": [
+                [
+                  {
+                    "id": "cee000000006-c00000000001",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//issue//dateEn"
+                      }
+                    ],
+                    "align": "center",
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "18px"
+                  }
+                ]
+              ],
+              "borderStyle": "none",
+              "borderWidth": 0
+            }
+          },
+          {
+            "id": "cee000000007",
+            "type": "table",
+            "data": {
+              "columns": [
+                1
+              ],
+              "table": [
+                [
+                  {
+                    "id": "cee000000007-c00000000001",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      "Principal, [School Name] ",
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//issue//sign//직인"
+                      }
+                    ],
+                    "align": "center",
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "22px",
+                    "fontWeight": 700
+                  }
+                ]
+              ],
+              "borderStyle": "none",
+              "borderWidth": 0
+            }
+          }
+        ]
+      },
+      {
+        "type": "print",
+        "title": "상장",
+        "data": [
+          {
+            "id": "awd000000001",
+            "type": "frame",
+            "data": {
+              "line": "double",
+              "color": "#8a6d1f"
             }
           },
           {
@@ -1274,35 +1319,22 @@
                 [
                   {
                     "id": "awd000000002-c00000000001",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "\n상 장\n"
-                    },
-                    "align": "center",
-                    "borderStyle": "none",
-                    "borderWidth": 0,
-                    "fontSize": "40px",
-                    "fontWeight": 700
-                  }
-                ],
-                [
-                  {
-                    "id": "awd000000002-c00000000002",
                     "type": "data",
                     "data": {
                       "text": ""
                     },
                     "dataText": [
+                      "제 ",
                       {
                         "tag": "DATA",
-                        "location": "{{schoolId}}//archive//상장 내용//상 이름"
-                      }
+                        "location": "{{schoolId}}//issue//no"
+                      },
+                      " 호"
                     ],
-                    "align": "center",
                     "borderStyle": "none",
                     "borderWidth": 0,
-                    "fontSize": "22px",
-                    "fontWeight": 600
+                    "align": "left",
+                    "fontSize": "14px"
                   }
                 ]
               ],
@@ -1321,30 +1353,15 @@
                 [
                   {
                     "id": "awd000000003-c00000000001",
-                    "type": "data",
+                    "type": "paragraph",
                     "data": {
-                      "text": ""
+                      "text": "상  장"
                     },
-                    "dataText": [
-                      {
-                        "tag": "BR"
-                      },
-                      {
-                        "tag": "DATA",
-                        "location": "{{schoolId}}//archive//상장 내용//학년과 반"
-                      },
-                      {
-                        "tag": "BR"
-                      },
-                      {
-                        "tag": "DATA",
-                        "location": "{{schoolId}}//archive//상장 내용//받는 학생"
-                      }
-                    ],
+                    "align": "center",
                     "borderStyle": "none",
                     "borderWidth": 0,
-                    "align": "right",
-                    "fontSize": "20px"
+                    "fontSize": "56px",
+                    "fontWeight": 700
                   }
                 ]
               ],
@@ -1369,51 +1386,15 @@
                     },
                     "dataText": [
                       {
-                        "tag": "BR"
-                      },
-                      {
-                        "tag": "BR"
-                      },
-                      {
                         "tag": "DATA",
-                        "location": "{{schoolId}}//archive//상장 내용//칭찬하는 글"
-                      },
-                      {
-                        "tag": "BR"
-                      },
-                      {
-                        "tag": "BR"
+                        "location": "{{schoolId}}//archive//상장 내용//상 이름"
                       }
                     ],
                     "align": "center",
                     "borderStyle": "none",
                     "borderWidth": 0,
-                    "fontSize": "20px"
-                  }
-                ],
-                [
-                  {
-                    "id": "awd000000004-c00000000002",
-                    "type": "data",
-                    "data": {
-                      "text": ""
-                    },
-                    "dataText": [
-                      {
-                        "tag": "DATA",
-                        "location": "{{schoolId}}//issue//date"
-                      },
-                      {
-                        "tag": "BR"
-                      },
-                      {
-                        "tag": "BR"
-                      }
-                    ],
-                    "align": "center",
-                    "borderStyle": "none",
-                    "borderWidth": 0,
-                    "fontSize": "17px"
+                    "fontSize": "26px",
+                    "fontWeight": 700
                   }
                 ]
               ],
@@ -1426,25 +1407,12 @@
             "type": "table",
             "data": {
               "columns": [
-                3,
                 1
               ],
               "table": [
                 [
                   {
                     "id": "awd000000005-c00000000001",
-                    "type": "paragraph",
-                    "data": {
-                      "text": "[학교 이름]장"
-                    },
-                    "borderStyle": "none",
-                    "borderWidth": 0,
-                    "align": "right",
-                    "fontSize": "24px",
-                    "fontWeight": 700
-                  },
-                  {
-                    "id": "awd000000005-c00000000002",
                     "type": "data",
                     "data": {
                       "text": ""
@@ -1452,12 +1420,124 @@
                     "dataText": [
                       {
                         "tag": "DATA",
-                        "location": "{{schoolId}}//issue//sign//직인"
+                        "location": "{{schoolId}}//archive//상장 내용//학년과 반"
+                      },
+                      {
+                        "tag": "BR"
+                      },
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//상장 내용//받는 학생"
                       }
                     ],
                     "borderStyle": "none",
                     "borderWidth": 0,
-                    "align": "left"
+                    "align": "right",
+                    "fontSize": "22px",
+                    "fontWeight": 600
+                  }
+                ]
+              ],
+              "borderStyle": "none",
+              "borderWidth": 0
+            }
+          },
+          {
+            "id": "awd000000006",
+            "type": "table",
+            "data": {
+              "columns": [
+                1
+              ],
+              "table": [
+                [
+                  {
+                    "id": "awd000000006-c00000000001",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//archive//상장 내용//칭찬하는 글"
+                      }
+                    ],
+                    "align": "center",
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "23px"
+                  }
+                ]
+              ],
+              "rowHeight": 180,
+              "borderStyle": "none",
+              "borderWidth": 0
+            }
+          },
+          {
+            "id": "awd000000007",
+            "type": "table",
+            "data": {
+              "columns": [
+                1
+              ],
+              "table": [
+                [
+                  {
+                    "id": "awd000000007-c00000000001",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//issue//date"
+                      }
+                    ],
+                    "align": "center",
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "19px"
+                  }
+                ]
+              ],
+              "borderStyle": "none",
+              "borderWidth": 0
+            }
+          },
+          {
+            "id": "awd000000008",
+            "type": "table",
+            "data": {
+              "columns": [
+                1
+              ],
+              "table": [
+                [
+                  {
+                    "id": "awd000000008-c00000000001",
+                    "type": "data",
+                    "data": {
+                      "text": ""
+                    },
+                    "dataText": [
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//issue//school"
+                      },
+                      "장",
+                      {
+                        "tag": "DATA",
+                        "location": "{{schoolId}}//issue//sign//직인"
+                      }
+                    ],
+                    "align": "center",
+                    "borderStyle": "none",
+                    "borderWidth": 0,
+                    "fontSize": "30px",
+                    "fontWeight": 700
                   }
                 ]
               ],
