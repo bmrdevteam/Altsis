@@ -48,6 +48,15 @@ const hhmm = (value) => {
 };
 
 /**
+ * 여러 줄을 합친 교시 이름(「1/2교시」가 두 줄)을 줄마다의 교시로 나눈다. 이름에 든 수가 합친 줄 수와 같을 때만 나누고, 아니면 이름 그대로다.
+ * 나누지 않으면 그 교시들이 교시표에서 통째로 빠졌다(174묶음: 빈 교시를 물으니 5교시부터만 답함).
+ */
+const spanLabels = (label, span) => {
+  const numbers = REGULAR_PERIOD.test(label) ? label.match(/\d+/g) : [];
+  return Array.from({ length: span }, (_, at) => (span > 1 && numbers.length === span ? `${numbers[at]}교시` : label));
+};
+
+/**
  * 학기 시간표 양식에서 하루의 모양을 읽는다. 양식은 행마다 시각 칸과 그 옆 '구분' 칸(예: "8교시", "방과후 1교시", "저녁식사")으로 되어 있다.
  * 2026-12-12 재측정: 기숙형 양식은 종례·청소(21:20)까지 적혀 있어 가장 늦은 시각을 일과 끝으로 보면 21:30을 권했다.
  * 그래서 숫자 교시 행만 정규 수업으로 치고, '방과후' 행이 있으면 그 시작을 학교가 정한 방과 후 시작으로 쓴다.
@@ -65,7 +74,7 @@ export const formTimeRows = (formData = []) => {
   };
   collect(formData, 0);
   for (const table of tables) {
-    let carry = null;
+    let carry = [];
     for (const row of table) {
       if (!Array.isArray(row)) continue;
       const at = row.findIndex((cell) => hhmm(cell?.timeRangeEnd));
@@ -73,14 +82,11 @@ export const formTimeRows = (formData = []) => {
       const start = hhmm(row[at].timeRangeStart);
       const end = hhmm(row[at].timeRangeEnd);
       let label = "";
-      if (carry && carry.left > 0) {
-        label = carry.text;
-        carry.left -= 1;
+      if (carry.length) {
+        label = carry.shift();
       } else {
         const cell = row.slice(at + 1).find((c) => cellText(c));
-        label = cellText(cell) || ownLabel(row[at]);
-        const span = Number(cell?.rowSpan) || 1;
-        carry = span > 1 ? { text: label, left: span - 1 } : null;
+        [label, ...carry] = spanLabels(cellText(cell) || ownLabel(row[at]), Number(cell?.rowSpan) || 1);
       }
       rows.push({ label: label.slice(0, 20), start, end });
     }
