@@ -15,6 +15,7 @@ import { canViewAllRows } from "./altForms.js";
 import { boardAccess } from "./boardAccess.js";
 import { tallySubmissions } from "./formRespondents.js";
 import { loadLiveFormBoard } from "./liveFormBoard.js";
+import { settleParentAccount } from "./parentAccounts.js";
 import { sendAutoNotification } from "./notifications.js";
 
 const REMINDERS_KEY = "scheduler:reminders";
@@ -90,6 +91,7 @@ export const deadlineNoticeUsers = async (academyId, form, board) => {
     for (const id of [syllabus?.user, ...(syllabus?.teachers || []).map((teacher) => teacher._id)]) if (id) ids.add(String(id));
   }
   const users = await User(academyId).find({ _id: { $in: [...ids] } }).lean();
+  await Promise.all(users.map((user) => settleParentAccount(academyId, user)));
   const allowed = await Promise.all(
     users.map(async (user) => canViewAllRows(form, board, user, await boardAccess(academyId, board, user)))
   );
@@ -122,6 +124,7 @@ const sendFollowup = async (academyId, reminderId) => {
     const { form, board } = await loadLiveFormBoard(academyId, row.form, { lean: true });
     const sender = form && !form.isDraft && (await User(academyId).findById(row.sender).lean());
     // 그 사이 활동을 지웠거나 응답을 볼 권한이 없어졌으면 알리지 않는다.
+    if (sender) await settleParentAccount(academyId, sender);
     if (!sender || !canViewAllRows(form, board, sender, await boardAccess(academyId, board, sender))) return;
     const { missingIds } = await tallySubmissions(academyId, form, board);
     const missing = new Set(missingIds);
