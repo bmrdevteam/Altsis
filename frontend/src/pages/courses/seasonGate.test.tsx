@@ -136,9 +136,16 @@ test("학생 본인은 수강 화면을 본다", async () => {
 test("시간표 양식이 없는 학기에도 수업 목록이 보이고, 시간표 탭만 없다", async () => {
   mockAuth = { currentUser: teacher, currentSchool: school, currentRegistration: registration("teacher"), currentSeason: season };
   render(tree("/courses"));
-  await waitFor(() => expect(where()).toBe("/courses#enrolled"));
-  expect(screen.getByText("담당 수업")).toBeInTheDocument();
+  // 교사는 비어 있기 쉬운 「수강 현황」이 아니라 담당 수업부터 본다
+  await waitFor(() => expect(where()).toBe("/courses#mentoring"));
+  expect(screen.getByRole("tab", { name: "담당 수업" })).toBeInTheDocument();
   expect(screen.queryByText("시간표")).toBeNull();
+});
+
+test("시간표 양식이 없는 학기의 학생은 수강 현황부터 본다", async () => {
+  mockAuth = { currentUser: teacher, currentSchool: school, currentRegistration: registration("student"), currentSeason: season };
+  render(tree("/courses"));
+  await waitFor(() => expect(where()).toBe("/courses#enrolled"));
 });
 
 test("수업 목록을 읽는 동안에는 빈 목록을 보이지 않는다", async () => {
@@ -148,7 +155,7 @@ test("수업 목록을 읽는 동안에는 빈 목록을 보이지 않는다", a
   render(tree("/courses"));
   expect(screen.queryByText("담당 수업")).toBeNull();
   await act(async () => answer(noCourses));
-  expect(screen.getByText("담당 수업")).toBeInTheDocument();
+  expect(screen.getByRole("tab", { name: "담당 수업" })).toBeInTheDocument();
 });
 
 test("강의실 현황: 등록한 학기가 없으면 첫 화면으로 보낸다", async () => {

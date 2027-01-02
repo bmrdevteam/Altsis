@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-74993c3f4640f216 -->
+<!-- guide-source-ko: sha256-d6e0add1fe052346 -->
 # Courses and enrollment
 
 Open a course, gather students, and take attendance.
@@ -85,9 +85,9 @@ Students see a course in the enrollment list only after its teachers approve it.
 - **Where**: Courses › Courses I teach
 - **Training**: 17
 
-1. Open the “Courses I teach” tab
-2. Press “Not approved” in the course's status cell, and your approval is done
-3. If several teachers share the course, it changes to “In approval”. Each remaining teacher presses “In approval”, then “Not approved” next to their own name
+1. Open the course from the “Courses I teach” tab
+2. Press “Approve” at the top, and your approval is done
+3. If several teachers share the course, it changes to “In approval”. Each remaining teacher presses “Approve” too
 4. When everyone has approved, it changes to “Approved”
 
 **Done when**: The status reads “Approved”, and students can see the course.

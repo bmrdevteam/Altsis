@@ -46,6 +46,7 @@ import Popup from "components/popup/Popup";
 import Progress from "components/progress/Progress";
 import { Socket, io } from "socket.io-client";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import { countLimitText } from "./courseLimit";
 
 type Props = {};
 
@@ -106,7 +107,7 @@ const CourseEnroll = (props: Props) => {
           ...myEnrollments[eIdx],
           _id: syllabus._id,
           enrollment: myEnrollments[eIdx]._id,
-          count_limit: `${syllabus.count}/${syllabus.limit}`,
+          count_limit: countLimitText(syllabus.count, syllabus.limit),
         });
       }
     }
