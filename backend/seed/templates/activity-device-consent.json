@@ -1,0 +1,124 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "스마트기기 대여 동의서",
+  "description": "기기를 빌려주며 쓰는 약속, 관리 프로그램, 고장 처리를 확인합니다.",
+  "category": "survey",
+  "payload": {
+    "title": "스마트기기 대여 동의서",
+    "description": "기기를 빌려주며 쓰는 약속, 관리 프로그램, 고장 처리를 확인합니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "학생",
+        "type": "userSelect",
+        "required": true,
+        "validation": {
+          "people": "student"
+        },
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "기기와 관리 번호",
+        "type": "text",
+        "required": true,
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "돌려줄 날",
+        "type": "date",
+        "required": true,
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "쓰는 약속",
+        "type": "content",
+        "required": false,
+        "content": "- 수업과 과제에 쓰고, 다른 사람에게 빌려주지 않습니다.\n- 수업 시간에는 선생님의 안내에 따라 씁니다.\n- 비밀번호를 나누지 않고, 허락 없이 앱을 깔지 않습니다.\n- 잃어버리거나 고장 나면 바로 선생님에게 알립니다.",
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "약속을 함께 읽었습니다",
+        "type": "checkbox",
+        "required": true,
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "관리 프로그램",
+        "type": "content",
+        "required": false,
+        "content": "학교가 관리 프로그램을 깔아 앱과 접속을 관리합니다. 수업 시간에만 화면을 확인하고, 집에서 쓰는 내용은 보지 않습니다.",
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "관리 프로그램 설치",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "동의합니다",
+          "동의하지 않습니다"
+        ],
+        "order": 6
+      },
+      {
+        "_id": "f8",
+        "label": "고장과 분실",
+        "type": "content",
+        "required": false,
+        "content": "쓰다가 저절로 난 고장은 학교가 고칩니다. 일부러 망가뜨리거나 잃어버렸을 때의 비용은 (학교의 기준)에 따릅니다.",
+        "order": 7
+      },
+      {
+        "_id": "f9",
+        "label": "고장과 분실의 처리 기준",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "동의합니다",
+          "동의하지 않습니다"
+        ],
+        "order": 8
+      },
+      {
+        "_id": "f10",
+        "label": "학생 서명",
+        "type": "signature",
+        "required": true,
+        "order": 9
+      },
+      {
+        "_id": "f11",
+        "label": "보호자 성명",
+        "type": "text",
+        "required": true,
+        "order": 10
+      },
+      {
+        "_id": "f12",
+        "label": "보호자 서명",
+        "type": "signature",
+        "required": true,
+        "order": 11
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "output": {
+      "content": "<table><tbody><tr><td style=\"background-color: #3a7f41; vertical-align: middle; border-width: 1px; border-style: solid; border-color: #3a7f41; padding: 18px\"><p><span style=\"color: #ffe49a; font-size: 13px\"><strong>빌려 쓰는 기기</strong></span></p><h1><span style=\"color: #ffffff; font-size: 29px\"><strong>스마트기기 대여 동의서</strong></span></h1></td><td colwidth=\"170\" style=\"background-color: #3a7f41; vertical-align: middle; border-width: 1px; border-style: solid; border-color: #3a7f41; padding: 4px\"><img src=\"/paper-art/tablet.svg\" alt=\"\" width=\"150\" data-align=\"center\"></td></tr></tbody></table>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #ebf5ea; border-width: 1px; border-style: solid; border-color: #aed2ae\"><p><span style=\"color: #2e6b34\">학생</span></p></th><td colwidth=\"228\"><p><span data-output=\"field:f1\">학생</span></p></td><th colwidth=\"100\" style=\"background-color: #ebf5ea; border-width: 1px; border-style: solid; border-color: #aed2ae\"><p><span style=\"color: #2e6b34\">학년·반</span></p></th><td colwidth=\"228\"><p><span data-output=\"class:f1\">학생 학년·반</span></p></td></tr></tbody></table>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #ebf5ea; border-width: 1px; border-style: solid; border-color: #aed2ae\"><p><span style=\"color: #2e6b34\">기기</span></p></th><td colwidth=\"228\"><p><span data-output=\"field:f2\">기기와 관리 번호</span></p></td><th colwidth=\"100\" style=\"background-color: #ebf5ea; border-width: 1px; border-style: solid; border-color: #aed2ae\"><p><span style=\"color: #2e6b34\">돌려줄 날</span></p></th><td colwidth=\"228\"><p><span data-output=\"field:f3\">돌려줄 날</span></p></td></tr></tbody></table>\n\n### 쓰는 약속\n\n<span data-output=\"field:f4\">쓰는 약속</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #ebf5ea; border-width: 1px; border-style: solid; border-color: #aed2ae\"><p><span style=\"color: #2e6b34\">함께 읽음</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f5\">약속을 함께 읽었습니다</span></p></td></tr></tbody></table>\n\n### 관리 프로그램\n\n<span data-output=\"field:f6\">관리 프로그램</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #ebf5ea; border-width: 1px; border-style: solid; border-color: #aed2ae\"><p><span style=\"color: #2e6b34\">동의</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f7\">관리 프로그램 설치</span></p></td></tr></tbody></table>\n\n### 고장과 분실\n\n<span data-output=\"field:f8\">고장과 분실</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #ebf5ea; border-width: 1px; border-style: solid; border-color: #aed2ae\"><p><span style=\"color: #2e6b34\">동의</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f9\">고장과 분실의 처리 기준</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">학생 <span data-output=\"field:f1\">학생</span> <span data-output=\"field:f10\">학생 서명</span>     보호자 <span data-output=\"field:f11\">보호자 성명</span> <span data-output=\"field:f12\">보호자 서명</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+    },
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

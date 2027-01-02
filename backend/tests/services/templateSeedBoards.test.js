@@ -130,9 +130,10 @@ describe("보드 템플릿", () => {
       ["학급 운영 보드", ["학생 기초 조사", "결석 신고서", "조퇴·외출 신청", "교외체험학습 신청서", "교외체험학습 보고서", "상담 신청", "상담 기록", "수강 희망 조사", "진로·진학 희망 조사", "외박·귀가 신청", "학적 변동 신청"], ["학급 규칙", "가정통신문"]],
       ["교과 수업 보드", ["수업 마무리 쪽지", "수행평가 제출", "동료 평가", "AI와 배우기", "교과 활동 자기평가서", "수업 설문"], ["수업 안내"]],
       ["프로젝트 수업 보드", ["개인 프로젝트 계획서", "프로젝트 활동 일지", "수행평가 제출", "교과 활동 자기평가서"], ["프로젝트 안내"]],
-      ["Family Board", ["Absence Note", "Field Trip Permission", "Health and Emergency Information", "Media and Technology Agreement", "Medication Authorization", "Conference Sign-Up", "Family Volunteer Sign-Up"], ["Family Newsletter"]],
+      ["Family Board", ["Absence Note", "Field Trip Permission", "Health and Emergency Information", "Media and Technology Agreement", "AI Tools Permission", "Medication Authorization", "Conference Sign-Up", "Family Volunteer Sign-Up"], ["Family Newsletter"]],
       ["Staff Board", ["Staff Leave Request", "Expense Reimbursement", "Work Order Request", "Incident Report", "Student Support Referral"], ["Meeting Notes"]],
       ["학부모 소통 보드", ["개인정보 수집·이용 동의서", "학부모 상담 예약", "행사·체험학습 참가 동의서", "투약 의뢰서", "통학 차량 신청", "방과후 강좌 신청", "교육비 지원 신청", "증명서 발급 신청", "민원·건의", "학교 교육 만족도 조사"], ["가정통신문"]],
+      ["동의서 보드", ["개인정보 수집·이용 동의서", "생성형 AI 활용 동의서", "사진·영상 촬영과 사용 동의서", "온라인 학습 서비스 이용 동의서", "학생 작품 활용 동의서", "건강 정보와 응급 처치 동의서", "스마트기기 대여 동의서", "상담·심리검사 동의서", "연구 참여 동의서"], ["동의서 안내"]],
       ["예산·구매 보드", ["예산 요구서", "견적 비교", "지출 품의", "지출 정산"], ["예산·구매 안내"]],
       ["동아리 보드", ["동아리 활동 일지", "대회·활동 참가 신청", "봉사활동 확인"], ["동아리 안내"]],
       ["강사 보드", ["강사 지원서", "채용 면접 심사표", "강사 수당 청구"], ["강사 업무 안내"]],
@@ -168,11 +169,11 @@ describe("보드 템플릿", () => {
     }
   });
 
-  test("설명이 있고 같은 언어의 보드마다 색이 다르다. 색·아이콘·역할 묶음은 변환기가 받는 값이고 사람·학기 연결·커버 그림이 없다", () => {
+  test("설명이 있고 같은 언어의 보드마다 색이 다르다(커버 색 10개를 다 쓴 뒤에만 겹친다). 색·아이콘·역할 묶음은 변환기가 받는 값이고 사람·학기 연결·커버 그림이 없다", () => {
     const boards = BOARD_TEMPLATE_FILES.map(seedOf);
     for (const english of [true, false]) {
       const colors = boards.filter((file) => (file.locale === "en") === english).map((file) => file.payload.coverColor);
-      expect(new Set(colors).size).toBe(colors.length);
+      expect(new Set(colors).size).toBe(Math.min(colors.length, 10));
     }
     for (const file of boards) {
       const { payload } = file;

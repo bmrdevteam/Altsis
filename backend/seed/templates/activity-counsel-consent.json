@@ -1,0 +1,135 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "상담·심리검사 동의서",
+  "description": "상담과 심리검사를 시작하기 전에 비밀 보장과 그 한계를 알리고 동의를 받습니다.",
+  "category": "survey",
+  "payload": {
+    "title": "상담·심리검사 동의서",
+    "description": "상담과 심리검사를 시작하기 전에 비밀 보장과 그 한계를 알리고 동의를 받습니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "학생",
+        "type": "userSelect",
+        "required": true,
+        "validation": {
+          "people": "student"
+        },
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "비밀 보장",
+        "type": "content",
+        "required": false,
+        "content": "- 상담에서 나눈 이야기는 학생의 허락 없이 알리지 않습니다.\n- 학생이나 다른 사람의 안전이 위험할 때, 법에 따라 신고하거나 내야 할 때는 꼭 필요한 만큼만 알립니다.\n- 학생과 보호자는 언제든 그만둘 수 있습니다.",
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "민감정보 이용",
+        "type": "content",
+        "required": false,
+        "content": "| 목적 | 항목 | 보유 기간 |\n| --- | --- | --- |\n| 상담과 심리검사 | 상담 내용, 검사 결과, 건강 정보 | 졸업할 때까지 |\n\n마음과 건강에 관한 민감정보라 따로 동의를 받습니다. 동의하지 않아도 불이익이 없고, 동의한 뒤에도 언제든 거둘 수 있습니다.",
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "상담",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "동의합니다",
+          "동의하지 않습니다"
+        ],
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "심리검사",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "동의합니다",
+          "동의하지 않습니다"
+        ],
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "민감정보 이용 동의",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "동의합니다",
+          "동의하지 않습니다"
+        ],
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "필요한 내용을 담임과 나누기",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "동의합니다",
+          "동의하지 않습니다"
+        ],
+        "order": 6
+      },
+      {
+        "_id": "f8",
+        "label": "바깥 전문 기관에 연결하기",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "동의합니다",
+          "동의하지 않습니다"
+        ],
+        "order": 7
+      },
+      {
+        "_id": "f9",
+        "label": "상담 교사가 알아 두면 좋은 것",
+        "type": "textarea",
+        "required": false,
+        "order": 8
+      },
+      {
+        "_id": "f10",
+        "label": "학생 서명",
+        "type": "signature",
+        "required": true,
+        "order": 9
+      },
+      {
+        "_id": "f11",
+        "label": "보호자 성명",
+        "type": "text",
+        "required": true,
+        "order": 10
+      },
+      {
+        "_id": "f12",
+        "label": "보호자 서명",
+        "type": "signature",
+        "required": true,
+        "order": 11
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "output": {
+      "content": "<table><tbody><tr><td style=\"background-color: #1f7a6b; vertical-align: middle; border-width: 1px; border-style: solid; border-color: #1f7a6b; padding: 18px\"><p><span style=\"color: #ffe08a; font-size: 13px\"><strong>마음 돌봄</strong></span></p><h1><span style=\"color: #ffffff; font-size: 29px\"><strong>상담·심리검사 동의서</strong></span></h1></td><td colwidth=\"170\" style=\"background-color: #1f7a6b; vertical-align: middle; border-width: 1px; border-style: solid; border-color: #1f7a6b; padding: 4px\"><img src=\"/paper-art/talk.svg\" alt=\"\" width=\"150\" data-align=\"center\"></td></tr></tbody></table>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #e6f4f0; border-width: 1px; border-style: solid; border-color: #a3cfc5\"><p><span style=\"color: #17655a\">학생</span></p></th><td colwidth=\"228\"><p><span data-output=\"field:f1\">학생</span></p></td><th colwidth=\"100\" style=\"background-color: #e6f4f0; border-width: 1px; border-style: solid; border-color: #a3cfc5\"><p><span style=\"color: #17655a\">학년·반</span></p></th><td colwidth=\"228\"><p><span data-output=\"class:f1\">학생 학년·반</span></p></td></tr></tbody></table>\n\n### 비밀 보장\n\n<span data-output=\"field:f2\">비밀 보장</span>\n\n### 민감정보 이용\n\n<span data-output=\"field:f3\">민감정보 이용</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #e6f4f0; border-width: 1px; border-style: solid; border-color: #a3cfc5\"><p><span style=\"color: #17655a\">동의</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f6\">민감정보 이용 동의</span></p></td></tr></tbody></table>\n\n### 하는 일\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #e6f4f0; border-width: 1px; border-style: solid; border-color: #a3cfc5\"><p><span style=\"color: #17655a\">상담</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f4\">상담</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #e6f4f0; border-width: 1px; border-style: solid; border-color: #a3cfc5\"><p><span style=\"color: #17655a\">심리검사</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f5\">심리검사</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #e6f4f0; border-width: 1px; border-style: solid; border-color: #a3cfc5\"><p><span style=\"color: #17655a\">담임과 공유</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f7\">필요한 내용을 담임과 나누기</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #e6f4f0; border-width: 1px; border-style: solid; border-color: #a3cfc5\"><p><span style=\"color: #17655a\">기관 연결</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f8\">바깥 전문 기관에 연결하기</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #e6f4f0; border-width: 1px; border-style: solid; border-color: #a3cfc5\"><p><span style=\"color: #17655a\">알아 둘 것</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f9\">상담 교사가 알아 두면 좋은 것</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">학생 <span data-output=\"field:f1\">학생</span> <span data-output=\"field:f10\">학생 서명</span>     보호자 <span data-output=\"field:f11\">보호자 성명</span> <span data-output=\"field:f12\">보호자 서명</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+    },
+    "settings": {
+      "allowResubmit": true,
+      "requiredMode": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

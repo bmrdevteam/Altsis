@@ -8,7 +8,6 @@
  * 서식의 근거(공개된 것만 견주었다):
  *  - 결석 신고서: 학교생활기록부 기재요령(5일 안에 내고, 이틀이 넘으면 진단서나 소견서)
  *  - 교외체험학습 신청서·보고서: 중·고등학교가 공개한 서식(3일 전 신청, 7일 안에 보고, 5일 이상이면 주 1회 통화)
- *  - 개인정보 동의서: 개인정보 보호법 제15조가 알리라고 한 네 가지(목적, 항목, 기간, 거부할 권리)
  * 기한은 학교마다 달라 안내 칸에만 적는다(받은 학교가 고친다). 실제 학교·사람 이름은 넣지 않는다.
  */
 
@@ -17,6 +16,7 @@ import { OPERATIONS_ACTIVITIES } from "./activitiesOperations.js";
 import { CARE_ACTIVITIES } from "./activitiesCare.js";
 import { OFFICE_ACTIVITIES } from "./activitiesOffice.js";
 import { ADMISSION_ACTIVITIES } from "./activitiesAdmission.js";
+import { CONSENT_ACTIVITIES, ENGLISH_CONSENT_ACTIVITIES } from "./activitiesConsent.js";
 import { ENGLISH_ACTIVITIES } from "./activitiesEnglish.js";
 import { ENGLISH_MORE_ACTIVITIES } from "./activitiesEnglishMore.js";
 import { SCHOOL_LIFE_ACTIVITIES } from "./activitiesSchoolLife.js";
@@ -254,23 +254,6 @@ export const ACTIVITY_TEMPLATES = Object.freeze({
       field("signature", "보호자 서명", REQUIRED),
     ],
   },
-  "activity-privacy-consent.json": {
-    title: "개인정보 수집·이용 동의서",
-    description: "학기 초에 필수와 선택으로 나누어 보호자의 동의를 받습니다.",
-    category: "survey",
-    settings: ONCE,
-    fields: [
-      student("학생", REQUIRED),
-      guide("| 목적 | 항목 | 보유 기간 |\n| --- | --- | --- |\n| 학적과 출결 관리 | 이름, 생년월일, 주소, 연락처 |   |\n| 비상 연락 | 보호자 이름, 관계, 연락처 |   |\n\n동의하지 않을 수 있습니다. 동의하지 않으면 학적 관리와 비상 연락이 어렵습니다.", "필수 항목"),
-      choice("radio", "필수 항목 동의", ["동의합니다", "동의하지 않습니다"], REQUIRED),
-      guide("| 목적 | 항목 | 보유 기간 |\n| --- | --- | --- |\n| 학교 활동 소개 | 활동 사진, 영상 |   |\n| 외부 배움 서비스 가입 | 이름, 이메일 |   |\n\n동의하지 않아도 불이익이 없습니다.", "선택 항목"),
-      choice("radio", "활동 사진과 영상 동의", ["동의합니다", "동의하지 않습니다"], REQUIRED),
-      choice("radio", "외부 배움 서비스 가입 동의", ["동의합니다", "동의하지 않습니다"], REQUIRED),
-      field("signature", "학생 서명", REQUIRED),
-      field("text", "보호자 성명", REQUIRED),
-      field("signature", "보호자 서명", REQUIRED),
-    ],
-  },
   "activity-class-feedback.json": {
     title: "수업 설문",
     description: "수업을 어떻게 느끼는지 묻고 다음 수업에 반영합니다.",
@@ -424,6 +407,8 @@ export const ACTIVITY_TEMPLATES = Object.freeze({
   ...ADMISSION_ACTIVITIES,
   ...ENGLISH_ACTIVITIES,
   ...ENGLISH_MORE_ACTIVITIES,
+  ...CONSENT_ACTIVITIES,
+  ...ENGLISH_CONSENT_ACTIVITIES,
   ...WORKSHEET_ACTIVITIES,
 });
 

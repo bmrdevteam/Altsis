@@ -1,0 +1,169 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "학생 작품 활용 동의서",
+  "description": "글, 그림, 영상 같은 학생 작품을 쓸 곳과 이름 표시 방법을 정합니다.",
+  "category": "survey",
+  "payload": {
+    "title": "학생 작품 활용 동의서",
+    "description": "글, 그림, 영상 같은 학생 작품을 쓸 곳과 이름 표시 방법을 정합니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "학생",
+        "type": "userSelect",
+        "required": true,
+        "validation": {
+          "people": "student"
+        },
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "작품 이름",
+        "type": "text",
+        "required": true,
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "작품의 종류",
+        "type": "select",
+        "required": true,
+        "options": [
+          "글",
+          "그림·조형",
+          "사진·영상",
+          "음악·공연",
+          "프로그램·발명",
+          "그 밖"
+        ],
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "학교가 지킬 것",
+        "type": "content",
+        "required": false,
+        "content": "- 작품의 저작권은 학생에게 있습니다.\n- 고른 곳에만 쓰고, 다른 곳에 쓸 때는 다시 묻습니다.\n- 내용을 고치거나 AI 학습 자료로 넘기지 않습니다.",
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "학교 안 전시와 발표",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "동의합니다",
+          "동의하지 않습니다"
+        ],
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "학교 누리집과 소식지",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "동의합니다",
+          "동의하지 않습니다"
+        ],
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "작품집과 책으로 펴내기",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "동의합니다",
+          "동의하지 않습니다"
+        ],
+        "order": 6
+      },
+      {
+        "_id": "f8",
+        "label": "대회와 바깥 전시에 내기",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "동의합니다",
+          "동의하지 않습니다"
+        ],
+        "order": 7
+      },
+      {
+        "_id": "f9",
+        "label": "이름 표시",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "이름",
+          "필명",
+          "표시하지 않음"
+        ],
+        "order": 8
+      },
+      {
+        "_id": "f10",
+        "label": "필명",
+        "type": "text",
+        "required": true,
+        "order": 9,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f9",
+              "operator": "equals",
+              "value": "필명"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f11",
+        "label": "동의하지 않으면",
+        "type": "content",
+        "required": false,
+        "content": "동의하지 않아도 불이익이 없고, 동의한 뒤에도 언제든 거둘 수 있습니다.",
+        "order": 10
+      },
+      {
+        "_id": "f12",
+        "label": "학생 서명",
+        "type": "signature",
+        "required": true,
+        "order": 11
+      },
+      {
+        "_id": "f13",
+        "label": "보호자 성명",
+        "type": "text",
+        "required": true,
+        "order": 12
+      },
+      {
+        "_id": "f14",
+        "label": "보호자 서명",
+        "type": "signature",
+        "required": true,
+        "order": 13
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "output": {
+      "content": "<table><tbody><tr><td style=\"background-color: #b5457a; vertical-align: middle; border-width: 1px; border-style: solid; border-color: #b5457a; padding: 18px\"><p><span style=\"color: #ffe3a8; font-size: 13px\"><strong>나의 작품</strong></span></p><h1><span style=\"color: #ffffff; font-size: 29px\"><strong>학생 작품 활용 동의서</strong></span></h1></td><td colwidth=\"170\" style=\"background-color: #b5457a; vertical-align: middle; border-width: 1px; border-style: solid; border-color: #b5457a; padding: 4px\"><img src=\"/paper-art/palette.svg\" alt=\"\" width=\"150\" data-align=\"center\"></td></tr></tbody></table>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #fceef4; border-width: 1px; border-style: solid; border-color: #e8bbd0\"><p><span style=\"color: #a23a69\">학생</span></p></th><td colwidth=\"228\"><p><span data-output=\"field:f1\">학생</span></p></td><th colwidth=\"100\" style=\"background-color: #fceef4; border-width: 1px; border-style: solid; border-color: #e8bbd0\"><p><span style=\"color: #a23a69\">학년·반</span></p></th><td colwidth=\"228\"><p><span data-output=\"class:f1\">학생 학년·반</span></p></td></tr></tbody></table>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #fceef4; border-width: 1px; border-style: solid; border-color: #e8bbd0\"><p><span style=\"color: #a23a69\">작품</span></p></th><td colwidth=\"228\"><p><span data-output=\"field:f2\">작품 이름</span></p></td><th colwidth=\"100\" style=\"background-color: #fceef4; border-width: 1px; border-style: solid; border-color: #e8bbd0\"><p><span style=\"color: #a23a69\">종류</span></p></th><td colwidth=\"228\"><p><span data-output=\"field:f3\">작품의 종류</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #fceef4; border-width: 1px; border-style: solid; border-color: #e8bbd0\"><p><span style=\"color: #a23a69\">이름 표시</span></p></th><td colwidth=\"228\"><p><span data-output=\"boxes:f9\">이름 표시</span></p></td><th colwidth=\"100\" style=\"background-color: #fceef4; border-width: 1px; border-style: solid; border-color: #e8bbd0\"><p><span style=\"color: #a23a69\">필명</span></p></th><td colwidth=\"228\"><p><span data-output=\"field:f10\">필명</span></p></td></tr></tbody></table>\n\n### 학교가 지킬 것\n\n<span data-output=\"field:f4\">학교가 지킬 것</span>\n\n### 쓰는 곳\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #fceef4; border-width: 1px; border-style: solid; border-color: #e8bbd0\"><p><span style=\"color: #a23a69\">전시, 발표</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f5\">학교 안 전시와 발표</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #fceef4; border-width: 1px; border-style: solid; border-color: #e8bbd0\"><p><span style=\"color: #a23a69\">누리집</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f6\">학교 누리집과 소식지</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #fceef4; border-width: 1px; border-style: solid; border-color: #e8bbd0\"><p><span style=\"color: #a23a69\">작품집</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f7\">작품집과 책으로 펴내기</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #fceef4; border-width: 1px; border-style: solid; border-color: #e8bbd0\"><p><span style=\"color: #a23a69\">대회</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f8\">대회와 바깥 전시에 내기</span></p></td></tr></tbody></table>\n\n<p style=\"text-align: left\"><span data-output=\"field:f11\">동의하지 않으면</span></p>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">학생 <span data-output=\"field:f1\">학생</span> <span data-output=\"field:f12\">학생 서명</span>     보호자 <span data-output=\"field:f13\">보호자 성명</span> <span data-output=\"field:f14\">보호자 서명</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+    },
+    "settings": {
+      "allowResubmit": true,
+      "requiredMode": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}
