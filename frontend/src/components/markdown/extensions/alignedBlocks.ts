@@ -180,7 +180,9 @@ const leadingSpacePlugin = () =>
       newState.doc.descendants((node, pos) => {
         if (!isBlockIndentTarget(node.type.name)) return;
         const first = node.firstChild;
-        const firstText = first?.isText ? first.text || "" : "";
+        // 밑줄이나 형광이 든 공백은 눈에 보이는 빈칸(활동지의 「____」)이라 들여쓰기로 바꾸지 않는다
+        const isDrawn = first?.marks.some(({ type }) => type.name === "underline" || type.name === "highlight");
+        const firstText = first?.isText && !isDrawn ? first.text || "" : "";
         const fix = leadingSpaceFix({
           pos,
           nodeName: node.type.name,

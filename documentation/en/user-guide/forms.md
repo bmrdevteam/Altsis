@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-146ff52fb7ebcb97 -->
+<!-- guide-source-ko: sha256-80ccf302e00c6666 -->
 # Activities
 
 With an activity, you write questions, publish them, and read the responses in a table. Club sign-ups, meeting times, field trip fees, short quizzes, and reflection papers are all activities. An activity closes by itself when the seats run out, and it shows you the names of those who have not submitted.
@@ -407,10 +407,10 @@ The templates include one-page worksheets designed like a textbook. There are Ko
 
 1. Under “New activity”, press “Template” and choose “Worksheets”.
 2. Press “Apply”, then change the text, tables, and pictures to suit your lesson.
-3. To collect answers on screen, publish it. Students write straight into the blanks and submit.
+3. To collect answers on screen, publish it. Students press an underlined blank or a table cell to write, press a box to check it, and submit.
 4. To hand it out on paper, print it from “Document” in the “Output” tab. It fits one A4 page and stays readable in black and white.
 
-Questions that ask for drawing or matching work better on paper. On a phone, students slide the worksheet sideways as they write, so a computer or tablet is better when there is a lot to fill in.
+For drawing questions, students draw on paper, take a photo, and put it in the cell. On a phone, students slide the worksheet sideways as they write, so a computer or tablet is better when there is a lot to fill in.
 
 ## Duplicates and templates
 
