@@ -1,0 +1,137 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "건강 정보와 응급 처치 동의서",
+  "description": "알레르기와 먹는 약을 받고, 급할 때 병원에 데려가는 것에 동의를 받습니다.",
+  "category": "survey",
+  "payload": {
+    "title": "건강 정보와 응급 처치 동의서",
+    "description": "알레르기와 먹는 약을 받고, 급할 때 병원에 데려가는 것에 동의를 받습니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "학생",
+        "type": "userSelect",
+        "required": true,
+        "validation": {
+          "people": "student"
+        },
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "알레르기와 못 먹는 음식",
+        "type": "textarea",
+        "required": false,
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "앓는 병과 먹는 약",
+        "type": "textarea",
+        "required": false,
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "증상이 나타날 때 할 일",
+        "type": "textarea",
+        "required": false,
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "다니는 병원",
+        "type": "text",
+        "required": false,
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "비상 연락처 1(이름, 관계, 전화)",
+        "type": "text",
+        "required": true,
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "비상 연락처 2(이름, 관계, 전화)",
+        "type": "text",
+        "required": false,
+        "order": 6
+      },
+      {
+        "_id": "f8",
+        "label": "건강 정보 이용",
+        "type": "content",
+        "required": false,
+        "content": "| 목적 | 항목 | 보유 기간 |\n| --- | --- | --- |\n| 응급 대처, 급식, 체험학습 | 위에 적은 건강 정보 | 학년이 끝날 때까지 |\n\n담임, 보건, 급식 담당만 봅니다. 동의하지 않아도 불이익이 없지만, 급할 때 알맞게 돕기 어렵습니다.",
+        "order": 7
+      },
+      {
+        "_id": "f9",
+        "label": "건강 정보 이용 동의",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "동의합니다",
+          "동의하지 않습니다"
+        ],
+        "order": 8
+      },
+      {
+        "_id": "f10",
+        "label": "응급 처치와 이송",
+        "type": "content",
+        "required": false,
+        "content": "급할 때 학교는 먼저 보호자에게 연락합니다. 연락이 닿지 않거나 기다릴 수 없으면 119를 부르거나 가까운 병원에 데려갑니다.",
+        "order": 9
+      },
+      {
+        "_id": "f11",
+        "label": "응급 처치와 이송 동의",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "동의합니다",
+          "동의하지 않습니다"
+        ],
+        "order": 10
+      },
+      {
+        "_id": "f12",
+        "label": "학생 서명",
+        "type": "signature",
+        "required": true,
+        "order": 11
+      },
+      {
+        "_id": "f13",
+        "label": "보호자 성명",
+        "type": "text",
+        "required": true,
+        "order": 12
+      },
+      {
+        "_id": "f14",
+        "label": "보호자 서명",
+        "type": "signature",
+        "required": true,
+        "order": 13
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "output": {
+      "content": "<table><tbody><tr><td style=\"background-color: #b8413a; vertical-align: middle; border-width: 1px; border-style: solid; border-color: #b8413a; padding: 18px\"><p><span style=\"color: #ffe3a8; font-size: 13px\"><strong>건강과 안전</strong></span></p><h1><span style=\"color: #ffffff; font-size: 29px\"><strong>건강 정보와 응급 처치 동의서</strong></span></h1></td><td colwidth=\"170\" style=\"background-color: #b8413a; vertical-align: middle; border-width: 1px; border-style: solid; border-color: #b8413a; padding: 4px\"><img src=\"/paper-art/medicine.svg\" alt=\"\" width=\"150\" data-align=\"center\"></td></tr></tbody></table>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #fdefed; border-width: 1px; border-style: solid; border-color: #e9bab5\"><p><span style=\"color: #a5342c\">학생</span></p></th><td colwidth=\"228\"><p><span data-output=\"field:f1\">학생</span></p></td><th colwidth=\"100\" style=\"background-color: #fdefed; border-width: 1px; border-style: solid; border-color: #e9bab5\"><p><span style=\"color: #a5342c\">학년·반</span></p></th><td colwidth=\"228\"><p><span data-output=\"class:f1\">학생 학년·반</span></p></td></tr></tbody></table>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #fdefed; border-width: 1px; border-style: solid; border-color: #e9bab5\"><p><span style=\"color: #a5342c\">알레르기</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f2\">알레르기와 못 먹는 음식</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #fdefed; border-width: 1px; border-style: solid; border-color: #e9bab5\"><p><span style=\"color: #a5342c\">병과 약</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f3\">앓는 병과 먹는 약</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #fdefed; border-width: 1px; border-style: solid; border-color: #e9bab5\"><p><span style=\"color: #a5342c\">할 일</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f4\">증상이 나타날 때 할 일</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #fdefed; border-width: 1px; border-style: solid; border-color: #e9bab5\"><p><span style=\"color: #a5342c\">병원</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f5\">다니는 병원</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #fdefed; border-width: 1px; border-style: solid; border-color: #e9bab5\"><p><span style=\"color: #a5342c\">연락처 1</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f6\">비상 연락처 1(이름, 관계, 전화)</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #fdefed; border-width: 1px; border-style: solid; border-color: #e9bab5\"><p><span style=\"color: #a5342c\">연락처 2</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f7\">비상 연락처 2(이름, 관계, 전화)</span></p></td></tr></tbody></table>\n\n### 건강 정보 이용\n\n<span data-output=\"field:f8\">건강 정보 이용</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #fdefed; border-width: 1px; border-style: solid; border-color: #e9bab5\"><p><span style=\"color: #a5342c\">동의</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f9\">건강 정보 이용 동의</span></p></td></tr></tbody></table>\n\n### 응급 처치와 이송\n\n<span data-output=\"field:f10\">응급 처치와 이송</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #fdefed; border-width: 1px; border-style: solid; border-color: #e9bab5\"><p><span style=\"color: #a5342c\">동의</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f11\">응급 처치와 이송 동의</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">학생 <span data-output=\"field:f1\">학생</span> <span data-output=\"field:f12\">학생 서명</span>     보호자 <span data-output=\"field:f13\">보호자 성명</span> <span data-output=\"field:f14\">보호자 서명</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+    },
+    "settings": {
+      "allowResubmit": true,
+      "requiredMode": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

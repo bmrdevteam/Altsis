@@ -12,7 +12,7 @@ const WORKSHEETS = [
 export const CATALOG_CHAPTERS = [
   { key: "worksheet", boards: [], items: WORKSHEETS },
   { key: "class", boards: ["boards-class", "boards-club"], items: ["doc-parent-letter", "activity-en-counselor"] },
-  { key: "family", boards: ["boards-family", "boards-en-family"], items: ["doc-en-newsletter"] },
+  { key: "family", boards: ["boards-family", "boards-consent", "boards-en-family"], items: ["doc-en-newsletter"] },
   { key: "lesson", boards: ["boards-lesson", "boards-project"], items: ["doc-lesson-plan", "doc-assessment-plan", "syllabus-semester", "timetable-5day-8period", "activity-en-exit-ticket"] },
   { key: "office", boards: ["boards-staff", "boards-en-staff", "boards-budget"], items: ["doc-event-plan", "doc-handover", "doc-en-meeting-notes"] },
   { key: "safety", boards: ["boards-safety"], items: [] },
