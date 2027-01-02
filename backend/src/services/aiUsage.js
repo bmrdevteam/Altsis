@@ -6,6 +6,7 @@ import { altTokensOf, TOKENS_PER_ALT } from "../constants/aiAltRates.js";
 import { AI_PRICE_VERSION } from "../constants/aiPrices.js";
 import { IMAGE_FEATURE } from "../constants/aiUsageFeatures.js";
 import { costPartsOf, totalOfParts } from "../utils/aiCost.js";
+import { addTurnAlts } from "./turnAlts.js";
 
 /**
  * 기록에 남길 원가. 요청마다 붙은 원가가 있으면 그것, 없으면 토큰 합으로 계산한다.
@@ -49,9 +50,10 @@ export const logAIUsage = async (
   { user, provider, model, feature, success, errorCode, tokenUsage }
 ) => {
   try {
+    const alts = usageAlts({ provider, model, feature, success, tokenUsage });
+    addTurnAlts(alts.altTokens); // 기다리는 일보다 먼저 센다: 부르는 쪽이 기록을 기다리지 않고 답을 끝낸다
     const { AIUsageLog } = await import("../models/index.js");
     const { getAcademyAiKeySource } = await import("./aiCredentials.js");
-    const alts = usageAlts({ provider, model, feature, success, tokenUsage });
     const keySource = await getAcademyAiKeySource(academyId);
     await AIUsageLog(academyId).create({
       user: user._id,
