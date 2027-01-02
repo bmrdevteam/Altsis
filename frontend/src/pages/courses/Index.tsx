@@ -54,6 +54,7 @@ import { COURSE_LIST_TAB, COURSE_LIST_TAB_LEGACY_NAME, TCourseListTab, courseLis
 import { courseListAlterLabel, courseListAlterScopeNote } from "./courseAlterText";
 import { isParentAccount } from "utils/duty";
 import { seasonStatus } from "utils/seasonStatus";
+import { timetableCourses } from "./courseTimetable";
 
 type Props = {};
 
@@ -66,6 +67,12 @@ const Course = (props: Props) => {
   const seasonState = seasonStatus(currentRegistration, currentSeason);
   // 시간표 양식을 정하지 않은 학기에는 시간표 탭만 없다. 나머지 탭은 양식 없이도 그린다.
   const hasTimetable = seasonState === "ready" && !!currentSeason.formTimetable;
+  // 처음 여는 탭: 시간표가 없는 학기의 교사에게는 비어 있기 쉬운 「수강 현황」 대신 담당 수업을 연다
+  const firstTab = hasTimetable
+    ? COURSE_LIST_TAB.timetable
+    : currentRegistration?.role === "teacher"
+    ? COURSE_LIST_TAB.mentoring
+    : COURSE_LIST_TAB.enrolled;
   const {
     items: courseTodoItems,
     evaluationBySyllabusId,
@@ -157,10 +164,10 @@ const Course = (props: Props) => {
 
   const activeTab = useMemo(
     () => {
-      const tab = courseListTabOfHash(location.hash) ?? COURSE_LIST_TAB.timetable;
-      return tab === COURSE_LIST_TAB.timetable && !hasTimetable ? COURSE_LIST_TAB.enrolled : tab;
+      const tab = courseListTabOfHash(location.hash);
+      return !tab || (tab === COURSE_LIST_TAB.timetable && !hasTimetable) ? firstTab : tab;
     },
-    [location.hash, hasTimetable]
+    [location.hash, hasTimetable, firstTab]
   );
 
   const seasonLabel =
@@ -200,7 +207,7 @@ const Course = (props: Props) => {
 
   const items = (): TabItem[] => [
     ...(hasTimetable
-      ? [tabItem(COURSE_LIST_TAB.timetable, <TimeTable courseList={enrolledCourseList} />)]
+      ? [tabItem(COURSE_LIST_TAB.timetable, <TimeTable courseList={timetableCourses(enrolledCourseList, mentoringCourseList)} />)]
       : []),
     tabItem(
       COURSE_LIST_TAB.enrolled,
@@ -235,7 +242,7 @@ const Course = (props: Props) => {
     <>
       <div className={style.section}>
         {seasonState === "ready" && isLoaded && (
-          <Tab items={items()} badges={tabBadges} badgeTitles={tabBadgeTitles} />
+          <Tab items={items()} defaultTab={firstTab} badges={tabBadges} badgeTitles={tabBadgeTitles} />
         )}
         {(seasonState === "loading" || (seasonState === "ready" && !isLoaded)) && <Loading height={"calc(100vh - 55px)"} />}
       </div>

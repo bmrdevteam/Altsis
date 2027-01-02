@@ -29,6 +29,8 @@ type Props = {
   formId?: string | null;
   /** 저장하지 않은 고침이 있는지 */
   isDirty: boolean;
+  /** 「복수 응답」을 켰는지. 켜면 한 사람이 여러 자리를 신청할 수 있어 알린다. */
+  allowsMultiple: boolean;
   /** 자리를 만들기 전에 양식을 저장한다. 저장했으면 양식 id를 준다. */
   onSave: () => Promise<string | null>;
 };
@@ -44,7 +46,7 @@ const MODE_ICONS: Record<TSignupMode, FormIconName> = {
  * 문항의 「고급 설정」에 있는 「신청 방식」. 자리를 나누는 활동만 쓰므로 연 사람에게만 보인다.
  * 규칙은 활동에 하나라, 규칙에 든 문항은 어디서 열어도 같은 것이 보이고 들지 않은 문항에는 넣는 단추만 보인다.
  */
-const FieldSignup = ({ field, fields, onChange, formId, isDirty, onSave }: Props) => {
+const FieldSignup = ({ field, fields, onChange, formId, isDirty, allowsMultiple, onSave }: Props) => {
   const { t } = useTranslation("forms");
   const saved = signupRuleOf(fields);
   // 자리 예약에서 문항을 하나만 남기면 저장 값은 선착순과 같다. 고르는 동안에는 고른 방식을 그대로 보인다.
@@ -143,6 +145,8 @@ const FieldSignup = ({ field, fields, onChange, formId, isDirty, onSave }: Props
           </span>
         </div>
       )}
+
+      {rule.mode !== "none" && allowsMultiple && <p className={style.notice}>{t("signup.multipleNotice")}</p>}
 
       {rule.mode === "slots" && <SignupSlots fields={fields} formId={formId} isDirty={isDirty} onSave={onSave} />}
     </section>

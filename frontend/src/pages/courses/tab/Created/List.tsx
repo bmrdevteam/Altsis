@@ -15,6 +15,7 @@ import Divider from "components/divider/Divider";
 import { computeCreatedSummary, withItemIds } from "utils/computeCourseSummaries";
 import { goalItemLabel, goalItemValue } from "pages/goals/goalItemLabel";
 import { TEvalChipLabel } from "pages/courses/courseTodosCache";
+import CourseListAction from "pages/courses/CourseListAction";
 type Props = {
   courseList: any[];
   evaluationBySyllabusId?: Record<string, TEvalChipLabel>;
@@ -52,6 +53,7 @@ const CoursesMyList = (props: Props) => {
               <span className={style.summary_value}>{goalItemValue(item.value)}</span>
             </div>
           ))}
+          <CourseListAction to="design" />
         </div>
         <Divider />
         <EnrollFilterBar

@@ -7,6 +7,7 @@ export default {
   approvalStartedNoEdit: { code: "APPROVAL_STARTED_NO_EDIT", ko: () => "결재가 시작되어 수정할 수 없습니다." },
   approvalStartedNoDelete: { code: "APPROVAL_STARTED_NO_DELETE", ko: () => "결재가 시작되어 삭제할 수 없습니다." },
   capacityFull: { code: "CAPACITY_FULL", ko: () => "정원이 마감되었습니다." },
+  submitBusy: { code: "SUBMIT_BUSY", ko: () => "신청이 한꺼번에 몰렸습니다. 잠시 후 다시 내 주세요." },
   combinationClosed: { code: "COMBINATION_CLOSED", ko: () => "이미 마감된 자리입니다." },
   combinationClosedOn: { code: "COMBINATION_CLOSED_ON", ko: ({ date }) => `이미 마감된 자리입니다. (${date})` },
   combinationTaken: { code: "COMBINATION_TAKEN", ko: () => "이미 마감된 자리입니다." },

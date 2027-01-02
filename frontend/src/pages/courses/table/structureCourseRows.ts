@@ -1,3 +1,4 @@
+import { countLimitText } from "../courseLimit";
 import _ from "lodash";
 
 /**
@@ -50,7 +51,7 @@ export function structureCourseRows(data: any[], subjectLabels: string[]) {
           : "semiConfirmed";
 
     if (!next.count_limit) {
-      next.count_limit = `${syllabus?.count || 0}/${syllabus?.limit}`;
+      next.count_limit = countLimitText(syllabus?.count, syllabus?.limit);
     }
 
     return next;

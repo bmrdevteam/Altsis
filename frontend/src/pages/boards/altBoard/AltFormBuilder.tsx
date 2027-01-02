@@ -2338,7 +2338,7 @@ const AltFormBuilder = ({
           {renderConditionEditor(fieldIndex)}
         </div>
 
-        <FieldSignup field={field} fields={fields} onChange={setFields} formId={currentFormId} isDirty={isDirty} onSave={() => handleSave("keep")} />
+        <FieldSignup field={field} fields={fields} onChange={setFields} formId={currentFormId} isDirty={isDirty} allowsMultiple={settings.allowMultipleResponses} onSave={() => handleSave("keep")} />
         {renderAssessmentFieldSettings(fieldIndex)}
       </div>
     );

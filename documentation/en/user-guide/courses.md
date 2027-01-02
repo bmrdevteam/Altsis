@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-96eaa786d84723a8 -->
+<!-- guide-source-ko: sha256-17464e56e45534a2 -->
 # Courses
 
 Write a syllabus, and you have a course. When the course teachers approve it, students see it in their enrollment list, and the courses they enroll in go into their timetable. This document covers it all, from opening a course to enrollment, invitations, and timetables.
@@ -13,7 +13,7 @@ People registered in the season you have chosen see “Courses” in the left me
 
 | Where | What it is for |
 |---|---|
-| Courses › Timetable | See a week of the courses you take. |
+| Courses › Timetable | See a week of the courses you take and teach. |
 | Courses › Enrollment status | See the courses you take in a table. |
 | Courses › Courses I opened | See the courses you opened. |
 | Courses › Courses I teach | Approve the courses you teach, take attendance, and write evaluations. |
@@ -42,7 +42,7 @@ Fill in the cells of the table below. If you have a past plan, load it and edit 
 
 ### Step 4: Create and approve
 
-Press “Create” at the top of the screen and the course is made. It starts as “Not approved”. Approve it in the “Status” cell of **Courses › Courses I teach**. Each course teacher approves separately. When all of them have, it becomes “Approved” and shows in the enrollment list.
+Press “Create” at the top of the screen and the course is made. It starts as “Not approved”. If you teach it, press “Approve” at the top of the course page that opens. Each course teacher approves separately. When all of them have, it becomes “Approved” and shows in the enrollment list.
 
 > [!NOTE]
 > **You do not have to write it all at once**
@@ -110,10 +110,10 @@ What comes over is the subject, the course name, and the content of the syllabus
 
 Pressing “Create” does not open enrollment right away. The course shows in the students' enrollment list only when every course teacher has approved it. Each teacher approves separately.
 
-1. Open **Courses › Courses I teach**.
-2. In the “Status” of that course, press “Not approved”. Your approval is done.
+1. Open the course from **Courses › Courses I teach**.
+2. Press “Approve” at the top. Your approval is done. You can also press “Not approved” under “Status” in the list.
 3. If there are several course teachers, it changes to “In approval”. Press it to see who is left.
-4. When each remaining teacher presses “Not approved” in their own row, it becomes “Approved”.
+4. When each remaining teacher presses “Approve”, it becomes “Approved”.
 
 ![When a course has two teachers, both need to approve](/guide-images/en/1-04-4.webp)
 
@@ -254,7 +254,7 @@ The last seat may go while you wait. Then you see “The course is full.” Deci
 
 ## See your timetable
 
-Press “Courses” in the left menu and the “Timetable” tab opens first. The courses you enrolled in are there in your week.
+Press “Courses” in the left menu and the “Timetable” tab opens first. The courses you enrolled in and the courses you teach are there in your week.
 
 ![“Timetable” with the enrolled courses in it](/guide-images/en/1-05-3.webp)
 
@@ -262,12 +262,10 @@ Each cell has the course name and the classroom. Press it to go into the course.
 
 ### Where to find each timetable
 
-When a teacher opens the “Timetable” tab, it is empty. Nothing is broken. This tab is for courses you take. The times of courses you teach are in your schedule.
-
 | What you want to see | Where |
 |---|---|
-| Courses you take | Courses › Timetable |
-| Courses you teach | Schedule. If your courses do not show, press refresh ([Schedule](calendar.md)). |
+| Courses you take and teach | Courses › Timetable |
+| Your courses by date | Schedule. If your courses do not show, press refresh ([Schedule](calendar.md)). |
 | Courses someone else takes | Search for their name at the top, press it, and open the “Timetable” tab. Press a course to open its syllabus. |
 | A classroom's week | Courses › Classrooms |
 | Every course this season | Courses › All courses |
