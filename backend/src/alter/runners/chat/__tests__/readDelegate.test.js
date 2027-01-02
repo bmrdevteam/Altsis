@@ -220,3 +220,11 @@ describe("안 낸 학생이 보낸 1:1 메시지", () => {
     for (const given of [{ on: false }, { message: "내 수업 평가 현황 알려 줘" }, { beside: [{ name: "문새벽" }] }]) expect((await ask(given)).read).not.toContain("1:1 메시지가 있습니다");
   });
 });
+
+test("구글 캘린더를 짚어 물으면 Altsis 일정으로 답하지 말고 넘기라고 알리고, 넘기면 에이전트가 한다", async () => {
+  const prepared = turn("다음 주 월요일 내 구글 캘린더 일정 알려 줘");
+  const reads = await findReads({ prepared });
+  const { seen, complete } = says("<<<PASS>>>");
+  expect(await answerFromReads({ prepared, complete, reads, run: async () => ({}) })).toMatchObject({ why: "pass" });
+  expect(seen[0].system).toContain("구글 캘린더를 짚어 물었으면 Altsis 일정으로 대신 답하지 않고 PASS입니다.");
+});
