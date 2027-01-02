@@ -1,7 +1,7 @@
 <!-- guide-source-ko: sha256-b4cebb0c96d8b8f1 -->
 # Documents
 
-“Documents” in the left menu is where you preview, issue, and print report cards, student record books, and certificates of enrollment. Choose a student, and course evaluations and student records take their places in the form. It is a different place from the “Documents” tab inside a board ([Writing posts and documents](writing.md)).
+“Documents” in the left menu is where you preview, issue, and print report cards, student record books, and certificates of enrollment. Choose a student, and course evaluations and student records take their places in the form. It is a different place from the “Docs” tab inside a board ([Writing posts and documents](writing.md)).
 
 - **Who**: Teachers and school admins. Students and parents see only the documents the school has opened
 - **Where**: Documents

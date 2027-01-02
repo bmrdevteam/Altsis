@@ -158,7 +158,7 @@ When you cannot remember where a menu is, press “Search” at the top. On a co
 
 Choose with the arrow keys and press Enter to go straight there. You see at most five results of each kind, so if yours is missing, type more of the word. Your last five searches are there the next time you open it.
 
-Files in drive and messages in chat do not appear here. Look for files in [Drive](drive.md), and for messages inside the [chat room](chat.md).
+Files in Drive and messages in chat do not appear here. Look for files in [Drive](drive.md), and for messages inside the [chat room](chat.md).
 
 ## Change the season or the school
 
