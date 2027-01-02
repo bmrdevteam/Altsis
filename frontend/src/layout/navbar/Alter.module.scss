@@ -39,6 +39,18 @@
   }
 }
 
+// 창을 닫아 둔 동안 끝난 답이 있다
+.newDot {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--component-color);
+  border-radius: 50%;
+  background-color: var(--status-error, #ff4d4f);
+}
+
 .panelHostHidden {
   display: none;
 }
