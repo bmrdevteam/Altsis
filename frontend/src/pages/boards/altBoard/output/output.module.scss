@@ -1,5 +1,6 @@
 // 「출력」: 문서 보기(종이 한 장)와 편집 화면
 @use "../../../../style/paperSurface" as paper;
+@use "toned" as toned;
 
 .view {
   container-type: inline-size;
@@ -164,6 +165,9 @@
 
     > p:has(> br:only-child) {
       flex: 1 0 auto;
+      min-height: 6px;
+      margin: 0;
+      line-height: 6px; // 자리가 모자라면 줄고, 남으면 나눠 갖는다
 
       &:last-child {
         display: none; // 편집기가 끝에 붙인 빈 줄
@@ -219,6 +223,10 @@
     height: auto;
     max-width: 100%;
   }
+}
+
+.paper.paper[data-toned] {
+  @include toned.toned;
 }
 
 // 인쇄: 용지의 여백이 종이의 여백이다. 화면에서 보이려고 줄인 크기와 테두리는 두지 않는다
@@ -351,6 +359,31 @@
   }
 }
 
+// 좁은 화면의 표지: 그림을 빼고 제목 아래에 결재란
+@container (max-width: 479px) {
+  .paper.paper[data-toned] :global(.ProseMirror > .tableWrapper:has(h1)) {
+    table:has(h1) {
+      display: block;
+      width: 100% !important;
+      min-width: 0 !important;
+    }
+
+    table:has(h1) > :is(colgroup, tbody > tr > td:has(> figure, > img, > div > img)) {
+      display: none;
+    }
+
+    table:has(h1) > tbody,
+    table:has(h1) > tbody > tr {
+      display: block;
+    }
+
+    table:has(h1) > tbody > tr > td {
+      display: block;
+      width: auto !important;
+    }
+  }
+}
+
 // 편집 화면
 .builder {
   display: grid;
@@ -362,6 +395,10 @@
 .canvas {
   min-width: 0;
   @include approval;
+
+  &[data-toned] {
+    @include toned.toned;
+  }
 
   :global(span[data-output]) {
     display: inline-block;

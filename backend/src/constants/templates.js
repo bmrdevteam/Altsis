@@ -33,7 +33,7 @@ export const TEMPLATE_SCOPES = Object.freeze(["private", ACADEMY_SCOPE, GLOBAL_S
  * 분류(#2813): 템플릿 고르기 창이 묶어 보여 주는 묶음. 보드 활동 템플릿만 분류를 갖는다(관리자 양식과 꾸러미는 종류가 곧 묶음이다).
  * request: 신청·결재 · lesson: 수업 활동 · record: 기록·성찰 · survey: 조사·예약 · etc: 기타. 분류가 없는 템플릿은 기타로 본다.
  */
-export const TEMPLATE_CATEGORIES = Object.freeze(["request", "lesson", "record", "survey", "etc"]);
+export const TEMPLATE_CATEGORIES = Object.freeze(["request", "worksheet", "lesson", "record", "survey", "etc"]);
 /** 분류를 갖는 종류의 템플릿에 적힌 분류. 목록 밖의 값이거나 분류가 없는 종류면 undefined(= 저장하지 않는다). */
 export const templateCategoryOf = (kind, category) => (kind === BOARD_ACTIVITY && TEMPLATE_CATEGORIES.includes(category) ? category : undefined);
 

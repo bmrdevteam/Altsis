@@ -13,7 +13,7 @@ export type TCatalogTemplate = Required<Pick<TTemplate, "kind" | "title" | "desc
   inside?: string[];
 };
 /** 갈래. 서버의 CATALOG_CHAPTERS와 같다 */
-export type TChapterKey = "class" | "family" | "lesson" | "office" | "safety" | "admission" | "record";
+export type TChapterKey = "class" | "family" | "worksheet" | "lesson" | "office" | "safety" | "admission" | "record";
 export type TChapter = { key: TChapterKey; boards: string[]; items: string[] };
 export type TCatalog = { chapters: TChapter[]; templates: TCatalogTemplate[] };
 

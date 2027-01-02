@@ -40,6 +40,13 @@ export const approvalHtml = (fieldId: string) => `<div data-output-approval="${a
 export const MARK_HTML = /<span data-output="([^"]*)"[^>]*>([\s\S]*?)<\/span>/g;
 export const APPROVAL_HTML = /<div data-output-approval="([^"]*)"[^>]*>\s*<\/div>/g;
 
+const ONE_FIELD = /^\s*(?:<p>)?<span data-output="field:([^":]+)"[^>]*>[^<]*<\/span>(?:<\/p>)?\s*$/;
+/** 「응답 문서」 하나를 그대로 보이는 출력인가(활동지). 쓰는 글이 곧 문서라 옆에 한 번 더 보이지 않고, 빈 채로도 인쇄한다 */
+export const isAnswerSheet = (content: string, fields: { _id: string; type: string }[]): boolean => {
+  const id = ONE_FIELD.exec(content)?.[1];
+  return fields.some((field) => field._id === id && field.type === "docResponse");
+};
+
 /** 문서가 가리키는 문항 id */
 export const markedFieldIds = (content: string): Set<string> => {
   const ids = new Set<string>();
