@@ -62,6 +62,13 @@ const countWord = (count, shown) => (shown < count ? `${count}개, 아래는 최
 const shownCount = (note) => String(note || "").split("\n").filter((row) => row.startsWith("- ")).length;
 
 /**
+ * 실린 기억이 있을 때만 싣는다. 「Forget that …」에 도구를 부르지 않고 「이 대화에서는 쓰지 않겠습니다」라고만 답해
+ * 기억이 그대로 남았다(#2749, 2027-01-02 피클 15묶음).
+ */
+const FORGET_LINE =
+  "위 목록에 있는 것을 잊으라·지우라고 하면(어느 말로 하든, forget that …) 이 대화에서만 쓰지 않겠다고 답하지 말고, remember 도구가 있으면 action remove로 지우기 확인 카드를 만드세요.";
+
+/**
  * 프롬프트 기억 칸: 두 저장소를 늘 이름과 개수와 함께 싣는다. 비어 있어도 0개로 싣는다.
  * 전에는 비면 칸이 아예 없어 모델이 「없다」와 「읽을 수 없다」를 가르지 못했고(#1357),
  * 학교 맥락을 학교 자료로 착각했다(#1361).
@@ -74,4 +81,5 @@ export const memoryStoresNote = ({ own = "", school = "", personal = 0, schoolCo
       ? "학교 맥락: 지금 학교 소속이 아니라 읽지 않았습니다."
       : `학교 맥락(학교 관리자가 정함, 이 학교 사용자 모두에게 같음, ${countWord(schoolCount, shownCount(school))}):\n${listed(school)}`,
     "기억에 무엇이 있는지 물으면 위 두 목록을 저장소별로 개수와 함께 그대로 답하세요(학교 AI 라이브러리 자료는 기억이 아닙니다). 고치기·지우기 화면은 설정 › Alter › 기억입니다.",
+    ...(own || school ? [FORGET_LINE] : []),
   ].join("\n");
