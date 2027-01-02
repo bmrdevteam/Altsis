@@ -23,7 +23,7 @@ jest.mock("../../src/services/alterScheduleRunner.js", () => ({ executeClaimedSc
 import { getTool, listTools, runTool } from "../../src/alter/tools/registry.js";
 import { isWriteTool, runsInMode } from "../../src/alter/agent/modeTools.js";
 import { createWriteJudge } from "../../src/alter/routing/writeJudge.js";
-import { normalizeScheduleProposal } from "../../src/services/alterConversations.js";
+import { normalizeScheduleProposal } from "../../src/services/scheduleProposalShape.js";
 import { assertReadOnlyPrompt, buildScheduleFields, readsAsWrite } from "../../src/services/alterScheduleTime.js";
 import { confirm } from "../../src/routes/alterScheduleHandlers.js";
 
