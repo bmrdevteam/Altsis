@@ -156,6 +156,7 @@
     "badge": {
       "submittedCount": "제출 {{done}}/{{total}}",
       "submittedN": "제출 {{done}}",
+      "rejected": "반려",
       "optional": "선택"
     },
     "sort": {

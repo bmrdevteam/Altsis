@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-71be21eb8b1bff50 -->
+<!-- guide-source-ko: sha256-bd67d70e37876e58 -->
 # Approvals
 
 You do not have to carry a field trip request around looking for the people who approve it. Put an approval field in a board activity, and each person approves it on the screen, one at a time, in the order you set. The person who submitted it can also see whose turn it is, and who said what and when. Use approvals wherever you need to keep a record of who said yes: absence notes, field trip requests, purchases, event proposals.
@@ -61,7 +61,7 @@ In a board approval, you can approve without a word. When you reject, you write 
 
 If you press “Reject” without a comment, you see “Enter a reason for rejecting.” and it goes no further. Your comment stays in “Approval progress” with your name.
 
-A rejected document is not edited and sent back up. You submit a new one. Press “Reuse” on your response to carry over what you wrote, and change only what needs changing. This works even in an activity you submit only once, as long as it is still open. The rejected document stays as a record. The approval starts again from the beginning.
+A rejected document is not edited and sent back up. You submit a new one. In the board’s activity list, the card is marked “Rejected”. Press the card to open your response, then press “Reuse” to carry over what you wrote, and change only what needs changing. This works even in an activity you submit only once, as long as it is still open. The rejected document stays as a record. The approval starts again from the beginning.
 
 ### Cancel an approval
 

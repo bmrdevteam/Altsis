@@ -93,6 +93,7 @@ import { pickedApproverIds } from "./pickedApproverIds";
 import RecordButton from "./record/RecordButton";
 import OutputBar from "./output/OutputBar";
 import type { TOutputView } from "./output/OutputViewSwitch";
+import { defaultOutputView } from "./output/defaultOutputView";
 import outputStyle from "./output/output.module.scss";
 import SheetApprovalDocSection from "./SheetApprovalDocSection";
 import { confirmDecisionReason, TApprovalDecision } from "./ApprovalReasonField";
@@ -390,7 +391,8 @@ const AltSheetView = ({
   };
 
   // 문서 뷰 편집 상태
-  const [outputView, setOutputView] = useState<TOutputView>("document");
+  /** 직접 고른 보기. 고르지 않은 활동은 defaultOutputView를 따른다 */
+  const [pickedOutput, setPickedOutput] = useState<{ form: string; view: TOutputView } | null>(null);
   const outputRef = useRef<HTMLDivElement>(null);
   const [editingRowId, setEditingRowId] = useState<string | null>(null);
   const [docEditData, setDocEditData] = useState<Record<string, any>>({});
@@ -2477,6 +2479,7 @@ const AltSheetView = ({
     selectedForm?.output && (
       <ActivityOutputView output={selectedForm.output} fields={selectedForm.fields} data={row.data} submitter={nameOrSlot(row)} submitterClass={row._respondentClass} submittedAt={row._submittedAt} onPreview={onPreview} />
     );
+  const outputView = pickedOutput?.form === selectedFormId ? pickedOutput.view : defaultOutputView(selectedForm, !!canManageSelected);
   const showsOutput = !!selectedForm?.output && outputView === "document" && editingRowId !== currentDocRow?._id;
 
   /** 응답 하나를 양식 모양으로. 문서 보기와 시트 옆 칸이 함께 쓴다. */
@@ -2631,7 +2634,7 @@ const AltSheetView = ({
             </div>
 
             {selectedForm?.output && editingRowId !== currentDocRow._id && (
-              <OutputBar view={outputView} onView={setOutputView} paperRef={outputRef} title={selectedForm.title} />
+              <OutputBar view={outputView} onView={(view) => setPickedOutput({ form: selectedFormId, view })} paperRef={outputRef} title={selectedForm.title} />
             )}
             {showsOutput && (
               <div className={outputStyle.desk} ref={outputRef}>

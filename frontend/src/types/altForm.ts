@@ -353,6 +353,8 @@ export type TAltForm = {
   unreadResponseCount?: number;
   /** 목록 API 메타: 제출완료 여부 (필수+복수면 목표 횟수 달성 시) */
   mySubmitted?: boolean;
+  /** 목록 API 메타: 낸 응답이 반려돼 새로 낼 수 있음(한 번만 내는 활동). mySubmitted는 「한 번이라도 냄」이라 그대로 true다 */
+  myRejected?: boolean;
   /** 카운터 정원이 찬 활동(#2625) */
   counterFull?: boolean;
   /** 목록 API 메타: 내 제출 건수 (초안 제외) */
