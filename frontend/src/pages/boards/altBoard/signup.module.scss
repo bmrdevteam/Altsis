@@ -83,6 +83,12 @@
   color: var(--text-color-1);
 }
 
+.notice {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-color-2);
+}
+
 .chip {
   display: inline-flex;
   align-items: center;
