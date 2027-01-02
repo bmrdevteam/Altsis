@@ -9,9 +9,9 @@ import { AlterSchedule } from "../../src/models/AlterSchedule.js";
 import { createAgentTools } from "../../src/services/alterAgentTools.js";
 import {
   findScheduleProposal,
-  normalizeScheduleProposal,
   setScheduleProposalStatus,
 } from "../../src/services/alterConversations.js";
+import { normalizeScheduleProposal } from "../../src/services/scheduleProposalShape.js";
 import { EVAL_ACADEMY, startEvalMongo, stopEvalMongo } from "../../src/alter/eval/mongo.js";
 
 const academyId = EVAL_ACADEMY;

@@ -39,9 +39,9 @@ const SEARCH_DEPS = {
 export const executeSearchSkill = (args) => runSearch(args, SEARCH_DEPS);
 
 export {
-  blankGroupsLast,
   buildSearchUserNote,
   buildSqlPrompt,
   buildSummaryPrompt,
   searchAnswerFacts,
 } from "./alterSearchRun.js";
+export { blankGroupsLast } from "./alterSearchAgg.js";

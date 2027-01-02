@@ -25,6 +25,7 @@ const tokenize = (sql) => {
   const tokens = [];
   TOKEN.lastIndex = 0;
   while (TOKEN.lastIndex < sql.length) {
+    const at = TOKEN.lastIndex;
     const m = TOKEN.exec(sql);
     if (!m) return null;
     const [, text, dq, bt, br, word, number, op] = m;
@@ -34,7 +35,7 @@ const tokenize = (sql) => {
     else if (br !== undefined) tokens.push({ type: "name", value: br });
     else if (word !== undefined) {
       const lower = word.toLowerCase();
-      tokens.push(KEYWORDS.has(lower) ? { type: "key", value: lower } : { type: "name", value: word });
+      tokens.push(KEYWORDS.has(lower) ? { type: "key", value: lower, at } : { type: "name", value: word });
     } else if (number !== undefined) tokens.push({ type: "number", value: Number(number) });
     else if (op !== undefined) tokens.push({ type: "op", value: op });
   }
@@ -223,4 +224,20 @@ export const readSqlShape = (sql) => {
     timesNamed: (table) => counts.get(String(table).toLowerCase()) || 0,
     countOnlyTable: readCountOnly(nodes, selects),
   };
+};
+
+/**
+ * 바깥 SELECT의 「FROM … WHERE …」 글 그대로. 같은 행을 다른 칸으로 한 번 더 셀 때 쓴다(alterSearchCredits.js).
+ * UNION으로 이었거나 HAVING으로 거른 문장은 그 글만으로 같은 행이 나오지 않아 null.
+ * @returns {string|null}
+ */
+export const outerRowsText = (sql) => {
+  const text = String(sql || "").replace(/;\s*$/, "");
+  const tokens = tokenize(text);
+  const nodes = tokens && fold(tokens);
+  if (!nodes?.length || !isKey(nodes[0], "select")) return null;
+  if (nodes.some((node) => node.type === "key" && (COMPOUND.has(node.value) || node.value === "having"))) return null;
+  const from = nodes.find((node) => isKey(node, "from"));
+  const after = nodes.find((node) => node.at > (from?.at ?? Infinity) && ["group", "order", "limit"].includes(node.value));
+  return from ? text.slice(from.at, after ? after.at : text.length).trim() : null;
 };
