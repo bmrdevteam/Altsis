@@ -4062,13 +4062,14 @@ export default function useAPIv2() {
     query: {
       board: string;
       limit?: number;
+      skip?: number;
       before?: string;
     };
   }) {
-    const { posts, board } = await database.R({
+    const { posts, hasMore, board } = await database.R({
       location: "posts" + QUERY_BUILDER(props.query),
     });
-    return { posts: posts as TPost[], board: board as TBoard };
+    return { posts: posts as TPost[], hasMore: !!hasMore, board: board as TBoard };
   }
 
   /**

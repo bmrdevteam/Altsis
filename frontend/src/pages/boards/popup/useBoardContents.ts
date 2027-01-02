@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { TAltForm } from "types/altForm";
 import { TPost } from "types/post";
+import { readAllPosts } from "utils/allPosts";
 
 export type TBoardContents = { forms: TAltForm[]; posts: TPost[] };
 
@@ -17,14 +18,14 @@ const useBoardContents = (boardId: string): TBoardContents | null => {
     let alive = true;
     Promise.all([
       AltFormAPI.RAltForms({ query: { board: boardId } }),
-      PostAPI.RPosts({ query: { board: boardId } }),
+      readAllPosts(PostAPI.RPosts, { board: boardId }),
     ])
-      .then(([{ forms }, { posts }]) => {
+      .then(([{ forms }, posts]) => {
         if (!alive) return;
         setFound({
           boardId,
           forms: (forms || []).filter((form) => form.kind !== "app"),
-          posts: posts || [],
+          posts,
         });
       })
       .catch((err) => {

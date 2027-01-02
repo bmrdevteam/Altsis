@@ -64,10 +64,9 @@ test("수업 문서 탭 요약도 「수업」으로 부르고 「보드」 호�
   expect(summaries[summaries.length - 1]).toMatch(/^보드 「2학년 과학」 문서 탭/);
 });
 
-test("최근 20개만 불러온 문서 탭은 보드 전체 수가 아니라고 밝힌다(#1699)", async () => {
-  mockPosts = Array.from({ length: 20 }, (_, i) => ({ _id: `p${i}`, title: `글 ${i}`, createdAt: "2026-12-17" }));
+test("문서 탭은 글을 모두 읽으므로 그 수를 보드의 글 수로 알린다(#3224)", async () => {
+  mockPosts = Array.from({ length: 45 }, (_, i) => ({ _id: `p${i}`, title: `글 ${i}`, createdAt: "2026-12-17" }));
   await shown();
-  const summary = summaries[summaries.length - 1];
-  expect(summary).toContain("문서 탭에 불러온 최근 글 20개(화면은 최근 20개만 불러온다. 보드 전체 글 수·안 읽은 글 수가 아니니");
+  expect(summaries[summaries.length - 1]).toContain("문서 탭의 글 45개(아래에는 30개만 적었다)");
   mockPosts = [];
 });
