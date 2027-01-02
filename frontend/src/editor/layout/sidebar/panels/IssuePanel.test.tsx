@@ -30,6 +30,14 @@ it("누른 발급 정보를 넣는다", async () => {
   expect(screen.getByText("번호와 서명 창")).toBeInTheDocument();
 });
 
+it("학생 정보를 넣는다", async () => {
+  render(<IssuePanel />);
+  await screen.findByRole("button", { name: "문서번호 2024-206" });
+  fireEvent.click(screen.getByRole("button", { name: "이름" }));
+  fireEvent.click(screen.getByRole("button", { name: "담임" }));
+  expect(mockInsert.mock.calls.flat()).toEqual(["bmrhs//student//name", "bmrhs//student//teacher"]);
+});
+
 it("학교 관리자가 아니면 설정 단추 없이 날짜와 번호만 넣는다", async () => {
   mockManager = false;
   mockRead.mockRejectedValue(new Error("403"));

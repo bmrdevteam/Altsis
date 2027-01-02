@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-988ebb84df7c16ce -->
+<!-- guide-source-ko: sha256-b66fb1f9dc73fa0f -->
 # Print forms, document numbers, and signatures
 
 Report cards, student record books, and certificates of enrollment are papers that go out in your school's name. You make them with print forms. This document covers drawing a form, setting the number and signature, and choosing who can issue it. For how to issue a document from a finished form, see [Issuing documents](../user-guide/docs.md).
@@ -36,9 +36,9 @@ The editor does not save by itself. When you see “Unsaved changes” at the to
 
 ## Connect data: names, records, and evaluations
 
-You connect the text that differs from student to student with “Connect data” in the print form editor. Once you have chosen a student, you might expect the name to appear by itself. But there is no separate button for adding a name.
+You connect the text that differs from student to student with “Connect data” in the print form editor. The name, ID, grade, group, and homeroom teacher are easier. Press a cell, choose one under “Student info” on the right, and it goes in right away.
 
-A document can take text from only three places: issue info, records, and evaluations. The name and grade in a user account are not among them. So keep fields for the full name and date of birth in a single record such as “Personal details”, and fill them in for every student ([Student record forms](record-forms.md)). You can add them all at once with Excel.
+A document takes text from four places: student info, issue info, records, and evaluations. Student info is what was registered for that season. The date of birth and the English name are not in it, so keep fields for them in a single record such as “Personal details”, and fill them in for every student ([Student record forms](record-forms.md)). You can add them all at once with Excel.
 
 1. Press a cell in the table and change “Type” under “Cell type” to “Data cell”.
 2. Press “Connect data”.
@@ -50,6 +50,7 @@ A document can take text from only three places: issue info, records, and evalua
 
 | Branch | What is in it |
 |---|---|
+| Student info | Name, ID, grade, group, homeroom teacher |
 | Issue info | Document number, school name, date, and the signatures you registered |
 | Archive | Record items and their fields. Sums and running totals show here too if they are on |
 | Evaluation | School year, grade, area and subject, and the evaluation items and credits of each season |
