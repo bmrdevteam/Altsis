@@ -1470,8 +1470,9 @@ const AltFormRenderer = ({
           );
         }
         return (
-          <div className={style.docResponseField}>
+          <div className={`${style.docResponseField} ${writesPaper ? outputStyle.sheet : ""}`}>
             <MarkdownEditor
+              pageViewDefault={writesPaper}
               value={docValue}
               onChange={(md) => setValue(field._id, md)}
               onUserEdit={responseGuard.noteUserEdit}
