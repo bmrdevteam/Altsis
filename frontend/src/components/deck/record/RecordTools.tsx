@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import Svg from "assets/svg/Svg";
+import i18n from "i18n";
 import VoiceIcon from "components/voice/VoiceIcon";
 import { clock } from "components/voice/voiceWords";
 import type { TRecording } from "./useRecording";
@@ -14,7 +15,7 @@ type Props = {
 
 /** 「녹화」 단추와 펼친 창, 녹화하는 동안의 시간과 단추 */
 const RecordTools = ({ recording, place }: Props) => {
-  const { t } = useTranslation(["editor", "common"]);
+  const { t } = useTranslation("editor");
   const { phase, mic, camera, error, seconds } = recording;
   if (!recording.can) return null;
 
@@ -55,7 +56,7 @@ const RecordTools = ({ recording, place }: Props) => {
         <div className={style.menu} role="dialog" aria-label={t("slides.record.name")}>
           {choice("mic", mic, recording.toggleMic)}
           {choice("face", !!camera, () => void recording.toggleFace())}
-          {error && <p role="alert">{error === "denied" || error === "noMic" ? t(`common:voice.error.${error}`) : t(`slides.record.${error}`)}</p>}
+          {error && <p role="alert">{error === "denied" || error === "noMic" ? i18n.t(`common:voice.error.${error}`) : t(`slides.record.${error}`)}</p>}
           <button type="button" className={style.go} onClick={() => void recording.start()}>
             {t("slides.record.go")}
           </button>
