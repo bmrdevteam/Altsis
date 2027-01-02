@@ -53,9 +53,9 @@ import { answerError, respondentFieldsOf, visibleAnswers } from "../services/res
 import { requestTimeZone } from "../services/academyTimeZone.js";
 import { freeSeats, isSeatFieldType } from "../services/dupSeats.js";
 import { saveRejected } from "../services/rejectedSeat.js";
-import { counterLimitOf } from "../services/formCounterFull.js";
+import { capacityRowFilter, counterLimitOf } from "../services/formCounterFull.js";
 import { CAPACITY_LOCK, respondentLock, SubmitBusyError, submitLocks } from "../services/submitLocks.js";
-import { keepSlotOpen, preRegResubmit, releaseSlots, responseRowFilter, SLOT_MOVE_ERRORS, slotPickOf } from "../services/preRegSlots.js";
+import { keepSlotOpen, preRegResubmit, releaseSlots, SLOT_MOVE_ERRORS, slotPickOf } from "../services/preRegSlots.js";
 import {
   submittedSheetRowFilter,
   isDraftSheetRow,
@@ -616,7 +616,7 @@ export const create = async (req, res) => {
     const capacity = counterLimitOf(form);
     if (capacity) {
       const isFull = async () =>
-        (await AltSheetRow(req.user.academyId).countDocuments({ form: form._id, ...responseRowFilter(form) })) >= capacity;
+        (await AltSheetRow(req.user.academyId).countDocuments({ form: form._id, ...capacityRowFilter(form) })) >= capacity;
       if (await isFull()) return fail(res, 409, "capacityFull"); // 이미 찼으면 기다리지 않는다
       await locks.hold(CAPACITY_LOCK);
       if (await isFull()) return fail(res, 409, "capacityFull");
@@ -1736,8 +1736,7 @@ export const findCount = async (req, res) => {
 
     const count = await AltSheetRow(req.user.academyId).countDocuments({
       form: access.form._id,
-      ...submittedSheetRowFilter(),
-      _respondent: { $ne: null },
+      ...capacityRowFilter(access.form),
     });
 
     return res.status(200).send({ count });

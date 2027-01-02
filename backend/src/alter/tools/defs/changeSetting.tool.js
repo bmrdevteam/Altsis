@@ -10,6 +10,7 @@ import { defineTool } from "../defineTool.js";
 import { boardScoped, boardTwinLine, boardTwinOf, resolveTarget, sameValue } from "../lib/settingsCatalog.js";
 import { settingFromArg } from "../lib/settingsCandidates.js";
 import { settingJudgeFacts } from "../lib/settingJudgeFacts.js";
+import { swappedPeriod } from "../lib/reversedPeriod.js";
 import { aiFeatureLine, wrongWholeAi } from "../lib/aiFeatureScope.js";
 import { sayJoin } from "../../core/say.js";
 import { settingChangeSaid, settingResultSaid } from "../lib/settingSay.js";
@@ -85,6 +86,8 @@ export default defineTool({
     const p = await plan(ctx, data);
     if (p.error) return p;
     const { setting, target, current, next } = p;
+    const swapped = swappedPeriod(setting, next, ctx);
+    if (swapped) return { error: "INVALID_INPUT", summary: swapped };
     if (sameValue(setting, current, next)) {
       return { error: "INVALID_INPUT", summary: `${target.label} ${setting.label}${particle(setting.label, "은/는")} 이미 ${setting.show(next, ctx)}입니다.` };
     }
@@ -94,6 +97,7 @@ export default defineTool({
       // 글자는 그대로다. 다른 언어 화면이 무엇을 무엇으로 바꾸는지 그리게 종류(설정 이름·값·대상)를 붙인다(#2728).
       summary: sayJoin([settingChangeSaid(`${where}${setting.label}: ${setting.show(current, ctx)} → ${setting.show(next, ctx)}.`, setting, target, current, next), target.note ? ` ${target.note}` : "", note ? ` ${note}` : ""]),
       pin: pinOf(setting, target, current),
+      target: `${setting.id}|${target.id}`, // 같은 설정을 다시 부르면 카드에 두 번 담지 않고 새 값으로 바꾼다
       // 「방금 만든 활동」으로 정한 활동은 누를 때 다시 정하지 않게 id로 적는다(#1317).
       ...(target.kind === "activity" && data.target !== target.id ? { input: { ...data, target: target.id } } : {}),
     };

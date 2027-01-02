@@ -44,13 +44,25 @@ test("활동 이름에 든 「계획」은 문서를 쓰라는 말이 아니다.
 });
 
 test("거꾸로 된 날짜를 되물은 뒤 고쳐 준 값은 처음 부탁과 합쳐 카드로 잇는다(176묶음)", async () => {
-  const first = "「생태 보고서」 활동 기간을 시작 1월 11일 9시, 마감 1월 5일 18시로 바꿔 줘";
+  const first = "「생태 보고서」 활동 기간을 1월 11일 9시부터 1월 5일 18시까지로 바꿔 줘";
   const change = { summary: "찾음", settings: [{ id: "activity.period", value: "시작 ~ 마감", current: "없음" }] };
   const asked = await make(turn(first), says("<<<TELL>>>\n마감이 시작보다 빠릅니다. 어느 날짜가 맞나요?"), tools({ find_settings: change }));
   expect(asked.text).toBe(`마감이 시작보다 빠릅니다. 어느 날짜가 맞나요? ${QUICK_ASK_TAIL}`);
   const next = turn("아 마감 잘못 썼다. 1월 15일 오후 6시야.", { history: [{ role: "user", content: first }, { role: "assistant", content: asked.text }] });
   expect(names(next)).toContain("change_setting");
   expect(findQuick({ prepared: next }).message).toContain("1월 11일 9시");
+});
+
+test("시작이 마감보다 늦은 기간은 모델을 부르지 않고 바로 되묻는다. 답한 말이면 다시 묻지 않는다(#4107)", async () => {
+  const said = "2학년 과학 보드의 「기말고사 대비 학습 계획 설문」 활동 기간을 시작 2027년 1월 10일 오전 9시, 마감 2027년 1월 5일 오후 6시로 바꿔 줘.";
+  const reply = says("<<<PASS>>>");
+  const asked = await make(turn(said), reply);
+  expect(reply.seen).toHaveLength(0);
+  expect(asked.text).toBe(`마감(1월 5일)이 시작(1월 10일)보다 앞이라 그대로 바꿀 수 없습니다. 맞는 날짜를 ${QUICK_ASK_TAIL}`);
+  const found = { summary: "찾음", settings: [{ id: "activity.period", value: "시작 ~ 마감", current: "없음" }] };
+  const swap = { tool: "change_setting", args: { setting: "activity.period", value: "2027-01-05 18:00 ~ 2027-01-10 09:00" } };
+  const next = turn("아 둘을 서로 바꿔 적었네. 바꿔서 해 줘", { history: [{ role: "user", content: said }, { role: "assistant", content: asked.text }] });
+  expect((await make(next, says(card(swap)), tools({ find_settings: found }))).confirmation).toBeTruthy();
 });
 
 test("일정을 넣는 말은 한 번 불러 바로 카드를 낸다. 말하지 않은 끝 시각을 밝힌다", async () => {
