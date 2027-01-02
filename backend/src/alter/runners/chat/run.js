@@ -33,7 +33,6 @@ import { findGrading, gradeNow } from "./gradeDelegate.js";
 import { addUsage } from "../../core/usage.js";
 import { loadSchoolSheet } from "../../tools/lib/schoolSheet.js";
 import { PANEL_WORDS } from "../../core/panelWords.js";
-import { namesGoogle } from "../../routing/rules/googleAsk.js";
 import { deepComplete, defaultComplete, planTurn } from "./planTurn.js";
 import { findRecord, writeRecord } from "./recordDelegate.js";
 import { openBoard, openScreen } from "./boardOpen.js";
@@ -161,20 +160,18 @@ export const runChatAgent = (args = {}) =>
     // 규칙이 짚은 초안 스킬을 이 화면에서 쓸 수 없으면 짚지 않은 말과 같다. 「공지 하나 써 줘」·「회의록 써 줘」가 문서 편집 화면의 스킬로 읽혀 문서 스킬도 고치기 스킬도 건너뛰고 에이전트로 갔다(mixV5 vs-v24 14.6 Alt).
     const free = !matched || (ruled && !intent) || matched === "form-response-draft" || matched === "assessment-grade" || Boolean(dispatched?.byDoc);
     const dropLost = (lost) => dropCard(prepared.ctx?.academyId, lost.confirmation?.id);
-    const cheap = plain && free ? args.planComplete || defaultComplete(prepared.provider) : null;
-    // 구글 캘린더·드라이브는 에이전트만 읽는다. 쓰는 법을 묻는 말(「구글 캘린더는 어디서 연결해?」)만 안내 스킬이 그대로 답한다.
-    const small = namesGoogle(message) ? null : cheap;
+    const small = plain && free ? args.planComplete || defaultComplete(prepared.provider) : null;
     // 일정·알림·설정은 그 자리에서 확인 카드 한 장으로 끝낸다(quickDelegate.js). 챗봇은 이 스킬만 돌려 보고, 맡지 않으면 「에이전트로」를 묻는다.
     const onlyReads = prepared.ctx?.pageContext?.quickOnly === "read"; // 챗봇이 이미 받아 보고 넘긴 말(routes/alterTurnSkill.js chatOrRead)
     const quick = small && !onlyReads && !tellsDocCells(prepared) ? findQuick({ prepared, skillGate: turned.skillGate }) : null;
     const quickly = quick ? await makeQuickCard({ prepared, skillGate: turned.skillGate, complete: small, quick }).catch(() => null) : null;
     if (quickly?.text) return { ...idleResult(quickly.text, { ...quickly, toolSteps: 1 }), model: String(prepared.provider?.model || "") };
     // 쓰는 법과 화면 자리를 묻는 말은 안내를 읽고 답한다(guideDelegate.js). 챗봇이 받은 「○○ 화면 열어 줘」도 여기서 끝난다.
-    const asked = cheap && !onlyReads ? findGuide({ prepared, skillGate: turned.skillGate }) : null;
+    const asked = small && !onlyReads ? findGuide({ prepared, skillGate: turned.skillGate }) : null;
     let guideUsage = quickly?.usage || null;
     const byGuide = async () => {
       prepared.onEvent?.("step", { message: PANEL_WORDS.stepMessage.writingAnswer.ko });
-      const out = await answerFromGuide({ prepared, skillGate: turned.skillGate, complete: cheap, guide: asked }).catch(() => null);
+      const out = await answerFromGuide({ prepared, skillGate: turned.skillGate, complete: small, guide: asked }).catch(() => null);
       if (out?.text) return { ...idleResult(out.text, { ...out, toolSteps: 1 }), model: String(prepared.provider?.model || "") };
       guideUsage = addUsage(guideUsage, out?.usage);
       return null;

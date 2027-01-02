@@ -11,7 +11,6 @@ import { evaluationTermReads } from "../tools/lib/schoolVocabulary.js";
 import { asksAboutScreen } from "../core/turnImages.js";
 import { asksToGrade } from "../routing/rules/grading.js";
 import { asksDayAdvice, asksDayView } from "../routing/rules/dayAsk.js";
-import { namesGoogle } from "../routing/rules/googleAsk.js";
 import { boundaryFor } from "../core/boundaries.js";
 import { particle } from "../core/particle.js";
 import { quotedNames } from "../core/quotedName.js";
@@ -78,8 +77,6 @@ const RULES = [
     test: (text, { given }) =>
       (asksDayAdvice(text, { given }) || asksDayView(text)) &&
       !quotedNames(text).length &&
-      // 구글 캘린더를 짚은 말의 답은 하루 정리(Altsis 일정)에 없다.
-      !namesGoogle(text) &&
       !/(일정|회의|수업)\s*(을|를)?\s*(밀어|미뤄|옮겨)/.test(text),
     tool: "get_my_day",
     why: "그날·그 주의 내 수업·일정·할 일을 묻거나 무엇부터 할지 묻는 말이라 하루 정리로 일정·할 일·다가오는 수업을 함께 봐야 합니다(수업 수·요일은 그 결과대로)",

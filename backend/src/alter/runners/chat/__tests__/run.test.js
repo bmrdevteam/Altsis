@@ -411,24 +411,3 @@ test.each(["공지 하나 써 줘. 내일 급식실 공사로 도시락을 가�
   expect(asked[0]).toContain(message.startsWith("공지") ? "「안내문」" : "「회의록」");
   spy.mockRestore();
 });
-
-describe("구글 캘린더·드라이브를 짚은 말", () => {
-  const ask = async (message) => {
-    const small = [];
-    const out = await runChatAgent({
-      ...teacher,
-      message,
-      planComplete: async ({ system }) => (small.push(system), { text: "<<<PASS>>>", usage: usage(1) }),
-      generate: async () => ({ text: "에이전트가 답했습니다.", toolCalls: [], usage: usage(1) }),
-    });
-    return { out, small };
-  };
-
-  test("Altsis 자료만 읽는 작은 스킬이 먼저 받지 않고 에이전트가 답한다", async () => {
-    for (const message of ["다음 주 월요일 내 구글 캘린더 일정 알려 줘", "구글 드라이브에서 고른 학사일정(2027) 파일을 읽고 3월 주요 일정을 세 줄로 요약해 줘"]) {
-      const { out, small } = await ask(message);
-      expect(out.text).toContain("에이전트가 답했습니다.");
-      expect(small).toEqual([]);
-    }
-  });
-});

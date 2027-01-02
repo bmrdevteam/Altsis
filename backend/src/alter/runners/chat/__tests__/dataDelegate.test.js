@@ -220,3 +220,10 @@ test("답에 쓴 칸이 글자 수 한도를 넘으면 한 번 다시 쓰고, �
   expect(out.text).toContain("### 신청 사유 (55자)");
   expect(out.text).toContain("「신청 사유」 칸은 55자로, 말씀하신 50자를 넘습니다");
 });
+
+test("구글 드라이브에 둔 파일을 읽어야 하는 일은 첨부가 없다고 답하지 말고 넘기라고 알린다", async () => {
+  const { seen, complete } = says("<<<PASS>>>");
+  const out = await workOnData({ prepared: turn("구글 드라이브에서 고른 학사일정(2027) 파일을 읽고 3월 일정을 세 줄로 요약해 줘"), complete, data: { files: [] } });
+  expect(out.why).toBe("pass");
+  expect(seen[0].system).toContain("교사가 구글 캘린더나 구글 드라이브에 둔 일정과 파일을 읽어야 하는 일");
+});
