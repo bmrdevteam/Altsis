@@ -65,12 +65,9 @@ const promoteLegacyGeneralRoom = async (academyId, boardId) => {
  * 보드의 전체 채팅방을 조회하거나, 없으면 생성
  */
 export const getOrCreateBoardChatRoom = async (academyId, board) => {
-  let room = await ChatRoom(academyId).findOne({
-    type: "board",
-    board: board._id,
-    isActive: true,
-    isGeneral: true,
-  });
+  const findGeneral = () =>
+    ChatRoom(academyId).findOne({ type: "board", board: board._id, isActive: true, isGeneral: true });
+  let room = await findGeneral();
 
   if (room) return room;
 
@@ -90,6 +87,10 @@ export const getOrCreateBoardChatRoom = async (academyId, board) => {
     creatorId: board.creatorId,
     creatorName: board.creatorName,
     participants,
+  }).catch((err) => {
+    // 처음 여는 요청이 겹쳐 다른 쪽이 먼저 만들었다: 그 방을 쓴다
+    if (err?.code === 11000) return findGeneral();
+    throw err;
   });
 
   return room;
