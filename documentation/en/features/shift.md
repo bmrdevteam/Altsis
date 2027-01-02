@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-b0bf338d4169a1b7 -->
+<!-- guide-source-ko: sha256-66ead43aa02b7930 -->
 # Work together
 
 ## Activities and sign-ups <!-- activity board -->
@@ -81,6 +81,7 @@ So nobody has to wonder which file is the latest, open and edit right on the scr
 - Docs have a table of contents, footnotes, page breaks, and paper settings.
 - Sheets have formulas, charts, filters, and conditional colors, and download as Excel.
 - Slides have a presenter view with notes and download as PowerPoint. Alter can write what to say for each slide in the notes.
+- Record your slides and voice as a video while you present.
 - Hangul files open just as they look and save in the same format.
 - Write by voice in documents and Hangul, and turn a meeting, a counseling talk, or a class into notes.
 - Web pages can have several pages and are published at a short address.

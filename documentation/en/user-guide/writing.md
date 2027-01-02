@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-4f227b9e395d9ef2 -->
+<!-- guide-source-ko: sha256-534c75eb61c9873d -->
 # Writing posts and documents
 
 In a board's “Docs” tab, you write notices, budgets, and slides, and everyone reads them in the same place. Nobody has to send files back and forth by email, because you all look at the same page. Choose one of five types: document, sheet, slides, Hangul, or web page.
@@ -145,6 +145,8 @@ If an Excel file you open has things a sheet cannot handle, such as pivot tables
 ## Make slides and present them
 
 To make slides, choose “Slides” when you start a new document. Press “Present”, and they fill the screen. Write what you want to say in “Speaker notes” in the “View” tab. Once you have started, open “Presenter view” to see the current slide, the next slide, and your notes in a separate window. The slides leave full screen at that point, so move them to the big screen and press “Full screen”. Phones do not have Presenter view. You can also ask Alter to write what to say on each slide in the notes. The notes are saved in the file, so anyone you give the file to can read them.
+
+To keep a video of your talk, press “Record” at the top right, choose “Microphone” and “Camera”, and press “Start”. The video has your slides and your voice. Your face appears small in a corner only when the camera is on. Other windows and notifications are never recorded. Press “Pause” for a break and “Finish” when you are done. Then watch the video and save it to My drive or download it. Drive takes files up to 50 MB, which is about 10 minutes. Download longer videos instead. The microphone also picks up voices around you, so tell students before you record.
 
 - **Chart**: Choose a type under “Chart” in “Insert” and enter the data. To change it, select the chart and press “Edit data”.
 - **Moving between slides**: Press a slide in the slide list on the left and move with the up and down arrow keys. Press Delete to delete that slide.
