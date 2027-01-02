@@ -31,7 +31,7 @@ Press a group's title to go to its screen. Your choices stay only in this browse
 
 ## What appears in Goals
 
-The items in “Goals” depend on your role. Only teachers have “Courses opened” and “Courses taught”. A student’s credits are under “Enrollment”.
+The items in “Goals” depend on your role. Only teachers have “Courses opened” and “Courses taught”. A student's credits are under “Enrollment”.
 
 | Group | Items | Good to know |
 |---|---|---|

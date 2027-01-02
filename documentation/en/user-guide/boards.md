@@ -204,7 +204,7 @@ If it is a “This season only” board, check that the person is registered in 
 
 Yes, if they are registered at the school. Choose them from the “Parents” group in the member list. The screens parents see are covered in [What parents see](parent.md).
 
-In the member list, parents see only school staff and themselves. If parents on a board need to know one another’s names, turn on “Show the member list to parents” under “Members” in “Manage board”. Login IDs stay hidden even then. The names of people who write posts, comments and chat messages are shown either way.
+In the member list, parents see only school staff and themselves. If parents on a board need to know one another's names, turn on “Show the member list to parents” under “Members” in “Manage board”. IDs stay hidden even then. The names of people who write posts, comments and chat messages are shown either way.
 
 ### How do I remove someone from a board?
 

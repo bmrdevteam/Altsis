@@ -61,7 +61,7 @@ In a board approval, you can approve without a word. When you reject, you write 
 
 If you press “Reject” without a comment, you see “Enter a reason for rejecting.” and it goes no further. Your comment stays in “Approval progress” with your name.
 
-A rejected document is not edited and sent back up. You submit a new one. In the board’s activity list, the card is marked “Rejected”. Press the card to open your response, then press “Reuse” to carry over what you wrote, and change only what needs changing. This works even in an activity you submit only once, as long as it is still open. The rejected document stays as a record. The approval starts again from the beginning.
+A rejected document is not edited and sent back up. You submit a new one. In the board's activity list, the card is marked “Rejected”. Press the card to open your response, then press “Reuse” to carry over what you wrote, and change only what needs changing. This works even in an activity you submit only once, as long as it is still open. The rejected document stays as a record. The approval starts again from the beginning.
 
 ### Cancel an approval
 
