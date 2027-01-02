@@ -101,7 +101,7 @@ Do this only when a lot went wrong at once and there is no other way. The more u
 1. Ask everyone to stop saving for a while. Anything written during the restore is lost.
 2. Back up the current state once more and download it. This is the place you come back to if the restore goes wrong.
 3. Tell the person who runs the server, and ask how recent the latest full server backup is.
-4. In **Academy admin › Backup & restore**, press “Restore” and pick the type under “Choose model”. At first it is always set to schools (Schools).
+4. In **Academy admin › Backup & restore**, press “Restore” and pick the type under “Choose model”. At first it is always set to schools.
 5. Press “Choose file” and pick the file for that type. If the file still has its original name, the type sets itself. Read the file name and the number next to it.
 6. Press “+ Restore”, read what will change, and press “OK”. When it ends, open a few people's data on the screen and check.
 
