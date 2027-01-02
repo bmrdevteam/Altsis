@@ -161,3 +161,51 @@ test("한 번만 내는 활동이라도 반려되면 새로 낼 수 있고, 반�
   expect((await submit(made, people.vice)).status).toBe(403);
   expect((await draft()).status).toBe(409);
 });
+
+describe("반려되면 잡고 있던 자리를 비운다", () => {
+  const seatForm = async (mode) => {
+    const made = await makeForm({ approverRange: "school", allowMultipleResponses: true });
+    Object.assign(made.form.fields[0], { type: "select", options: ["1교시"], duplicateCheck: { enabled: true, mode, allowedCount: 1 } });
+    made.form.markModified("fields");
+    await made.form.save();
+    if (mode === "preRegistration") await AltSheetRow(EVAL_ACADEMY).create({ sheet: made.form.sheet, form: made.form._id, board: board._id, _respondent: null, data: { [made.text._id]: "1교시" } });
+    const take = (user = people.kid) =>
+      call(rows.create, user, {
+        body: { form: String(made.form._id), data: { [made.text._id]: "1교시", [made.field._id]: { version: 2, steps: [{ order: 0, label: "교감", mode: "pick", approver: { user: String(people.vice._id), userId: "vice", userName: people.vice.userName } }] } } },
+      });
+    const reject = (row) => call(rows.update, people.vice, { params: { _id: row }, body: { data: { [made.field._id]: { status: "rejected", reason: "다시" } } } });
+    const rejectMany = (row) => call(rows.bulkApprove, people.vice, { body: { form: String(made.form._id), status: "rejected", reason: "다시", items: [{ rowId: row, fieldId: String(made.field._id) }] } });
+    return { ...made, take, reject, rejectMany };
+  };
+  const idOf = (sent) => String(sent.body.row._id);
+
+  test.each([["free", "reject"], ["free", "rejectMany"]])("%s · %s: 반려된 사람도 다른 사람도 다시 잡을 수 있고, 한 자리에 한 명만 들어간다", async (mode, how) => {
+    const it = await seatForm(mode);
+    const first = idOf(await it.take());
+    expect((await it.take(people.owner)).status).toBe(409);
+    expect((await it[how](first)).status).toBe(200);
+    const seats = await call(rows.findAvailableOptions, people.kid, { query: { form: String(it.form._id), field: String(it.text._id) } });
+    expect(seats.body.left).toEqual({ "1교시": 1 });
+    const second = await it.take();
+    expect(second.status).toBe(200);
+    expect((await it.take(people.owner)).status).toBe(409);
+    // 반려된 기록을 지워도 새로 잡은 자리까지 풀리지 않는다
+    expect((await call(rows.remove, people.owner, { params: { _id: first } })).status).toBe(200);
+    expect((await it.take(people.owner)).status).toBe(409);
+  });
+
+  test("미리 정한 자리: 반려된 기록은 남고 같은 자리의 빈 줄이 하나 생겨 다시 잡힌다", async () => {
+    const it = await seatForm("preRegistration");
+    const sent = await it.take();
+    const first = String((await AltSheetRow(EVAL_ACADEMY).findOne({ form: it.form._id, _respondent: people.kid._id }))._id);
+    expect(sent.status).toBe(200);
+    expect((await it.reject(first)).status).toBe(200);
+    const all = () => AltSheetRow(EVAL_ACADEMY).find({ form: it.form._id }).lean();
+    expect((await all()).map((row) => !!row._respondent).sort()).toEqual([false, true]);
+    expect((await it.take()).status).toBe(200);
+    expect(await all()).toHaveLength(2);
+    expect((await it.take(people.owner)).status).toBe(409);
+    expect((await call(rows.remove, people.owner, { params: { _id: first } })).status).toBe(200);
+    expect(await all()).toHaveLength(1);
+  });
+});
