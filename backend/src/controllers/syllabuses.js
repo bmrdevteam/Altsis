@@ -43,7 +43,7 @@ import { isSeasonTeacher, resolveSyllabusTeachers } from "../services/syllabusTe
 import { EvaluationBusyError, moveEvaluationToSubject } from "../services/evaluationStore.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import { deleteSyllabus } from "../services/syllabusDelete.js";
-import { resolveFormEvaluation } from "../utils/evaluationForm.js";
+import { formEvaluationForRegistration } from "../services/evaluationAccess.js";
 import _ from "lodash";
 import { fail } from "../messages/sentences.js";
 
@@ -53,16 +53,6 @@ const isFullyConfirmed = (syllabus) =>
 
 const canWriteEvaluation = (registration, user, schoolRef) =>
   !!registration?.permissionEvaluationV2 || isSchoolManager(user, schoolRef);
-
-const formEvaluationForRegistration = async (academyId, registration) => {
-  const own = registration?.formEvaluation;
-  if (Array.isArray(own) && own.length > 0) return own;
-  const season = await Season(academyId)
-    .findById(registration.season)
-    .select("formEvaluation")
-    .lean();
-  return resolveFormEvaluation(own, season?.formEvaluation);
-};
 
 const isClassroomAvailable = async (
   academyId,
@@ -819,6 +809,7 @@ export const updateSubject = async (req, res) => {
 
     const enrollments = await Enrollment(user.academyId).find({ syllabus: syllabus._id });
     const { subject } = req.body;
+    const items = await formEvaluationForRegistration(user.academyId, registration);
 
     // 수강을 먼저 바꾼다. 중간에 실패하면 수업의 교과목이 그대로라 다시 저장할 수 있다.
     const changes = [];
@@ -827,7 +818,7 @@ export const updateSubject = async (req, res) => {
         academyId: user.academyId,
         enrollment,
         subject,
-        items: registration.formEvaluation,
+        items,
       });
       if (change.labels.length > 0) {
         changes.push({

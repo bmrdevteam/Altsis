@@ -18,6 +18,12 @@ const sameId = (a, b) => String(a) === String(b);
 const seasonForm = async (academyId, seasonId) =>
   (await Season(academyId).findById(seasonId).select("formEvaluation").lean())?.formEvaluation;
 
+/** 이 등록으로 쓰는 평가 항목. 등록에 복사해 둔 것이 비어 있으면(학기와 맞추기 전) 학기 양식을 읽는다. */
+export const formEvaluationForRegistration = async (academyId, registration) => {
+  const own = registration?.formEvaluation;
+  return own?.length ? own : resolveFormEvaluation([], await seasonForm(academyId, registration?.season));
+};
+
 /**
  * 이 사람이 이 수강에서 쓸 수 있는 평가 항목.
  * 담당 교사와 학교 관리자는 교사 항목을, 학생 본인은 학생 항목을 쓴다. 평가 기간(권한)이 닫혀 있으면
@@ -40,9 +46,7 @@ export const editableEvaluationItems = async (user, enrollment) => {
     return { status: 403, message: PERMISSION_DENIED };
   }
 
-  const form = registration.formEvaluation?.length
-    ? registration.formEvaluation
-    : resolveFormEvaluation([], await seasonForm(academyId, enrollment.season));
+  const form = await formEvaluationForRegistration(academyId, registration);
   return {
     items: form.filter(
       (item) =>
