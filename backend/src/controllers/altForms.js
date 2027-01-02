@@ -13,6 +13,7 @@ import { boardRoster } from "../services/parentRoster.js";
 import { hasStartedExam, settleExpiredAttempts } from "../services/quizExam.js";
 import { settleExamSettings } from "../services/quizExamRules.js";
 import { fullCounterFormIds } from "../services/formCounterFull.js";
+import { rejectedFormIds } from "../services/rejectedForms.js";
 import crypto from "crypto";
 import { logger } from "../log/logger.js";
 import { AltForm, AltFormFavorite, AltSheet, AltSheetOpen, AltSheetRow, CalendarEvent } from "../models/index.js";
@@ -199,6 +200,8 @@ const enrichFormsWithListMeta = async (
     if (!myRowsByForm.has(fid)) myRowsByForm.set(fid, []);
     myRowsByForm.get(fid).push(row);
   }
+  const submittedIds = new Set([...myRowsByForm].filter(([, rows]) => splitSheetRows(rows).submittedRows.length).map(([id]) => id));
+  const rejectedForms = await rejectedFormIds(AltSheetRow(academyId), forms, userId, submittedIds);
 
   const appFormIds = forms
     .filter((form) => form.kind === "app")
@@ -235,6 +238,7 @@ const enrichFormsWithListMeta = async (
       ...formForViewer(plain, { canSeeFull: canSeeAnswers(plain), submitted: !isResponder(plain) || submittedRows.length > 0, now }),
       isFavorited: favoritedFormIds.has(id),
       mySubmitted: hasSubmittedForList(plain, submittedRows, zone),
+      myRejected: rejectedForms.has(id),
       counterFull: fullForms.has(id),
       myResponseCount: submittedRows.length,
       myDraftCount: draftRows.length,
