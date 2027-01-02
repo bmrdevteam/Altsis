@@ -19,6 +19,8 @@ export type AlterSseDone = {
   outcome?: import("./OutcomeLine").TTurnOutcome | null;
   /** 답과 함께 온 추천 글(빈 입력 칸에 보인다) */
   nextAsk?: string;
+  /** 이 답에 쓴 Alt(토큰 단위) */
+  altTokens?: number;
   draft?: any;
   review?: any;
   message?: string;

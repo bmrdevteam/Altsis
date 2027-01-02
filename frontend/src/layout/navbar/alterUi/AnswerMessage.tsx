@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import usePrefersReducedMotion from "hooks/usePrefersReducedMotion";
 import normalizeAlterMarkdown from "utils/normalizeAlterMarkdown";
 import { AlterMarkdown } from "./AlterAssistantBody";
+import { formatAlt, tokensToAlts } from "pages/admin/schools/tab/dashboardFormat";
 import AnswerSheet from "./AnswerSheet";
 import AnswerIcon from "./answerIcons";
 import { answerCardMeta, answerLayout, answerShape } from "./answerExport";
@@ -27,6 +28,8 @@ type Props = {
   /** 글 뒤에 놓을 것(원문 보기·상태 줄) */
   after?: ReactNode;
   time?: string;
+  /** 이 답에 쓴 Alt(토큰 단위). 시각 옆에 적는다. */
+  altTokens?: number;
   /** 「다시」: 같은 말로 한 번 더 묻는다. 마지막 답에만 있다. */
   onAgain?: () => void;
   /** 이 답에 딸린 카드들. 글과 단추 줄 사이에 놓인다. */
@@ -46,8 +49,9 @@ const WORTH_REVEALING = 40;
  * Alter의 답 하나. 글은 상자 없이 그대로 놓고, 웹 문서와 긴 문서는 카드로 놓는다(상자 속 상자를 두지 않는다).
  * 순서는 한 일(회색 한 줄) → 글 → 딸린 카드 → 복사·다시·⋯ 단추 줄이다.
  */
-const AnswerMessage = ({ content, mark, before, after, time, onAgain, children, arrived, onGrow }: Props) => {
+const AnswerMessage = ({ content, mark, before, after, time, altTokens, onAgain, children, arrived, onGrow }: Props) => {
   const bodyRef = useRef<HTMLDivElement>(null);
+  const stamp = [time, altTokens == null ? "" : `${formatAlt(tokensToAlts(altTokens))} Alt`].filter(Boolean).join(" · ");
   const [sheet, setSheet] = useState<"closed" | "open" | "print">("closed");
   const [selecting, setSelecting] = useState(false);
 
@@ -167,7 +171,7 @@ const AnswerMessage = ({ content, mark, before, after, time, onAgain, children, 
       {revealing ? null : children}
       {texts.length && !folded && !selecting && !revealing ? (
         <ActionRow label={i18n.t("alter:answer.name")} items={items}>
-          {time ? <span className={style.time}>{time}</span> : null}
+          {stamp ? <span className={style.time}>{stamp}</span> : null}
         </ActionRow>
       ) : null}
       {sheet !== "closed" ? (
