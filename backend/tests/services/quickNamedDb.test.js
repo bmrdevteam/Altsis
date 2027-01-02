@@ -1,8 +1,8 @@
 /** 이름을 부른 1:1 메시지: 받는 사람이 누구인지 코드가 먼저 찾아, 학부모 계정이면 바로 답하고 아니면 이름을 모델에 알린다(#4107). */
 import mongoose from "mongoose";
-import { EVAL_ACADEMY, startEvalMongo, stopEvalMongo } from "../../../eval/mongo.js";
-import { Registration, User } from "../../../../models/index.js";
-import { findQuick, makeQuickCard } from "../quickDelegate.js";
+import { EVAL_ACADEMY, startEvalMongo, stopEvalMongo } from "../../src/alter/eval/mongo.js";
+import { Registration, User } from "../../src/models/index.js";
+import { findQuick, makeQuickCard } from "../../src/alter/runners/chat/quickDelegate.js";
 
 const season = new mongoose.Types.ObjectId();
 let sender;
