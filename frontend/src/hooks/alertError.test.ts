@@ -1,7 +1,7 @@
 import { ALERT_ERROR } from "./useAPIv2";
 
-/** ALERT_ERROR(약 540곳에서 쓴다)의 한국어 화면 글은 글자 하나 달라지면 안 된다. 통로를 바꾸기 전 출력을 그대로 고정했다. */
-describe("ALERT_ERROR — 한국어 화면 출력 불변", () => {
+/** ALERT_ERROR(약 540곳에서 쓴다)의 한국어 화면 글 */
+describe("ALERT_ERROR — 한국어 화면", () => {
   let shown: string[];
   beforeEach(() => {
     shown = [];
@@ -28,12 +28,12 @@ describe("ALERT_ERROR — 한국어 화면 출력 불변", () => {
     );
   });
 
-  test("한국어 문장은 같은 꼴로 원문을 붙인다(code·params가 덧붙어도 같다)", () => {
-    const expected = "알 수 없는 에러가 발생했습니다.\n\nstatus: 500\nmessage: 서버 오류가 발생했습니다.";
+  test("서버가 보낸 한국어 문장은 그 문장만 보인다(code·params가 덧붙어도 같다)", () => {
+    const expected = "서버 오류가 발생했습니다.";
     expect(fire(500, { message: "서버 오류가 발생했습니다." })).toBe(expected);
     expect(fire(500, { message: "서버 오류가 발생했습니다.", code: "SERVER_ERROR" })).toBe(expected);
     expect(fire(400, { message: "파일 크기는 10MB를 초과할 수 없습니다.", code: "FILE_TOO_LARGE", params: { mb: 10 } })).toBe(
-      "알 수 없는 에러가 발생했습니다.\n\nstatus: 400\nmessage: 파일 크기는 10MB를 초과할 수 없습니다."
+      "파일 크기는 10MB를 초과할 수 없습니다."
     );
   });
 

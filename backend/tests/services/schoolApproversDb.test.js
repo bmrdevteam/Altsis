@@ -126,3 +126,17 @@ test("결재를 받던 중에 범위를 보드로 돌려도, 이미 받은 결�
   const body = { data: { [made.field._id]: { status: "approved", reason: "" } } };
   expect((await call(rows.update, people.vice, { params: { _id: rowId }, body })).status).toBe(200);
 });
+
+test("고정 단계에 승인자가 없으면 공개하지 못하고 비공개로는 저장된다. 정하면 공개된다", async () => {
+  const field = (approver) => ({ _id: oid(), label: "담임 승인", type: "approval", permission: "respondent", order: 0, approvalLine: { steps: [{ order: 0, label: "담임", mode: "fixed", approver }] } });
+  const make = (isDraft) => call(altForms.create, people.owner, { body: { board: String(board._id), title: "물품 신청", fields: [field()], isDraft } });
+  expect(await make(false)).toMatchObject({ status: 400, body: { message: "담임 승인: 고정 승인자가 설정되지 않았습니다." } });
+  const { status, body } = await make(true);
+  expect(status).toBe(200);
+
+  const save = (data) => call(altForms.update, people.owner, { params: { _id: body.form._id }, body: data });
+  expect((await save({ isDraft: false })).status).toBe(400);
+  expect((await AltForm(EVAL_ACADEMY).findById(body.form._id)).isDraft).toBe(true);
+  const { _id: user, userId, userName } = people.owner;
+  expect((await save({ fields: [field({ user: String(user), userId, userName })], isDraft: false })).status).toBe(200);
+});

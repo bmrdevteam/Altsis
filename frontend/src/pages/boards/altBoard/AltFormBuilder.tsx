@@ -38,6 +38,7 @@ import {
 } from "types/altForm";
 import {
   fieldTypeLabel,
+  labelAfterTypeChange,
   nextCanvasLabel,
   nextDepositLabel,
   nextFieldLabel,
@@ -99,7 +100,7 @@ import useWideScreen from "./output/useWideScreen";
 import useSchoolApprovers from "./useSchoolApprovers";
 import { editorOf, extraFilesOf, shownTypeOf, withoutEditor } from "./editorField/fieldEditor";
 import DepositSettings from "./deposit/DepositSettings";
-import { DEPOSIT_ICON, depositPatch, fieldKindIcon, fieldKindLabel, isDepositField } from "./deposit/depositAccount";
+import { depositPatch, fieldKindIcon, fieldKindLabel, isDepositField } from "./deposit/depositAccount";
 import FieldDocResources from "./FieldDocResources";
 import { TFormFileRef } from "./formFilePreview";
 import { defaultApprovalLine, defaultCirculation, getCirculationConfig, liftNestedCirculationFields } from "utils/approvalLine";
@@ -113,6 +114,7 @@ import ApprovalCirculationPicker, {
   approvalCandidatesForForm,
   circulationCandidatesForBoard,
 } from "./ApprovalCirculationPicker";
+import FieldAddToolbar from "./FieldAddToolbar";
 import FormIcon from "./FormIcon";
 import SettingsHint from "./SettingsHint";
 import FieldSignup from "./FieldSignup";
@@ -120,7 +122,6 @@ import { guardAfterTypeChange, signupBadgeOf, signupRuleOf } from "./signupRule"
 import {
   CONDITION_OPERATORS,
   FIELD_TYPE_GROUPS,
-  FIELD_TYPE_ICONS,
   SETTINGS_SECTIONS,
   SYSTEM_VARIABLES,
   TRubricTemplate,
@@ -1121,6 +1122,7 @@ const AltFormBuilder = ({
         "input[placeholder]"
       ) as HTMLInputElement | null;
       labelInput?.focus({ preventScroll: true });
+      labelInput?.select(); // 처음 들어 있는 종류 이름 뒤에 질문이 붙지 않게
     }, 50);
     return () => window.clearTimeout(scrollTimer);
   }, [activeFieldId, fields]);
@@ -2402,6 +2404,7 @@ const AltFormBuilder = ({
               nextType === "aiChat";
             updateField(index, {
               type: nextType,
+              label: isDepositField(field) ? field.label : labelAfterTypeChange(field, nextType, fields.filter((f) => f._id !== field._id).map((f) => f.label)),
               deposit: undefined,
               duplicateCheck: guardAfterTypeChange(field, nextType),
               validation: withoutEditor(field.validation),
@@ -2607,160 +2610,6 @@ const AltFormBuilder = ({
         </div>
       </div>
     </>
-  );
-
-  // ─── Floating toolbar (양식 탭에서 항상 표시) ───
-
-  const renderFloatingToolbar = () => (
-    <div className={style.fieldAddToolbar} data-field-toolbar>
-      <button
-        type="button"
-        className={`${style.toolbarBtn} ${style.toolbarBtnPrimary}`}
-        onMouseDown={(e) => e.preventDefault()}
-        onClick={() => addFieldOfType("text")}
-        title={t("builder.add.default")}
-        aria-label={t("builder.add.aria")}
-      >
-        <FormIcon name="add" size={22} />
-      </button>
-      <div className={style.toolbarDivider} />
-      <button
-        type="button"
-        className={style.toolbarBtn}
-        onMouseDown={(e) => e.preventDefault()}
-        onClick={() => addFieldOfType("text")}
-        title={t("fieldType.text")}
-      >
-        <FormIcon name="short_text" size={22} />
-      </button>
-      <button
-        type="button"
-        className={style.toolbarBtn}
-        onMouseDown={(e) => e.preventDefault()}
-        onClick={() => addFieldOfType("textarea")}
-        title={t("fieldType.textarea")}
-      >
-        <FormIcon name="notes" size={22} />
-      </button>
-      <div className={style.toolbarDivider} />
-      <button
-        type="button"
-        className={style.toolbarBtn}
-        onMouseDown={(e) => e.preventDefault()}
-        onClick={() => addFieldOfType("radio")}
-        title={t("fieldType.radio")}
-      >
-        <FormIcon name="radio_button_checked" size={22} />
-      </button>
-      <button
-        type="button"
-        className={style.toolbarBtn}
-        onMouseDown={(e) => e.preventDefault()}
-        onClick={() => addFieldOfType("multiSelect")}
-        title={t("fieldType.multiSelect")}
-      >
-        <FormIcon name="check_box" size={22} />
-      </button>
-      <button
-        type="button"
-        className={style.toolbarBtn}
-        onMouseDown={(e) => e.preventDefault()}
-        onClick={() => addFieldOfType("select")}
-        title={t("fieldType.select")}
-      >
-        <FormIcon name="arrow_drop_down_circle" size={22} />
-      </button>
-      <div className={style.toolbarDivider} />
-      <button
-        type="button"
-        className={style.toolbarBtn}
-        onMouseDown={(e) => e.preventDefault()}
-        onClick={() => addFieldOfType("content")}
-        title={t("fieldType.content")}
-      >
-        <FormIcon name="article" size={22} />
-      </button>
-      <button
-        type="button"
-        className={style.toolbarBtn}
-        onMouseDown={(e) => e.preventDefault()}
-        onClick={() => addFieldOfType("docResponse")}
-        title={t("fieldType.docResponse")}
-      >
-        <FormIcon name="edit_note" size={22} />
-      </button>
-      {canAddAiChat && (
-        <button
-          type="button"
-          className={style.toolbarBtn}
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={() => addFieldOfType("aiChat")}
-          title={t("fieldType.aiChat")}
-        >
-          <FormIcon name="smart_toy" size={22} />
-        </button>
-      )}
-      <button
-        type="button"
-        className={style.toolbarBtn}
-        onMouseDown={(e) => e.preventDefault()}
-        onClick={addCanvasField}
-        title={t("builder.canvas")}
-        aria-label={t("builder.canvas")}
-      >
-        <FormIcon name="code_blocks" size={22} />
-      </button>
-      <button
-        type="button"
-        className={style.toolbarBtn}
-        onMouseDown={(e) => e.preventDefault()}
-        onClick={() => addFieldOfType("date")}
-        title={t("fieldType.date")}
-      >
-        <FormIcon name="calendar_today" size={22} />
-      </button>
-      <div className={style.toolbarDivider} />
-      <button
-        type="button"
-        className={style.toolbarBtn}
-        onMouseDown={(e) => e.preventDefault()}
-        onClick={() => addFieldOfType("signature")}
-        title={t("fieldType.signature")}
-        aria-label={t("fieldType.signature")}
-      >
-        <FormIcon name="signature" size={22} />
-      </button>
-      <button
-        type="button"
-        className={style.toolbarBtn}
-        onMouseDown={(e) => e.preventDefault()}
-        onClick={() => addFieldOfType("drawing")}
-        title={t("fieldType.drawing")}
-        aria-label={t("fieldType.drawing")}
-      >
-        <FormIcon name="draw" size={22} />
-      </button>
-      <button
-        type="button"
-        className={style.toolbarBtn}
-        onMouseDown={(e) => e.preventDefault()}
-        onClick={() => addFieldOfType("location")}
-        title={t("builder.add.location")}
-        aria-label={t("builder.add.location")}
-      >
-        <FormIcon name="location_on" size={22} />
-      </button>
-      <button
-        type="button"
-        className={style.toolbarBtn}
-        onMouseDown={(e) => e.preventDefault()}
-        onClick={addDepositField}
-        title={t("deposit.label")}
-        aria-label={t("deposit.label")}
-      >
-        <FormIcon name={DEPOSIT_ICON} size={22} />
-      </button>
-    </div>
   );
 
   // ─── Main render ───
@@ -4282,7 +4131,7 @@ const AltFormBuilder = ({
                 );
               })}
             </div>
-            {renderFloatingToolbar()}
+            <FieldAddToolbar canAddAiChat={canAddAiChat} onAdd={addFieldOfType} onAddCanvas={addCanvasField} onAddDeposit={addDepositField} />
           </div>
         )}
       </div>

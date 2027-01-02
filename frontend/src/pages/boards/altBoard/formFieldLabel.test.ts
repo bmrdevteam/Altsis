@@ -1,8 +1,7 @@
 import {
   nextCanvasLabel,
   nextFieldLabel,
-  fieldTypeLabel,
-} from "./formFieldLabel";
+  fieldTypeLabel, labelAfterTypeChange } from "./formFieldLabel";
 
 describe("nextFieldLabel", () => {
   test("uses the type label when unused", () => {
@@ -38,4 +37,10 @@ describe("nextCanvasLabel", () => {
     expect(nextCanvasLabel([])).toBe("캔버스");
     expect(nextCanvasLabel(["캔버스"])).toBe("캔버스 2");
   });
+});
+
+test("종류를 바꾸면 손대지 않은 기본 이름만 새 종류의 이름이 된다", () => {
+  expect(labelAfterTypeChange({ type: "text", label: "단답형 2" }, "approval", ["단답형"])).toBe("승인");
+  expect(labelAfterTypeChange({ type: "text", label: "" }, "approval", ["승인"])).toBe("승인 2");
+  expect(labelAfterTypeChange({ type: "text", label: "책 이름" }, "textarea", [])).toBe("책 이름");
 });
