@@ -132,6 +132,21 @@
   }
 }
 
+.locale {
+  flex: none;
+  min-height: 36px;
+  padding: 6px 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: var(--small);
+  font-weight: 620;
+
+  &:hover {
+    color: var(--brand);
+  }
+}
+
 .login {
   flex: none;
   padding: 9px 16px;
@@ -394,7 +409,11 @@
     padding-bottom: 0;
   }
 
-  .login {
+  .locale {
+    margin-left: auto;
+  }
+
+  .brand + .menu + .login {
     margin-left: auto;
   }
 

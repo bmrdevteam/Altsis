@@ -2,7 +2,7 @@
 import { GUIDE_DOC_QUERY, guideBaseFromPathname, guideHref } from "pages/guide/guidePath";
 import { TDocLink } from "./guideSections";
 
-export const ALTSIS_PAGES = ["features", "learn", "news", "start"] as const;
+export const ALTSIS_PAGES = ["features", "learn", "templates", "news", "start"] as const;
 export type TAltsisPage = (typeof ALTSIS_PAGES)[number];
 
 /** Altsis 페이지의 첫 주소 */

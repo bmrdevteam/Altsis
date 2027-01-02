@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-733178d37d72af76 -->
+<!-- guide-source-ko: sha256-74ec084e73299d16 -->
 # Work together
 
 ## Activities and sign-ups <!-- activity board -->
@@ -177,5 +177,6 @@ Start schools, forms, boards, activities, and documents from something ready-mad
 **Good to know**
 
 - Changing what you made from a template does not change the template.
+- You can browse every built-in template under "Templates" on this site without signing in.
 
 Lessons: [Start from a template](../learn/forms.md#starter), [Create a school](../learn/open.md#school)

@@ -337,7 +337,8 @@ $line: 1px solid var(--border-default-color);
   }
 }
 
-.board {
+// 소개 페이지는 글의 여백을 모두 지우고 시작한다. 두 번 적어 그보다 앞선다
+.board.board {
   .cover {
     height: 72px;
   }

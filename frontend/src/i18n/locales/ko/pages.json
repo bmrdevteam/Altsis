@@ -399,6 +399,7 @@
     "failed": "페이지를 열지 못했습니다. 다시 시도해 주세요.",
     "all": "모두",
     "byKey": "키로 고르기",
+    "otherLanguage": "English",
     "path": "가는 길",
     "notes": "알아 두기",
     "book": {
@@ -447,6 +448,24 @@
       "previous": "이전",
       "next": "다음",
       "again": "처음부터"
+    },
+    "templates": {
+      "name": "템플릿",
+      "title": "학교 서류,\n펼쳐 보고\n골라 쓰기",
+      "chapters": "갈래",
+      "chapter": {
+        "class": "학급",
+        "family": "학부모",
+        "lesson": "수업",
+        "office": "행정",
+        "safety": "안전",
+        "admission": "입학·채용",
+        "record": "기록·증명서"
+      },
+      "use": "사용하기",
+      "previous": "앞 템플릿",
+      "next": "다음 템플릿",
+      "none": "찾는 템플릿이 없습니다. 다른 말로 찾아보세요."
     },
     "news": {
       "name": "새 소식",

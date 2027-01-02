@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-29ea76a8eb9ca566 -->
+<!-- guide-source-ko: sha256-0a0c99204dd7172e -->
 # Start from a template
 
 You do not have to draw your timetable, syllabus, and report card on a blank page. Take a ready-made form from the templates and adjust it to fit your school. When one of your own forms turns out well, you can save it as a template and share it.
@@ -146,7 +146,7 @@ Timetables and syllabuses work just as well after you move them as form files. B
 
 ### There is nothing under “Browse”.
 
-If your school installed Altsis on its own server, it starts out empty. The owner presses “Default templates” in **Owner › Public templates** and adds them. That fills in timetables, syllabuses, and packs.
+If your school installed Altsis on its own server, it starts out empty. The owner presses “Default templates” in **Owner › Public templates** and adds them. That fills in timetables, syllabuses, and packs. “Templates” on the Altsis site shows them even if you have not added them, but its “Use template” button appears only for the ones you added.
 
 ### I pressed “Apply”, but I only see “Open” and the window does not close.
 
