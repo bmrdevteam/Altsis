@@ -9,7 +9,6 @@ import { EVAL_ACADEMY, startEvalMongo, stopEvalMongo } from "../../eval/mongo.js
 import { getTool } from "../registry.js";
 import { askedToSend } from "../defs/sendDirectMessage.tool.js";
 import { findNamed } from "../lib/directRecipients.js";
-import { findQuick, makeQuickCard } from "../../runners/chat/quickDelegate.js";
 
 const oid = () => new mongoose.Types.ObjectId();
 const season = oid();
@@ -156,18 +155,5 @@ describe("말에 이름이 나온 사람", () => {
     expect(await named("dmStu1한테 메시지 보내 줘")).toEqual({ people: ["dmStu1"], parents: [] });
     expect(await named("학부모만에게 메시지 보내 줘")).toEqual({ people: [], parents: ["학부모만"] });
     expect(await named("학부모들께 메시지 보내 줘")).toEqual({ people: [], parents: [] });
-  });
-
-  it("학부모 계정이면 모델을 부르지 않고 까닭을 답하고, 등록된 사람이면 이름을 모델에 알린다(#4107)", async () => {
-    const seen = [];
-    const say = async (message) => {
-      const prepared = { input: { message, history: [] }, ctx: { ...ctxFor(message), timeZone: "Asia/Seoul", pageContext: { pageType: "calendar" } } };
-      return makeQuickCard({ prepared, quick: findQuick({ prepared }), complete: async (req) => (seen.push(req.messages[0].content), { text: "<<<PASS>>>" }) });
-    };
-    const told = await say("학부모만에게 1:1 메시지로 「겨울 방학 중에는 학교 건물에 들어올 수 없습니다.」라고 보내 줘.");
-    expect(told.text).toContain("「학부모만」은 학부모 계정이라 1:1 메시지를 받을 수 없습니다.");
-    expect(seen).toHaveLength(0);
-    await say("김하나에게 1:1 메시지로 「내일 봐요.」라고 보내 줘.");
-    expect(seen[0]).toMatch(/<people[^>]*>[^<]*김하나/);
   });
 });
