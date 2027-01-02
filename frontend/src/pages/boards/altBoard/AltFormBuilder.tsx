@@ -91,6 +91,8 @@ import FilePreviewModal from "./FilePreviewModal";
 import MemberInvitePicker from "./MemberInvitePicker";
 import EditorFieldSettings from "./editorField/EditorFieldSettings";
 import OutputEditor from "./output/OutputEditor";
+import outputStyle from "./output/output.module.scss";
+import { isAnswerSheet } from "utils/activityOutput/marks";
 import OutputSetting from "./output/OutputSetting";
 import type { TNextActivity } from "types/activityLink";
 import { CalcSettings, PeopleSettings, TableSettings } from "./answers/FieldAnswerSettings";
@@ -1717,6 +1719,7 @@ const AltFormBuilder = ({
     }
     const answerSettings = { field, fields, onChange: (validation: TAltFormField["validation"]) => updateField(fieldIndex, { validation }) };
     if (editorOf(field)) {
+      const isSheet = !!output && isAnswerSheet(output.content, fields);
       return (
         <EditorFieldSettings
           field={field}
@@ -1725,11 +1728,12 @@ const AltFormBuilder = ({
             addFieldAtIndex(fieldIndex + 1, "docResponse", (type, existing) => ({ ...createEmptyField(type, existing), ...patch }))
           }
           documentTemplate={
-            <>
+            <div className={isSheet ? outputStyle.sheet : undefined}>
               <div style={{ fontSize: "12px", color: "var(--text-color-2)", marginBottom: "8px" }}>
                 <Trans t={t} i18nKey="builder.doc.responseHint" components={{ c: <code /> }} />
               </div>
               <MarkdownEditor
+                pageViewDefault={isSheet}
                 value={field.content ?? ""}
                 onChange={(md) => updateField(fieldIndex, { content: md })}
                 placeholder={t("builder.doc.responsePlaceholder")}
@@ -1737,7 +1741,7 @@ const AltFormBuilder = ({
                 onImageUpload={source ? undefined : handleEditorImageUpload}
               />
               <TableSettings {...answerSettings} />
-            </>
+            </div>
           }
           resources={renderDocResources(fieldIndex)}
         />
