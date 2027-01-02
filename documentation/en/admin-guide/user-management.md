@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-b97fce8425cdba0d -->
+<!-- guide-source-ko: sha256-35e474323ddd3ed2 -->
 # User management
 
 This is where you create and look after the accounts of teachers, students, and parents. Move the list you already have into the Excel template, and you can register hundreds of people at once. You will also find how to link parents to their children, set a new password for someone who forgot theirs, and deactivate people who have left.
@@ -84,7 +84,7 @@ Everyone in one file goes into the same school, so keep separate files for a mid
 
 You do not need to open Excel for one student who transfers in partway through the season. In **Academy admin › Users**, press “Add” and choose “+ Create one user”.
 
-1. Under “Schools”, choose a school and press “Register” next to it. The person is in only when the school shows in the table below.
+1. Choose a school under “Schools” and it goes into the table below. If there is only one school, it is already there.
 2. Choose the “Role”, which here means the account level. Teachers and students are “Member”, and parents are “Parent”.
 3. Enter an ID, a name, and a password. The rules are the same as in Excel.
 4. Press “Create”. That person's window opens next.

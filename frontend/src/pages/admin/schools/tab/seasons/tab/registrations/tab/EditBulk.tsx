@@ -56,10 +56,8 @@ type Props = {
 
 function Basic(props: Props) {
   const { RegistrationAPI } = useAPIv2();
-  const [role, setRole] = useState<TRegistrationRole>(
-    props.selectedRegistrationList[0]?.role ?? "student"
-  );
   /* undefined는 건드리지 않음(줄마다 지금 값을 둔다), null은 비움. 뜻은 parentLinks.bulkUpdateData에 있다 */
+  const [role, setRole] = useState<TRegistrationRole>();
   const [grade, setGrade] = useState<string>();
   const [group, setGroup] = useState<string>();
   const [teacher, setTeacher] = useState<string | null>();
@@ -94,6 +92,8 @@ function Basic(props: Props) {
       };
     }),
   ];
+
+  const onlyStudents = props.selectedRegistrationList.every((reg) => (role ?? reg.role) === "student");
 
   const updateHandler = async () => {
     setStatusPopupActive(true);
@@ -147,16 +147,15 @@ function Basic(props: Props) {
           <div className={style.row}>
             <Select
               options={[
+                { text: i18n.t("admin:seasons.reg.keepRole"), value: "" },
                 { text: i18n.t("admin:goals.student"), value: "student" },
                 { text: i18n.t("admin:ai.teacher"), value: "teacher" },
                 { text: i18n.t("admin:c.parent"), value: "parent" },
               ]}
-              defaultSelectedValue={role}
               appearence="flat"
               label={i18n.t("admin:ai.role")}
-              required
               onChange={(e: any) => {
-                setRole(e);
+                setRole(e || undefined);
               }}
             />
           </div>
@@ -215,7 +214,7 @@ function Basic(props: Props) {
             />
           </div>
 
-          {role === "student" && (
+          {onlyStudents && (
             <div className={style.row} style={{ marginTop: "24px" }}>
               <ParentPicker
                 options={parentOptions(
