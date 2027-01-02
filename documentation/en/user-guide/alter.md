@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-b29012911776e5fb -->
+<!-- guide-source-ko: sha256-29b889986d1170d5 -->
 # Talk to Alter
 
 Alter is the AI assistant inside Altsis. Speak to it the way you would speak to a colleague at the next desk. It reads the screen you are on and the information you can see, then answers. When you ask it to do something, it shows you a card before anything is saved.
@@ -141,7 +141,7 @@ Ask Alter about the counseling records of a student in another class, and you wi
 
 ### How much you can use today
 
-The ring at the right of the message box is what you have left today. Press it to see how much you have used and your daily limit. It goes down quickly when Alter reads a long file, writes a long text such as a plan, or takes many steps as the agent, and slowly when you ask Chatbot something short. Requests to write something, such as a document or a reply, take longer to answer than short questions. When it runs out, you see “Over limit”, and it refills at midnight. The academy sets the limit.
+The ring at the right of the message box is what you have left today. Press it to see how much you have used and your daily limit. Each answer shows what it used next to its time, such as “2.4 Alt”. The number is larger when Alter looked things up several times or searched the web. It goes down quickly when Alter reads a long file, writes a long text such as a plan, or takes many steps as the agent, and slowly when you ask Chatbot something short. Requests to write something, such as a document or a reply, take longer to answer than short questions. When it runs out, you see “Over limit”, and it refills at midnight. The academy sets the limit.
 
 ### When students use it
 

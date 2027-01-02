@@ -51,6 +51,8 @@ export type ChatMessage = {
   schoolContext?: boolean; outcome?: TTurnOutcome | null;
   /** 답과 함께 온 추천 글. 이 답이 마지막 말이면 빈 입력 칸에 흐리게 보인다(nextAsk.ts). */
   nextAsk?: string;
+  /** 이 답에 쓴 Alt(토큰 단위). 예전 답과 멈춘 답에는 없다. */
+  altTokens?: number;
   createdAt?: string;
   /** 전송 직후 말풍선에 바로 보이는 첨부(미리보기) */
   attachments?: TAlterAttachment[];
@@ -85,6 +87,7 @@ export type StoredAlterRow = {
   customSkill?: unknown;
   schoolContext?: boolean; outcome?: TTurnOutcome | null;
   nextAsk?: string;
+  altTokens?: number;
   scheduleProposal?: unknown;
   ask?: unknown;
   aiTask?: unknown;
@@ -136,6 +139,7 @@ export const storedRowToMessage = (m: StoredAlterRow): ChatMessage => {
     customSkill: customSkillLabel(m.customSkill),
     schoolContext: m.schoolContext === true, outcome: m.outcome || null,
     nextAsk: m.nextAsk,
+    altTokens: m.altTokens,
     ...scheduleProposalState(m.scheduleProposal),
     createdAt: m.createdAt,
     // 다시 열어도 "생각 과정 n단계"가 남게 저장본을 되살린다.
