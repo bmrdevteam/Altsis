@@ -20,6 +20,8 @@ import { conn } from "../_database/mongodb/index.js";
  * @prop {ObjectId} form - AltForm._id
  * @prop {string} key - 필드값 조합의 직렬화된 키
  * @prop {number} count - 현재 사용 수
+ * @prop {Date} [lockedUntil] - 신청 잠금(services/submitLocks.js)이 풀리는 시각. 잠금 줄에만 있다
+ * @prop {string} [lockedBy] - 잠금을 쥔 요청
  */
 const altFormDupCounterSchema = mongoose.Schema(
   {
@@ -35,6 +37,8 @@ const altFormDupCounterSchema = mongoose.Schema(
       type: Number,
       default: 0,
     },
+    lockedUntil: Date,
+    lockedBy: String,
   },
   { timestamps: true }
 );

@@ -21,11 +21,11 @@ const field = (label: string, type: string, mode?: string, allowedCount = 1): an
 
 let latest: TAltFormField[] = [];
 const onSave = jest.fn();
-const Host = ({ open, initial, formId }: { open: string; initial: TAltFormField[]; formId?: string }) => {
+const Host = ({ open, initial, formId, allowsMultiple = false }: { open: string; initial: TAltFormField[]; formId?: string; allowsMultiple?: boolean }) => {
   const [fields, setFields] = useState(initial);
   latest = fields;
   const opened = fields.find((one) => one._id === open)!;
-  return <FieldSignup field={opened} fields={fields} onChange={setFields} formId={formId} isDirty={false} onSave={onSave} />;
+  return <FieldSignup field={opened} fields={fields} onChange={setFields} formId={formId} isDirty={false} allowsMultiple={allowsMultiple} onSave={onSave} />;
 };
 const guards = () => latest.filter((one) => one.duplicateCheck?.enabled).map((one) => [one._id, one.duplicateCheck!.mode, one.duplicateCheck!.allowedCount]);
 const picked = () => screen.getByRole("radio", { checked: true }).querySelector("strong")!.textContent;
@@ -98,6 +98,18 @@ test("규칙에 들지 않은 문항에는 지금 규칙과 넣는 단추만 보
   fireEvent.click(screen.getByRole("button", { name: "이 문항도 넣기" }));
   expect(guards()).toEqual([["날짜", "free", 2], ["강의실", "free", 2], ["교시", "free", 2]]);
   expect(picked()).toBe("자리 예약");
+});
+
+test("복수 응답을 켠 활동에서 신청 방식을 고르면 한 사람이 여러 보기를 신청할 수 있다고 알린다", () => {
+  const notice = /한 사람이 여러 보기를 신청/;
+  const initial = [field("동아리", "radio")];
+  const { unmount } = render(<Host open="동아리" initial={initial} allowsMultiple />);
+  expect(screen.queryByText(notice)).toBeNull(); // 제한 없음에서는 알릴 것이 없다
+  pick(/선착순/);
+  expect(screen.getByText(notice)).toBeTruthy();
+  unmount();
+  render(<Host open="동아리" initial={[field("동아리", "radio", "free")]} />);
+  expect(screen.queryByText(notice)).toBeNull();
 });
 
 test("자리를 나눌 수 없는 문항에는 아무것도 보이지 않는다", () => {

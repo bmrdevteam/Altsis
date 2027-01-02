@@ -934,6 +934,7 @@
     "APPROVAL_STARTED_NO_EDIT": "결재가 시작되어 수정할 수 없습니다.",
     "APPROVAL_STARTED_NO_DELETE": "결재가 시작되어 삭제할 수 없습니다.",
     "CAPACITY_FULL": "정원이 마감되었습니다.",
+    "SUBMIT_BUSY": "신청이 한꺼번에 몰렸습니다. 잠시 후 다시 내 주세요.",
     "COMBINATION_CLOSED": "이미 마감된 자리입니다.",
     "COMBINATION_CLOSED_ON": "이미 마감된 자리입니다. ({{date}})",
     "COMBINATION_TAKEN": "이미 마감된 자리입니다.",

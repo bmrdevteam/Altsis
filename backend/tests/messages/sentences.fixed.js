@@ -12,6 +12,7 @@ export const FIXED = {
   approvalStartedNoEdit: { params: undefined, ko: "결재가 시작되어 수정할 수 없습니다." },
   approvalStartedNoDelete: { params: undefined, ko: "결재가 시작되어 삭제할 수 없습니다." },
   capacityFull: { params: undefined, ko: "정원이 마감되었습니다." },
+  submitBusy: { params: undefined, ko: "신청이 한꺼번에 몰렸습니다. 잠시 후 다시 내 주세요." },
   combinationClosed: { params: undefined, ko: "이미 마감된 자리입니다." },
   combinationClosedOn: { params: {"date": "2026-03-02"}, ko: "이미 마감된 자리입니다. (2026-03-02)" },
   combinationTaken: { params: undefined, ko: "이미 마감된 자리입니다." },

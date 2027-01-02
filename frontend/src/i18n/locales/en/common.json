@@ -934,6 +934,7 @@
     "APPROVAL_STARTED_NO_EDIT": "Approval has started, so this can no longer be edited.",
     "APPROVAL_STARTED_NO_DELETE": "Approval has started, so this can no longer be deleted.",
     "CAPACITY_FULL": "No spots are left.",
+    "SUBMIT_BUSY": "Too many people are signing up at once. Please submit again in a moment.",
     "COMBINATION_CLOSED": "This spot is already full.",
     "COMBINATION_CLOSED_ON": "This spot is already full. ({{date}})",
     "COMBINATION_TAKEN": "This spot is already full.",
