@@ -58,6 +58,7 @@ import useRegisterAlterSyllabusView from "hooks/useRegisterAlterSyllabusView";
 import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 import { COURSE_LIST_TAB, courseListPath } from "pages/courses/courseTabKeys";
 import { TSeason } from "types/seasons";
+import { limitText } from "pages/courses/courseLimit";
 
 type Props = {};
 
@@ -105,7 +106,7 @@ const CoursePid = (props: Props) => {
         ),
       },
       { label: i18n.t("courses:meta.point"), value: String(syllabus.point) },
-      { label: i18n.t("courses:meta.limit"), value: String(syllabus.limit) },
+      { label: i18n.t("courses:meta.limit"), value: limitText(syllabus.limit) },
       { label: i18n.t("courses:meta.owner"), value: syllabus.userName },
       {
         label: i18n.t("courses:meta.teacher"),

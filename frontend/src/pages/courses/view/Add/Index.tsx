@@ -57,6 +57,7 @@ import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import useRegisterAlterSyllabus from "hooks/useRegisterAlterSyllabus";
 import { courseDraftAlterFields, courseDraftAlterLabel } from "pages/courses/courseAlterText";
 import { applyCourseBasics } from "utils/courseBasicsDraft";
+import { courseDraftProblem } from "../courseDraftProblem";
 
 type Props = {};
 
@@ -191,20 +192,9 @@ const CourseAdd = (props: Props) => {
 
   /** 기본 정보를 보고 나서 연다 */
   const onSubmit = () => {
-    const isPositiveInteger = (str: string) => Number.isInteger(Number(str)) && Number(str) >= 0;
-    if (!courseSubject || courseSubject.includes("")) {
-      alert(i18n.t("courses:draft.needSubject"));
-    } else if (!courseTitle || courseTitle === "") {
-      alert(i18n.t("courses:draft.needTitle"));
-    } else if (courseMentorList.length === 0) {
-      alert(i18n.t("courses:draft.needTeacher"));
-    } else if (courseTime.length === 0) {
-      alert(i18n.t("courses:draft.needTime"));
-    } else if (!isPositiveInteger(coursePoint)) {
-      alert(i18n.t("courses:draft.badPoint"));
-    } else if (!isPositiveInteger(courseLimit)) {
-      alert(i18n.t("courses:draft.badLimit"));
-    } else submit();
+    const problem = courseDraftProblem({ subjectLabels: currentSeason?.subjects?.label, subject: courseSubject, title: courseTitle, teachers: courseMentorList, time: courseTime, point: coursePoint, limit: courseLimit });
+    if (problem) alert(problem);
+    else submit();
   };
 
   return !isLoading ? (

@@ -38,6 +38,7 @@ import EditorParser from "editor/EditorParser";
 import IconButton from "components/button/IconButton";
 import { courseIdByTime, courseLabelByTime } from "../courseTimetable";
 
+/** courseList의 _id는 「enrolled/…」·「mentoring/…」(courseTimetable.ts의 timetableCourses) */
 type Props = { courseList: any[] };
 
 const Timetable = (props: Props) => {
@@ -69,7 +70,7 @@ const Timetable = (props: Props) => {
             defaultTimetable={courseLabelByTime(props.courseList)}
             idTimetable={courseIdByTime(props.courseList)}
             onClickCourse={(id: string) => {
-              navigate("/courses/enrolled/" + id);
+              navigate("/courses/" + id);
             }}
             data={currentSeason?.formTimetable}
           />

@@ -31,7 +31,7 @@ const CourseMetaInfo = ({ items, confirmedStatus, onStatusClick }: Props) => {
       {items.map((item, i) => (
         <div className={style.meta_item} key={i}>
           <span className={style.meta_label}>{item.label}</span>
-          <span className={style.meta_value}>{item.value}</span>
+          <span className={style.meta_value}>{item.value || i18n.t("courses:c.none")}</span>
         </div>
       ))}
       <div

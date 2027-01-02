@@ -9,3 +9,9 @@ export const courseLabelByTime = (courses?: TimetableCourse[]) =>
 
 /** 시간표 칸(교시)마다 누르면 열 수업 */
 export const courseIdByTime = (courses?: TimetableCourse[]) => byTime(courses, (course) => course._id);
+
+/** 시간표에 그릴 내 수업: 듣는 수업과 가르치는 수업. 전에는 듣는 수업만 그려 교사의 시간표가 늘 비어 있었다. */
+export const timetableCourses = (enrolled: TimetableCourse[], teaching: TimetableCourse[]): TimetableCourse[] => [
+  ...teaching.map((course) => ({ ...course, _id: `mentoring/${course._id}` })),
+  ...enrolled.map((course) => ({ ...course, _id: `enrolled/${course._id}` })),
+];
