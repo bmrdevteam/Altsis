@@ -4,7 +4,7 @@ import i18n from "i18n";
 import { ALERT_ERROR } from "hooks/useAPIv2";
 import { DriveAPI } from "hooks/useDriveAPI";
 import { TDriveItem, TDriveVersion } from "types/drive";
-import { canEditHere, isTextOnly, TFileMode } from "../driveKinds";
+import { canEditHere, isTextOnly, isVideo, TFileMode } from "../driveKinds";
 import { MY_SPACE, TOpenAs, momentText } from "../driveView";
 import useFileShare from "../useFileShare";
 import driveStyle from "../drive.module.scss";
@@ -13,6 +13,7 @@ import { documentOfItem, keepsLook } from "./asDocument";
 import FileFrame, { HeadButton } from "./FileFrame";
 import FileView from "./FileView";
 import TextOnlyView from "./TextOnlyView";
+import VideoView from "./VideoView";
 import type { TFileContent } from "./useFileContent";
 import { textOfContent, useViewAlter } from "./useFileAlter";
 import VersionsPanel from "./VersionsPanel";
@@ -111,6 +112,7 @@ const ReadScreen = ({ item, mode, file, shown, onShow, as, onEdit, onRestored, o
 
   const body = () => {
     if (!mode) {
+      if (isVideo(item)) return <VideoView key={shown} id={item.id} version={isOld ? shown : undefined} />;
       if (isTextOnly(item) && !isOld) return <TextOnlyView key={item.version} id={item.id} onText={keepText} />;
       return <p className={style.center}>{i18n.t("boards:drive.file.noView")}</p>;
     }

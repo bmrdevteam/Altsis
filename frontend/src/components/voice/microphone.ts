@@ -4,7 +4,8 @@ import type { TVoiceError } from "./voiceWorker";
 
 export type TMicrophone = { close: () => void };
 
-const reasonOf = (error: unknown): TVoiceError => {
+/** 마이크나 카메라를 열지 못한 까닭 */
+export const reasonOf = (error: unknown): TVoiceError => {
   const name = (error as { name?: string } | null)?.name;
   if (name === "NotAllowedError" || name === "SecurityError") return "denied";
   if (name === "NotFoundError" || name === "NotReadableError" || name === "OverconstrainedError") return "noMic";

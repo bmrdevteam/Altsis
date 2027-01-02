@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-89a1f059cda70977 -->
+<!-- guide-source-ko: sha256-8068b78b189d862c -->
 # Drive and sharing outside
 
 Drive is where files stay beside the work, not with a person. Camp files go on the camp board, and your own preparation goes in your own drive. When something has to leave the school, you send a link instead of the file.
@@ -57,7 +57,7 @@ To upload files, drop them on the Drive screen. Drop a whole folder, and it goes
 3. Drop your files on the screen or press “Upload”. On a phone, choose several photos from your photo library.
 4. You can move to another screen while they upload. Just do not close the browser tab.
 
-Each file can be up to 50MB, and you can upload up to 100 at a time. You can also upload a folder with “Upload folder” under “New”, up to 500 files. Programs such as .exe files cannot be uploaded. Long videos often do not fit. It is better to put a video on YouTube and add it to a post.
+Each file can be up to 50MB, and you can upload up to 100 at a time. You can also upload a folder with “Upload folder” under “New”, up to 500 files. Programs such as .exe files cannot be uploaded. MP4 and WebM videos play right in Drive. Long videos often do not fit. It is better to put a video on YouTube and add it to a post.
 
 If a file with the same name is already there, you are asked what to do. If you are uploading a corrected file, choose “Upload as a new version”. The earlier content stays in the version history. If it is a different file, choose “Keep both”, and a number is added to its name.
 

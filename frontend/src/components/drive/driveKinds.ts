@@ -13,8 +13,14 @@ const MODES: Record<string, TFileMode> = {
 };
 const TEXT_ONLY = new Set(["docx", "xlsm", "csv", "json"]);
 
+/** 브라우저가 재생하는 영상(backend _s3/driveFiles.js VIEWABLE과 같다) */
+const VIDEOS = new Set(["mp4", "webm"]);
+
 /** 유형 그림(materialView FILE_ICON)이 따로 없는 형식. 홈페이지는 「만들기」 메뉴와 같은 그림이다 */
-export const iconOfExt = (ext = ""): string | undefined => (MODES[ext] === "site" ? "globe" : undefined);
+export const iconOfExt = (ext = ""): string | undefined => {
+  if (VIDEOS.has(ext)) return "play";
+  return MODES[ext] === "site" ? "globe" : undefined;
+};
 
 type TFileLike = Pick<TDriveItem, "kind" | "ext" | "size">;
 const isSmall = ({ kind, size = 0 }: TFileLike) => kind === "file" && size <= EDIT_LIMIT_BYTES;
@@ -22,8 +28,10 @@ const isSmall = ({ kind, size = 0 }: TFileLike) => kind === "file" && size <= ED
 /** 편집기로 여는 형식. 편집기가 없거나 너무 크면 null */
 export const modeOf = (item: TFileLike): TFileMode | null => (isSmall(item) && MODES[item.ext ?? ""]) || null;
 export const isTextOnly = (item: TFileLike): boolean => isSmall(item) && TEXT_ONLY.has(item.ext ?? "");
+/** 흘려 보내며 재생하므로 크기를 가리지 않는다 */
+export const isVideo = ({ kind, ext }: TFileLike): boolean => kind === "file" && VIDEOS.has(ext ?? "");
 /** 화면 가득 여는 파일. 그림·PDF 등은 지금까지의 미리보기로 연다. */
-export const opensHere = (item: TFileLike): boolean => Boolean(modeOf(item)) || isTextOnly(item);
+export const opensHere = (item: TFileLike): boolean => Boolean(modeOf(item)) || isTextOnly(item) || isVideo(item);
 export const canEditHere = (item: TDriveItem): boolean => item.can.edit && Boolean(modeOf(item));
 
 /** 「새로 만들기」로 만드는 문서. 차례는 메뉴의 차례다. */

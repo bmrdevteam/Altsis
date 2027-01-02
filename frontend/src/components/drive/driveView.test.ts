@@ -1,5 +1,5 @@
 import { TDriveItem } from "types/drive";
-import { iconOfExt } from "./driveKinds";
+import { iconOfExt, isVideo, opensHere } from "./driveKinds";
 import {
   amountText,
   daysLeft,
@@ -26,6 +26,12 @@ test("있는 곳은 자리부터 폴더까지의 길로 적는다", () => {
 
 test("홈페이지 파일은 「만들기」 메뉴와 같은 그림이다", () => {
   expect(["html", "htm", "md", undefined].map(iconOfExt)).toEqual(["globe", "globe", undefined, undefined]);
+});
+
+test("영상은 크기를 가리지 않고 드라이브에서 연다", () => {
+  const video = { kind: "file", ext: "mp4", size: 45 * 1024 * 1024 } as const;
+  expect([isVideo(video), opensHere(video), iconOfExt("mp4")]).toEqual([true, true, "play"]);
+  expect([isVideo({ ...video, ext: "zip" }), opensHere({ ...video, ext: "zip" })]).toEqual([false, false]);
 });
 
 describe("크기와 날짜", () => {

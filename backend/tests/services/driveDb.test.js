@@ -29,6 +29,9 @@ test("같은 것을 두 곳에서 함께 영구 삭제해도 용량은 한 번�
 });
 
 describe("업로드", () => {
+  test("브라우저가 재생하는 영상은 바로 보는 파일이다", async () => {
+    expect(await world.upload(me(), "발표 녹화.mp4")).toMatchObject({ ext: "mp4", viewable: true });
+  });
   test("내용을 S3에 두고, 키에 이름을 넣지 않으며, 용량에 더한다", async () => {
     const file = await world.upload(me(), "가정 통신문.PDF", { text: "12345" });
     expect(file).toMatchObject({ name: "가정 통신문.PDF", ext: "pdf", size: 5, fileType: "pdf", viewable: true, can: { change: true } });
