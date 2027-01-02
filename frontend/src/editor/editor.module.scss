@@ -1427,6 +1427,11 @@ parsed block
     min-height: 29px;
     display: flex;
     align-items: flex-start;
+
+    // 전체 규칙(style/fonts.scss)이 글자 태그마다 글꼴을 바로 정하므로, 블록·칸에서 고른 글꼴을 물려받게 한다(#2468)
+    div, span, p, a, input {
+        font-family: inherit;
+    }
 }
 
 /* 종이 테두리: 종이 한 장을 채우고 블록을 위아래로 고르게 놓는다. 글이 길면 늘어난다. */
