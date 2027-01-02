@@ -14,6 +14,7 @@ import {
   parseEnrollmentListQuery,
 } from "./enrollmentAccess.js";
 import { PERMISSION_DENIED, __NOT_FOUND } from "../messages/index.js";
+import { studentEvaluation, studentEvaluationLabelsBySeason } from "../utils/docData.js";
 
 const statusError = ({ status, message }) => Object.assign(new Error(message), { status });
 
@@ -100,11 +101,9 @@ export const readEnrollmentFor = async (user, enrollmentId) => {
 
   const registration = await Registration(academyId).findOne({ season: enrollment.season, user: user._id });
   if (!registration) return { status: 404, body: { message: __NOT_FOUND("registration") } };
-  enrollment.evaluation = Object.fromEntries(
-    registration.formEvaluation
-      .filter((item) => item.auth.view.student)
-      .map((item) => [item.label, enrollment.evaluation?.[item.label]])
-  );
+  // 학생에게 열린 항목은 평가 목록(studentEvaluations.js)과 같이 학기 양식으로 정한다. 등록에 복사해 둔 양식은 비어 있을 수 있다.
+  const season = await Season(academyId).findById(enrollment.season).select("formEvaluation").lean();
+  enrollment.evaluation = studentEvaluation(enrollment, studentEvaluationLabelsBySeason(season ? [season] : []));
   return { status: 200, body: { enrollment } };
 };
 
