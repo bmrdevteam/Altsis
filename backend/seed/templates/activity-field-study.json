@@ -12,28 +12,38 @@
     "fields": [
       {
         "_id": "f1",
-        "label": "안내",
-        "type": "content",
-        "required": false,
-        "content": "- 떠나기 3일 전까지 냅니다.\n- 허가를 받은 뒤에 떠납니다.\n- 다녀와서 7일 안에 보고서를 냅니다.\n- 5일 이상이면 일주일에 한 번 담임과 통화합니다.",
+        "label": "학생",
+        "type": "userSelect",
+        "required": true,
+        "validation": {
+          "people": "student"
+        },
         "order": 0
       },
       {
         "_id": "f2",
-        "label": "기간",
-        "type": "multiDate",
-        "required": true,
+        "label": "안내",
+        "type": "content",
+        "required": false,
+        "content": "- 떠나기 3일 전까지 냅니다.\n- 허가를 받은 뒤에 떠납니다.\n- 다녀와서 7일 안에 보고서를 냅니다.\n- 5일 이상이면 일주일에 한 번 담임과 통화합니다.",
         "order": 1
       },
       {
         "_id": "f3",
-        "label": "올해 이미 쓴 일수",
-        "type": "number",
+        "label": "기간",
+        "type": "multiDate",
         "required": true,
         "order": 2
       },
       {
         "_id": "f4",
+        "label": "올해 이미 쓴 일수",
+        "type": "number",
+        "required": true,
+        "order": 3
+      },
+      {
+        "_id": "f5",
         "label": "학습 형태",
         "type": "radio",
         "required": true,
@@ -43,60 +53,60 @@
           "답사·견학",
           "체험 활동"
         ],
-        "order": 3
-      },
-      {
-        "_id": "f5",
-        "label": "목적지",
-        "type": "text",
-        "required": true,
         "order": 4
       },
       {
         "_id": "f6",
-        "label": "숙박 장소",
+        "label": "목적지",
         "type": "text",
-        "required": false,
+        "required": true,
         "order": 5
       },
       {
         "_id": "f7",
-        "label": "목적",
-        "type": "textarea",
-        "required": true,
+        "label": "숙박 장소",
+        "type": "text",
+        "required": false,
         "order": 6
       },
       {
         "_id": "f8",
-        "label": "날짜별 계획",
-        "type": "docResponse",
+        "label": "목적",
+        "type": "textarea",
         "required": true,
-        "content": "| 날짜 | 장소 | 할 일 |\n| --- | --- | --- |\n|   |   |   |\n|   |   |   |\n|   |   |   |\n|   |   |   |",
         "order": 7
       },
       {
         "_id": "f9",
-        "label": "인솔자(이름, 관계, 연락처)",
-        "type": "text",
+        "label": "날짜별 계획",
+        "type": "docResponse",
         "required": true,
+        "content": "| 날짜 | 장소 | 할 일 |\n| --- | --- | --- |\n|   |   |   |\n|   |   |   |\n|   |   |   |\n|   |   |   |",
         "order": 8
       },
       {
         "_id": "f10",
-        "label": "보호자 성명",
+        "label": "인솔자(이름, 관계, 연락처)",
         "type": "text",
         "required": true,
         "order": 9
       },
       {
         "_id": "f11",
-        "label": "보호자 서명",
-        "type": "signature",
+        "label": "보호자 성명",
+        "type": "text",
         "required": true,
         "order": 10
       },
       {
         "_id": "f12",
+        "label": "보호자 서명",
+        "type": "signature",
+        "required": true,
+        "order": 11
+      },
+      {
+        "_id": "f13",
         "label": "결재",
         "type": "approval",
         "required": true,
@@ -118,13 +128,13 @@
             "users": []
           }
         },
-        "order": 11
+        "order": 12
       }
     ],
     "rubrics": [],
     "approvalGroups": [],
     "output": {
-      "content": "<div data-output-approval=\"f12\"></div>\n\n<h1 style=\"text-align: center\">교외체험학습 신청서</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>이름</p></th><td colwidth=\"228\"><p><span data-output=\"submitter\">낸 사람</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학년·반</p></th><td colwidth=\"228\"><p><span data-output=\"submitterClass\">학년·반</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>이미 쓴 일수</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f3\">올해 이미 쓴 일수</span>일</p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>기간</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f2\">기간</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학습 형태</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f4\">학습 형태</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>목적지</p></th><td colwidth=\"228\"><p><span data-output=\"field:f5\">목적지</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>숙박 장소</p></th><td colwidth=\"228\"><p><span data-output=\"field:f6\">숙박 장소</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>목적</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f7\">목적</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>인솔자</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f9\">인솔자(이름, 관계, 연락처)</span></p></td></tr></tbody></table>\n\n### 날짜별 계획\n\n<span data-output=\"field:f8\">날짜별 계획</span>\n\n<p></p>\n\n<p style=\"text-align: center\">위와 같이 교외체험학습을 신청합니다.</p>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">학생 <span data-output=\"submitter\">낸 사람</span></p>\n\n<p style=\"text-align: right\">보호자 <span data-output=\"field:f10\">보호자 성명</span> <span data-output=\"field:f11\">보호자 서명</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+      "content": "<div data-output-approval=\"f13\"></div>\n\n<h1 style=\"text-align: center\">교외체험학습 신청서</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>이름</p></th><td colwidth=\"228\"><p><span data-output=\"field:f1\">학생</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학년·반</p></th><td colwidth=\"228\"><p><span data-output=\"class:f1\">학생 학년·반</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>이미 쓴 일수</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f4\">올해 이미 쓴 일수</span>일</p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>기간</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f3\">기간</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학습 형태</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f5\">학습 형태</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>목적지</p></th><td colwidth=\"228\"><p><span data-output=\"field:f6\">목적지</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>숙박 장소</p></th><td colwidth=\"228\"><p><span data-output=\"field:f7\">숙박 장소</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>목적</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f8\">목적</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>인솔자</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f10\">인솔자(이름, 관계, 연락처)</span></p></td></tr></tbody></table>\n\n### 날짜별 계획\n\n<span data-output=\"field:f9\">날짜별 계획</span>\n\n<p></p>\n\n<p style=\"text-align: center\">위와 같이 교외체험학습을 신청합니다.</p>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">학생 <span data-output=\"field:f1\">학생</span></p>\n\n<p style=\"text-align: right\">보호자 <span data-output=\"field:f11\">보호자 성명</span> <span data-output=\"field:f12\">보호자 서명</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
     },
     "settings": {
       "allowResubmit": true,
@@ -137,11 +147,15 @@
         "when": "approved",
         "map": [
           {
-            "from": "f2",
+            "from": "f1",
+            "toLabel": "학생"
+          },
+          {
+            "from": "f3",
             "toLabel": "기간"
           },
           {
-            "from": "f5",
+            "from": "f6",
             "toLabel": "다녀온 곳"
           }
         ]

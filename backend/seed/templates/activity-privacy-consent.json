@@ -12,14 +12,24 @@
     "fields": [
       {
         "_id": "f1",
-        "label": "필수 항목",
-        "type": "content",
-        "required": false,
-        "content": "| 목적 | 항목 | 보유 기간 |\n| --- | --- | --- |\n| 학적과 출결 관리 | 이름, 생년월일, 주소, 연락처 |   |\n| 비상 연락 | 보호자 이름, 관계, 연락처 |   |\n\n동의하지 않을 수 있습니다. 동의하지 않으면 학적 관리와 비상 연락이 어렵습니다.",
+        "label": "학생",
+        "type": "userSelect",
+        "required": true,
+        "validation": {
+          "people": "student"
+        },
         "order": 0
       },
       {
         "_id": "f2",
+        "label": "필수 항목",
+        "type": "content",
+        "required": false,
+        "content": "| 목적 | 항목 | 보유 기간 |\n| --- | --- | --- |\n| 학적과 출결 관리 | 이름, 생년월일, 주소, 연락처 |   |\n| 비상 연락 | 보호자 이름, 관계, 연락처 |   |\n\n동의하지 않을 수 있습니다. 동의하지 않으면 학적 관리와 비상 연락이 어렵습니다.",
+        "order": 1
+      },
+      {
+        "_id": "f3",
         "label": "필수 항목 동의",
         "type": "radio",
         "required": true,
@@ -27,30 +37,19 @@
           "동의합니다",
           "동의하지 않습니다"
         ],
-        "order": 1
-      },
-      {
-        "_id": "f3",
-        "label": "선택 항목",
-        "type": "content",
-        "required": false,
-        "content": "| 목적 | 항목 | 보유 기간 |\n| --- | --- | --- |\n| 학교 활동 소개 | 활동 사진, 영상 |   |\n| 외부 배움 서비스 가입 | 이름, 이메일 |   |\n\n동의하지 않아도 불이익이 없습니다.",
         "order": 2
       },
       {
         "_id": "f4",
-        "label": "활동 사진과 영상 동의",
-        "type": "radio",
-        "required": true,
-        "options": [
-          "동의합니다",
-          "동의하지 않습니다"
-        ],
+        "label": "선택 항목",
+        "type": "content",
+        "required": false,
+        "content": "| 목적 | 항목 | 보유 기간 |\n| --- | --- | --- |\n| 학교 활동 소개 | 활동 사진, 영상 |   |\n| 외부 배움 서비스 가입 | 이름, 이메일 |   |\n\n동의하지 않아도 불이익이 없습니다.",
         "order": 3
       },
       {
         "_id": "f5",
-        "label": "외부 배움 서비스 가입 동의",
+        "label": "활동 사진과 영상 동의",
         "type": "radio",
         "required": true,
         "options": [
@@ -61,30 +60,41 @@
       },
       {
         "_id": "f6",
-        "label": "학생 서명",
-        "type": "signature",
+        "label": "외부 배움 서비스 가입 동의",
+        "type": "radio",
         "required": true,
+        "options": [
+          "동의합니다",
+          "동의하지 않습니다"
+        ],
         "order": 5
       },
       {
         "_id": "f7",
-        "label": "보호자 성명",
-        "type": "text",
+        "label": "학생 서명",
+        "type": "signature",
         "required": true,
         "order": 6
       },
       {
         "_id": "f8",
+        "label": "보호자 성명",
+        "type": "text",
+        "required": true,
+        "order": 7
+      },
+      {
+        "_id": "f9",
         "label": "보호자 서명",
         "type": "signature",
         "required": true,
-        "order": 7
+        "order": 8
       }
     ],
     "rubrics": [],
     "approvalGroups": [],
     "output": {
-      "content": "<h1 style=\"text-align: center\">개인정보 수집·이용 동의서</h1>\n\n### 필수 항목\n\n<span data-output=\"field:f1\">필수 항목</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>동의</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f2\">필수 항목 동의</span></p></td></tr></tbody></table>\n\n### 선택 항목\n\n<span data-output=\"field:f3\">선택 항목</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>사진과 영상</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f4\">활동 사진과 영상 동의</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>서비스 가입</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f5\">외부 배움 서비스 가입 동의</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">학생 <span data-output=\"submitter\">낸 사람</span> <span data-output=\"field:f6\">학생 서명</span></p>\n\n<p style=\"text-align: right\">보호자 <span data-output=\"field:f7\">보호자 성명</span> <span data-output=\"field:f8\">보호자 서명</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+      "content": "<h1 style=\"text-align: center\">개인정보 수집·이용 동의서</h1>\n\n### 필수 항목\n\n<span data-output=\"field:f2\">필수 항목</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>동의</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f3\">필수 항목 동의</span></p></td></tr></tbody></table>\n\n### 선택 항목\n\n<span data-output=\"field:f4\">선택 항목</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>사진과 영상</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f5\">활동 사진과 영상 동의</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>서비스 가입</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f6\">외부 배움 서비스 가입 동의</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">학생 <span data-output=\"field:f1\">학생</span> <span data-output=\"field:f7\">학생 서명</span></p>\n\n<p style=\"text-align: right\">보호자 <span data-output=\"field:f8\">보호자 성명</span> <span data-output=\"field:f9\">보호자 서명</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
     },
     "settings": {
       "allowResubmit": true,

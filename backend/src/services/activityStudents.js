@@ -42,7 +42,7 @@ const shownTo = async (academyId, rows) => {
 /**
  * @param {{ academyId: string, board: object, user: object, q?: unknown }} input board는 읽을 권한을 이미 확인한 보드
  * @returns {Promise<{ students: object[], mine: object[] }>} students: 찾은 학생(찾는 말이 없으면 빈 목록),
- *   mine: 내 학생 — 담임을 맡은 학생(교직원), 자녀(학부모)
+ *   mine: 내 학생 — 담임을 맡은 학생(교직원), 자녀(학부모), 자기(학생)
  */
 export const findActivityStudents = async ({ academyId, board, user, q }) => {
   const read = (query, limit = 0) =>
@@ -53,7 +53,7 @@ export const findActivityStudents = async ({ academyId, board, user, q }) => {
       .limit(limit)
       .lean();
 
-  const own = latestOnly(await read({ $or: [{ teacher: user._id }, { subTeacher: user._id }, { "parents.user": user._id }] }));
+  const own = latestOnly(await read({ $or: [{ user: user._id }, { teacher: user._id }, { subTeacher: user._id }, { "parents.user": user._id }] }));
   const text = textQuery(q);
   if (!text) return { students: [], mine: await shownTo(academyId, own) };
 

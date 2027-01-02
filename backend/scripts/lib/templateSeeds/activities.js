@@ -63,7 +63,7 @@ export const ACTIVITY_TEMPLATES = Object.freeze({
     title: "근무 신청",
     description: "교직원의 휴가, 지각, 조퇴, 외출, 출장을 한곳에서 신청합니다.",
     category: "request",
-    settings: REPEATED,
+    settings: { ...REPEATED, ...nextActivity("출장·연수 보고", "출장 보고 쓰기", "approved", { 출장지: "장소와 주관", 사유: "출장·연수 이름", 날짜: "날짜" }) },
     fields: [
       choice("select", "종류", ["연가", "반차(오전)", "반차(오후)", "병가", "공가", "경조 휴가", "지각", "조퇴", "외출", "출장"], REQUIRED),
       field("multiDate", "날짜", REQUIRED),
@@ -116,6 +116,7 @@ export const ACTIVITY_TEMPLATES = Object.freeze({
     category: "request",
     settings: REPEATED,
     fields: [
+      student("학생", REQUIRED),
       guide("- 결석한 날부터 5일 안에 냅니다.\n- 아파서 사흘 이상 결석하면 진단서나 의사 소견서를 붙입니다.\n- 이틀까지는 처방전, 보호자 의견서로 대신할 수 있습니다."),
       choice("radio", "종류", ["결석", "지각", "조퇴", "결과"], REQUIRED),
       field("multiDate", "날짜", REQUIRED),
@@ -124,7 +125,8 @@ export const ACTIVITY_TEMPLATES = Object.freeze({
       field("textarea", "자세한 사유", REQUIRED),
       choice("select", "증빙 서류", ["진단서·소견서", "진료 확인서", "처방전·약 봉투", "보호자 의견서", "경조사·대회 확인 서류"], REQUIRED),
       field("file", "증빙 자료"),
-      ...GUARDIAN,
+      field("text", "보호자 성명", REQUIRED),
+      field("signature", "보호자 서명", REQUIRED),
       approval("담임 확인", "담임"),
       choice("select", "출결 처리", ["질병", "출석 인정", "기타", "미인정"], REPLY),
     ],
@@ -135,6 +137,7 @@ export const ACTIVITY_TEMPLATES = Object.freeze({
     category: "request",
     settings: REPEATED,
     fields: [
+      student("학생", REQUIRED),
       choice("radio", "종류", ["조퇴", "외출"], REQUIRED),
       field("date", "날짜", REQUIRED),
       field("time", "나가는 시각", REQUIRED),
@@ -149,8 +152,9 @@ export const ACTIVITY_TEMPLATES = Object.freeze({
     title: "교외체험학습 신청서",
     description: "체험학습의 기간, 계획, 인솔자를 적어 학교의 허가를 받습니다.",
     category: "request",
-    settings: { ...REPEATED, ...nextActivity("교외체험학습 보고서", "보고서 쓰기", "approved", { 기간: "기간", 목적지: "다녀온 곳" }) },
+    settings: { ...REPEATED, ...nextActivity("교외체험학습 보고서", "보고서 쓰기", "approved", { 학생: "학생", 기간: "기간", 목적지: "다녀온 곳" }) },
     fields: [
+      student("학생", REQUIRED),
       guide("- 떠나기 3일 전까지 냅니다.\n- 허가를 받은 뒤에 떠납니다.\n- 다녀와서 7일 안에 보고서를 냅니다.\n- 5일 이상이면 일주일에 한 번 담임과 통화합니다."),
       field("multiDate", "기간", REQUIRED),
       field("number", "올해 이미 쓴 일수", REQUIRED),
@@ -171,6 +175,7 @@ export const ACTIVITY_TEMPLATES = Object.freeze({
     category: "request",
     settings: REPEATED,
     fields: [
+      student("학생", REQUIRED),
       field("text", "제목", REQUIRED),
       field("multiDate", "기간", REQUIRED),
       field("text", "다녀온 곳", REQUIRED),
@@ -203,12 +208,11 @@ export const ACTIVITY_TEMPLATES = Object.freeze({
     category: "request",
     settings: { allowResubmit: true, showOwnResponse: true },
     fields: [
+      student("학생", REQUIRED),
       guide("| 강좌 | 요일과 시간 | 장소 | 정원 |\n| --- | --- | --- | --- |\n| 강좌 가 |   |   | 20명 |\n| 강좌 나 |   |   | 20명 |\n| 강좌 다 |   |   | 20명 |", "강좌 안내"),
-      choice("select", "학년", GRADES, REQUIRED),
       choice("select", "강좌", ["강좌 가", "강좌 나", "강좌 다"], { ...REQUIRED, ...limit(20) }),
       field("textarea", "신청한 까닭"),
       choice("radio", "마친 뒤 집에 가는 방법", ["걸어서", "대중교통", "보호자 차", "학교 차"], REQUIRED),
-      field("text", "보호자 연락처", REQUIRED),
     ],
   },
 
@@ -237,6 +241,7 @@ export const ACTIVITY_TEMPLATES = Object.freeze({
     category: "survey",
     settings: ONCE,
     fields: [
+      student("학생", REQUIRED),
       guide("- **행사**: \n- **날짜와 시간**: \n- **장소**: \n- **비용**: \n- **준비물**: ", "행사 안내"),
       choice("radio", "참가 여부", ["참가합니다", "참가하지 않습니다"], REQUIRED),
       field("textarea", "참가하지 않는 까닭", { ...REQUIRED, ...when("참가 여부", "참가하지 않습니다") }),
@@ -254,6 +259,7 @@ export const ACTIVITY_TEMPLATES = Object.freeze({
     category: "survey",
     settings: ONCE,
     fields: [
+      student("학생", REQUIRED),
       guide("| 목적 | 항목 | 보유 기간 |\n| --- | --- | --- |\n| 학적과 출결 관리 | 이름, 생년월일, 주소, 연락처 |   |\n| 비상 연락 | 보호자 이름, 관계, 연락처 |   |\n\n동의하지 않을 수 있습니다. 동의하지 않으면 학적 관리와 비상 연락이 어렵습니다.", "필수 항목"),
       choice("radio", "필수 항목 동의", ["동의합니다", "동의하지 않습니다"], REQUIRED),
       guide("| 목적 | 항목 | 보유 기간 |\n| --- | --- | --- |\n| 학교 활동 소개 | 활동 사진, 영상 |   |\n| 외부 배움 서비스 가입 | 이름, 이메일 |   |\n\n동의하지 않아도 불이익이 없습니다.", "선택 항목"),
@@ -419,9 +425,8 @@ export const ACTIVITY_TEMPLATES = Object.freeze({
   ...ENGLISH_MORE_ACTIVITIES,
 });
 
-/** 교감·교장은 보드의 사람이 아닐 때가 많아, 그 결재가 있는 활동은 결재자를 학교 전체에서 고른다 */
-const LEADERS = ["교감", "교장", "행정실장", "Principal", "Vice Principal"];
-const needsLeaders = (fields) => fields.some(({ approvalLine }) => approvalLine?.steps.some(({ label }) => LEADERS.includes(label)));
+/** 담임은 학급 보드의 관리자라 보드에서 고른다. 다른 결재자는 보드의 사람이 아닐 때가 많아 학교 전체에서 고른다 */
+const picksFromSchool = (fields) => fields.some(({ approvalLine }) => approvalLine?.steps.some(({ label }) => label !== "담임"));
 
 /** 활동 하나를 옮길 모양으로(templateConverter/boardActivity.js의 「템플릿」 쓰임이 내는 모양). 칸 번호는 순서대로 붙인다 */
 export const buildActivityPayload = ({ title, description, settings, fields, rubrics = [], locale, members }, output) => {
@@ -452,7 +457,7 @@ export const buildActivityPayload = ({ title, description, settings, fields, rub
     rubrics,
     approvalGroups: [],
     ...(output ? { output: renderOutput(output, idOf, locale) } : {}),
-    settings: { ...kept, ...(needsLeaders(fields) ? { approverRange: "school" } : {}), ...(next ? { next: { ...next, map: Object.entries(next.map).map(([from, toLabel]) => ({ from: idOf(from), toLabel })) } } : {}) },
+    settings: { ...kept, ...(picksFromSchool(fields) ? { approverRange: "school" } : {}), ...(next ? { next: { ...next, map: Object.entries(next.map).map(([from, toLabel]) => ({ from: idOf(from), toLabel })) } } : {}) },
     kind: "form",
     ...(members ? { members } : {}),
   };

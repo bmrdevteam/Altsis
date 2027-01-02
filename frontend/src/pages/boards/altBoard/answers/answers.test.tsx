@@ -7,8 +7,9 @@ import TableAnswer from "./TableAnswer";
 
 const mockStudents = jest.fn();
 let mockParent = false;
+let mockRole = "teacher";
 jest.mock("hooks/useActivityLinkAPI", () => () => ({ RActivityStudents: mockStudents }));
-jest.mock("contexts/authContext", () => ({ useAuth: () => ({ currentUser: { _id: "me", isParent: mockParent } }) }));
+jest.mock("contexts/authContext", () => ({ useAuth: () => ({ currentUser: { _id: "me", isParent: mockParent }, currentRegistration: { role: mockRole } }) }));
 
 const student = (userName: string, group = "1") => ({ user: userName, userId: userName, userName, grade: "2", group });
 const settle = (ms = 0) => act(async () => void (await new Promise((done) => setTimeout(done, ms))));
@@ -28,6 +29,7 @@ describe("학생 고르기", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockParent = false;
+    mockRole = "teacher";
     mockStudents.mockImplementation(async ({ query }) => ({ mine: query.q ? [] : [student("이도윤"), student("박지호")], students: query.q ? [student("최서아", "3")] : [] }));
   });
 
@@ -54,6 +56,39 @@ describe("학생 고르기", () => {
     mockParent = true;
     await start();
     expect(names()).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: "전체 학생" })).toBeNull();
+  });
+});
+
+describe("누구의 서류인가", () => {
+  const onChange = jest.fn();
+  const open = async (mine: unknown[]) => {
+    mockStudents.mockResolvedValue({ mine, students: [] });
+    render(<StudentAnswer formId="f" label="학생" disabled={false} onChange={onChange} />);
+    await settle();
+  };
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockParent = false;
+    mockRole = "teacher";
+  });
+
+  test("자녀가 한 명인 학부모는 고르지 않아도 들어간다. 둘이면 고른다", async () => {
+    mockParent = true;
+    await open([student("이도윤")]);
+    expect(onChange).toHaveBeenCalledWith(student("이도윤"));
+    onChange.mockClear();
+    await open([student("이도윤"), student("이서아")]);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  test("학생과 교사에게는 저절로 넣지 않는다(친구를 고르는 활동일 수 있다). 학생에게는 범위 단추가 없다", async () => {
+    mockRole = "student";
+    await open([student("이도윤")]);
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.focus(screen.getByRole("combobox"));
+    await settle();
+    expect(names()).toEqual(["이이도윤2학년 1반"]);
     expect(screen.queryByRole("button", { name: "전체 학생" })).toBeNull();
   });
 });

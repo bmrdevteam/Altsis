@@ -1,0 +1,751 @@
+{
+  "format": "altsis-template",
+  "kind": "board",
+  "locale": "ko",
+  "version": 1,
+  "title": "예산·구매 보드",
+  "description": "예산 요구, 견적 비교, 지출 품의, 정산이 차례로 이어지는 보드",
+  "payload": {
+    "name": "예산·구매 보드",
+    "description": "예산 요구, 견적 비교, 지출 품의, 정산이 차례로 이어지는 보드",
+    "boardType": "user",
+    "boardMode": "alt",
+    "contentViewMode": "table",
+    "chatEnabled": true,
+    "members": {
+      "groups": {
+        "manager": false,
+        "teacher": false,
+        "student": false,
+        "parent": false
+      }
+    },
+    "writers": {
+      "groups": {
+        "manager": false,
+        "teacher": false,
+        "student": false,
+        "parent": false
+      }
+    },
+    "coverColor": "#78716c",
+    "chatIcon": "article",
+    "activities": [
+      {
+        "title": "예산 요구서",
+        "description": "다음 해에 할 일과 필요한 돈을 근거와 함께 냅니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "부서 또는 교과",
+            "type": "text",
+            "required": true,
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "사업 이름",
+            "type": "text",
+            "required": true,
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "사업의 성격",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "이어서 하는 일",
+              "새로 하는 일",
+              "없애도 되는 일"
+            ],
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "올해 예산(원)",
+            "type": "number",
+            "required": true,
+            "order": 3,
+            "displayCondition": {
+              "enabled": true,
+              "logic": "or",
+              "conditions": [
+                {
+                  "fieldId": "f3",
+                  "operator": "equals",
+                  "value": "이어서 하는 일"
+                },
+                {
+                  "fieldId": "f3",
+                  "operator": "equals",
+                  "value": "없애도 되는 일"
+                }
+              ]
+            }
+          },
+          {
+            "_id": "f5",
+            "label": "산출 내역",
+            "type": "docResponse",
+            "required": true,
+            "content": "| 항목 | 단가 | 수량 | 금액 | 쓰는 때 |\n| --- | --- | --- | --- | --- |\n|   |   |   |   |   |\n|   |   |   |   |   |\n|   |   |   |   |   |\n|   |   |   |   |   |",
+            "validation": {
+              "table": {
+                "product": {
+                  "left": "수량",
+                  "right": "단가",
+                  "target": "금액"
+                }
+              }
+            },
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "요구하는 금액(원)",
+            "type": "number",
+            "required": true,
+            "order": 5,
+            "validation": {
+              "calc": {
+                "op": "sum",
+                "field": "f5",
+                "column": "금액"
+              }
+            }
+          },
+          {
+            "_id": "f7",
+            "label": "학생에게 좋아지는 것",
+            "type": "textarea",
+            "required": true,
+            "order": 6
+          },
+          {
+            "_id": "f8",
+            "label": "우선순위",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "꼭 필요함",
+              "필요함",
+              "여유가 있으면"
+            ],
+            "order": 7
+          },
+          {
+            "_id": "f9",
+            "label": "검토",
+            "type": "approval",
+            "required": true,
+            "approvalLine": {
+              "steps": [
+                {
+                  "order": 0,
+                  "label": "부장",
+                  "mode": "pick"
+                },
+                {
+                  "order": 1,
+                  "label": "행정실장",
+                  "mode": "pick"
+                }
+              ],
+              "circulation": {
+                "mode": "off",
+                "users": []
+              }
+            },
+            "order": 8
+          },
+          {
+            "_id": "f10",
+            "label": "조정한 금액(원)",
+            "type": "number",
+            "required": false,
+            "permission": "owner",
+            "visibleToRespondent": true,
+            "order": 9
+          },
+          {
+            "_id": "f11",
+            "label": "조정한 까닭",
+            "type": "textarea",
+            "required": false,
+            "permission": "owner",
+            "visibleToRespondent": true,
+            "order": 10
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "output": {
+          "content": "<div data-output-approval=\"f9\"></div>\n\n<h1 style=\"text-align: center\">예산 요구서</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>부서, 교과</p></th><td colwidth=\"228\"><p><span data-output=\"field:f1\">부서 또는 교과</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>요구한 사람</p></th><td colwidth=\"228\"><p><span data-output=\"submitter\">낸 사람</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>사업 이름</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f2\">사업 이름</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>사업의 성격</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f3\">사업의 성격</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>올해 예산</p></th><td colwidth=\"228\"><p><span data-output=\"field:f4\">올해 예산(원)</span>원</p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>요구 금액</p></th><td colwidth=\"228\"><p><span data-output=\"field:f6\">요구하는 금액(원)</span>원</p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>우선순위</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f8\">우선순위</span></p></td></tr></tbody></table>\n\n### 산출 내역\n\n<span data-output=\"field:f5\">산출 내역</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>기대하는 것</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f7\">학생에게 좋아지는 것</span></p></td></tr></tbody></table>\n\n### 행정실 조정\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>조정한 금액</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f10\">조정한 금액(원)</span>원</p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>조정한 까닭</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f11\">조정한 까닭</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">요구한 사람 <span data-output=\"submitter\">낸 사람</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+        },
+        "settings": {
+          "allowResubmit": true,
+          "allowMultipleResponses": true,
+          "showOwnResponse": true,
+          "approverRange": "school"
+        },
+        "kind": "form"
+      },
+      {
+        "title": "견적 비교",
+        "description": "업체 견적을 한 표로 견주고 고른 까닭을 남겨 결재를 받습니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "살 것 또는 맡길 일",
+            "type": "text",
+            "required": true,
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "견적 비교표",
+            "type": "docResponse",
+            "required": true,
+            "content": "| 업체 | 금액 | 포함된 것 | 납품·완료일 | 사후 관리 |\n| --- | --- | --- | --- | --- |\n|   |   |   |   |   |\n|   |   |   |   |   |\n|   |   |   |   |   |",
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "견적서",
+            "type": "file",
+            "required": true,
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "고른 업체",
+            "type": "text",
+            "required": true,
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "고른 금액(원)",
+            "type": "number",
+            "required": true,
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "고른 기준",
+            "type": "multiSelect",
+            "required": true,
+            "options": [
+              "가격",
+              "품질",
+              "납품 시기",
+              "안전 인증",
+              "지난 거래",
+              "사후 관리"
+            ],
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "고른 까닭",
+            "type": "textarea",
+            "required": true,
+            "order": 6
+          },
+          {
+            "_id": "f8",
+            "label": "결재",
+            "type": "approval",
+            "required": true,
+            "approvalLine": {
+              "steps": [
+                {
+                  "order": 0,
+                  "label": "부장",
+                  "mode": "pick"
+                },
+                {
+                  "order": 1,
+                  "label": "행정실장",
+                  "mode": "pick"
+                },
+                {
+                  "order": 2,
+                  "label": "교장",
+                  "mode": "pick"
+                }
+              ],
+              "circulation": {
+                "mode": "off",
+                "users": []
+              }
+            },
+            "order": 7
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "output": {
+          "content": "<div data-output-approval=\"f8\"></div>\n\n<h1 style=\"text-align: center\">견적 비교표</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>살 것, 맡길 일</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f1\">살 것 또는 맡길 일</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>쓴 사람</p></th><td colwidth=\"228\"><p><span data-output=\"submitter\">낸 사람</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>쓴 날</p></th><td colwidth=\"228\"><p><span data-output=\"submittedAt\">낸 날</span></p></td></tr></tbody></table>\n\n### 업체별 견적\n\n<span data-output=\"field:f2\">견적 비교표</span>\n\n### 고른 업체\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>업체</p></th><td colwidth=\"228\"><p><span data-output=\"field:f4\">고른 업체</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>금액</p></th><td colwidth=\"228\"><p><span data-output=\"field:f5\">고른 금액(원)</span>원</p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>기준</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f6\">고른 기준</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>까닭</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f7\">고른 까닭</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>붙임</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f3\">견적서</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">쓴 사람 <span data-output=\"submitter\">낸 사람</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+        },
+        "settings": {
+          "allowResubmit": true,
+          "allowMultipleResponses": true,
+          "showOwnResponse": true,
+          "approverRange": "school",
+          "next": {
+            "title": "지출 품의",
+            "label": "품의 쓰기",
+            "when": "approved",
+            "map": [
+              {
+                "from": "f1",
+                "toLabel": "제목"
+              },
+              {
+                "from": "f4",
+                "toLabel": "구매처"
+              },
+              {
+                "from": "f7",
+                "toLabel": "필요한 까닭"
+              },
+              {
+                "from": "f3",
+                "toLabel": "견적서"
+              }
+            ]
+          }
+        },
+        "kind": "form"
+      },
+      {
+        "title": "지출 품의",
+        "description": "살 물품과 금액, 예산을 적어 결재를 받습니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "제목",
+            "type": "text",
+            "required": true,
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "예산 항목",
+            "type": "select",
+            "required": true,
+            "options": [
+              "학교 운영비",
+              "교육 활동비",
+              "학생 활동비",
+              "시설비",
+              "기타"
+            ],
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "필요한 날",
+            "type": "date",
+            "required": true,
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "구매처",
+            "type": "text",
+            "required": false,
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "물품과 금액",
+            "type": "docResponse",
+            "required": true,
+            "content": "| 품목 | 규격 | 수량 | 단가 | 금액 |\n| --- | --- | --- | --- | --- |\n|   |   |   |   |   |\n|   |   |   |   |   |\n|   |   |   |   |   |\n|   |   |   |   |   |",
+            "validation": {
+              "table": {
+                "product": {
+                  "left": "수량",
+                  "right": "단가",
+                  "target": "금액"
+                }
+              }
+            },
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "합계(원)",
+            "type": "number",
+            "required": true,
+            "order": 5,
+            "validation": {
+              "calc": {
+                "op": "sum",
+                "field": "f5",
+                "column": "금액"
+              }
+            }
+          },
+          {
+            "_id": "f7",
+            "label": "필요한 까닭",
+            "type": "textarea",
+            "required": true,
+            "order": 6
+          },
+          {
+            "_id": "f8",
+            "label": "결제 방법",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "카드",
+              "계좌 이체",
+              "현금"
+            ],
+            "order": 7
+          },
+          {
+            "_id": "f9",
+            "label": "견적서",
+            "type": "file",
+            "required": false,
+            "order": 8
+          },
+          {
+            "_id": "f10",
+            "label": "결재",
+            "type": "approval",
+            "required": true,
+            "approvalLine": {
+              "steps": [
+                {
+                  "order": 0,
+                  "label": "부장",
+                  "mode": "pick"
+                },
+                {
+                  "order": 1,
+                  "label": "행정실장",
+                  "mode": "pick"
+                },
+                {
+                  "order": 2,
+                  "label": "교장",
+                  "mode": "pick"
+                }
+              ],
+              "circulation": {
+                "mode": "off",
+                "users": []
+              }
+            },
+            "order": 9
+          },
+          {
+            "_id": "f11",
+            "label": "처리 상태",
+            "type": "select",
+            "required": false,
+            "options": [
+              "확인 중",
+              "구입함",
+              "정산 마침"
+            ],
+            "permission": "owner",
+            "visibleToRespondent": true,
+            "order": 10
+          },
+          {
+            "_id": "f12",
+            "label": "영수증",
+            "type": "file",
+            "required": false,
+            "permission": "owner",
+            "visibleToRespondent": true,
+            "order": 11
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "output": {
+          "content": "<div data-output-approval=\"f10\"></div>\n\n<h1 style=\"text-align: center\">지출 품의서</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>제목</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f1\">제목</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>품의자</p></th><td colwidth=\"228\"><p><span data-output=\"submitter\">낸 사람</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>예산 항목</p></th><td colwidth=\"228\"><p><span data-output=\"field:f2\">예산 항목</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>구매처</p></th><td colwidth=\"228\"><p><span data-output=\"field:f4\">구매처</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>필요한 날</p></th><td colwidth=\"228\"><p><span data-output=\"field:f3\">필요한 날</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>결제 방법</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f8\">결제 방법</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>필요한 까닭</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f7\">필요한 까닭</span></p></td></tr></tbody></table>\n\n### 물품과 금액\n\n<span data-output=\"field:f5\">물품과 금액</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>합계 금액</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p>금 <span data-output=\"field:f6\">합계(원)</span>원 (금<span data-output=\"won:f6\">합계(원)</span>원)</p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>붙임</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f9\">견적서</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\">위와 같이 품의합니다.</p>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">품의자 <span data-output=\"submitter\">낸 사람</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+        },
+        "settings": {
+          "allowResubmit": true,
+          "allowMultipleResponses": true,
+          "showOwnResponse": true,
+          "approverRange": "school",
+          "next": {
+            "title": "지출 정산",
+            "label": "정산 쓰기",
+            "when": "approved",
+            "map": [
+              {
+                "from": "f1",
+                "toLabel": "품의 제목"
+              },
+              {
+                "from": "f5",
+                "toLabel": "쓴 내역"
+              },
+              {
+                "from": "f6",
+                "toLabel": "품의한 금액(원)"
+              }
+            ]
+          }
+        },
+        "kind": "form"
+      },
+      {
+        "title": "지출 정산",
+        "description": "들어온 물품을 확인하고, 품의한 금액과 쓴 금액을 견주어 정산합니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "품의 제목",
+            "type": "text",
+            "required": true,
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "쓴 날",
+            "type": "multiDate",
+            "required": true,
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "쓴 내역",
+            "type": "docResponse",
+            "required": true,
+            "content": "| 품목 | 규격 | 수량 | 단가 | 금액 |\n| --- | --- | --- | --- | --- |\n|   |   |   |   |   |\n|   |   |   |   |   |\n|   |   |   |   |   |\n|   |   |   |   |   |",
+            "validation": {
+              "table": {
+                "product": {
+                  "left": "수량",
+                  "right": "단가",
+                  "target": "금액"
+                }
+              }
+            },
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "품의한 금액(원)",
+            "type": "number",
+            "required": true,
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "쓴 금액(원)",
+            "type": "number",
+            "required": true,
+            "order": 4,
+            "validation": {
+              "calc": {
+                "op": "sum",
+                "field": "f3",
+                "column": "금액"
+              }
+            }
+          },
+          {
+            "_id": "f6",
+            "label": "물품 확인",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "주문한 대로 들어옴",
+              "다시 받을 것이 있음",
+              "받을 물품이 없음"
+            ],
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "물품을 확인한 날",
+            "type": "date",
+            "required": true,
+            "order": 6,
+            "displayCondition": {
+              "enabled": true,
+              "logic": "or",
+              "conditions": [
+                {
+                  "fieldId": "f6",
+                  "operator": "equals",
+                  "value": "주문한 대로 들어옴"
+                },
+                {
+                  "fieldId": "f6",
+                  "operator": "equals",
+                  "value": "다시 받을 것이 있음"
+                }
+              ]
+            }
+          },
+          {
+            "_id": "f8",
+            "label": "다시 받을 것과 까닭",
+            "type": "textarea",
+            "required": true,
+            "order": 7,
+            "displayCondition": {
+              "enabled": true,
+              "logic": "or",
+              "conditions": [
+                {
+                  "fieldId": "f6",
+                  "operator": "equals",
+                  "value": "다시 받을 것이 있음"
+                }
+              ]
+            }
+          },
+          {
+            "_id": "f9",
+            "label": "남은 금액(원)",
+            "type": "number",
+            "required": false,
+            "order": 8,
+            "validation": {
+              "calc": {
+                "op": "minus",
+                "left": "f4",
+                "right": "f5"
+              }
+            }
+          },
+          {
+            "_id": "f10",
+            "label": "금액이 달라진 까닭",
+            "type": "textarea",
+            "required": true,
+            "order": 9,
+            "displayCondition": {
+              "enabled": true,
+              "logic": "and",
+              "conditions": [
+                {
+                  "fieldId": "f9",
+                  "operator": "isNotEmpty",
+                  "value": ""
+                },
+                {
+                  "fieldId": "f9",
+                  "operator": "notEquals",
+                  "value": "0"
+                }
+              ]
+            }
+          },
+          {
+            "_id": "f11",
+            "label": "결제 방법",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "학교 카드",
+              "계좌 이체",
+              "먼저 내고 돌려받기"
+            ],
+            "order": 10
+          },
+          {
+            "_id": "f12",
+            "label": "돌려받을 사람",
+            "type": "text",
+            "required": true,
+            "order": 11,
+            "displayCondition": {
+              "enabled": true,
+              "logic": "or",
+              "conditions": [
+                {
+                  "fieldId": "f11",
+                  "operator": "equals",
+                  "value": "먼저 내고 돌려받기"
+                }
+              ]
+            }
+          },
+          {
+            "_id": "f13",
+            "label": "영수증",
+            "type": "file",
+            "required": true,
+            "order": 12
+          },
+          {
+            "_id": "f14",
+            "label": "결재",
+            "type": "approval",
+            "required": true,
+            "approvalLine": {
+              "steps": [
+                {
+                  "order": 0,
+                  "label": "부장",
+                  "mode": "pick"
+                },
+                {
+                  "order": 1,
+                  "label": "행정실장",
+                  "mode": "pick"
+                }
+              ],
+              "circulation": {
+                "mode": "off",
+                "users": []
+              }
+            },
+            "order": 13
+          },
+          {
+            "_id": "f15",
+            "label": "정산 상태",
+            "type": "select",
+            "required": false,
+            "options": [
+              "확인 중",
+              "보완 필요",
+              "정산 마침"
+            ],
+            "permission": "owner",
+            "visibleToRespondent": true,
+            "order": 14
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "output": {
+          "content": "<div data-output-approval=\"f14\"></div>\n\n<h1 style=\"text-align: center\">지출 결의서</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>품의 제목</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f1\">품의 제목</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>쓴 날</p></th><td colwidth=\"228\"><p><span data-output=\"field:f2\">쓴 날</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>결제 방법</p></th><td colwidth=\"228\"><p><span data-output=\"field:f11\">결제 방법</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>품의한 금액</p></th><td colwidth=\"228\"><p><span data-output=\"field:f4\">품의한 금액(원)</span>원</p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>쓴 금액</p></th><td colwidth=\"228\"><p><span data-output=\"field:f5\">쓴 금액(원)</span>원</p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>남은 금액</p></th><td colwidth=\"228\"><p><span data-output=\"field:f9\">남은 금액(원)</span>원</p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>돌려받을 사람</p></th><td colwidth=\"228\"><p><span data-output=\"field:f12\">돌려받을 사람</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>달라진 까닭</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f10\">금액이 달라진 까닭</span></p></td></tr></tbody></table>\n\n### 쓴 내역\n\n<span data-output=\"field:f3\">쓴 내역</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>합계 금액</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p>금 <span data-output=\"field:f5\">쓴 금액(원)</span>원 (금<span data-output=\"won:f5\">쓴 금액(원)</span>원)</p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>물품 확인</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f6\">물품 확인</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>확인한 날</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f7\">물품을 확인한 날</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>다시 받을 것</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f8\">다시 받을 것과 까닭</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>붙임</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f13\">영수증</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\">위와 같이 정산합니다.</p>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">정산한 사람 <span data-output=\"submitter\">낸 사람</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+        },
+        "settings": {
+          "allowResubmit": true,
+          "allowMultipleResponses": true,
+          "showOwnResponse": true,
+          "approverRange": "school"
+        },
+        "kind": "form"
+      }
+    ],
+    "posts": [
+      {
+        "title": "예산·구매 안내",
+        "content": "## 차례\n\n| 언제 | 올리는 곳 | 알아 둘 것 |\n| --- | --- | --- |\n| 다음 해 예산을 짤 때 | 예산 요구서 |  |\n| 업체를 견줄 때 | 견적 비교 |  |\n| 사기 전 | 지출 품의 |  |\n| 사고 난 뒤 | 지출 정산 |  |\n\n앞 서류의 결재가 끝나면 다음 서류로 답이 이어집니다.\n\n## 견적을 받아야 하는 금액\n\n## 정산 기한",
+        "isPinned": true,
+        "category": "안내"
+      }
+    ]
+  }
+}

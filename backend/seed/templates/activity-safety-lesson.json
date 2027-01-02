@@ -1,0 +1,107 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "안전교육 실시 기록",
+  "description": "일곱 영역의 안전교육을 언제, 누구에게, 몇 차시 했는지 남깁니다.",
+  "category": "record",
+  "payload": {
+    "title": "안전교육 실시 기록",
+    "description": "일곱 영역의 안전교육을 언제, 누구에게, 몇 차시 했는지 남깁니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "교육한 날",
+        "type": "date",
+        "required": true,
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "교육받은 학년과 반",
+        "type": "text",
+        "required": true,
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "안전교육 영역",
+        "type": "select",
+        "required": true,
+        "options": [
+          "생활안전",
+          "교통안전",
+          "폭력 예방과 신변 보호",
+          "약물·사이버 중독 예방",
+          "재난안전",
+          "직업안전",
+          "응급처치"
+        ],
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "차시",
+        "type": "number",
+        "required": true,
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "교육받은 학생 수",
+        "type": "number",
+        "required": true,
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "교육 방법",
+        "type": "multiSelect",
+        "required": true,
+        "options": [
+          "설명",
+          "실습",
+          "대피 훈련",
+          "영상",
+          "외부 강사"
+        ],
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "교육 내용",
+        "type": "textarea",
+        "required": true,
+        "order": 6
+      },
+      {
+        "_id": "f8",
+        "label": "교육 사진",
+        "type": "file",
+        "required": false,
+        "order": 7
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "output": {
+      "content": "<h1 style=\"text-align: center\">안전교육 실시 기록</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>교육한 날</p></th><td colwidth=\"228\"><p><span data-output=\"field:f1\">교육한 날</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>교육한 사람</p></th><td colwidth=\"228\"><p><span data-output=\"submitter\">낸 사람</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학년과 반</p></th><td colwidth=\"228\"><p><span data-output=\"field:f2\">교육받은 학년과 반</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학생 수</p></th><td colwidth=\"228\"><p><span data-output=\"field:f5\">교육받은 학생 수</span>명</p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>영역</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f3\">안전교육 영역</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>차시</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f4\">차시</span>차시</p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>방법</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f6\">교육 방법</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>교육 내용</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f7\">교육 내용</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>붙임</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f8\">교육 사진</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span></h2>"
+    },
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true
+    },
+    "kind": "form",
+    "members": {
+      "groups": {
+        "manager": true,
+        "teacher": true,
+        "student": false,
+        "parent": false
+      },
+      "users": []
+    }
+  }
+}

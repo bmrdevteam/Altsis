@@ -4,10 +4,10 @@
   "locale": "ko",
   "version": 1,
   "title": "학부모 소통 보드",
-  "description": "상담 예약, 민원·건의, 동의서, 투약 의뢰, 증명서를 보호자가 한곳에서 내는 보드",
+  "description": "동의서, 상담 예약, 투약, 통학, 방과후, 증명서, 건의를 보호자가 한곳에서 내는 보드",
   "payload": {
     "name": "학부모 소통 보드",
-    "description": "상담 예약, 민원·건의, 동의서, 투약 의뢰, 증명서를 보호자가 한곳에서 내는 보드",
+    "description": "동의서, 상담 예약, 투약, 통학, 방과후, 증명서, 건의를 보호자가 한곳에서 내는 보드",
     "boardType": "user",
     "boardMode": "alt",
     "contentViewMode": "table",
@@ -31,6 +31,103 @@
     "coverColor": "#ec4899",
     "chatIcon": "forum",
     "activities": [
+      {
+        "title": "개인정보 수집·이용 동의서",
+        "description": "학기 초에 필수와 선택으로 나누어 보호자의 동의를 받습니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "학생",
+            "type": "userSelect",
+            "required": true,
+            "validation": {
+              "people": "student"
+            },
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "필수 항목",
+            "type": "content",
+            "required": false,
+            "content": "| 목적 | 항목 | 보유 기간 |\n| --- | --- | --- |\n| 학적과 출결 관리 | 이름, 생년월일, 주소, 연락처 |   |\n| 비상 연락 | 보호자 이름, 관계, 연락처 |   |\n\n동의하지 않을 수 있습니다. 동의하지 않으면 학적 관리와 비상 연락이 어렵습니다.",
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "필수 항목 동의",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "동의합니다",
+              "동의하지 않습니다"
+            ],
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "선택 항목",
+            "type": "content",
+            "required": false,
+            "content": "| 목적 | 항목 | 보유 기간 |\n| --- | --- | --- |\n| 학교 활동 소개 | 활동 사진, 영상 |   |\n| 외부 배움 서비스 가입 | 이름, 이메일 |   |\n\n동의하지 않아도 불이익이 없습니다.",
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "활동 사진과 영상 동의",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "동의합니다",
+              "동의하지 않습니다"
+            ],
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "외부 배움 서비스 가입 동의",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "동의합니다",
+              "동의하지 않습니다"
+            ],
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "학생 서명",
+            "type": "signature",
+            "required": true,
+            "order": 6
+          },
+          {
+            "_id": "f8",
+            "label": "보호자 성명",
+            "type": "text",
+            "required": true,
+            "order": 7
+          },
+          {
+            "_id": "f9",
+            "label": "보호자 서명",
+            "type": "signature",
+            "required": true,
+            "order": 8
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "output": {
+          "content": "<h1 style=\"text-align: center\">개인정보 수집·이용 동의서</h1>\n\n### 필수 항목\n\n<span data-output=\"field:f2\">필수 항목</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>동의</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f3\">필수 항목 동의</span></p></td></tr></tbody></table>\n\n### 선택 항목\n\n<span data-output=\"field:f4\">선택 항목</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>사진과 영상</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f5\">활동 사진과 영상 동의</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>서비스 가입</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f6\">외부 배움 서비스 가입 동의</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">학생 <span data-output=\"field:f1\">학생</span> <span data-output=\"field:f7\">학생 서명</span></p>\n\n<p style=\"text-align: right\">보호자 <span data-output=\"field:f8\">보호자 성명</span> <span data-output=\"field:f9\">보호자 서명</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+        },
+        "settings": {
+          "allowResubmit": true,
+          "requiredMode": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      },
       {
         "title": "학부모 상담 예약",
         "description": "빈 시간을 골라 바로 예약합니다. 한 시간에 한 가정만 받습니다.",
@@ -105,7 +202,18 @@
             "label": "전화번호",
             "type": "text",
             "required": true,
-            "order": 4
+            "order": 4,
+            "displayCondition": {
+              "enabled": true,
+              "logic": "or",
+              "conditions": [
+                {
+                  "fieldId": "f4",
+                  "operator": "equals",
+                  "value": "전화"
+                }
+              ]
+            }
           },
           {
             "_id": "f6",
@@ -143,6 +251,721 @@
         "approvalGroups": [],
         "settings": {
           "allowResubmit": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      },
+      {
+        "title": "행사·체험학습 참가 동의서",
+        "description": "참가 여부, 건강 정보, 비상 연락처를 받고 보호자가 서명합니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "학생",
+            "type": "userSelect",
+            "required": true,
+            "validation": {
+              "people": "student"
+            },
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "행사 안내",
+            "type": "content",
+            "required": false,
+            "content": "- **행사**: \n- **날짜와 시간**: \n- **장소**: \n- **비용**: \n- **준비물**: ",
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "참가 여부",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "참가합니다",
+              "참가하지 않습니다"
+            ],
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "참가하지 않는 까닭",
+            "type": "textarea",
+            "required": true,
+            "order": 3,
+            "displayCondition": {
+              "enabled": true,
+              "logic": "or",
+              "conditions": [
+                {
+                  "fieldId": "f3",
+                  "operator": "equals",
+                  "value": "참가하지 않습니다"
+                }
+              ]
+            }
+          },
+          {
+            "_id": "f5",
+            "label": "앓는 병이나 먹는 약",
+            "type": "textarea",
+            "required": false,
+            "order": 4,
+            "displayCondition": {
+              "enabled": true,
+              "logic": "or",
+              "conditions": [
+                {
+                  "fieldId": "f3",
+                  "operator": "equals",
+                  "value": "참가합니다"
+                }
+              ]
+            }
+          },
+          {
+            "_id": "f6",
+            "label": "못 먹는 음식",
+            "type": "text",
+            "required": false,
+            "order": 5,
+            "displayCondition": {
+              "enabled": true,
+              "logic": "or",
+              "conditions": [
+                {
+                  "fieldId": "f3",
+                  "operator": "equals",
+                  "value": "참가합니다"
+                }
+              ]
+            }
+          },
+          {
+            "_id": "f7",
+            "label": "비상 연락처",
+            "type": "text",
+            "required": true,
+            "order": 6,
+            "displayCondition": {
+              "enabled": true,
+              "logic": "or",
+              "conditions": [
+                {
+                  "fieldId": "f3",
+                  "operator": "equals",
+                  "value": "참가합니다"
+                }
+              ]
+            }
+          },
+          {
+            "_id": "f8",
+            "label": "급할 때 학교가 먼저 병원에 데려가는 것에 동의합니다",
+            "type": "checkbox",
+            "required": true,
+            "order": 7,
+            "displayCondition": {
+              "enabled": true,
+              "logic": "or",
+              "conditions": [
+                {
+                  "fieldId": "f3",
+                  "operator": "equals",
+                  "value": "참가합니다"
+                }
+              ]
+            }
+          },
+          {
+            "_id": "f9",
+            "label": "보호자 성명",
+            "type": "text",
+            "required": true,
+            "order": 8
+          },
+          {
+            "_id": "f10",
+            "label": "보호자 서명",
+            "type": "signature",
+            "required": true,
+            "order": 9
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "output": {
+          "content": "<h1 style=\"text-align: center\">참가 동의서</h1>\n\n### 행사 안내\n\n<span data-output=\"field:f2\">행사 안내</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>이름</p></th><td colwidth=\"228\"><p><span data-output=\"field:f1\">학생</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학년·반</p></th><td colwidth=\"228\"><p><span data-output=\"class:f1\">학생 학년·반</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>참가 여부</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f3\">참가 여부</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>까닭</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f4\">참가하지 않는 까닭</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>병과 먹는 약</p></th><td colwidth=\"228\"><p><span data-output=\"field:f5\">앓는 병이나 먹는 약</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>못 먹는 음식</p></th><td colwidth=\"228\"><p><span data-output=\"field:f6\">못 먹는 음식</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>비상 연락처</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f7\">비상 연락처</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>응급 처치 동의</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f8\">급할 때 학교가 먼저 병원에 데려가는 것에 동의합니다</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">보호자 <span data-output=\"field:f9\">보호자 성명</span> <span data-output=\"field:f10\">보호자 서명</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+        },
+        "settings": {
+          "allowResubmit": true,
+          "requiredMode": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      },
+      {
+        "title": "투약 의뢰서",
+        "description": "학교에서 먹을 약의 이름, 양, 시간을 보호자가 적어 맡깁니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "학생",
+            "type": "userSelect",
+            "required": true,
+            "validation": {
+              "people": "student"
+            },
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "증상 또는 진단",
+            "type": "text",
+            "required": true,
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "약 이름",
+            "type": "text",
+            "required": true,
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "한 번에 먹는 양",
+            "type": "text",
+            "required": true,
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "먹는 날",
+            "type": "multiDate",
+            "required": true,
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "먹는 때",
+            "type": "multiSelect",
+            "required": true,
+            "options": [
+              "아침",
+              "점심 먹기 전",
+              "점심 먹은 뒤",
+              "저녁",
+              "증상이 있을 때"
+            ],
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "보관 방법",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "실온",
+              "냉장"
+            ],
+            "order": 6
+          },
+          {
+            "_id": "f8",
+            "label": "알레르기와 주의할 점",
+            "type": "textarea",
+            "required": false,
+            "order": 7
+          },
+          {
+            "_id": "f9",
+            "label": "처방전 또는 약 봉투 사진",
+            "type": "file",
+            "required": true,
+            "order": 8
+          },
+          {
+            "_id": "f10",
+            "label": "급할 때 연락처",
+            "type": "text",
+            "required": true,
+            "order": 9
+          },
+          {
+            "_id": "f11",
+            "label": "보호자 서명",
+            "type": "signature",
+            "required": true,
+            "order": 10
+          },
+          {
+            "_id": "f12",
+            "label": "확인",
+            "type": "select",
+            "required": false,
+            "options": [
+              "접수",
+              "보호자와 통화 필요",
+              "투약 마침"
+            ],
+            "permission": "owner",
+            "visibleToRespondent": true,
+            "order": 11
+          },
+          {
+            "_id": "f13",
+            "label": "투약 기록",
+            "type": "textarea",
+            "required": false,
+            "permission": "owner",
+            "visibleToRespondent": true,
+            "order": 12
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "output": {
+          "content": "<h1 style=\"text-align: center\">투약 의뢰서</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학생</p></th><td colwidth=\"228\"><p><span data-output=\"field:f1\">학생</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학년·반</p></th><td colwidth=\"228\"><p><span data-output=\"class:f1\">학생 학년·반</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>증상, 진단</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f2\">증상 또는 진단</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>약 이름</p></th><td colwidth=\"228\"><p><span data-output=\"field:f3\">약 이름</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>한 번 양</p></th><td colwidth=\"228\"><p><span data-output=\"field:f4\">한 번에 먹는 양</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>먹는 날</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f5\">먹는 날</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>먹는 때</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f6\">먹는 때</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>보관 방법</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f7\">보관 방법</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>주의할 점</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f8\">알레르기와 주의할 점</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>급한 연락처</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f10\">급할 때 연락처</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>붙임</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f9\">처방전 또는 약 봉투 사진</span></p></td></tr></tbody></table>\n\n### 보건실 기록\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>확인</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f12\">확인</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>투약 기록</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f13\">투약 기록</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\">위와 같이 투약을 의뢰합니다.</p>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">보호자 <span data-output=\"field:f11\">보호자 서명</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+        },
+        "settings": {
+          "allowResubmit": true,
+          "allowMultipleResponses": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      },
+      {
+        "title": "통학 차량 신청",
+        "description": "타는 곳과 요일을 받아 노선과 자리를 정합니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "노선 안내",
+            "type": "content",
+            "required": false,
+            "content": "| 노선 | 정류장 | 아침 시각 |\n| --- | --- | --- |\n| 가 노선 |   |   |\n| 나 노선 |   |   |",
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "학생",
+            "type": "userSelect",
+            "required": true,
+            "validation": {
+              "people": "student"
+            },
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "노선",
+            "type": "select",
+            "required": true,
+            "options": [
+              "가 노선",
+              "나 노선"
+            ],
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "타는 정류장",
+            "type": "text",
+            "required": true,
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "아침에 타는 요일",
+            "type": "multiSelect",
+            "required": true,
+            "options": [
+              "월",
+              "화",
+              "수",
+              "목",
+              "금"
+            ],
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "오후에 타는 요일",
+            "type": "multiSelect",
+            "required": true,
+            "options": [
+              "월",
+              "화",
+              "수",
+              "목",
+              "금"
+            ],
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "정류장에 나오는 어른과 연락처",
+            "type": "text",
+            "required": true,
+            "order": 6
+          },
+          {
+            "_id": "f8",
+            "label": "차에서 알아 두어야 할 것",
+            "type": "textarea",
+            "required": false,
+            "order": 7
+          },
+          {
+            "_id": "f9",
+            "label": "배정",
+            "type": "select",
+            "required": false,
+            "options": [
+              "확인 중",
+              "배정함",
+              "대기"
+            ],
+            "permission": "owner",
+            "visibleToRespondent": true,
+            "order": 8
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "settings": {
+          "allowResubmit": true,
+          "requiredMode": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      },
+      {
+        "title": "방과후 강좌 신청",
+        "description": "강좌마다 정한 인원까지만 받습니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "학생",
+            "type": "userSelect",
+            "required": true,
+            "validation": {
+              "people": "student"
+            },
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "강좌 안내",
+            "type": "content",
+            "required": false,
+            "content": "| 강좌 | 요일과 시간 | 장소 | 정원 |\n| --- | --- | --- | --- |\n| 강좌 가 |   |   | 20명 |\n| 강좌 나 |   |   | 20명 |\n| 강좌 다 |   |   | 20명 |",
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "강좌",
+            "type": "select",
+            "required": true,
+            "options": [
+              "강좌 가",
+              "강좌 나",
+              "강좌 다"
+            ],
+            "duplicateCheck": {
+              "enabled": true,
+              "mode": "free",
+              "allowedCount": 20
+            },
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "신청한 까닭",
+            "type": "textarea",
+            "required": false,
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "마친 뒤 집에 가는 방법",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "걸어서",
+              "대중교통",
+              "보호자 차",
+              "학교 차"
+            ],
+            "order": 4
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "settings": {
+          "allowResubmit": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      },
+      {
+        "title": "교육비 지원 신청",
+        "description": "지원이 필요한 항목과 서류를 받고 처리 상태를 알립니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "학생",
+            "type": "userSelect",
+            "required": true,
+            "validation": {
+              "people": "student"
+            },
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "지원이 필요한 것",
+            "type": "multiSelect",
+            "required": true,
+            "options": [
+              "수업료",
+              "급식비",
+              "기숙사비",
+              "현장체험학습비",
+              "교재·준비물",
+              "교복",
+              "통신·기기"
+            ],
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "알려 주실 사정",
+            "type": "textarea",
+            "required": false,
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "증빙 서류",
+            "type": "file",
+            "required": false,
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "보호자 서명",
+            "type": "signature",
+            "required": true,
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "결재",
+            "type": "approval",
+            "required": true,
+            "approvalLine": {
+              "steps": [
+                {
+                  "order": 0,
+                  "label": "행정실장",
+                  "mode": "pick"
+                },
+                {
+                  "order": 1,
+                  "label": "교장",
+                  "mode": "pick"
+                }
+              ],
+              "circulation": {
+                "mode": "off",
+                "users": []
+              }
+            },
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "처리 상태",
+            "type": "select",
+            "required": false,
+            "options": [
+              "확인 중",
+              "서류 보완",
+              "지원 결정",
+              "지원 어려움"
+            ],
+            "permission": "owner",
+            "visibleToRespondent": true,
+            "order": 6
+          },
+          {
+            "_id": "f8",
+            "label": "안내",
+            "type": "textarea",
+            "required": false,
+            "permission": "owner",
+            "visibleToRespondent": true,
+            "order": 7
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "output": {
+          "content": "<div data-output-approval=\"f6\"></div>\n\n<h1 style=\"text-align: center\">교육비 지원 신청서</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학생</p></th><td colwidth=\"228\"><p><span data-output=\"field:f1\">학생</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학년·반</p></th><td colwidth=\"228\"><p><span data-output=\"class:f1\">학생 학년·반</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>지원 항목</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f2\">지원이 필요한 것</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>사정</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f3\">알려 주실 사정</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>붙임</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f4\">증빙 서류</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\">위와 같이 지원을 신청합니다.</p>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">보호자 <span data-output=\"field:f5\">보호자 서명</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+        },
+        "settings": {
+          "allowResubmit": true,
+          "allowMultipleResponses": true,
+          "showOwnResponse": true,
+          "approverRange": "school"
+        },
+        "kind": "form"
+      },
+      {
+        "title": "증명서 발급 신청",
+        "description": "재학, 졸업, 성적 증명서를 신청하고 발급 상태를 봅니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "학생",
+            "type": "userSelect",
+            "required": true,
+            "validation": {
+              "people": "student"
+            },
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "증명서",
+            "type": "select",
+            "required": true,
+            "options": [
+              "재학 증명서",
+              "졸업 증명서",
+              "졸업 예정 증명서",
+              "성적 증명서",
+              "학교생활기록부",
+              "교육비 납입 증명서"
+            ],
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "언어",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "한국어",
+              "영어"
+            ],
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "영문 이름(여권과 같게)",
+            "type": "text",
+            "required": true,
+            "order": 3,
+            "displayCondition": {
+              "enabled": true,
+              "logic": "or",
+              "conditions": [
+                {
+                  "fieldId": "f3",
+                  "operator": "equals",
+                  "value": "영어"
+                }
+              ]
+            }
+          },
+          {
+            "_id": "f5",
+            "label": "부수",
+            "type": "number",
+            "required": true,
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "쓸 곳",
+            "type": "text",
+            "required": true,
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "필요한 날",
+            "type": "date",
+            "required": true,
+            "order": 6
+          },
+          {
+            "_id": "f8",
+            "label": "받는 방법",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "직접 받기",
+              "파일로 받기",
+              "우편"
+            ],
+            "order": 7
+          },
+          {
+            "_id": "f9",
+            "label": "받을 주소",
+            "type": "text",
+            "required": true,
+            "order": 8,
+            "displayCondition": {
+              "enabled": true,
+              "logic": "or",
+              "conditions": [
+                {
+                  "fieldId": "f8",
+                  "operator": "equals",
+                  "value": "우편"
+                }
+              ]
+            }
+          },
+          {
+            "_id": "f10",
+            "label": "발급 상태",
+            "type": "select",
+            "required": false,
+            "options": [
+              "접수",
+              "발급 중",
+              "받아 가세요",
+              "마침"
+            ],
+            "permission": "owner",
+            "visibleToRespondent": true,
+            "order": 9
+          },
+          {
+            "_id": "f11",
+            "label": "발급한 파일",
+            "type": "file",
+            "required": false,
+            "permission": "owner",
+            "visibleToRespondent": true,
+            "order": 10
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "output": {
+          "content": "<h1 style=\"text-align: center\">증명서 발급 신청서</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학생</p></th><td colwidth=\"228\"><p><span data-output=\"field:f1\">학생</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학년·반</p></th><td colwidth=\"228\"><p><span data-output=\"class:f1\">학생 학년·반</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>증명서</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f2\">증명서</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>부수</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f5\">부수</span>부</p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>언어</p></th><td colwidth=\"228\"><p><span data-output=\"field:f3\">언어</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>영문 이름</p></th><td colwidth=\"228\"><p><span data-output=\"field:f4\">영문 이름(여권과 같게)</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>쓸 곳</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f6\">쓸 곳</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>필요한 날</p></th><td colwidth=\"228\"><p><span data-output=\"field:f7\">필요한 날</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>받는 방법</p></th><td colwidth=\"228\"><p><span data-output=\"field:f8\">받는 방법</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>받을 주소</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f9\">받을 주소</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\">위와 같이 증명서 발급을 신청합니다.</p>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">신청자 <span data-output=\"submitter\">낸 사람</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+        },
+        "settings": {
+          "allowResubmit": true,
+          "allowMultipleResponses": true,
           "showOwnResponse": true
         },
         "kind": "form"
@@ -289,408 +1112,106 @@
         "kind": "form"
       },
       {
-        "title": "행사·체험학습 참가 동의서",
-        "description": "참가 여부, 건강 정보, 비상 연락처를 받고 보호자가 서명합니다.",
+        "title": "학교 교육 만족도 조사",
+        "description": "학생과 보호자의 생각을 해마다 같은 문항으로 견줍니다.",
         "fields": [
           {
             "_id": "f1",
-            "label": "행사 안내",
-            "type": "content",
-            "required": false,
-            "content": "- **행사**: \n- **날짜와 시간**: \n- **장소**: \n- **비용**: \n- **준비물**: ",
-            "order": 0
-          },
-          {
-            "_id": "f2",
-            "label": "참가 여부",
+            "label": "누구신가요",
             "type": "radio",
             "required": true,
             "options": [
-              "참가합니다",
-              "참가하지 않습니다"
+              "학생",
+              "보호자",
+              "교직원"
             ],
-            "order": 1
-          },
-          {
-            "_id": "f3",
-            "label": "참가하지 않는 까닭",
-            "type": "textarea",
-            "required": true,
-            "order": 2,
-            "displayCondition": {
-              "enabled": true,
-              "logic": "or",
-              "conditions": [
-                {
-                  "fieldId": "f2",
-                  "operator": "equals",
-                  "value": "참가하지 않습니다"
-                }
-              ]
-            }
-          },
-          {
-            "_id": "f4",
-            "label": "앓는 병이나 먹는 약",
-            "type": "textarea",
-            "required": false,
-            "order": 3,
-            "displayCondition": {
-              "enabled": true,
-              "logic": "or",
-              "conditions": [
-                {
-                  "fieldId": "f2",
-                  "operator": "equals",
-                  "value": "참가합니다"
-                }
-              ]
-            }
-          },
-          {
-            "_id": "f5",
-            "label": "못 먹는 음식",
-            "type": "text",
-            "required": false,
-            "order": 4,
-            "displayCondition": {
-              "enabled": true,
-              "logic": "or",
-              "conditions": [
-                {
-                  "fieldId": "f2",
-                  "operator": "equals",
-                  "value": "참가합니다"
-                }
-              ]
-            }
-          },
-          {
-            "_id": "f6",
-            "label": "비상 연락처",
-            "type": "text",
-            "required": true,
-            "order": 5,
-            "displayCondition": {
-              "enabled": true,
-              "logic": "or",
-              "conditions": [
-                {
-                  "fieldId": "f2",
-                  "operator": "equals",
-                  "value": "참가합니다"
-                }
-              ]
-            }
-          },
-          {
-            "_id": "f7",
-            "label": "급할 때 학교가 먼저 병원에 데려가는 것에 동의합니다",
-            "type": "checkbox",
-            "required": true,
-            "order": 6,
-            "displayCondition": {
-              "enabled": true,
-              "logic": "or",
-              "conditions": [
-                {
-                  "fieldId": "f2",
-                  "operator": "equals",
-                  "value": "참가합니다"
-                }
-              ]
-            }
-          },
-          {
-            "_id": "f8",
-            "label": "보호자 성명",
-            "type": "text",
-            "required": true,
-            "order": 7
-          },
-          {
-            "_id": "f9",
-            "label": "보호자 서명",
-            "type": "signature",
-            "required": true,
-            "order": 8
-          }
-        ],
-        "rubrics": [],
-        "approvalGroups": [],
-        "output": {
-          "content": "<h1 style=\"text-align: center\">참가 동의서</h1>\n\n### 행사 안내\n\n<span data-output=\"field:f1\">행사 안내</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>이름</p></th><td colwidth=\"228\"><p><span data-output=\"submitter\">낸 사람</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학년·반</p></th><td colwidth=\"228\"><p><span data-output=\"submitterClass\">학년·반</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>참가 여부</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f2\">참가 여부</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>까닭</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f3\">참가하지 않는 까닭</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>병과 먹는 약</p></th><td colwidth=\"228\"><p><span data-output=\"field:f4\">앓는 병이나 먹는 약</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>못 먹는 음식</p></th><td colwidth=\"228\"><p><span data-output=\"field:f5\">못 먹는 음식</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>비상 연락처</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f6\">비상 연락처</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>응급 처치 동의</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f7\">급할 때 학교가 먼저 병원에 데려가는 것에 동의합니다</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">보호자 <span data-output=\"field:f8\">보호자 성명</span> <span data-output=\"field:f9\">보호자 서명</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
-        },
-        "settings": {
-          "allowResubmit": true,
-          "requiredMode": true,
-          "showOwnResponse": true
-        },
-        "kind": "form"
-      },
-      {
-        "title": "투약 의뢰서",
-        "description": "학교에서 먹을 약의 이름, 양, 시간을 보호자가 적어 맡깁니다.",
-        "fields": [
-          {
-            "_id": "f1",
-            "label": "학생",
-            "type": "userSelect",
-            "required": true,
-            "validation": {
-              "people": "student"
-            },
             "order": 0
           },
           {
             "_id": "f2",
-            "label": "증상 또는 진단",
-            "type": "text",
+            "label": "학교에 오는 것이 즐겁다",
+            "type": "scale",
             "required": true,
+            "validation": {
+              "min": 1,
+              "max": 5,
+              "minLabel": "전혀 아니다",
+              "maxLabel": "매우 그렇다"
+            },
             "order": 1
           },
           {
             "_id": "f3",
-            "label": "약 이름",
-            "type": "text",
+            "label": "수업에서 배우는 것이 많다",
+            "type": "scale",
             "required": true,
+            "validation": {
+              "min": 1,
+              "max": 5,
+              "minLabel": "전혀 아니다",
+              "maxLabel": "매우 그렇다"
+            },
             "order": 2
           },
           {
             "_id": "f4",
-            "label": "한 번에 먹는 양",
-            "type": "text",
+            "label": "선생님은 학생의 말을 잘 듣는다",
+            "type": "scale",
             "required": true,
+            "validation": {
+              "min": 1,
+              "max": 5,
+              "minLabel": "전혀 아니다",
+              "maxLabel": "매우 그렇다"
+            },
             "order": 3
           },
           {
             "_id": "f5",
-            "label": "먹는 날",
-            "type": "multiDate",
+            "label": "학교는 안전하다",
+            "type": "scale",
             "required": true,
+            "validation": {
+              "min": 1,
+              "max": 5,
+              "minLabel": "전혀 아니다",
+              "maxLabel": "매우 그렇다"
+            },
             "order": 4
           },
           {
             "_id": "f6",
-            "label": "먹는 때",
-            "type": "multiSelect",
+            "label": "학교의 소식을 제때 듣는다",
+            "type": "scale",
             "required": true,
-            "options": [
-              "아침",
-              "점심 먹기 전",
-              "점심 먹은 뒤",
-              "저녁",
-              "증상이 있을 때"
-            ],
+            "validation": {
+              "min": 1,
+              "max": 5,
+              "minLabel": "전혀 아니다",
+              "maxLabel": "매우 그렇다"
+            },
             "order": 5
           },
           {
             "_id": "f7",
-            "label": "보관 방법",
-            "type": "radio",
+            "label": "가장 좋은 점",
+            "type": "textarea",
             "required": true,
-            "options": [
-              "실온",
-              "냉장"
-            ],
             "order": 6
           },
           {
             "_id": "f8",
-            "label": "알레르기와 주의할 점",
+            "label": "가장 먼저 바꾸었으면 하는 것",
             "type": "textarea",
-            "required": false,
+            "required": true,
             "order": 7
-          },
-          {
-            "_id": "f9",
-            "label": "처방전 또는 약 봉투 사진",
-            "type": "file",
-            "required": true,
-            "order": 8
-          },
-          {
-            "_id": "f10",
-            "label": "급할 때 연락처",
-            "type": "text",
-            "required": true,
-            "order": 9
-          },
-          {
-            "_id": "f11",
-            "label": "보호자 서명",
-            "type": "signature",
-            "required": true,
-            "order": 10
-          },
-          {
-            "_id": "f12",
-            "label": "확인",
-            "type": "select",
-            "required": false,
-            "options": [
-              "접수",
-              "보호자와 통화 필요",
-              "투약 마침"
-            ],
-            "permission": "owner",
-            "visibleToRespondent": true,
-            "order": 11
-          },
-          {
-            "_id": "f13",
-            "label": "투약 기록",
-            "type": "textarea",
-            "required": false,
-            "permission": "owner",
-            "visibleToRespondent": true,
-            "order": 12
           }
         ],
         "rubrics": [],
         "approvalGroups": [],
-        "output": {
-          "content": "<h1 style=\"text-align: center\">투약 의뢰서</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학생</p></th><td colwidth=\"228\"><p><span data-output=\"field:f1\">학생</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학년·반</p></th><td colwidth=\"228\"><p><span data-output=\"class:f1\">학생 학년·반</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>증상, 진단</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f2\">증상 또는 진단</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>약 이름</p></th><td colwidth=\"228\"><p><span data-output=\"field:f3\">약 이름</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>한 번 양</p></th><td colwidth=\"228\"><p><span data-output=\"field:f4\">한 번에 먹는 양</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>먹는 날</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f5\">먹는 날</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>먹는 때</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f6\">먹는 때</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>보관 방법</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f7\">보관 방법</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>주의할 점</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f8\">알레르기와 주의할 점</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>급한 연락처</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f10\">급할 때 연락처</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>붙임</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f9\">처방전 또는 약 봉투 사진</span></p></td></tr></tbody></table>\n\n### 보건실 기록\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>확인</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f12\">확인</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>투약 기록</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f13\">투약 기록</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\">위와 같이 투약을 의뢰합니다.</p>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">보호자 <span data-output=\"field:f11\">보호자 서명</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
-        },
         "settings": {
-          "allowResubmit": true,
-          "allowMultipleResponses": true,
-          "showOwnResponse": true
-        },
-        "kind": "form"
-      },
-      {
-        "title": "증명서 발급 신청",
-        "description": "재학, 졸업, 성적 증명서를 신청하고 발급 상태를 봅니다.",
-        "fields": [
-          {
-            "_id": "f1",
-            "label": "증명서",
-            "type": "select",
-            "required": true,
-            "options": [
-              "재학 증명서",
-              "졸업 증명서",
-              "졸업 예정 증명서",
-              "성적 증명서",
-              "학교생활기록부",
-              "교육비 납입 증명서"
-            ],
-            "order": 0
-          },
-          {
-            "_id": "f2",
-            "label": "언어",
-            "type": "radio",
-            "required": true,
-            "options": [
-              "한국어",
-              "영어"
-            ],
-            "order": 1
-          },
-          {
-            "_id": "f3",
-            "label": "영문 이름(여권과 같게)",
-            "type": "text",
-            "required": true,
-            "order": 2,
-            "displayCondition": {
-              "enabled": true,
-              "logic": "or",
-              "conditions": [
-                {
-                  "fieldId": "f2",
-                  "operator": "equals",
-                  "value": "영어"
-                }
-              ]
-            }
-          },
-          {
-            "_id": "f4",
-            "label": "부수",
-            "type": "number",
-            "required": true,
-            "order": 3
-          },
-          {
-            "_id": "f5",
-            "label": "쓸 곳",
-            "type": "text",
-            "required": true,
-            "order": 4
-          },
-          {
-            "_id": "f6",
-            "label": "필요한 날",
-            "type": "date",
-            "required": true,
-            "order": 5
-          },
-          {
-            "_id": "f7",
-            "label": "받는 방법",
-            "type": "radio",
-            "required": true,
-            "options": [
-              "직접 받기",
-              "파일로 받기",
-              "우편"
-            ],
-            "order": 6
-          },
-          {
-            "_id": "f8",
-            "label": "받을 주소",
-            "type": "text",
-            "required": true,
-            "order": 7,
-            "displayCondition": {
-              "enabled": true,
-              "logic": "or",
-              "conditions": [
-                {
-                  "fieldId": "f7",
-                  "operator": "equals",
-                  "value": "우편"
-                }
-              ]
-            }
-          },
-          {
-            "_id": "f9",
-            "label": "발급 상태",
-            "type": "select",
-            "required": false,
-            "options": [
-              "접수",
-              "발급 중",
-              "받아 가세요",
-              "마침"
-            ],
-            "permission": "owner",
-            "visibleToRespondent": true,
-            "order": 8
-          },
-          {
-            "_id": "f10",
-            "label": "발급한 파일",
-            "type": "file",
-            "required": false,
-            "permission": "owner",
-            "visibleToRespondent": true,
-            "order": 9
-          }
-        ],
-        "rubrics": [],
-        "approvalGroups": [],
-        "output": {
-          "content": "<h1 style=\"text-align: center\">증명서 발급 신청서</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>신청자</p></th><td colwidth=\"228\"><p><span data-output=\"submitter\">낸 사람</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학년·반</p></th><td colwidth=\"228\"><p><span data-output=\"submitterClass\">학년·반</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>증명서</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f1\">증명서</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>부수</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f4\">부수</span>부</p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>언어</p></th><td colwidth=\"228\"><p><span data-output=\"field:f2\">언어</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>영문 이름</p></th><td colwidth=\"228\"><p><span data-output=\"field:f3\">영문 이름(여권과 같게)</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>쓸 곳</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f5\">쓸 곳</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>필요한 날</p></th><td colwidth=\"228\"><p><span data-output=\"field:f6\">필요한 날</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>받는 방법</p></th><td colwidth=\"228\"><p><span data-output=\"field:f7\">받는 방법</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>받을 주소</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f8\">받을 주소</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\">위와 같이 증명서 발급을 신청합니다.</p>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">신청자 <span data-output=\"submitter\">낸 사람</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
-        },
-        "settings": {
-          "allowResubmit": true,
-          "allowMultipleResponses": true,
+          "allowResubmit": false,
+          "requiredMode": true,
           "showOwnResponse": true
         },
         "kind": "form"
