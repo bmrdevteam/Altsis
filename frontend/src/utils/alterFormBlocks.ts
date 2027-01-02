@@ -4,7 +4,7 @@
  * "정보 없음"이라 답했다. 화면에 보이는 그대로(병합으로 가려진 칸은 빼고) 행마다 칸 글을 적고,
  * 글자 상한을 넘으면 어디서 잘랐는지 함께 적는다.
  */
-import { issueLabelOf } from "editor/functions/issueFields";
+import { fixedLabelOf } from "editor/functions/issueFields";
 import type { CellData, EditorBlock } from "editor/types";
 
 /** 모델에게 읽는 법을 알리는 한 줄(요약에 붙인다). */
@@ -21,7 +21,7 @@ const plain = (value: unknown) =>
 
 const dataLabel = (location: string) => {
   const parts = String(location || "").split("/");
-  return issueLabelOf(location) ?? (parts[parts.length - 1] || location);
+  return fixedLabelOf(location) ?? (parts[parts.length - 1] || location);
 };
 
 const named = (kind: string, cell: CellData) => {

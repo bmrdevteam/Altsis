@@ -3,6 +3,7 @@ import _ from "lodash";
 import React from "react";
 import { isArchiveFileValue } from "../../functions/archiveImage";
 import { parseIssueLocation, readIssueValue } from "../../functions/issueFields";
+import { isStudentLocation } from "../../functions/studentFields";
 import ArchiveImage from "./ArchiveImage";
 import IssueValue from "./IssueValue";
 import style from "./issueValue.module.scss";
@@ -41,11 +42,13 @@ const ParsedDataText = ({ dataText, dbData, repeatRow }: Props) => (
       }
 
       const path = piece.location.split("//");
-      const value = repeatRow ? repeatRow[path[path.length - 1]] : _.get(dbData, path, "");
+      // 학생 정보도 문서에 하나다.
+      const row = isStudentLocation(piece.location) ? undefined : repeatRow;
+      const value = row ? row[path[path.length - 1]] : _.get(dbData, path, "");
       if (isArchiveFileValue(value)) {
         return <ArchiveImage key={index} file={value} location={piece.location} dbData={dbData} />;
       }
-      return <React.Fragment key={index}>{repeatRow ? value : `${value ?? ""}`}</React.Fragment>;
+      return <React.Fragment key={index}>{row ? value : `${value ?? ""}`}</React.Fragment>;
     })}
   </>
 );

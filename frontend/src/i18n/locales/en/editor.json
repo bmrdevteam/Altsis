@@ -1074,6 +1074,14 @@
     "solid": "Single",
     "none": "None"
   },
+  "student": {
+    "title": "Student info",
+    "name": "Name",
+    "userId": "ID",
+    "grade": "Grade",
+    "group": "Group",
+    "teacher": "Homeroom"
+  },
   "issue": {
     "title": "Issue info",
     "no": "Document no.",

@@ -21,7 +21,7 @@ export const ADMIN_FORM_PURPOSES = Object.freeze(["clone", "template"]);
 export const SCHOOL_ID_PLACEHOLDER = "{{schoolId}}";
 
 const SCHOOL_ID = "[a-zA-Z0-9]{2,20}|\\{\\{schoolId\\}\\}";
-const SECTIONS = "archive|evaluation|issue";
+const SECTIONS = "archive|evaluation|issue|student";
 const NEW_PATH = new RegExp(`^(${SCHOOL_ID})//(${SECTIONS})(//[\\s\\S]*)?$`);
 const OLD_PATH = new RegExp(`^(${SCHOOL_ID})/(archive|evaluation)(?:/([\\s\\S]*))?$`);
 /** React가 DOM 요소에 붙이는 키. 예전 편집기가 요소를 통째로 저장해 양식에 남았다(조사 문서 2.6). */
@@ -62,7 +62,7 @@ export const rewriteDataPath = (path, schoolId) => {
 /**
  * 지금 표기(`학교//archive//기록 양식//칸`, `학교//evaluation//1학기/성취도`)의 경로를 조각으로 읽는다. 맞추기(packMatch.js)가 쓴다.
  * @param {unknown} path
- * @returns {{ school: string, section: "archive"|"evaluation"|"issue", rest: string } | null} 자료 연결 경로가 아니면 null. rest는 갈래 뒤의 글자(없으면 "")
+ * @returns {{ school: string, section: "archive"|"evaluation"|"issue"|"student", rest: string } | null} 자료 연결 경로가 아니면 null. rest는 갈래 뒤의 글자(없으면 "")
  */
 export const parseDataPath = (path) => {
   const found = typeof path === "string" ? NEW_PATH.exec(path) : null;

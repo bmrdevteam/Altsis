@@ -303,6 +303,8 @@ const Table = (props: Props) => {
   const toggleAllRows = () => checkRows(filteredData(), noneChecked());
   const toggleRow = (row: any) => checkRows([row], !row.tableRowChecked);
 
+  const hasCheckbox = props.header.some((val) => val.type === "checkbox");
+
   const narrow = useNarrow();
   const asCards = narrow && hasCards(props.header);
 
@@ -1101,11 +1103,15 @@ const Table = (props: Props) => {
                               textAlign: val.textAlign,
                               fontSize: val.fontSize,
                               fontWeight: val.fontWeight,
-                              cursor: val.cursor || 'default',
+                              cursor: val.cursor || (hasCheckbox ? 'pointer' : 'default'),
                             }}
                             className={style.item}
                             key={index}
-                            onClick={(_e) => { if(typeof(val.onClick) !== 'undefined') val.onClick(rowForHandler(row)) }}
+                            onClick={() => {
+                              if (val.onClick) val.onClick(rowForHandler(row));
+                              // 고르는 표에서는 작은 네모 말고 줄의 글을 눌러도 고른다(글을 끌어 복사할 때는 빼고).
+                              else if (hasCheckbox && window.getSelection()?.isCollapsed !== false) toggleRow(row);
+                            }}
                           >
                             {val.onClick && content ? <button type="button" className={`${style.cell_button} ${style.text_button}`}>{content}</button> : content}
                           </td>

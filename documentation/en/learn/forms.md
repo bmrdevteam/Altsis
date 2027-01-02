@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-0d59353af4f6d5f7 -->
+<!-- guide-source-ko: sha256-680ded2074c26897 -->
 # Make your school's forms
 
 Shape timetables, syllabuses, evaluations, records, and printed documents the way your school does them.
@@ -212,8 +212,8 @@ Make document forms that fill themselves with student details, evaluations, and 
 
 1. Create a new print form and enter a title
 2. Add a table with cells for name and grade
-3. Choose a cell and press “Connect data”
-4. Choose the name and grade from the season registration
+3. Press the cell to fill
+4. Press “Name” or “Grade” under “Student info” on the right
 5. Press “Save”, then pick a student in “Documents” on the left to check it
 
 <!-- screen out-1: A report card filled in with a student's details -->
