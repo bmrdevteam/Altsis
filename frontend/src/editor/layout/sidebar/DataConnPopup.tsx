@@ -19,6 +19,7 @@ import { useDataSourceCatalog } from "editor/functions/useDataSourceCatalog";
 import { dataLabelOf } from "editor/functions/issueFields";
 import type { TSubjectItemEmpty } from "editor/types/dataConnection";
 import IssueTreeItem from "./IssueTreeItem";
+import StudentTreeItem from "./StudentTreeItem";
 
 type Props = {};
 
@@ -314,6 +315,7 @@ const DataConnPopup = (props: Props) => {
                         key={school.schoolId}
                         text={school.schoolName}
                         subItem={[
+                          <StudentTreeItem key={"student"} schoolId={school.schoolId} onPick={handleOnclick} />,
                           <IssueTreeItem key={"issue"} school={school} onPick={handleOnclick} />,
                           <TreeItem
                             text={i18n.t("editor:data.archive")}

@@ -1074,6 +1074,14 @@
     "solid": "한 줄",
     "none": "없음"
   },
+  "student": {
+    "title": "학생 정보",
+    "name": "이름",
+    "userId": "ID",
+    "grade": "학년",
+    "group": "그룹",
+    "teacher": "담임"
+  },
   "issue": {
     "title": "발급 정보",
     "no": "문서번호",

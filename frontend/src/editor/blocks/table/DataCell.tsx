@@ -1,6 +1,6 @@
 import React from "react";
 import style from "../../editor.module.scss";
-import { issueLabelOf } from "../../functions/issueFields";
+import { fixedLabelOf } from "../../functions/issueFields";
 import useEditorStore from "../../store/useEditorStore";
 import { TableBlockData } from "../../types";
 
@@ -31,7 +31,7 @@ const DataCell = (props: Props) => {
                 className={style.data}
                 data-location={dataTextElement.location}
               >
-                {issueLabelOf(dataTextElement.location) ?? (arr ? arr[arr.length - 1] : "")}
+                {fixedLabelOf(dataTextElement.location) ?? (arr ? arr[arr.length - 1] : "")}
               </data>
             );
           }

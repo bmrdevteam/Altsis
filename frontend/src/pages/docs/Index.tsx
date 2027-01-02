@@ -289,7 +289,7 @@ function Docs() {
                   ))}
                 </div>
               )}
-              {!noDoc && <DocFormPick forms={displayForms} selected={formData?._id} onSelect={loadForm} />}
+              {!noDoc && <DocFormPick forms={displayForms} markKept={staff} selected={formData?._id} onSelect={loadForm} />}
               <div className={style.actions}>
                 {canPrint && (
                   <button type="button" className={style.actBtn} disabled={!rid || (shownTab === "issued" && !issueShown)} onClick={() => window.print()}>
