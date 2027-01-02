@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-a7d4e1601b112380 -->
+<!-- guide-source-ko: sha256-81cd56b2ba46b7a2 -->
 <p align="center">
   <img width="100px" src="https://github.com/user-attachments/assets/5ca2ed76-8aca-400c-900e-97d065690102" alt="Altsis Logo" />
   <h1 align="center">Altsis Documentation</h1>
@@ -93,6 +93,7 @@ How to bring Altsis to your school. To use our server, start with the first docu
 | [Installation guide](getting-started/installation.md) | Step by step, from cloning the project to running it |
 | [Initial setup](getting-started/initial-setup.md) | Creating the first owner account (`yarn create-owner`) and signing in |
 | [Quick start](getting-started/quick-start.md) | A summary that gets the system running within 10 minutes |
+| [Privacy policy](getting-started/privacy-policy.md) | The information Altsis handles and what it reads from a Google connection |
 
 ### 4. [Deployment and operations](deployment/README.md)
 A guide to deploying and running a production environment.
