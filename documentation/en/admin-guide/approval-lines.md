@@ -157,7 +157,7 @@ Three jobs in Altsis are called approval. They do not connect with one another, 
 |---|---|---|
 | Board approval | The approval question in an activity | The request and its approval record |
 | Issue request approval | The issuing settings of a print form ([Print forms, document numbers, and signatures](print-forms.md#issue-directly-or-request-and-approve)) | A certificate with a number and a signature |
-| Syllabus approval | Nothing to set up. The course teachers do it ([Courses](../user-guide/courses.md)) | A course students can enroll in |
+| Syllabus approval | Nothing to set up. The course teachers do it ([Open a course](../user-guide/courses.md)) | A course students can enroll in |
 
 If a student asks for a certificate of enrollment, issue it. If a student asks to go somewhere outside school, use a board. The easy test is whether a sheet of paper has to come out at the end.
 

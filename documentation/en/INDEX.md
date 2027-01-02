@@ -58,12 +58,12 @@ What teachers, students, and parents use every day.
 | [Connect Alter to Google](user-guide/alter-connections.md) | Connecting Google Calendar and Google Drive |
 | [Connect an outside AI app](user-guide/alter-external-ai.md) | Reading Altsis from an outside AI app |
 | [Messages, web search, and images](user-guide/alter-message-web-image.md) | Sending a direct message, searching the web, making images |
-| [Alter for students](user-guide/alter-student-mode.md) | What students can and cannot do with Alter |
+| [Student mode](user-guide/alter-student-mode.md) | What students can and cannot do with Alter |
 | [A student's season](user-guide/student.md) | From enrollment to seeing the results |
 | [What parents see](user-guide/parent.md) | Your child's report cards and records, and handing in forms |
 
 ### 2. [Admin guide](admin-guide/README.md)
-The work of an admin: opening a school, making forms, starting a season, and moving on to the next one. A season is what your school may call a term.
+The work of an admin: opening a school, making forms, starting a season, and moving on to the next one.
 
 | Document | What it covers |
 |------|------|
@@ -83,7 +83,7 @@ The work of an admin: opening a school, making forms, starting a season, and mov
 | [Privacy and security](admin-guide/privacy.md) | Who sees what, the ways data leaves the school, and what to do in an incident |
 
 ### 3. [Getting started](getting-started/README.md)
-How to bring Altsis to your school. To use our server, start with the first document. To run your own, start with the system requirements.
+How to bring Altsis to your school. To use a hosted server, start with Bringing Altsis to your school. To run your own, start with the system requirements.
 
 | Document | What it covers |
 |------|------|

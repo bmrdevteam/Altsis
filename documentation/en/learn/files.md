@@ -3,9 +3,9 @@
 
 Write documents, collect files, and talk with the people on your board.
 
-## Edit docs, sheets, and slides <!-- docs -->
+## Work with docs, sheets, slides, and Hangul <!-- docs -->
 
-Edit files on the screen without downloading them.
+Download, edit, upload again, and soon nobody knows which copy is the latest. Edit right on the screen.
 
 - **Who**: Teacher
 - **Group**: Docs and slides
@@ -24,9 +24,9 @@ Edit files on the screen without downloading them.
 
 - Bring in Word, Excel, PowerPoint, and Hangul files, edit them, and download them in the same format.
 - Go back to earlier content in “Version history”. The last 30 versions are kept.
-- Use a web page to publish a page about your school.
+- With a web page, you can make a page about your school and publish it outside.
 
-See also: [Docs, sheets, slides, and web pages](../features/shift.md#docs), [Boards guide](../user-guide/boards.md)
+See also: [Docs, sheets, slides, Hangul, and web pages](../features/shift.md#docs), [Boards](../user-guide/boards.md)
 
 ## Add tables and pictures <!-- doctable -->
 
@@ -49,7 +49,7 @@ Put tables and pictures in a notice, and add contents to a long document.
 - Type a slash (/) on an empty line to open a small menu.
 - Tables copied from Excel or Hangul paste as they are.
 
-See also: [Docs, sheets, slides, and web pages](../features/shift.md#docs), [Writing posts and documents](../user-guide/writing.md)
+See also: [Docs, sheets, slides, Hangul, and web pages](../features/shift.md#docs), [Writing posts and documents](../user-guide/writing.md)
 
 ## Calculate with a sheet <!-- sheet -->
 
@@ -72,7 +72,7 @@ Make budgets and lists with a sheet. Change one cell, and the total changes too.
 - If you save with a filter on, readers see the filtered table too.
 - You cannot sort a table with merged cells.
 
-See also: [Docs, sheets, slides, and web pages](../features/shift.md#docs), [Writing posts and documents](../user-guide/writing.md)
+See also: [Docs, sheets, slides, Hangul, and web pages](../features/shift.md#docs), [Writing posts and documents](../user-guide/writing.md)
 
 ## Make slides and present <!-- slides -->
 
@@ -93,17 +93,17 @@ Make your slides, and write what you will say in the notes.
 - Notes are saved in the file, so anyone who gets the file can read them.
 - Open “Presenter view” to see the next slide and your notes in a new window.
 
-See also: [Docs, sheets, slides, and web pages](../features/shift.md#docs), [Writing posts and documents](../user-guide/writing.md)
+See also: [Docs, sheets, slides, Hangul, and web pages](../features/shift.md#docs), [Writing posts and documents](../user-guide/writing.md)
 
-## Make a homepage <!-- homepage -->
+## Make a web page <!-- homepage -->
 
-Make a homepage for things you show outside the school, such as an event.
+Make a web page for things you also show outside the school, such as an event.
 
 - **Who**: Teacher
 - **Group**: Docs and slides
-- **Where**: Boards › Docs › New document › Homepage
+- **Where**: Boards › Docs › New document › Web page
 
-1. Choose “Homepage” in a new document
+1. Choose “Web page” in a new document
 2. Stack blocks such as a cover, text, and pictures
 3. Check it in “Phone view”
 
@@ -112,9 +112,9 @@ Make a homepage for things you show outside the school, such as an event.
 **Good to know**
 
 - To make several pages, press “New page” in “Insert”.
-- To share the address outside the school, turn on external sharing.
+- To share the address outside the school, turn on “Share outside”.
 
-See also: [Docs, sheets, slides, and web pages](../features/shift.md#docs), [Writing posts and documents](../user-guide/writing.md)
+See also: [Docs, sheets, slides, Hangul, and web pages](../features/shift.md#docs), [Writing posts and documents](../user-guide/writing.md)
 
 ## Open and edit Hangul files <!-- hwp -->
 
@@ -137,7 +137,7 @@ Edit a Hangul (HWP) file right here, with no download. It stays a Hangul file.
 - Before you send a form to an office, download it and check it once more in Hangul.
 - If the file has a password, remove it in Hangul and open it again.
 
-See also: [Docs, sheets, slides, and web pages](../features/shift.md#docs), [Writing posts and documents](../user-guide/writing.md)
+See also: [Docs, sheets, slides, Hangul, and web pages](../features/shift.md#docs), [Writing posts and documents](../user-guide/writing.md)
 
 ## Edit together and bring back old versions <!-- versions -->
 
@@ -187,7 +187,7 @@ See also: [Drive](../features/shift.md#drive), [Drive and sharing outside](../us
 
 ## Send a file outside the school <!-- external -->
 
-Send one link to parents and organizations who do not sign in.
+How do you send it to parents? One link that opens without signing in is enough.
 
 - **Who**: Teacher
 - **Group**: Drive
@@ -202,15 +202,15 @@ Send one link to parents and organizations who do not sign in.
 
 **Good to know**
 
-- A school admin needs to turn on outside sharing first in “On and off”.
+- A school admin needs to turn on “Share outside” first in “On and off”.
 - A link lasts 30 days at first. Turn it off and it stops opening right away.
-- Students cannot share outside.
+- Students cannot turn on “Share outside”.
 
-See also: [Sharing outside](../features/shift.md#sharing), [Boards guide](../user-guide/boards.md)
+See also: [Sharing outside](../features/shift.md#sharing), [Boards](../user-guide/boards.md)
 
 ## Chat on a board <!-- chat -->
 
-Share notices and talk without leaving the board.
+When talk is scattered across places, things get missed. Share notices and talk inside the board.
 
 - **Who**: Teacher, Admin, Student
 - **Group**: Chat
@@ -227,12 +227,12 @@ Share notices and talk without leaving the board.
 **Good to know**
 
 - Everyone on the board sees the general chat. There are also team rooms for invited people.
-- See 1:1 chats in the window under the chat icon at the top. Pressing a member's name on a board opens it too.
+- See direct messages in the window under the chat icon at the top. Pressing a member's name on a board opens it too.
 - Press and hold a message to reply or add an emoji.
 
-See also: [Chat](../features/shift.md#chat), [Chat guide](../user-guide/chat.md)
+See also: [Chat](../features/shift.md#chat), [Chat](../user-guide/chat.md)
 
-## Reply, mention, and use threads <!-- mention -->
+## Replies, mentions, and notices <!-- mention -->
 
 When twenty-seven people talk in one room, it gets confusing. Use replies, threads, and mentions.
 
@@ -255,17 +255,17 @@ When twenty-seven people talk in one room, it gets confusing. Use replies, threa
 
 See also: [Chat](../features/shift.md#chat), [Chat](../user-guide/chat.md)
 
-## Team rooms and direct chats <!-- chatrooms -->
+## Team rooms and direct messages <!-- chatrooms -->
 
 Decide who should hear it first. There are three kinds of chat rooms.
 
 - **Who**: Teacher, Admin, Student
 - **Group**: Chat
-- **Where**: Boards › Chat, Chat in the top bar
+- **Where**: Boards › Chat, speech bubble in the top bar
 
 1. Write to everyone in the general chat
 2. Make a team room for a few people
-3. Open a direct chat with one person
+3. Open a direct message with one person
 
 ![Even on one board, different people are listening](/guide-images/en/1-15-1.webp)
 

@@ -161,12 +161,12 @@ You do not have to check every board for work to hand in. It is all under “To-
 
 **Good to know**
 
-- Only activities with “Required response” turned on show here.
+- Only activities with “Required” turned on show here.
 - Approvals waiting for you and responses to grade show here too.
 
 See also: [Activities and sign-ups](../features/shift.md#activity), [Boards](../user-guide/boards.md)
 
-## Change your screen colors <!-- look -->
+## Change your info and screen colors <!-- look -->
 
 A bright classroom and a dark room need different colors. Choose the ones that suit your eyes.
 

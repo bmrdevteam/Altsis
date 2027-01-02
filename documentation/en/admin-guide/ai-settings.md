@@ -60,7 +60,7 @@ For the first month, turn on only “Teacher” and try it out. Once you have ga
 
 An exception comes before the role. You can allow one student while “Student” is off, and block one teacher while “Teacher” is on. You have to choose the name from the list, or it does not save.
 
-If your school uses only the schedule and boards, with no season running, you see one more row called “Member (no season)”. It opens AI to people who have no registered role ([Using Altsis without a season](school-management.md#use-altsis-without-a-season)).
+If your school uses only the schedule and boards, with no season running, you see one more row called “Member (no season)”. It opens AI to people who have no registered role ([Use Altsis without a season](school-management.md#use-altsis-without-a-season)).
 
 ## Set the daily Alt limit
 
@@ -89,9 +89,9 @@ A person who runs out cannot use AI any more that day. It fills up again at midn
 
 Look in **Academy admin › Plan**. The “AI” card shows a bar with this month's usage and limit, and it tells you when you pass 80%. When the monthly limit runs out, everyone's Alter stops until the 1st of the next month. It would be hard to have it stop in the month you write final evaluations, so check a month ahead and ask the owner for more.
 
-Usage on your own API key does not count in this bar. It does count toward the daily limit. “Usage by model” shows how many times each model was used in a month, and for how many Alt.
-
 When a teacher gives Alter a task, Alter works out the answer twice and shows the better one. So the same task uses about twice as much as a single answer would. Take this into account when you set limits.
+
+Usage on your own API key does not count in this bar. It does count toward the daily limit. “Usage by model” shows how many times each model was used in a month, and for how many Alt.
 
 Below that, the “Alter audit log” keeps who asked for what and when, and whether it was saved. It does not keep the questions, the answers, or student information. Use it to find out why something was changed by mistake. It is not a chart for comparing who uses AI the most.
 
@@ -140,7 +140,7 @@ Everything below is off at first. An academy admin turns each one on under “Al
 
 | Name | When it is on | Decide first |
 |---|---|---|
-| Scheduled runs, Event schedules | It works by itself at a set time, or when something is submitted or needs approval ([Scheduled runs](../user-guide/alter-schedule.md)). | Whether it may also read incoming messages |
+| Scheduled runs, Event schedules | It works by itself at a set time, or when there is a submission or an approval ([Scheduled runs](../user-guide/alter-schedule.md)). | Whether it may also read incoming messages |
 | External AI connection (MCP) | Other AI apps that teachers already use can read Altsis ([Connect an outside AI app](../user-guide/alter-external-ai.md)). | Whether they may read boards with students' posts |
 | Google Calendar, Google Drive | Teachers connect their own Google events and the files they pick ([Connect Alter to Google](../user-guide/alter-connections.md)). | Whether to use only school accounts |
 | Direct messages | It sends messages in the teacher's name. It checks with the teacher before sending. | Whether your school uses chat |
@@ -157,15 +157,15 @@ The owner can turn the same features on and off in the academy's “AI”. Only 
 
 ![Where your data goes when you ask Alter](/guide-images/en/2-14-5.webp)
 
-When you ask for a draft evaluation, the evaluations already written go along. Student names are replaced with a label before they are sent, and put back when the answer arrives. This applies to every draft, such as evaluations, records, grading and documents, and to the activity chatbot and AI chat on boards. In a conversation with Alter, names are sent as they are, because Alter has to find students by name. Mobile phone numbers, email addresses, and numbers that look like national ID numbers are always hidden before they are sent, in chats and in drafts. Home phone numbers, addresses, nicknames, and writing inside photos cannot be hidden. Do not count on a machine to hide things for you. Agree from the start to leave out contact lists and health surveys. For record items that must never be sent, such as counseling and health, turn off “Send to AI” in **Manage › Records** ([Student record forms](record-forms.md)).
+When you ask for a draft evaluation, the evaluations already written go along. Student names are replaced with a label such as “[Student 1]” before they are sent, and put back when the answer arrives. This applies to every draft, such as evaluations, records, grading and documents, and to the activity chatbot and AI chat on boards. In a conversation with Alter, names are sent as they are, because Alter has to find students by name. Mobile phone numbers, email addresses, and numbers that look like resident ID numbers are always hidden before they are sent, in chats and in drafts. Home phone numbers, addresses, nicknames, and writing inside photos cannot be hidden. Do not count on a machine to hide things for you. Agree from the start to leave out contact lists and health surveys. For record items that must never be sent, such as counseling and health, turn off “Send to AI” in **Manage › Records** ([Student record forms](record-forms.md)).
 
 How long a company keeps what it receives, and whether it uses it for anything else, differs from company to company. Read the parts about schools and minors in the terms of the AI company you chose, and write down what you find. That is what you show to parents.
 
 ### Decide how long to keep AI chats
 
-Under “Chat retention” in **Manage › AI**, choose 6 months, 1 year, 3 years, or Forever for “Alter chats” and “Activity chatbot chats”. Both start as Forever, so nothing is deleted on its own. The period is counted from the last day a chat was used. Deleting starts 30 days after you choose a period, so you can change it back within that time. Chats that will be deleted soon show the date in the list.
+Under “Chat retention” in **Manage › AI**, choose 6 months, 1 year, 3 years, or “Forever” for “Alter chats” and “Activity chatbot chats”. Both start as “Forever”, so nothing is deleted on its own. The period is counted from the last day a chat was used. Deleting starts 30 days after you choose a period, so you can change it back within that time. Chats that will be deleted soon show the date in the list.
 
-Deleted chats cannot be restored. If you use activity chatbot chats as evidence for grading, allow enough time for grading and appeals to finish. The responses students submitted stay even after the chat is deleted. This does not delete text that has already gone to the AI company.
+Deleted chats cannot be restored. If you use activity chatbot chats as evidence for an evaluation, allow enough time for the evaluation and any appeals to finish. The responses students submitted stay even after the chat is deleted. This does not delete text that has already gone to the AI company.
 
 ## Write down our school's AI agreement
 
@@ -197,5 +197,5 @@ If you turn on “External AI connection (MCP)”, teachers connect it themselve
 
 - [Talk to Alter](../user-guide/alter.md)
 - [Academy management](academy-management.md)
-- [Lessons: Turn on Alter](../learn/alter.md#aion)
-- [Lessons: Teach it your standards](../learn/alter.md#library)
+- [Lesson: Turn on Alter](../learn/alter.md#aion)
+- [Lesson: Teach it your standards](../learn/alter.md#library)

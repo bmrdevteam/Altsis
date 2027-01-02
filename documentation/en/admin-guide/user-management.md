@@ -9,7 +9,7 @@ This is where you create and look after the accounts of teachers, students, and 
 
 ## Four steps from an account to a season
 
-The most common surprise is this: you made the account, but the student does not show up in any course. Having an account does not make someone a student this season. A season is what Altsis calls a term.
+The most common surprise is this: you made the account, but the student does not show up in any course. Having an account does not make someone a student this season.
 
 ![The four steps that bring a person in](/guide-images/en/2-03-1.webp)
 
@@ -52,7 +52,7 @@ Altsis finds each column by its heading, so it cannot read a file whose headings
 
 ### Choose user IDs
 
-You can change a name later, but you cannot change an ID. Student numbers, though, change as students move up. You could end up with a student in grade 11 who signs in with a grade 10 number.
+You can change a name later, but you cannot change an ID. Student numbers, though, change as students move up. You could end up with a student in Grade 11 who signs in with a Grade 10 number.
 
 Put the year of entry and a running number together, and the ID still fits on graduation day. The first student to enter in 2026 is s26001, and that student's parent is p26001. Anyone can tell the student from the parent, and the two are easy to find when you link them. Other members can see IDs, so do not build them from birthdays or phone numbers.
 
@@ -140,7 +140,7 @@ A new account level takes effect right away. An “Admin” manages every school
 You made an account for a parent, and then the phone rings: “I cannot see anything.” An account alone does not say whose parent this is. The screens fill in only after you register the parent in the season and link them to their child.
 
 1. Write Y in the “Parent” column in Excel, or choose “Parent” as the level when you create one person.
-2. In the school's admin screen, open **Seasons › Details › Users**.
+2. On the school's Manage screen, open **Seasons › Details › Users**.
 3. Press “Register users”, choose the parents, change “Role” to “Parent”, and press “+ Register users in the season”.
 4. In the child's row, press “Edit”.
 5. At the bottom of the window, choose the name in “Add” under ① “Parent”, and press ② “Edit” next to the title.
@@ -207,7 +207,7 @@ When a teacher leaves, there is one more step. Check whether their name is still
 
 The number of people your academy signed up for is full. Deactivate people who have left, or ask the owner to raise the limit.
 
-### There is no add button under “Users” in the school's admin screen.
+### There is no add button under “Users” on the school's Manage screen.
 
 That list is only for looking. Academy admins create accounts. If you are a school admin, ask one of them.
 

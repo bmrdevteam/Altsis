@@ -1,11 +1,11 @@
 <!-- guide-source-ko: sha256-0d59353af4f6d5f7 -->
 # Make your school's forms
 
-Shape timetables, syllabuses, evaluations, records, and printed documents the way your school does them.
+Every school has its own curriculum. Shape everything from timetables to report cards the way your school does them.
 
 ## Start from a template <!-- starter -->
 
-Pick a form another school uses and adjust it, instead of starting from nothing.
+A blank screen can be daunting. Pick a form another school uses and adjust it.
 
 - **Who**: Admin
 - **Group**: Timetables and syllabuses
@@ -30,7 +30,7 @@ See also: [Templates](../features/shift.md#template), [Form management](../admin
 
 ## Make a timetable form <!-- timetable -->
 
-Draw the days and periods just as your school runs them.
+How many periods are in your school day? Draw the days and periods just as your school runs them.
 
 - **Who**: Admin
 - **Group**: Timetables and syllabuses
@@ -55,7 +55,7 @@ See also: [Form editor](../features/alt.md#form), [Form management](../admin-gui
 
 ## The syllabus form and the editor <!-- syllabusform -->
 
-Learn the editor's blocks and tables while you finish a syllabus form.
+The form takes care of what must be written, and teachers write the rest. Finish a syllabus form with blocks and tables.
 
 - **Who**: Admin
 - **Group**: Timetables and syllabuses
@@ -73,7 +73,7 @@ Learn the editor's blocks and tables while you finish a syllabus form.
 
 **Good to know**
 
-- Blue cells fill in by themselves. Teachers write in the “Input” cells.
+- Blue cells fill in by themselves. Teachers write in the “Enter” cells.
 - A file cell takes up to 20 pictures or files.
 - Once teachers start writing syllabuses, you can only add cells.
 
@@ -104,7 +104,7 @@ See also: [Form editor](../features/alt.md#form), [Form management](../admin-gui
 
 ## Choose what to evaluate <!-- evalform -->
 
-Decide what teachers fill in, such as level, score, and comments.
+A score alone cannot describe a student. Decide what teachers fill in, such as level, score, and comments.
 
 - **Who**: Admin
 - **Group**: Evaluation and record forms
@@ -154,7 +154,7 @@ See also: [Evaluation](../features/alt.md#evaluation), [Form management](../admi
 
 ## Create student record items <!-- recordform -->
 
-Create the records your school keeps, such as attendance, counseling, reading, and personal details.
+Your school decides what to keep. Create records such as attendance, counseling, reading, and personal details.
 
 - **Who**: Admin
 - **Group**: Evaluation and record forms
@@ -163,7 +163,7 @@ Create the records your school keeps, such as attendance, counseling, reading, a
 
 1. Open “Records” in the school screen
 2. Add an item and enter its name
-3. Choose cumulative if rows keep adding up, or single if there is only one
+3. Choose “Cumulative” if rows keep adding up, or “Single” if there is only one
 4. Add fields and choose their types. Number fields can show a total
 5. Set what teachers and students can see
 
@@ -172,7 +172,7 @@ Create the records your school keeps, such as attendance, counseling, reading, a
 **Good to know**
 
 - Set a byte limit on a text field, and Altsis counts 3 for each Korean letter and 1 for each English letter, as NEIS does.
-- For homeroom teachers only, choose the assigned students permission and set homeroom teachers when you register users in the season.
+- For homeroom teachers only, choose a “my students” permission and set homeroom teachers when you register users in the season.
 - Turn off “Send to AI” for items Alter should not read, such as counseling or health.
 - Record items carry over from season to season.
 
@@ -197,13 +197,13 @@ Counseling notes and reading records have different readers. Set the permissions
 **Good to know**
 
 - Every new item starts as “Not set”, so nobody sees it.
-- If you choose own students, only that season's homeroom teachers see it.
+- If you choose a “my students” permission, only that season's homeroom and assistant homeroom teachers see it.
 
 See also: [Student records](../features/alt.md#record), [Student record forms](../admin-guide/record-forms.md)
 
-## Report cards and student records <!-- printform -->
+## Report card and student record forms <!-- printform -->
 
-Make document forms that fill themselves with student details, evaluations, and records.
+Did you copy the same content again at the end of every season? Make forms that fill themselves with student details, evaluations, and records.
 
 - **Who**: Admin
 - **Group**: Report cards and documents
@@ -229,7 +229,7 @@ See also: [Issuing documents](../features/alt.md#print), [Form management](../ad
 
 ## Connect evaluations and records <!-- databind -->
 
-Bring evaluations from many subjects and records from many years into one table.
+Copying by hand leads to mistakes. Bring evaluations from many subjects and records from many years into one table.
 
 - **Who**: Admin
 - **Group**: Report cards and documents
@@ -276,7 +276,7 @@ Students take different numbers of courses. Draw one row, and it repeats for eac
 
 See also: [Issuing documents](../features/alt.md#print), [Print forms, document numbers, and signatures](../admin-guide/print-forms.md)
 
-## Number your documents <!-- docnumber -->
+## Add document numbers and a seal <!-- docnumber -->
 
 Every paper you issue needs a number so you can find it later. Your school has one number format.
 
@@ -307,7 +307,7 @@ Only teachers see a new print form. Decide who can view it and who can issue it.
 - **Group**: Report cards and documents
 - **Where**: Documents › gear › Issue settings
 
-1. Choose who can see it in “Public”
+1. Choose who can see it in “Visible to”
 2. Set “View” to “Issued only”
 3. Turn on “Request” if you need it
 
@@ -317,8 +317,8 @@ Only teachers see a new print form. Decide who can view it and who can issue it.
 
 **Good to know**
 
-- With “Live”, students see a report card while it is still being written.
-- Turn on “Issue directly” to issue without approval.
+- With “Live”, a report card shows as it is, even while it is still being written.
+- Turn on “Issue directly” to issue with the “Issue” button, without approval.
 
 See also: [Issuing documents](../features/alt.md#print), [Print forms, document numbers, and signatures](../admin-guide/print-forms.md)
 
