@@ -18,7 +18,8 @@ import { templateKey, templatePrint } from "./templatePrint.js";
 import { loadPastTemplates, loadTemplateSeeds } from "./templateSeeds.js";
 import { addTemplateIfNew, forViewer, revisionOf } from "./templates.js";
 
-const readSeed = ({ name, file }) => {
+/** 저장소의 파일 하나를 읽는다. 읽지 못하면 failed */
+export const readSeed = ({ name, file }) => {
   try {
     const read = readTemplateFile(file);
     return { name, ...read, locale: read.locale || DEFAULT_LOCALE };
