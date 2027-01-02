@@ -1,11 +1,11 @@
 <!-- guide-source-ko: sha256-071ae27731a483d9 -->
 # Boards and activities
 
-Write posts, take sign-ups, give assignments, and approve forms.
+To work together, you need a place to look together. Write posts, take sign-ups, and approve forms.
 
 ## Create a board <!-- board -->
 
-Open a space for a course, a department, or a club to share.
+What is everyone up to? Open a space for a course, a department, or a club to share.
 
 - **Who**: Teacher
 - **Group**: Boards
@@ -25,10 +25,10 @@ Open a space for a course, a department, or a club to share.
 
 - You cannot change the scope after you create the board.
 - Chat is off at first. Turn it on in “Manage board”.
-- Students join a course board by themselves. The activities, docs, and chat tabs in a course are that board.
+- Enrolled students join a course board automatically. The activities, docs, and chat tabs in a course are that board.
 - A school that has not started a season can still use boards and the schedule.
 
-See also: [Activities and sign-ups](../features/shift.md#activity), [Boards guide](../user-guide/boards.md)
+See also: [Activities and sign-ups](../features/shift.md#activity), [Boards](../user-guide/boards.md)
 
 ## Choose who joins a board <!-- members -->
 
@@ -50,13 +50,13 @@ A new board has only the person who made it. Add the people who will use it.
 **Good to know**
 
 - Editors see everyone's responses.
-- Students who join later are not added by themselves. Check them yourself.
+- Students who arrive during the season are not added automatically. Check them yourself.
 
 See also: [Activities and sign-ups](../features/shift.md#activity), [Boards](../user-guide/boards.md)
 
 ## Run surveys and sign-ups <!-- signup -->
 
-Set how people sign up, publish it, and see the results in tables and charts.
+Did you collect paper forms and count them one by one? Set how people sign up, publish it, and see the results in tables and charts.
 
 - **Who**: Teacher
 - **Group**: Sign-ups
@@ -73,16 +73,16 @@ Set how people sign up, publish it, and see the results in tables and charts.
 
 **Good to know**
 
-- There are four sign-up methods: no limit, first come, seat booking, and set slots.
+- There are four sign-up methods: no limit, first come, booking, and set slots.
 - If there is a fee, add a bank account to show the amount and account together.
 - Send a reminder to people who have not submitted.
 - To take sign-ups from people without an account, make a link with “Accept without an account” under “More” on the activity card. They get a receipt. A school admin has to turn it on first.
 
-See also: [Activities and sign-ups](../features/shift.md#activity), [Boards guide](../user-guide/boards.md)
+See also: [Activities and sign-ups](../features/shift.md#activity), [Boards](../user-guide/boards.md)
 
 ## Sign up on a phone <!-- apply -->
 
-Choose a group and a fee on your phone, then sign up.
+You can sign up even during a break. Choose a group and a fee on your phone.
 
 - **Who**: Student
 - **Group**: Sign-ups
@@ -99,9 +99,9 @@ Choose a group and a fee on your phone, then sign up.
 
 **Good to know**
 
-- “Save draft” only keeps a draft. Press “Submit” to send it.
+- “Save draft” does not hand it in. Press “Submit” to send it.
 
-See also: [Activities and sign-ups](../features/shift.md#activity), [Boards guide](../user-guide/boards.md)
+See also: [Activities and sign-ups](../features/shift.md#activity), [Boards](../user-guide/boards.md)
 
 ## Choose a question type <!-- questions -->
 
@@ -126,9 +126,9 @@ There are more than twenty question types. Start from what you want to collect.
 
 See also: [Activities and sign-ups](../features/shift.md#activity), [Activities](../user-guide/forms.md)
 
-## Take sign-ups with limited seats <!-- limited -->
+## Take first-come sign-ups and bookings <!-- limited -->
 
-If the workshop has eight benches, take only eight people.
+If the workshop has eight benches, take only eight people from the start.
 
 - **Who**: Teacher
 - **Group**: Sign-ups
@@ -213,7 +213,7 @@ See responses as a table, one by one, or as charts. Download the list as a file.
 
 **Good to know**
 
-- For a list to post on the bus, keep only names and teams.
+- For a list to post on the bus, keep only names and groups.
 
 See also: [Activities and sign-ups](../features/shift.md#activity), [Activities](../user-guide/forms.md)
 
@@ -226,8 +226,8 @@ A reading report has no single right answer. Grade it against a rubric.
 - **Where**: Activity › Settings
 
 1. In the “Settings” tab, turn on “Assessment mode” and press “+ Add rubric”
-2. In the question's “Advanced”, choose the grading method and points
-3. When students submit, choose a level in the “Document” view and write a comment
+2. In the question's “Advanced”, choose the method and points under “Grading”
+3. When students submit, choose a level in the “Document” view of the records and write a comment
 4. Press “Confirm”
 
 ![Grading one report in the “Document” view](/guide-images/en/1-11-9.webp)
@@ -243,7 +243,7 @@ See also: [Activities and sign-ups](../features/shift.md#activity), [Activities]
 
 ## Make and take an exam <!-- exam -->
 
-Teachers set answers and points. Students solve one question at a time.
+There is less collecting and grading of exam papers. Teachers set answers and points, and students solve one question at a time.
 
 - **Who**: Teacher, Student
 - **Group**: Assignments and exams
@@ -263,11 +263,11 @@ Teachers set answers and points. Students solve one question at a time.
 - Turn on “Exam” below it to set a time limit, shuffle the questions, and record when someone leaves the screen. Students see the questions only after they press “Start”.
 - To grade with a rubric, turn on “Assessment mode” instead of “Quiz mode”. Students see it only after you confirm.
 
-See also: [Quizzes, exams, and grading](../features/shift.md#exam), [Boards guide](../user-guide/boards.md)
+See also: [Quizzes, exams, and grading](../features/shift.md#exam), [Boards](../user-guide/boards.md)
 
 ## Print a response as one document <!-- formprint -->
 
-Show the answers as one proposal or application.
+Make the submitted answers show as a one-page proposal or application.
 
 - **Who**: Teacher
 - **Group**: Assignments and exams
@@ -290,17 +290,17 @@ See also: [Activities and sign-ups](../features/shift.md#activity), [Activities]
 
 ## Approve documents online <!-- approval -->
 
-Approve absence notes and field trip requests in order.
+You do not have to carry papers around the office. Approve absence notes and field trip requests in order.
 
 - **Who**: Teacher
 - **Group**: Approval
 - **Where**: Boards › Activities › Records › Approval
 - **Training**: 25–26
 
-1. Add an approval field to the activity form and set the first and second approver
-2. A student or teacher fills it in and submits
+1. Add an “Approval” field to the activity form and set the first and second approver
+2. A student or teacher fills it in and presses “Submit”
 3. When it is your turn, it shows in your to-dos and notifications
-4. Read it and press approve or reject
+4. Read it and press “Approve” or “Reject”
 5. Check several to process and print them together
 
 **Done when**: The person who submitted gets a notification after the last approval.
@@ -313,7 +313,7 @@ Approve absence notes and field trip requests in order.
 - If an approver is not on the board, turn on “Choose approvers from the whole school” in “Settings”.
 - Notifications arrive only if the school, the board, and your own settings are all on.
 
-See also: [Approvals](../features/shift.md#approval), [Approval guide](../user-guide/approval.md)
+See also: [Approvals](../features/shift.md#approval), [Approvals](../user-guide/approval.md)
 
 ## Resubmit a returned form <!-- resubmit -->
 
@@ -360,7 +360,7 @@ When more than ten short forms pile up, handle them together in the list.
 
 See also: [Approvals](../features/shift.md#approval), [Approvals](../user-guide/approval.md)
 
-## Make approval groups <!-- approvalgroup -->
+## Make approval line groups and circulation <!-- approvalgroup -->
 
 Different amounts need different approvers. Save them as groups, and people just choose a name.
 

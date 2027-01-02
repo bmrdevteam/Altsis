@@ -51,7 +51,7 @@ A document for you to approve shows the name of the step, such as “Homeroom ch
 
 Press a card, and the document opens on its board. If “Output” is on for the activity, you see that document with its approval box, and the “Approve” and “Reject” buttons are at the top. Read the content and the attachments. If you have something to say, write it in “Comment”, then press “Approve” or “Reject”. You need a comment to reject. Pressing the notification opens the same document.
 
-Approvals from a board you are not on also appear in “To-dos”. Press the card and only the document opens, not the board. “Cancel approval” and changing the next approval line are not available there, so reject with a comment or tell a board manager.
+Approvals from a board you are not on also appear in “To-dos”. Press the card and only the document opens, not the board. “Cancel approval” and “Edit the next approval line” are not available there, so reject with a comment or tell a board manager.
 
 ## Reject, and submit again
 
@@ -61,7 +61,7 @@ In a board approval, you can approve without a word. When you reject, you write 
 
 If you press “Reject” without a comment, you see “Enter a reason for rejecting.” and it goes no further. Your comment stays in “Approval progress” with your name.
 
-A rejected document is not edited and sent back up. You submit a new one. In the board’s activity list, the card is marked “Rejected”. Press the card to open your response, then press “Reuse” to carry over what you wrote, and change only what needs changing. This works even in an activity you submit only once, as long as it is still open. The rejected document stays as a record. The approval starts again from the beginning.
+A rejected document is not edited and sent back up. You submit a new one. In the board's activity list, the card is marked “Rejected”. Press the card to open your response, then press “Reuse” to carry over what you wrote, and change only what needs changing. This works even in an activity you submit only once, as long as it is still open. The rejected document stays as a record. The approval starts again from the beginning.
 
 ### Cancel an approval
 
@@ -135,7 +135,7 @@ You choose what to print in the “Document” view. The “Approval” view doe
 
 The More button in the “Document” view has “Batch print” too. That one prints every response you see with your current filters, not only the ones you checked.
 
-A board approval does not get a document number by itself. If your school needs one, add a field to the activity that only managers fill in, and write the number there ([Activities](forms.md)). For a certificate with a number and the school signature, issue it from “Documents” ([Issue documents](docs.md)).
+A board approval does not get a document number by itself. If your school needs one, add a field to the activity that only admins fill in, and write the number there ([Activities](forms.md)). For a certificate with a number and the school signature, issue it from “Documents” ([Issue documents](docs.md)).
 
 ## Approval notifications
 

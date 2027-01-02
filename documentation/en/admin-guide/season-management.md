@@ -1,7 +1,7 @@
 <!-- guide-source-ko: sha256-2d96e6abcf099a77 -->
 # Season management
 
-A season is one term of the school year, the place where people, subjects, classrooms, and forms meet. If even one of them is missing, the next person's work stops. This document covers preparing and activating your first season, and copying a past season to move on to the next.
+A season is where people, subjects, classrooms, and forms meet. If even one of them is missing, the next person's work stops. This document covers preparing and activating your first season, and copying a past season to move on to the next.
 
 - **Who**: School admins, academy admins. Only academy admins deactivate the accounts of graduates
 - **Where**: School admins: Manage › Seasons. Academy admins: Academy admin › Schools › Details › Seasons
@@ -134,7 +134,7 @@ If you rename an item, you need to choose it again in the print forms that used 
 
 ## Build the classroom list
 
-In the **Classrooms** tab of the season window, enter not only classrooms but also the greenhouse, the workshop, and the sports field. Any place two courses cannot use at the same time is a classroom. When a place is in the list, Altsis can stop clashes as teachers choose their times ([Opening a course](../user-guide/courses.md)).
+In the **Classrooms** tab of the season window, enter not only classrooms but also the greenhouse, the workshop, and the sports field. Any place two courses cannot use at the same time is a classroom. When a place is in the list, Altsis can stop clashes as teachers choose their times ([Open a course](../user-guide/courses.md)).
 
 Enter a name in the empty row at the top of the table and press “Add”. It is saved right away. If you have many, use “Set in bulk from file” to add them with Excel. Download the template, enter the classroom names from cell A2 down, and upload it. This too replaces the whole current list, and the same name cannot be entered twice.
 
@@ -203,7 +203,7 @@ First finish last season's evaluations and close its three permissions ([Permiss
 
 ![Choose a season to copy, and two boxes ask whether to bring its events](/guide-images/en/2-11-2.webp)
 
-Courses, enrollments, and evaluations do not come along. Teachers open the new season's courses themselves. They can load a past syllabus and edit it ([Opening a course](../user-guide/courses.md)).
+Courses, enrollments, and evaluations do not come along. Teachers open the new season's courses themselves. They can load a past syllabus and edit it ([Open a course](../user-guide/courses.md)).
 
 ![What comes along from last season, and what does not](/guide-images/en/2-11-3.webp)
 

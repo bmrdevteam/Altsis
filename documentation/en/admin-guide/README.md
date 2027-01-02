@@ -32,7 +32,7 @@ If your school installs its own server, read [Getting started](../getting-starte
 
 ## What belongs to an academy, a school, and a season
 
-Where do you add this subject, and where do you make that account? Altsis has three layers: the academy, the school, and the season. A season is one term of a school year.
+Where do you add this subject, and where do you make that account? Altsis has three layers: the academy, the school, and the season.
 
 ![Schools sit inside an academy, and seasons build up inside a school](/guide-images/en/2-01-1.webp)
 
@@ -66,7 +66,7 @@ School admin is not an account level. You set it with the “Admin of this schoo
 
 ![One person can hold a different key in each school](/guide-images/en/2-01-4.webp)
 
-Turn on the switch and “Manage” appears in that person's left menu. Press it and the settings of the current school open right away, with no list in between. The steps are in [Choose a school admin](school-management.md#add-people-to-a-school-and-choose-a-school-admin).
+Turn on the switch and “Manage” appears in that person's left menu. Press it and the Manage screen of the current school opens right away, with no list in between. The steps are in [Choose a school admin](school-management.md#add-people-to-a-school-and-choose-a-school-admin).
 
 Every account has a level of its own. On screen it is called “Role”, but it is not the teacher or student role of a season. Most new accounts are “Member”. Teachers and students are both members.
 
@@ -87,7 +87,7 @@ When you create an account, there is no field that says teacher or student. You 
 |---|---|---|
 | Teacher | Opens courses and writes attendance, evaluations, and records. | The courses they teach, and the student records the school opened |
 | Student | Enrolls in courses and hands in activities. | Their own courses, and the evaluations and records opened to them |
-| Parent | Reads school posts and hands in forms. | The records and documents of their children, as far as the school opened them |
+| Parent | Reads notices and hands in application forms. | The records and documents of their children, as far as the school opened them |
 
 The same goes for admins. If a school admin also teaches, register them as a teacher in that season so that “Courses” shows. The key for managing and the role of teaching are two separate things.
 

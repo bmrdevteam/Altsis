@@ -87,7 +87,7 @@ If the window closed before you saved, press “Edit” again on the same device
 
 ### Make a new file
 
-Under “New”, choose a document, sheet, slides, Hangul document, or web page. The file is made in the folder you are in, and it opens ready to edit. To name it, press the title at the top. If you save without naming it, the title in the content becomes the file name. If you leave without doing anything, the empty file goes to the trash. For a folder, you enter the name first. Choose “Samples” to start from an example such as a letter to families, a summary table, or slides ([Samples and styles](writing.md#samples-and-styles)). Choose “Template” to start from the content of a board document template you saved.
+Under “New”, choose a document, sheet, slides, Hangul document, or web page. The file is made in the folder you are in, and it opens ready to edit. To name it, press the title at the top. If you save without naming it, the title in the content becomes the file name. If you leave without doing anything, the empty file goes to the trash. For a folder, you enter the name first. Choose “Samples” to start from an example such as a letter home, a summary table, or slides ([Samples and styles](writing.md#samples-and-styles)). Choose “Template” to start from the content of a board document template you saved.
 
 ## Shared editing and version history
 
@@ -121,8 +121,8 @@ Open a file in Drive and press “Alter” to ask questions and get drafts while
 
 Teachers can also ask Alter to tidy up files. Nothing changes until you press the button on the confirmation card.
 
-- “Save this document to the March folder in Drive”: The folder is created if it doesn't exist. New files are text files (.md, .txt, .csv).
-- “Rename the meeting notes in Drive to September meeting notes”, “Move it to the Term 2 folder”
+- “Save this document to the March folder in Drive”: The folder is created if it does not exist. New files are text files (.md, .txt, .csv).
+- “Rename the meeting notes in Drive to September meeting notes”, “Move it to the Season 2 folder”
 - “Throw away the old plan file in Drive”: It goes to the trash. You can restore it within 30 days.
 
 Alter does not edit the content of a file that is already there. It saves the revised text as a new file.
@@ -171,7 +171,7 @@ There is a reason documents that load activity records are blocked. Their text i
 
 ### Share a web page
 
-A document in the “Web page” form opens a window of its own. It has no end date, and under “Address name” you can give it a name in lowercase letters, numbers, and hyphens. No two names in an academy can be the same. After you set a name, the first address keeps working too. A school admin can turn on “Show in search” to let search sites find it, and an academy admin can choose one page as the “Main web page”. Teachers can publish web pages even when the school has turned off sharing outside, so it is a good idea to agree within the school on who keeps an eye on them.
+A document of the “Web page” type opens a window of its own. It has no end date, and under “Address name” you can give it a name in lowercase letters, numbers, and hyphens. No two names in an academy can be the same. After you set a name, the first address keeps working too. A school admin can turn on “Show in search” to let search sites find it, and an academy admin can choose one page as the “Main web page”. Teachers can publish web pages even when the school has turned off sharing outside, so it is a good idea to agree within the school on who keeps an eye on them.
 
 ## Check before you share outside
 
