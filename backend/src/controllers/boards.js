@@ -51,6 +51,7 @@ import {
   LIMIT_FILE_SIZE,
   INVALID_FILE_TYPE,
 } from "../messages/index.js";
+import { purgeAppsByBoard } from "../services/altApps.js";
 import { cloneAltFormToBoard } from "../services/altFormClone.js";
 import { listBoardsOnScreen } from "../services/boardList.js";
 import { boardMulter } from "../_s3/boardMulter.js";
@@ -828,7 +829,8 @@ export const remove = async (req, res) => {
       await Post(academyId).deleteMany({ board: boardId });
     }
 
-    // 2. Alt Board 관련 데이터 삭제
+    // 2. Alt Board 관련 데이터 삭제. 웹앱의 기록과 올린 파일도 함께 지운다
+    await purgeAppsByBoard(academyId, boardId);
     const altForms = await AltForm(academyId)
       .find({ board: boardId })
       .select("_id");
