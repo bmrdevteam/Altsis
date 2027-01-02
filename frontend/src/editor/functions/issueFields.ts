@@ -1,4 +1,5 @@
 import i18n from "i18n";
+import { studentLabelOf } from "./studentFields";
 import { schoolTimeZone, zonedParts } from "i18n/schoolTime";
 
 /**
@@ -62,9 +63,12 @@ export const issueDateExamples = (at: Date = new Date()): Record<Exclude<TIssueF
   };
 };
 
-/** 데이터 연결 칸에 보일 이름: 발급 정보는 그 이름, 기록·평가는 경로의 맨 끝 */
+/** 학교가 만들지 않아도 늘 있는 자리(발급 정보·학생 정보)의 이름. 기록·평가면 undefined. */
+export const fixedLabelOf = (location: unknown): string | undefined => issueLabelOf(location) ?? studentLabelOf(location);
+
+/** 데이터 연결 칸에 보일 이름: 발급 정보와 학생 정보는 그 이름, 기록·평가는 경로의 맨 끝 */
 export const dataLabelOf = (location: unknown): string =>
-  issueLabelOf(location) ?? (typeof location === "string" ? location.split("//").pop() || "" : "");
+  fixedLabelOf(location) ?? (typeof location === "string" ? location.split("//").pop() || "" : "");
 
 export type TIssueValue =
   | { kind: "text"; text: string }

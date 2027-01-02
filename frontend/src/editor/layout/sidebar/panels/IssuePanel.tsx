@@ -1,4 +1,4 @@
-/** 출력 양식의 「발급 정보」: 누르면 고른 칸에 문서번호·날짜·서명 자리가 들어간다. */
+/** 출력 양식의 「학생 정보」와 「발급 정보」: 누르면 고른 칸에 이름·학년이나 문서번호·날짜·서명 자리가 들어간다. */
 import i18n from "i18n";
 import { useState } from "react";
 import { useAuth } from "contexts/authContext";
@@ -7,6 +7,7 @@ import { previewDocNo } from "utils/docNumber";
 import { isSchoolManager } from "utils/schoolManager";
 import { insertIssueField } from "../../../functions/insertIssueField";
 import { issueDateExamples, issueFieldName, issueLocation, signLocation, TIssueField } from "../../../functions/issueFields";
+import { STUDENT_FIELDS, studentFieldName, studentLocation } from "../../../functions/studentFields";
 import { useDocSetting } from "../../../functions/useDocSetting";
 import useEditorStore from "../../../store/useEditorStore";
 import Menu from "../Menu";
@@ -40,6 +41,17 @@ const IssuePanel = () => {
 
   return (
     <>
+    <Menu name={i18n.t("editor:student.title")}>
+      <div className={style.panel}>
+        <div className={style.parts}>
+          {STUDENT_FIELDS.map((field) => (
+            <button type="button" key={field} onClick={() => insertIssueField(studentLocation(schoolId, field))}>
+              {studentFieldName(field)}
+            </button>
+          ))}
+        </div>
+      </div>
+    </Menu>
     <Menu name={i18n.t("editor:issue.title")}>
       <div className={style.panel}>
         {isSchoolManager(currentUser, currentSchool.school) && (

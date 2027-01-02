@@ -1362,6 +1362,11 @@ $panel-label-col: minmax(52px, max-content);
         color: rgb(171, 171, 171);
         display: block;
         cursor: text;
+
+        // 비워 둔 칸의 안내 글(「입력」)은 종이에 찍지 않는다.
+        @media print {
+            content: none;
+        }
     }
 
     .cell.select {
@@ -1505,6 +1510,11 @@ parsed block
         color: rgb(171, 171, 171);
         display: block;
         cursor: text;
+
+        // 비워 둔 칸의 안내 글(「입력」)은 종이에 찍지 않는다.
+        @media print {
+            content: none;
+        }
     }
 
     .cell.select {

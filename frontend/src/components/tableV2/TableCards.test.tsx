@@ -81,6 +81,18 @@ it("하나씩, 한꺼번에 고르면 표와 같은 값을 알린다", () => {
   expect(checked()).toEqual(["a", "b"]);
 });
 
+it("고르는 표에서는 줄의 글을 눌러도 고르고, 단추 칸은 단추 일만 한다", () => {
+  mockNarrow = false;
+  draw(HEADER, ROWS.map((row) => ({ ...row })));
+  fireEvent.click(screen.getByText("가람학교"));
+  expect(screen.getByRole("checkbox", { name: "가람학교" })).toHaveAttribute("aria-checked", "true");
+  fireEvent.click(screen.getByText("가람학교"));
+  expect(screen.getByRole("checkbox", { name: "가람학교" })).toHaveAttribute("aria-checked", "false");
+  fireEvent.click(screen.getAllByRole("button", { name: "지우기" })[0]);
+  expect(remove).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole("checkbox", { name: "나래학교" })).toHaveAttribute("aria-checked", "false");
+});
+
 it("한 쪽이면 쪽 넘기기와 정렬을 숨기고, 여러 쪽이면 보인다", () => {
   const many = [...Array.from({ length: 12 }, (_, i) => ({ ...ROWS[0], _id: `r${i}` })), ROWS[1]];
   const { container, unmount } = draw();
