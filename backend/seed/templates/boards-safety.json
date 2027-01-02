@@ -4,10 +4,10 @@
   "locale": "ko",
   "version": 1,
   "title": "보건·안전 보드",
-  "description": "시설 점검, 고장 수리, 사고 보고, 보건실 기록을 잇는 담당자 보드",
+  "description": "시설 점검, 고장 수리, 안전교육, 사고 보고, 보건실 기록을 잇는 담당자 보드",
   "payload": {
     "name": "보건·안전 보드",
-    "description": "시설 점검, 고장 수리, 사고 보고, 보건실 기록을 잇는 담당자 보드",
+    "description": "시설 점검, 고장 수리, 안전교육, 사고 보고, 보건실 기록을 잇는 담당자 보드",
     "boardType": "user",
     "boardMode": "alt",
     "contentViewMode": "table",
@@ -245,7 +245,27 @@
         "settings": {
           "allowResubmit": true,
           "allowMultipleResponses": true,
-          "showOwnResponse": true
+          "showOwnResponse": true,
+          "approverRange": "school",
+          "next": {
+            "title": "고장 수리 요청",
+            "label": "수리 요청 쓰기",
+            "when": "submitted",
+            "map": [
+              {
+                "from": "f10",
+                "toLabel": "어떤 상태인가요"
+              },
+              {
+                "from": "f3",
+                "toLabel": "장소"
+              },
+              {
+                "from": "f11",
+                "toLabel": "사진"
+              }
+            ]
+          }
         },
         "kind": "form"
       },
@@ -340,6 +360,104 @@
           "showOwnerFields": true
         },
         "kind": "form"
+      },
+      {
+        "title": "안전교육 실시 기록",
+        "description": "일곱 영역의 안전교육을 언제, 누구에게, 몇 차시 했는지 남깁니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "교육한 날",
+            "type": "date",
+            "required": true,
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "교육받은 학년과 반",
+            "type": "text",
+            "required": true,
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "안전교육 영역",
+            "type": "select",
+            "required": true,
+            "options": [
+              "생활안전",
+              "교통안전",
+              "폭력 예방과 신변 보호",
+              "약물·사이버 중독 예방",
+              "재난안전",
+              "직업안전",
+              "응급처치"
+            ],
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "차시",
+            "type": "number",
+            "required": true,
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "교육받은 학생 수",
+            "type": "number",
+            "required": true,
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "교육 방법",
+            "type": "multiSelect",
+            "required": true,
+            "options": [
+              "설명",
+              "실습",
+              "대피 훈련",
+              "영상",
+              "외부 강사"
+            ],
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "교육 내용",
+            "type": "textarea",
+            "required": true,
+            "order": 6
+          },
+          {
+            "_id": "f8",
+            "label": "교육 사진",
+            "type": "file",
+            "required": false,
+            "order": 7
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "output": {
+          "content": "<h1 style=\"text-align: center\">안전교육 실시 기록</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>교육한 날</p></th><td colwidth=\"228\"><p><span data-output=\"field:f1\">교육한 날</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>교육한 사람</p></th><td colwidth=\"228\"><p><span data-output=\"submitter\">낸 사람</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학년과 반</p></th><td colwidth=\"228\"><p><span data-output=\"field:f2\">교육받은 학년과 반</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학생 수</p></th><td colwidth=\"228\"><p><span data-output=\"field:f5\">교육받은 학생 수</span>명</p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>영역</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f3\">안전교육 영역</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>차시</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f4\">차시</span>차시</p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>방법</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f6\">교육 방법</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>교육 내용</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f7\">교육 내용</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>붙임</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f8\">교육 사진</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span></h2>"
+        },
+        "settings": {
+          "allowResubmit": true,
+          "allowMultipleResponses": true,
+          "showOwnResponse": true
+        },
+        "kind": "form",
+        "members": {
+          "groups": {
+            "manager": true,
+            "teacher": true,
+            "student": false,
+            "parent": false
+          },
+          "users": []
+        }
       },
       {
         "title": "안전사고 보고",
@@ -612,10 +730,10 @@
     ],
     "posts": [
       {
-        "title": "회의록",
-        "content": "## 회의 정보\n\n<table style=\"width: 656px;\"><colgroup><col style=\"width: 100px;\"><col style=\"width: 228px;\"><col style=\"width: 100px;\"><col style=\"width: 228px;\"></colgroup><tbody><tr><th colspan=\"1\" rowspan=\"1\" colwidth=\"100\" style=\"background-color: rgb(241, 242, 244);\"><p>일시</p></th><td colspan=\"1\" rowspan=\"1\" colwidth=\"228\"><p></p></td><th colspan=\"1\" rowspan=\"1\" colwidth=\"100\" style=\"background-color: rgb(241, 242, 244);\"><p>장소</p></th><td colspan=\"1\" rowspan=\"1\" colwidth=\"228\"><p></p></td></tr><tr><th colspan=\"1\" rowspan=\"1\" colwidth=\"100\" style=\"background-color: rgb(241, 242, 244);\"><p>참석</p></th><td colspan=\"3\" rowspan=\"1\" colwidth=\"228,100,228\"><p></p></td></tr></tbody></table>\n\n## 안건과 결정\n\n| 안건 | 논의 | 결정 |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |\n|  |  |  |\n\n## 다음 할 일\n\n| 할 일 | 맡은 사람 | 기한 |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |\n|  |  |  |\n\n## 다음 회의\n\n<table style=\"width: 656px;\"><colgroup><col style=\"width: 100px;\"><col style=\"width: 228px;\"><col style=\"width: 100px;\"><col style=\"width: 228px;\"></colgroup><tbody><tr><th colspan=\"1\" rowspan=\"1\" colwidth=\"100\" style=\"background-color: rgb(241, 242, 244);\"><p>일시</p></th><td colspan=\"3\" rowspan=\"1\" colwidth=\"228,100,228\"><p></p></td></tr><tr><th colspan=\"1\" rowspan=\"1\" colwidth=\"100\" style=\"background-color: rgb(241, 242, 244);\"><p>안건</p></th><td colspan=\"3\" rowspan=\"1\" colwidth=\"228,100,228\"><p></p></td></tr></tbody></table>\n\n<p style=\"text-align: right\">기록한 사람 ○○○</p>",
+        "title": "보건·안전 업무 안내",
+        "content": "## 남길 것\n\n| 언제 | 올리는 곳 | 담당 |\n| --- | --- | --- |\n| 정기 점검 | 시설 안전 점검 |  |\n| 고칠 곳이 있을 때 | 고장 수리 요청 |  |\n| 안전교육을 마친 뒤 | 안전교육 실시 기록 |  |\n| 사고가 났을 때 | 안전사고 보고 |  |\n| 학생이 보건실에 왔을 때 | 보건실 방문 기록 |  |\n\n## 사고가 났을 때의 차례\n\n## 비상 연락처",
         "isPinned": true,
-        "category": "회의"
+        "category": "안내"
       }
     ]
   }

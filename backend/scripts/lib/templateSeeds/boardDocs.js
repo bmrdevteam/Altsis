@@ -42,7 +42,6 @@ const table = (heads, rows) => {
 const titledSmall = (text) => () => `<h3 style="text-align: center">${text}</h3>`;
 const body = (...blocks) => blocks.join("\n\n");
 
-const todoTable = () => table(["할 일", "맡은 사람", "기한"], 3);
 
 /**
  * 문서 틀. key는 이 폴더 안에서만 쓰는 이름이다.
@@ -127,22 +126,6 @@ export const BOARD_DOCS = Object.freeze({
       facts(["전화", "이메일"], "찾아오는 길"),
       part(say("설명회와 학교 방문은 이 보드의 활동에서 신청합니다.")),
       part(to("○○학교장"))
-    ),
-  },
-  meetingNotes: {
-    title: "회의록",
-    category: "회의",
-    description: "안건마다 논의와 결정, 맡은 사람과 기한을 남기는 회의록",
-    content: body(
-      section("회의 정보"),
-      facts(["일시", "장소"], "참석"),
-      section("안건과 결정"),
-      table(["안건", "논의", "결정"], 3),
-      section("다음 할 일"),
-      todoTable(),
-      section("다음 회의"),
-      facts("일시", "안건"),
-      part(sign("기록한 사람 ○○○"))
     ),
   },
   eventPlan: {
@@ -248,21 +231,70 @@ export const BOARD_DOCS = Object.freeze({
       section("준비물과 약속")
     ),
   },
-  projectPlan: {
-    title: "프로젝트 계획서",
-    category: "계획",
-    description: "탐구 질문, 역할, 일정, 산출물을 정하는 계획서 틀",
+  budgetGuide: {
+    title: "예산·구매 안내",
+    category: "안내",
+    description: "무엇을 사기 전부터 정산까지 차례와 기한을 알리는 틀",
     content: body(
-      section("개요"),
-      facts("프로젝트 이름", "기간", "모둠"),
-      section("탐구 질문"),
-      section("목표"),
-      section("역할"),
-      table(["이름", "맡은 일"], 4),
-      section("일정"),
-      table(["주차", "할 일", "산출물"], 4),
-      section("필요한 것"),
-      section("발표와 공유")
+      section("차례"),
+      table(["언제", "올리는 곳", "알아 둘 것"], [
+        ["다음 해 예산을 짤 때", "예산 요구서"],
+        ["업체를 견줄 때", "견적 비교"],
+        ["사기 전", "지출 품의"],
+        ["사고 난 뒤", "지출 정산"],
+      ]),
+      "앞 서류의 결재가 끝나면 다음 서류로 답이 이어집니다.",
+      section("견적을 받아야 하는 금액"),
+      section("정산 기한")
+    ),
+  },
+  clubGuide: {
+    title: "동아리 안내",
+    category: "안내",
+    description: "모이는 때와 일지, 대회와 봉사 기록을 알리는 틀",
+    content: body(
+      section("우리 동아리"),
+      facts(["동아리 이름", "지도교사"], ["모이는 때", "모이는 곳"]),
+      section("남길 것"),
+      table(["언제", "올리는 곳", "기한"], [
+        ["모일 때마다", "동아리 활동 일지"],
+        ["대회에 나갈 때", "대회·활동 참가 신청"],
+        ["봉사를 다녀온 뒤", "봉사활동 확인"],
+      ]),
+      section("약속")
+    ),
+  },
+  instructorGuide: {
+    title: "강사 업무 안내",
+    category: "안내",
+    description: "모집에서 수당 지급까지 차례와 담당을 알리는 틀",
+    content: body(
+      section("차례"),
+      table(["언제", "올리는 곳", "담당"], [
+        ["모집할 때", "강사 지원서"],
+        ["면접할 때", "채용 면접 심사표"],
+        ["수업한 달의 끝", "강사 수당 청구"],
+      ]),
+      "강사 지원서는 계정 없이 낼 수 있게 열어 줍니다.",
+      section("모집하는 수업"),
+      section("수당 기준")
+    ),
+  },
+  safetyGuide: {
+    title: "보건·안전 업무 안내",
+    category: "안내",
+    description: "점검, 안전교육, 사고가 났을 때의 차례와 담당을 알리는 틀",
+    content: body(
+      section("남길 것"),
+      table(["언제", "올리는 곳", "담당"], [
+        ["정기 점검", "시설 안전 점검"],
+        ["고칠 곳이 있을 때", "고장 수리 요청"],
+        ["안전교육을 마친 뒤", "안전교육 실시 기록"],
+        ["사고가 났을 때", "안전사고 보고"],
+        ["학생이 보건실에 왔을 때", "보건실 방문 기록"],
+      ]),
+      section("사고가 났을 때의 차례"),
+      section("비상 연락처")
     ),
   },
   projectGuide: {
@@ -275,7 +307,7 @@ export const BOARD_DOCS = Object.freeze({
       section("일정"),
       table(["주차", "활동", "제출할 것"], 4),
       section("제출하는 곳"),
-      table(["활동", "언제"], [["프로젝트 활동 일지"], ["수행평가 제출"], ["교과 활동 자기평가서"]]),
+      table(["활동", "언제"], [["개인 프로젝트 계획서"], ["프로젝트 활동 일지"], ["수행평가 제출"], ["교과 활동 자기평가서"]]),
       section("알아 둘 것")
     ),
   },
@@ -287,14 +319,18 @@ export const BOARD_DOCS = Object.freeze({
       section("이 보드에서 하는 일"),
       table(["업무", "올리는 곳", "결재선", "담당"], [
         ["문서 결재", "기안"],
-        ["물품 구입", "지출 품의"],
-        ["영수증 정산", "지출 정산"],
+        ["회의", "회의록"],
         ["휴가·출장", "근무 신청"],
+        ["출장 다녀온 뒤", "출장·연수 보고"],
         ["장소·기자재", "시설·기자재 예약"],
         ["고장", "고장 수리 요청"],
         ["사고", "안전사고 보고"],
+        ["체험학습 답사", "체험학습 사전답사 보고"],
+        ["행사 마친 뒤", "행사 결과 보고"],
+        ["수업 나눔", "수업 나눔 기록"],
         ["상 추천", "상장 추천"],
         ["상장 쓰기", "상장"],
+        ["운영위원회", "학교운영위원회 심의 결과"],
       ]),
       section("처리 기한"),
       section("알아 둘 것")
@@ -317,7 +353,6 @@ export const boardDocPayload = (key, { pinned = false } = {}) => {
 /** 문서 템플릿. 파일 이름 → 문서 틀. 나머지 틀은 보드 템플릿에만 담긴다. */
 export const DOC_TEMPLATES = Object.freeze({
   "doc-parent-letter.json": { doc: "parentLetter" },
-  "doc-meeting-notes.json": { doc: "meetingNotes" },
   "doc-event-plan.json": { doc: "eventPlan" },
   "doc-handover.json": { doc: "handover" },
   "doc-assessment-plan.json": { doc: "assessmentPlan" },

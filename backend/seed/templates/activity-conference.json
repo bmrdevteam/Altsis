@@ -80,7 +80,18 @@
         "label": "전화번호",
         "type": "text",
         "required": true,
-        "order": 4
+        "order": 4,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f4",
+              "operator": "equals",
+              "value": "전화"
+            }
+          ]
+        }
       },
       {
         "_id": "f6",

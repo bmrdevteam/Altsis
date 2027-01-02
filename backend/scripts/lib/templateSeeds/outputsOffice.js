@@ -6,15 +6,6 @@ const PRINCIPAL = to("{@school}장 귀하");
 const ending = (sentence, ...signs) => [gap, say(sentence), gap, DATE, ...signs.map(sign), PRINCIPAL];
 
 export const OFFICE_OUTPUTS = Object.freeze({
-  "activity-inspection.json": [
-    stamps("결재"),
-    titled("물품 검수 조서"),
-    rows("검수한 건", ["납품한 곳", undefined, "검수한 곳"], ["들어온 날", undefined, "검수한 날"]),
-    heading("검수한 물품"),
-    whole("검수한 물품"),
-    rows(["합계 금액", "금 {검수 금액(원)}원 (금{검수 금액(원)=한글}원)"], ["검수 결과", "{검수 결과[]}"], ["다시 받을 것", "{다시 받을 것과 까닭}"], ["붙임", "{물품 사진}"]),
-    ...ending("위와 같이 검수하였습니다.", "검수한 사람 {@submitter} {검수한 사람 서명}"),
-  ],
   "activity-site-survey.json": [
     stamps("결재"),
     titled("체험학습 사전답사 보고서"),
@@ -44,6 +35,27 @@ export const OFFICE_OUTPUTS = Object.freeze({
     heading("결과"),
     rows("한 일", "잘된 점", ["고칠 점", "{다음에 고칠 점}"], ["붙임", "{행사 사진}"]),
     ...ending("위와 같이 보고합니다.", "보고자 {@submitter}"),
+  ],
+  "activity-committee.json": [
+    stamps("확인"),
+    titled("학교운영위원회 심의 결과"),
+    rows(["회의 차수", undefined, "곳", "{심의한 곳}"], ["날짜", "{심의한 날}", "참석", "전체 {전체 위원 수}명 가운데 {참석한 위원 수}명"]),
+    heading("안건과 심의 결과"),
+    whole("안건과 심의 결과"),
+    rows(["학교가 할 일"], ["붙임", "{회의 자료}"]),
+    ...ending("위와 같이 심의하였습니다.", "쓴 사람 {@submitter}"),
+  ],
+  "activity-safety-lesson.json": [
+    titled("안전교육 실시 기록"),
+    rows(["교육한 날", undefined, "교육한 사람", "{@submitter}"], ["학년과 반", "{교육받은 학년과 반}", "학생 수", "{교육받은 학생 수}명"], ["영역", "{안전교육 영역[]}"], ["차시", "{차시}차시"], ["방법", "{교육 방법[]}"], "교육 내용", ["붙임", "{교육 사진}"]),
+    gap,
+    to("{@school}"),
+  ],
+  "activity-admission-confirm.json": [
+    titled("입학 등록 확인서"),
+    rows(["등록 상태", undefined], ["알릴 것", "{보호자에게 알릴 것}"]),
+    rows("학생 이름", ["입학 등록", "{입학 등록[]}"], ["까닭", "{등록하지 않는 까닭}"], ["보호자", "{보호자 성명}", "연락처", "{보호자 연락처}"]),
+    ...ending("위와 같이 알립니다.", "보호자 {보호자 성명} (서명)"),
   ],
   "activity-award-certificate.json": [
     left("제 {상장 번호} 호"),

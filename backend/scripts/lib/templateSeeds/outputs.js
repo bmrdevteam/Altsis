@@ -9,7 +9,7 @@ import { ENGLISH_OUTPUTS } from "./outputsEnglish.js";
 const DATE = say("{@submittedAt}");
 const PRINCIPAL = to("{@school}장 귀하");
 /** 학생과 보호자가 함께 내는 서류의 끝 */
-const FAMILY = [gap, DATE, sign("학생 {@submitter}"), sign("보호자 {보호자 성명} {보호자 서명}"), PRINCIPAL];
+const FAMILY = [gap, DATE, sign("학생 {학생}"), sign("보호자 {보호자 성명} {보호자 서명}"), PRINCIPAL];
 const ending = (sentence, ...signs) => [gap, say(sentence), gap, DATE, ...signs.map(sign), PRINCIPAL];
 
 export const ACTIVITY_OUTPUTS = Object.freeze({
@@ -42,7 +42,7 @@ export const ACTIVITY_OUTPUTS = Object.freeze({
     rows("품의 제목", ["쓴 날", undefined, "결제 방법"], ["품의한 금액", "{품의한 금액(원)}원", "쓴 금액", "{쓴 금액(원)}원"], ["남은 금액", "{남은 금액(원)}원", "돌려받을 사람"], ["달라진 까닭", "{금액이 달라진 까닭}"]),
     heading("쓴 내역"),
     whole("쓴 내역"),
-    rows(["합계 금액", "금 {쓴 금액(원)}원 (금{쓴 금액(원)=한글}원)"], ["붙임", "{영수증}"]),
+    rows(["합계 금액", "금 {쓴 금액(원)}원 (금{쓴 금액(원)=한글}원)"], ["물품 확인", "{물품 확인[]}"], ["확인한 날", "{물품을 확인한 날}"], ["다시 받을 것", "{다시 받을 것과 까닭}"], ["붙임", "{영수증}"]),
     ...ending("위와 같이 정산합니다.", "정산한 사람 {@submitter}"),
   ],
   "activity-quotes.json": [
@@ -148,19 +148,19 @@ export const ACTIVITY_OUTPUTS = Object.freeze({
   "activity-absence.json": [
     stamps("담임 확인"),
     titled("결석 신고서"),
-    rows(["이름", "{@submitter}", "학년·반", "{@submitterClass}"], ["종류", undefined, "빠진 시간"], "날짜", ["까닭", "{까닭[]}"], "자세한 사유", ["증빙 서류", "{증빙 서류[]}"], ["붙임", "{증빙 자료}"], ["출결 처리", "{출결 처리[]}"]),
+    rows(["이름", "{학생}", "학년·반", "{학생@class}"], ["종류", undefined, "빠진 시간"], "날짜", ["까닭", "{까닭[]}"], "자세한 사유", ["증빙 서류", "{증빙 서류[]}"], ["붙임", "{증빙 자료}"], ["출결 처리", "{출결 처리[]}"]),
     gap,
     say("위와 같이 신고합니다."),
     gap,
     DATE,
-    sign("학생 {@submitter}"),
-    sign("보호자 {보호자 성명}({보호자 연락처}) {보호자 서명}"),
+    sign("학생 {학생}"),
+    sign("보호자 {보호자 성명} {보호자 서명}"),
     PRINCIPAL,
   ],
   "activity-early-leave.json": [
     stamps("담임 확인"),
     titled("조퇴·외출증"),
-    rows(["이름", "{@submitter}", "학년·반", "{@submitterClass}"], ["종류", "{종류[]}"], "날짜", ["나가는 시각", undefined, "돌아올 시각", "{돌아오는 시각}"], "사유", ["보호자", "{보호자에게 알렸나요[]}"], ["붙임", "{증빙 자료}"]),
+    rows(["이름", "{학생}", "학년·반", "{학생@class}"], ["종류", "{종류[]}"], "날짜", ["나가는 시각", undefined, "돌아올 시각", "{돌아오는 시각}"], "사유", ["보호자", "{보호자에게 알렸나요[]}"], ["붙임", "{증빙 자료}"]),
     gap,
     say("위와 같이 허락받아 학교를 나갑니다."),
     gap,
@@ -170,7 +170,7 @@ export const ACTIVITY_OUTPUTS = Object.freeze({
   "activity-field-study.json": [
     stamps("결재"),
     titled("교외체험학습 신청서"),
-    rows(["이름", "{@submitter}", "학년·반", "{@submitterClass}"], ["이미 쓴 일수", "{올해 이미 쓴 일수}일"], "기간", ["학습 형태", "{학습 형태[]}"], ["목적지", undefined, "숙박 장소"], "목적", ["인솔자", "{인솔자(이름, 관계, 연락처)}"]),
+    rows(["이름", "{학생}", "학년·반", "{학생@class}"], ["이미 쓴 일수", "{올해 이미 쓴 일수}일"], "기간", ["학습 형태", "{학습 형태[]}"], ["목적지", undefined, "숙박 장소"], "목적", ["인솔자", "{인솔자(이름, 관계, 연락처)}"]),
     heading("날짜별 계획"),
     whole("날짜별 계획"),
     gap,
@@ -180,7 +180,7 @@ export const ACTIVITY_OUTPUTS = Object.freeze({
   "activity-field-study-report.json": [
     stamps("담임 확인"),
     titled("교외체험학습 보고서"),
-    rows(["이름", "{@submitter}", "학년·반", "{@submitterClass}"], ["함께 간 사람"], "제목", "기간", "다녀온 곳"),
+    rows(["이름", "{학생}", "학년·반", "{학생@class}"], ["함께 간 사람"], "제목", "기간", "다녀온 곳"),
     heading("날짜별로 한 일"),
     whole("날짜별로 한 일"),
     rows(["배우고 느낀 점"], ["붙임", "{사진과 증빙}"]),
@@ -188,7 +188,7 @@ export const ACTIVITY_OUTPUTS = Object.freeze({
     say("위와 같이 교외체험학습을 다녀왔습니다."),
     gap,
     DATE,
-    sign("학생 {@submitter}"),
+    sign("학생 {학생}"),
     sign("보호자 {보호자 서명}"),
     PRINCIPAL,
   ],
@@ -196,7 +196,7 @@ export const ACTIVITY_OUTPUTS = Object.freeze({
     titled("참가 동의서"),
     heading("행사 안내"),
     whole("행사 안내"),
-    rows(["이름", "{@submitter}", "학년·반", "{@submitterClass}"], ["참가 여부", "{참가 여부[]}"], ["까닭", "{참가하지 않는 까닭}"], ["병과 먹는 약", "{앓는 병이나 먹는 약}", "못 먹는 음식"], "비상 연락처", ["응급 처치 동의", "{급할 때 학교가 먼저 병원에 데려가는 것에 동의합니다}"]),
+    rows(["이름", "{학생}", "학년·반", "{학생@class}"], ["참가 여부", "{참가 여부[]}"], ["까닭", "{참가하지 않는 까닭}"], ["병과 먹는 약", "{앓는 병이나 먹는 약}", "못 먹는 음식"], "비상 연락처", ["응급 처치 동의", "{급할 때 학교가 먼저 병원에 데려가는 것에 동의합니다}"]),
     gap,
     DATE,
     sign("보호자 {보호자 성명} {보호자 서명}"),
@@ -212,7 +212,7 @@ export const ACTIVITY_OUTPUTS = Object.freeze({
     rows(["사진과 영상", "{활동 사진과 영상 동의[]}"], ["서비스 가입", "{외부 배움 서비스 가입 동의[]}"]),
     gap,
     DATE,
-    sign("학생 {@submitter} {학생 서명}"),
+    sign("학생 {학생} {학생 서명}"),
     sign("보호자 {보호자 성명} {보호자 서명}"),
     PRINCIPAL,
   ],
@@ -225,26 +225,26 @@ export const ACTIVITY_OUTPUTS = Object.freeze({
   ],
   "activity-certificate.json": [
     titled("증명서 발급 신청서"),
-    rows(["신청자", "{@submitter}", "학년·반", "{@submitterClass}"], ["증명서", "{증명서[]}"], ["부수", "{부수}부"], ["언어", undefined, "영문 이름", "{영문 이름(여권과 같게)}"], "쓸 곳", ["필요한 날", undefined, "받는 방법"], "받을 주소"),
+    rows(["학생", undefined, "학년·반", "{학생@class}"], ["증명서", "{증명서[]}"], ["부수", "{부수}부"], ["언어", undefined, "영문 이름", "{영문 이름(여권과 같게)}"], "쓸 곳", ["필요한 날", undefined, "받는 방법"], "받을 주소"),
     ...ending("위와 같이 증명서 발급을 신청합니다.", "신청자 {@submitter}"),
   ],
   "activity-enrollment-change.json": [
     stamps("결재"),
     titled("학적 변동 신청서"),
-    rows(["이름", "{@submitter}", "학년·반", "{@submitterClass}"], ["종류", "{종류[]}"], ["바라는 날", undefined, "돌아올 날"], ["옮길 학교", "{옮길 학교와 지역}"], "까닭", ["담임 상담", "{담임과 상담했나요[]}"], ["붙임", "{증빙 서류}"]),
-    ...ending("위와 같이 신청합니다.", "학생 {@submitter} {학생 서명}", "보호자 {보호자 성명과 연락처} {보호자 서명}"),
+    rows(["이름", "{학생}", "학년·반", "{학생@class}"], ["종류", "{종류[]}"], ["바라는 날", undefined, "돌아올 날"], ["옮길 학교", "{옮길 학교와 지역}"], "까닭", ["담임 상담", "{담임과 상담했나요[]}"], ["붙임", "{증빙 서류}"]),
+    ...ending("위와 같이 신청합니다.", "학생 {학생} {학생 서명}", "보호자 {보호자 성명과 연락처} {보호자 서명}"),
   ],
   "activity-contest.json": [
     stamps("확인"),
     titled("대회·활동 참가 신청서"),
-    rows(["이름", "{@submitter}", "학년·반", "{@submitterClass}"], ["참가 방법"], ["대회, 활동", "{대회 또는 활동 이름}"], ["여는 곳", undefined, "날짜"], "팀원", ["수업 결손", "{수업에 빠지나요}", "빠지는 수업"], ["까닭과 준비", "{참가하는 까닭과 준비}"], ["붙임", "{안내문}"]),
-    ...ending("위와 같이 참가를 신청합니다.", "학생 {@submitter}", "보호자 {보호자 서명}"),
+    rows(["이름", "{학생}", "학년·반", "{학생@class}"], ["참가 방법"], ["대회, 활동", "{대회 또는 활동 이름}"], ["여는 곳", undefined, "날짜"], "팀원", ["수업 결손", "{수업에 빠지나요}", "빠지는 수업"], ["까닭과 준비", "{참가하는 까닭과 준비}"], ["붙임", "{안내문}"]),
+    ...ending("위와 같이 참가를 신청합니다.", "학생 {학생}", "보호자 {보호자 서명}"),
   ],
   "activity-dorm-leave.json": [
     stamps("확인"),
     titled("외박·귀가 신청서"),
-    rows(["이름", "{@submitter}", "학년·반", "{@submitterClass}"], ["종류", "{종류[]}"], ["나가는 날", undefined, "나가는 때"], ["돌아오는 날", undefined, "돌아오는 때"], ["머무는 곳", undefined, "가는 방법"], ["어른과 연락처", "{머무는 곳의 어른과 연락처}"], "사유", ["돌아온 확인", "{돌아온 확인[]}"]),
-    ...ending("위와 같이 신청합니다.", "학생 {@submitter}"),
+    rows(["이름", "{학생}", "학년·반", "{학생@class}"], ["종류", "{종류[]}"], ["나가는 날", undefined, "나가는 때"], ["돌아오는 날", undefined, "돌아오는 때"], ["머무는 곳", undefined, "가는 방법"], ["어른과 연락처", "{머무는 곳의 어른과 연락처}"], "사유", ["돌아온 확인", "{돌아온 확인[]}"]),
+    ...ending("위와 같이 신청합니다.", "학생 {학생}"),
   ],
   "activity-volunteer.json": [
     stamps("담임 확인"),
@@ -259,7 +259,7 @@ export const ACTIVITY_OUTPUTS = Object.freeze({
   "activity-tuition-support.json": [
     stamps("결재"),
     titled("교육비 지원 신청서"),
-    rows(["학생", undefined, "학년·반", "{학생@class}"], ["연락처", "{연락받을 전화번호}"], ["지원 항목", "{지원이 필요한 것[]}"], ["사정", "{알려 주실 사정}"], ["붙임", "{증빙 서류}"]),
+    rows(["학생", undefined, "학년·반", "{학생@class}"], ["지원 항목", "{지원이 필요한 것[]}"], ["사정", "{알려 주실 사정}"], ["붙임", "{증빙 서류}"]),
     ...ending("위와 같이 지원을 신청합니다.", "보호자 {보호자 서명}"),
   ],
 

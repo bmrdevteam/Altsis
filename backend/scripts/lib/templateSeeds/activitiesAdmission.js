@@ -4,7 +4,7 @@
  * 계정 없이 내는 화면이 목적·항목·보관 기간과 함께 늘 받으므로 문항으로 두지 않는다(두 번 묻고 기간이 어긋난다).
  * 서식의 근거: 대안학교와 국제학교가 공개한 입학 원서의 공통 칸. 주민등록번호와 종교, 가족의 직업은 받지 않는다.
  */
-import { REPEATED, ONCE, REPLY, PRIVATE, REQUIRED, choice, field, guide } from "./fields.js";
+import { REPEATED, ONCE, REPLY, PRIVATE, REQUIRED, choice, field, guide, when } from "./fields.js";
 
 export const ADMISSION_ACTIVITIES = Object.freeze({
   "activity-open-house.json": {
@@ -65,6 +65,21 @@ export const ADMISSION_ACTIVITIES = Object.freeze({
       choice("select", "전형 상태", ["접수", "면담 안내", "합격", "예비", "불합격"], REPLY),
       field("textarea", "지원자에게 알릴 것", REPLY),
       field("textarea", "면담 메모", PRIVATE),
+    ],
+  },
+  "activity-admission-confirm.json": {
+    title: "입학 등록 확인서",
+    description: "합격한 학생의 보호자가 등록할지, 등록하지 않을지 알립니다.",
+    category: "request",
+    settings: ONCE,
+    fields: [
+      field("text", "학생 이름", REQUIRED),
+      choice("radio", "입학 등록", ["등록합니다", "등록하지 않습니다"], REQUIRED),
+      field("textarea", "등록하지 않는 까닭", when("입학 등록", "등록하지 않습니다")),
+      field("text", "보호자 성명", REQUIRED),
+      field("text", "보호자 연락처", REQUIRED),
+      choice("select", "등록 상태", ["접수", "등록금 확인 중", "등록 마침", "등록하지 않음"], REPLY),
+      field("textarea", "보호자에게 알릴 것", REPLY),
     ],
   },
   "activity-en-admission.json": {

@@ -71,9 +71,9 @@ describe("학생 찾기", () => {
     expect((await find(people.teacher, "도윤")).body.students).toEqual([{ user: String(people.doyun._id), userId: "id-이도윤", userName: "이도윤", grade: "2", group: "1" }]);
   });
 
-  test("찾는 말이 없으면 내 학생만: 담임은 맡은 학생, 학부모는 자녀", async () => {
+  test("찾는 말이 없으면 내 학생만: 담임은 맡은 학생, 학부모는 자녀, 학생은 자기", async () => {
     for (const user of [people.teacher, people.mother]) expect((await find(user)).body).toMatchObject({ students: [], mine: [{ userName: "이도윤", grade: "2" }] });
-    expect((await find(people.seoa)).body).toEqual({ students: [], mine: [] });
+    expect((await find(people.seoa)).body).toMatchObject({ students: [], mine: [{ userName: "이서아" }] });
   });
 
   test("학부모 계정은 자녀만 찾는다. 명단을 연 보드면 그 보드의 학생도 찾는다", async () => {
@@ -165,6 +165,14 @@ describe("이어 쓰기", () => {
     expect((await carryOf(people.teacher)).items).toEqual([]);
     await AltSheetRow(EVAL_ACADEMY).updateOne({ _id: row._id }, { $set: { "data.a-ok.overallStatus": "approved", "data.a-ok.steps.0.status": "approved" } });
     expect(await nextOf(people.teacher, row)).toMatchObject({ ready: true });
+  });
+
+  test("맨 먼저 옮기는 답이 비어 있으면 이어 쓸 일이 없다: 출장이 아닌 근무 신청", async () => {
+    const row = await asked();
+    expect(await nextOf(people.teacher, row)).toMatchObject({ title: "지출 정산" });
+    await AltSheetRow(EVAL_ACADEMY).updateOne({ _id: row._id }, { $set: { "data.a-title": "" } });
+    expect(await nextOf(people.teacher, row)).toBeNull();
+    expect((await carryOf(people.teacher)).items).toEqual([]);
   });
 
   test("다음 활동이 없어지면 단추도 없다", async () => {

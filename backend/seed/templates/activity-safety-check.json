@@ -220,7 +220,27 @@
     "settings": {
       "allowResubmit": true,
       "allowMultipleResponses": true,
-      "showOwnResponse": true
+      "showOwnResponse": true,
+      "approverRange": "school",
+      "next": {
+        "title": "고장 수리 요청",
+        "label": "수리 요청 쓰기",
+        "when": "submitted",
+        "map": [
+          {
+            "from": "f10",
+            "toLabel": "어떤 상태인가요"
+          },
+          {
+            "from": "f3",
+            "toLabel": "장소"
+          },
+          {
+            "from": "f11",
+            "toLabel": "사진"
+          }
+        ]
+      }
     },
     "kind": "form"
   }

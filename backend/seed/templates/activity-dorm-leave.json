@@ -12,6 +12,16 @@
     "fields": [
       {
         "_id": "f1",
+        "label": "학생",
+        "type": "userSelect",
+        "required": true,
+        "validation": {
+          "people": "student"
+        },
+        "order": 0
+      },
+      {
+        "_id": "f2",
         "label": "종류",
         "type": "radio",
         "required": true,
@@ -20,45 +30,45 @@
           "외박",
           "외출"
         ],
-        "order": 0
-      },
-      {
-        "_id": "f2",
-        "label": "나가는 날",
-        "type": "date",
-        "required": true,
         "order": 1
       },
       {
         "_id": "f3",
-        "label": "나가는 때",
-        "type": "time",
+        "label": "나가는 날",
+        "type": "date",
         "required": true,
         "order": 2
       },
       {
         "_id": "f4",
-        "label": "돌아오는 날",
-        "type": "date",
+        "label": "나가는 때",
+        "type": "time",
         "required": true,
         "order": 3
       },
       {
         "_id": "f5",
-        "label": "돌아오는 때",
-        "type": "time",
+        "label": "돌아오는 날",
+        "type": "date",
         "required": true,
         "order": 4
       },
       {
         "_id": "f6",
-        "label": "머무는 곳",
-        "type": "text",
+        "label": "돌아오는 때",
+        "type": "time",
         "required": true,
         "order": 5
       },
       {
         "_id": "f7",
+        "label": "머무는 곳",
+        "type": "text",
+        "required": true,
+        "order": 6
+      },
+      {
+        "_id": "f8",
         "label": "가는 방법",
         "type": "radio",
         "required": true,
@@ -67,25 +77,25 @@
           "대중교통",
           "학교 차"
         ],
-        "order": 6
+        "order": 7
       },
       {
-        "_id": "f8",
+        "_id": "f9",
         "label": "사유",
         "type": "textarea",
         "required": true,
-        "order": 7,
+        "order": 8,
         "displayCondition": {
           "enabled": true,
           "logic": "or",
           "conditions": [
             {
-              "fieldId": "f1",
+              "fieldId": "f2",
               "operator": "equals",
               "value": "외박"
             },
             {
-              "fieldId": "f1",
+              "fieldId": "f2",
               "operator": "equals",
               "value": "외출"
             }
@@ -93,14 +103,14 @@
         }
       },
       {
-        "_id": "f9",
+        "_id": "f10",
         "label": "머무는 곳의 어른과 연락처",
         "type": "text",
         "required": true,
-        "order": 8
+        "order": 9
       },
       {
-        "_id": "f10",
+        "_id": "f11",
         "label": "확인",
         "type": "approval",
         "required": true,
@@ -122,10 +132,10 @@
             "users": []
           }
         },
-        "order": 9
+        "order": 10
       },
       {
-        "_id": "f11",
+        "_id": "f12",
         "label": "돌아온 확인",
         "type": "select",
         "required": false,
@@ -136,18 +146,19 @@
         ],
         "permission": "owner",
         "visibleToRespondent": true,
-        "order": 10
+        "order": 11
       }
     ],
     "rubrics": [],
     "approvalGroups": [],
     "output": {
-      "content": "<div data-output-approval=\"f10\"></div>\n\n<h1 style=\"text-align: center\">외박·귀가 신청서</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>이름</p></th><td colwidth=\"228\"><p><span data-output=\"submitter\">낸 사람</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학년·반</p></th><td colwidth=\"228\"><p><span data-output=\"submitterClass\">학년·반</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>종류</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f1\">종류</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>나가는 날</p></th><td colwidth=\"228\"><p><span data-output=\"field:f2\">나가는 날</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>나가는 때</p></th><td colwidth=\"228\"><p><span data-output=\"field:f3\">나가는 때</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>돌아오는 날</p></th><td colwidth=\"228\"><p><span data-output=\"field:f4\">돌아오는 날</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>돌아오는 때</p></th><td colwidth=\"228\"><p><span data-output=\"field:f5\">돌아오는 때</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>머무는 곳</p></th><td colwidth=\"228\"><p><span data-output=\"field:f6\">머무는 곳</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>가는 방법</p></th><td colwidth=\"228\"><p><span data-output=\"field:f7\">가는 방법</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>어른과 연락처</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f9\">머무는 곳의 어른과 연락처</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>사유</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f8\">사유</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>돌아온 확인</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f11\">돌아온 확인</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\">위와 같이 신청합니다.</p>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">학생 <span data-output=\"submitter\">낸 사람</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+      "content": "<div data-output-approval=\"f11\"></div>\n\n<h1 style=\"text-align: center\">외박·귀가 신청서</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>이름</p></th><td colwidth=\"228\"><p><span data-output=\"field:f1\">학생</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학년·반</p></th><td colwidth=\"228\"><p><span data-output=\"class:f1\">학생 학년·반</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>종류</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f2\">종류</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>나가는 날</p></th><td colwidth=\"228\"><p><span data-output=\"field:f3\">나가는 날</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>나가는 때</p></th><td colwidth=\"228\"><p><span data-output=\"field:f4\">나가는 때</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>돌아오는 날</p></th><td colwidth=\"228\"><p><span data-output=\"field:f5\">돌아오는 날</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>돌아오는 때</p></th><td colwidth=\"228\"><p><span data-output=\"field:f6\">돌아오는 때</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>머무는 곳</p></th><td colwidth=\"228\"><p><span data-output=\"field:f7\">머무는 곳</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>가는 방법</p></th><td colwidth=\"228\"><p><span data-output=\"field:f8\">가는 방법</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>어른과 연락처</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f10\">머무는 곳의 어른과 연락처</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>사유</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f9\">사유</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>돌아온 확인</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f12\">돌아온 확인</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\">위와 같이 신청합니다.</p>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">학생 <span data-output=\"field:f1\">학생</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
     },
     "settings": {
       "allowResubmit": true,
       "allowMultipleResponses": true,
-      "showOwnResponse": true
+      "showOwnResponse": true,
+      "approverRange": "school"
     },
     "kind": "form"
   }

@@ -32,6 +32,63 @@
     "chatIcon": "menuBook",
     "activities": [
       {
+        "title": "수업 마무리 쪽지",
+        "description": "수업 끝 2분, 이해한 것과 헷갈리는 것을 받아 다음 수업을 정합니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "수업한 날",
+            "type": "date",
+            "required": true,
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "오늘 배운 것을 한 문장으로",
+            "type": "textarea",
+            "required": true,
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "얼마나 이해했나요",
+            "type": "scale",
+            "required": true,
+            "validation": {
+              "min": 1,
+              "max": 5,
+              "minLabel": "아직 모르겠다",
+              "maxLabel": "설명할 수 있다"
+            },
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "아직 헷갈리는 것",
+            "type": "textarea",
+            "required": false,
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "선생님의 답",
+            "type": "textarea",
+            "required": false,
+            "permission": "owner",
+            "visibleToRespondent": true,
+            "order": 4
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "settings": {
+          "allowResubmit": true,
+          "allowMultipleResponses": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      },
+      {
         "title": "수행평가 제출",
         "description": "과제를 내고 채점 기준표로 평가받습니다.",
         "fields": [
@@ -201,6 +258,87 @@
               "mode": "both"
             }
           }
+        },
+        "kind": "form"
+      },
+      {
+        "title": "동료 평가",
+        "description": "친구의 결과물에서 좋은 점과 고칠 점을 근거를 들어 적습니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "평가할 친구 또는 모둠",
+            "type": "text",
+            "required": true,
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "주제가 분명하다",
+            "type": "scale",
+            "required": true,
+            "validation": {
+              "min": 1,
+              "max": 5,
+              "minLabel": "아니다",
+              "maxLabel": "그렇다"
+            },
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "근거가 충분하다",
+            "type": "scale",
+            "required": true,
+            "validation": {
+              "min": 1,
+              "max": 5,
+              "minLabel": "아니다",
+              "maxLabel": "그렇다"
+            },
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "이해하기 쉽다",
+            "type": "scale",
+            "required": true,
+            "validation": {
+              "min": 1,
+              "max": 5,
+              "minLabel": "아니다",
+              "maxLabel": "그렇다"
+            },
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "가장 좋았던 부분과 그 까닭",
+            "type": "textarea",
+            "required": true,
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "이렇게 바꾸면 더 좋겠어요",
+            "type": "textarea",
+            "required": true,
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "궁금한 점",
+            "type": "textarea",
+            "required": false,
+            "order": 6
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "settings": {
+          "allowResubmit": true,
+          "allowMultipleResponses": true,
+          "showOwnResponse": true
         },
         "kind": "form"
       },

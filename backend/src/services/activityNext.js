@@ -40,6 +40,12 @@ const isReady = (form, row) => {
     .every((field) => normalizeApprovalValue(data[String(field._id)], field)?.overallStatus === "approved");
 };
 
+/** 맨 먼저 옮기는 답이 비어 있으면 이어 쓸 일이 없는 응답이다: 출장이 아닌 근무 신청에는 출장지가 없다 */
+const isAbout = (form, row) => {
+  const [first] = form.settings.next.map || [];
+  return !first || !isBlank(answersOf(row)[String(first.from)]);
+};
+
 /** 옮길 수 있는 값이면 그 값, 아니면 undefined */
 const carried = (from, to, value) => {
   if (isBlank(value)) return undefined;
@@ -91,7 +97,7 @@ export const nextOfRow = async ({ academyId, user, rowId }) => {
   const row = await myRow(academyId, rowId, user);
   const form = row && (await AltForm(academyId).findOne({ _id: row.form, isActive: true }).lean());
   const target = form && (await nextForm(academyId, form));
-  if (!target) return null;
+  if (!target || !isAbout(form, row)) return null;
   const [made] = await madeFrom(academyId, target, [row._id], user);
   return { form: idText(target), title: target.title, label: form.settings.next.label || "", ready: isReady(form, row), made: made ? idText(made) : null, madeIsDraft: made?.isDraft === true };
 };
@@ -119,7 +125,7 @@ export const carryInto = async ({ academyId, user, target }) => {
     .sort({ _submittedAt: -1, _id: -1 })
     .limit(LIST_LIMIT)
     .lean();
-  const ready = rows.filter((row) => isReady(byId.get(idText(row.form)), row));
+  const ready = rows.filter((row) => isAbout(byId.get(idText(row.form)), row) && isReady(byId.get(idText(row.form)), row));
   const made = new Set((await madeFrom(academyId, target, ready.map((row) => row._id), user)).map((row) => idText(row._from.row)));
   return {
     sources: forms.map((form) => form.title),
@@ -135,6 +141,6 @@ export const fromOf = async ({ academyId, user, target, rowId }) => {
   if (!rowId) return undefined;
   const row = await myRow(academyId, rowId, user);
   const form = row && (await AltForm(academyId).findOne({ _id: row.form, isActive: true }).lean());
-  if (!form || idText(await nextForm(academyId, form)) !== idText(target) || !isReady(form, row)) return undefined;
+  if (!form || idText(await nextForm(academyId, form)) !== idText(target) || !isAbout(form, row) || !isReady(form, row)) return undefined;
   return { row: row._id, form: form._id, formTitle: form.title, title: rowTitle(form, row) };
 };

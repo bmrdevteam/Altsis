@@ -12,14 +12,24 @@
     "fields": [
       {
         "_id": "f1",
-        "label": "행사 안내",
-        "type": "content",
-        "required": false,
-        "content": "- **행사**: \n- **날짜와 시간**: \n- **장소**: \n- **비용**: \n- **준비물**: ",
+        "label": "학생",
+        "type": "userSelect",
+        "required": true,
+        "validation": {
+          "people": "student"
+        },
         "order": 0
       },
       {
         "_id": "f2",
+        "label": "행사 안내",
+        "type": "content",
+        "required": false,
+        "content": "- **행사**: \n- **날짜와 시간**: \n- **장소**: \n- **비용**: \n- **준비물**: ",
+        "order": 1
+      },
+      {
+        "_id": "f3",
         "label": "참가 여부",
         "type": "radio",
         "required": true,
@@ -27,20 +37,20 @@
           "참가합니다",
           "참가하지 않습니다"
         ],
-        "order": 1
+        "order": 2
       },
       {
-        "_id": "f3",
+        "_id": "f4",
         "label": "참가하지 않는 까닭",
         "type": "textarea",
         "required": true,
-        "order": 2,
+        "order": 3,
         "displayCondition": {
           "enabled": true,
           "logic": "or",
           "conditions": [
             {
-              "fieldId": "f2",
+              "fieldId": "f3",
               "operator": "equals",
               "value": "참가하지 않습니다"
             }
@@ -48,27 +58,9 @@
         }
       },
       {
-        "_id": "f4",
+        "_id": "f5",
         "label": "앓는 병이나 먹는 약",
         "type": "textarea",
-        "required": false,
-        "order": 3,
-        "displayCondition": {
-          "enabled": true,
-          "logic": "or",
-          "conditions": [
-            {
-              "fieldId": "f2",
-              "operator": "equals",
-              "value": "참가합니다"
-            }
-          ]
-        }
-      },
-      {
-        "_id": "f5",
-        "label": "못 먹는 음식",
-        "type": "text",
         "required": false,
         "order": 4,
         "displayCondition": {
@@ -76,7 +68,7 @@
           "logic": "or",
           "conditions": [
             {
-              "fieldId": "f2",
+              "fieldId": "f3",
               "operator": "equals",
               "value": "참가합니다"
             }
@@ -85,16 +77,16 @@
       },
       {
         "_id": "f6",
-        "label": "비상 연락처",
+        "label": "못 먹는 음식",
         "type": "text",
-        "required": true,
+        "required": false,
         "order": 5,
         "displayCondition": {
           "enabled": true,
           "logic": "or",
           "conditions": [
             {
-              "fieldId": "f2",
+              "fieldId": "f3",
               "operator": "equals",
               "value": "참가합니다"
             }
@@ -103,8 +95,8 @@
       },
       {
         "_id": "f7",
-        "label": "급할 때 학교가 먼저 병원에 데려가는 것에 동의합니다",
-        "type": "checkbox",
+        "label": "비상 연락처",
+        "type": "text",
         "required": true,
         "order": 6,
         "displayCondition": {
@@ -112,7 +104,7 @@
           "logic": "or",
           "conditions": [
             {
-              "fieldId": "f2",
+              "fieldId": "f3",
               "operator": "equals",
               "value": "참가합니다"
             }
@@ -121,23 +113,41 @@
       },
       {
         "_id": "f8",
-        "label": "보호자 성명",
-        "type": "text",
+        "label": "급할 때 학교가 먼저 병원에 데려가는 것에 동의합니다",
+        "type": "checkbox",
         "required": true,
-        "order": 7
+        "order": 7,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f3",
+              "operator": "equals",
+              "value": "참가합니다"
+            }
+          ]
+        }
       },
       {
         "_id": "f9",
+        "label": "보호자 성명",
+        "type": "text",
+        "required": true,
+        "order": 8
+      },
+      {
+        "_id": "f10",
         "label": "보호자 서명",
         "type": "signature",
         "required": true,
-        "order": 8
+        "order": 9
       }
     ],
     "rubrics": [],
     "approvalGroups": [],
     "output": {
-      "content": "<h1 style=\"text-align: center\">참가 동의서</h1>\n\n### 행사 안내\n\n<span data-output=\"field:f1\">행사 안내</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>이름</p></th><td colwidth=\"228\"><p><span data-output=\"submitter\">낸 사람</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학년·반</p></th><td colwidth=\"228\"><p><span data-output=\"submitterClass\">학년·반</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>참가 여부</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f2\">참가 여부</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>까닭</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f3\">참가하지 않는 까닭</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>병과 먹는 약</p></th><td colwidth=\"228\"><p><span data-output=\"field:f4\">앓는 병이나 먹는 약</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>못 먹는 음식</p></th><td colwidth=\"228\"><p><span data-output=\"field:f5\">못 먹는 음식</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>비상 연락처</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f6\">비상 연락처</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>응급 처치 동의</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f7\">급할 때 학교가 먼저 병원에 데려가는 것에 동의합니다</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">보호자 <span data-output=\"field:f8\">보호자 성명</span> <span data-output=\"field:f9\">보호자 서명</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+      "content": "<h1 style=\"text-align: center\">참가 동의서</h1>\n\n### 행사 안내\n\n<span data-output=\"field:f2\">행사 안내</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>이름</p></th><td colwidth=\"228\"><p><span data-output=\"field:f1\">학생</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학년·반</p></th><td colwidth=\"228\"><p><span data-output=\"class:f1\">학생 학년·반</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>참가 여부</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f3\">참가 여부</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>까닭</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f4\">참가하지 않는 까닭</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>병과 먹는 약</p></th><td colwidth=\"228\"><p><span data-output=\"field:f5\">앓는 병이나 먹는 약</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>못 먹는 음식</p></th><td colwidth=\"228\"><p><span data-output=\"field:f6\">못 먹는 음식</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>비상 연락처</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f7\">비상 연락처</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>응급 처치 동의</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f8\">급할 때 학교가 먼저 병원에 데려가는 것에 동의합니다</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">보호자 <span data-output=\"field:f9\">보호자 성명</span> <span data-output=\"field:f10\">보호자 서명</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
     },
     "settings": {
       "allowResubmit": true,

@@ -108,7 +108,30 @@
       "allowResubmit": true,
       "allowMultipleResponses": true,
       "showOwnResponse": true,
-      "approverRange": "school"
+      "approverRange": "school",
+      "next": {
+        "title": "지출 품의",
+        "label": "품의 쓰기",
+        "when": "approved",
+        "map": [
+          {
+            "from": "f1",
+            "toLabel": "제목"
+          },
+          {
+            "from": "f4",
+            "toLabel": "구매처"
+          },
+          {
+            "from": "f7",
+            "toLabel": "필요한 까닭"
+          },
+          {
+            "from": "f3",
+            "toLabel": "견적서"
+          }
+        ]
+      }
     },
     "kind": "form"
   }
