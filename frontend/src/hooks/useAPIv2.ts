@@ -6473,13 +6473,14 @@ export default function useAPIv2() {
     },
 
     AltFormAPI: {
-      CAltForm,
+      // 활동을 공개·비공개·삭제해도 할 일 수가 바뀐다
+      CAltForm: afterRowWrite(CAltForm),
       RAltForms,
       RAltForm,
       RSchoolApprovers,
-      UAltForm,
+      UAltForm: afterRowWrite(UAltForm),
       UAltFormSheetOpened,
-      DAltForm,
+      DAltForm: afterRowWrite(DAltForm),
       ExportAltForm,
       ImportAltForm,
       DuplicateAltForm,

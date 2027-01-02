@@ -7941,6 +7941,11 @@ tbody tr:hover .actionCell {
     color: var(--status-success-text);
   }
 
+  .outlineTagRejected {
+    background: var(--status-error-bg);
+    color: var(--status-error-text);
+  }
+
   .outlineTagWriting {
     background: color-mix(in srgb, var(--field-accent) 14%, var(--card-bg));
     color: var(--field-accent);
