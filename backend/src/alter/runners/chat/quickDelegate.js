@@ -22,6 +22,7 @@ import { allowListedTool } from "../../policy/skillGate.js";
 import { HANDOFF_QUESTION, QUICK_ASK_TAIL } from "../../core/handoffWords.js";
 import { planGoFrom } from "../../agent/planReply.js";
 import { quoteWith } from "../../core/particle.js";
+import { withoutQuoted } from "../../core/quotedName.js";
 import { namesCalendar, namesDocument, quickAsk } from "../../routing/quickAsk.js";
 import { asksOnly } from "../../routing/rules/intent.js";
 import askUser from "../../tools/defs/askUser.tool.js";
@@ -37,6 +38,8 @@ import remindResponses from "../../tools/defs/remindResponses.tool.js";
 import sendDirectMessage, { missingDeadline, saysSend } from "../../tools/defs/sendDirectMessage.tool.js";
 import updateMyCalendarEvent from "../../tools/defs/updateMyCalendarEvent.tool.js";
 import { dropCard } from "../../tools/lib/openCardRevise.js";
+import { findNamed } from "../../tools/lib/directRecipients.js";
+import { saidReversed } from "../../tools/lib/reversedPeriod.js";
 import { runTool } from "../../tools/registry.js";
 import { jsonSchemaFromZod } from "../../tools/schema.js";
 import { replyWhy } from "./replyWhy.js";
@@ -66,6 +69,7 @@ const DAYS = "일월화수목금토";
 /** 에이전트는 이름과 할 말을 다 말한 메시지 한 통에 11.4 Alt를 썼다(179묶음 D3). */
 const SENDING = `
 - 1:1 메시지는 교사가 받는 사람을 이름이나 아이디로 부르고 할 말도 말했을 때만 send_direct_message로 적습니다. to에는 교사가 부른 이름을 직함 없이 적습니다. 「 」나 따옴표로 적어 준 글은 글자 그대로 message에 옮깁니다. 할 말만 일러 주었으면(「내일 회의 3시라고 전해 줘」) 교사가 그 사람에게 하는 말로 한두 문장을 쓰고, 말하지 않은 날짜·장소·까닭·약속은 넣지 않습니다.
+- <people>에 적힌 이름은 「학부모」나 「선생님」이 들어 있어도 무리가 아니라 한 사람의 이름입니다.
 - 아래의 메시지는 PASS입니다: 받는 사람을 이름 대신 무리나 가리키는 말로 부른 것(「우리 반」, 「그 학생」), 보낼 내용을 기록·일정·받은 메시지·파일에서 찾아야 하는 것, 보내지 말고 글만 써 달라는 것, 내용을 말하지 않은 것.`;
 
 const REMINDING = `
@@ -180,6 +184,8 @@ const decided = (calls) => {
   ].filter(Boolean);
 };
 
+const PARENT_WAY = "1:1 메시지는 교사와 학생만 주고받습니다. 학부모가 멤버인 보드에 글을 올려 알릴 수 있지만, 그 보드의 멤버가 모두 읽습니다.";
+
 const settingsBlock = (found) =>
   dataBlock("settings", [...(found?.settings || []).map((row) => `${row.id} 적을 값: ${row.value}`), String(found?.summary || "")].join("\n"), { attrs: { name: "설정" } });
 
@@ -200,6 +206,12 @@ export const makeQuickCard = async ({ prepared, skillGate, complete, quick, run 
   const { message, tools, held } = quick;
   const facts = newTurnFacts([...tools, askUser]);
   facts.dmBodyRetried = true; // 짧은 글에 수업과 기한을 더 넣으라는 되돌림은 자료를 읽는 에이전트에 하는 말이다. 여기서는 지어내게 된다
+  const answered = message !== String(input.message || "").trim(); // 되물은 말에 답했다
+  facts.periodAsked = answered;
+  const reversed = tools.includes(changeSetting) && !held && !answered ? saidReversed(message, ctx) : null;
+  if (reversed) return { text: `${reversed.line} 맞는 날짜를 ${QUICK_ASK_TAIL}`, usage: null, toolNames: [] };
+  const named = tools.includes(sendDirectMessage) && ctx.seasonId ? await findNamed({ academyId: ctx.academyId, seasonId: ctx.seasonId, senderId: ctx.user?._id, text: withoutQuoted(message) }) : null;
+  if (named?.parents.length && !named.people.length) return { text: `${quoteWith(named.parents.join(", "), "은/는")} 학부모 계정이라 1:1 메시지를 받을 수 없습니다. ${PARENT_WAY}`, usage: null, toolNames: [] };
   const at = { ...ctx, turnFacts: facts, message, userMessage: message, taskRequest: message, heard: heardText(input.history), userHeard: saidText(input.history), mode: "chat", skillGate, writeTurn: { issued: false } };
   const finds = tools.includes(updateMyCalendarEvent);
   const found = tools.includes(changeSetting) && !held ? await run(findSettings, at, { query: message }) : null;
@@ -214,6 +226,7 @@ export const makeQuickCard = async ({ prepared, skillGate, complete, quick, run 
     talk && dataBlock("earlier_talk", talk, { attrs: { name: "앞 대화" } }),
     usable.includes(changeSetting) && settings ? settingsBlock(settings) : "",
     held ? dataBlock("open_card", JSON.stringify({ tool: held.toolName, args: held.input }), { attrs: { name: "앞 카드" } }) : "",
+    named?.people.length ? dataBlock("people", named.people.join(", ")) : "",
     turnFactsFor(prepared),
     `교사의 말:\n${message}`,
   ].filter(Boolean).join("\n\n");

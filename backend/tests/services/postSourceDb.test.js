@@ -169,3 +169,15 @@ test("홈페이지로 만든 글은 HTML 파일이 원본이고, 모드와 파�
   expect((await read(body.post._id)).body.post.docSource).toMatchObject({ mode: "site", key });
   expect((await makeSheet({ ...page, docSource: { mode: "sheet", key } })).status).toBe(400);
 });
+
+test("목록은 이어 읽어 끝까지 받는다: 고정 글이 앞에 서고, 겹치거나 빠지는 글이 없다(#3224)", async () => {
+  const at = new Date("2027-01-01T00:00:00Z"); // 템플릿으로 한꺼번에 만든 글처럼 시각이 모두 같다
+  await Post(HOME).collection.insertMany(
+    Array.from({ length: 25 }, (_, i) => ({ board: board._id, title: `글 ${i}`, content: "", author: writer._id, isActive: true, isDraft: false, isPinned: i === 24, createdAt: at }))
+  );
+  const page = async (skip) => (await call(posts.find, writer, { query: { board: String(board._id), limit: "10", skip: String(skip) } })).body;
+  const pages = [await page(0), await page(10), await page(20)];
+  expect(pages.map((one) => [one.posts.length, one.hasMore])).toEqual([[10, true], [10, true], [5, false]]);
+  expect(pages[0].posts[0].title).toBe("글 24");
+  expect(new Set(pages.flatMap((one) => one.posts.map((post) => String(post._id)))).size).toBe(25);
+});
