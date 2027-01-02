@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-4139e581368e5b7b -->
+<!-- guide-source-ko: sha256-0fce4bbb961d5b6e -->
 # Activities
 
 With an activity, you write questions, publish them, and read the responses in a table. Club sign-ups, meeting times, field trip fees, short quizzes, and reflection papers are all activities. An activity closes by itself when the seats run out, and it shows you the names of those who have not submitted.
@@ -413,6 +413,30 @@ The templates include one-page worksheets designed like a textbook. There are Ko
 4. To hand it out on paper, print it from “Document” in the “Output” tab. It fits one A4 page and stays readable in black and white.
 
 For drawing questions, students draw on paper, take a photo, and put it in the cell. On a phone, students slide the worksheet sideways as they write, so a computer or tablet is better when there is a lot to fill in.
+
+## Collect consent forms
+
+The Korean “Consent board” template (동의서 보드) brings in the consent forms schools collect at the start of a term. If you need only one, search for it by name in the activity templates. The English templates include “AI Tools Permission”, “Media and Technology Agreement”, and “Field Trip Permission”.
+
+| Consent form | What the school fills in first |
+| :--- | :--- |
+| Personal information | Insurer that receives the information, retention period |
+| Generative AI use | Service name, age requirement, company and country that receive the information |
+| Photos and videos | Retention period; delete places you do not use |
+| Online learning services | Service names and the information shared |
+| Student work | Delete places you do not use |
+| Health information and emergency care | Retention period |
+| Device loan | Cost rules for damage and loss |
+| Counseling and psychological tests | Retention period |
+| Research participation | Study name, researcher, and what students do |
+
+1. Fill in the parts in parentheses.
+2. If the AI service keeps data in your own country, delete the guide and question about transfer abroad, and delete that part in “Output” as well.
+3. Publish it. Students and families answer each item and sign.
+
+Each submitted consent can be printed or kept as a one-page document.
+
+> In Korea, learning support software may need review by the school committee before class use. The templates are samples. Check them with the person in charge of privacy at your school and with your local rules before you use them.
 
 ## Duplicates and templates
 

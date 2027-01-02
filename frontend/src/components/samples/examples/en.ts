@@ -6,6 +6,8 @@ export const EN: TExamples = {
   school: "Maple Hill School",
   people: ["Riley Kim", "Jordan Lee", "Casey Park", "Morgan Choi"],
   fields: {
+    "We have read the class rules together": ["Yes"],
+    "Questions for the teacher": ["Will you show us the tool first?"],
     ...EN_ACTIVITIES,
     ...EN_PACKS,
     Title: ["Spring festival supplies", "Library chairs", "Safety training"],
