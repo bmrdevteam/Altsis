@@ -27,6 +27,7 @@ import { WORKING_TOUCH_MS } from "../alter/core/workingLease.js";
 import { createThinkingLog, withSaid } from "../alter/core/thinkingSteps.js";
 import { carriedFormDraft, carriedImageAttachments, carriedTextAttachments, carriedDressed, carriedNextAsks, carriedOpenCard, carriedSources, carriedWebApp } from "../services/alterCarriedAttachments.js";
 import { loadTurnFiles } from "../services/alterTurnFiles.js";
+import { countTurnAlts, turnAltTokens } from "../services/turnAlts.js";
 import { isTurnStopped, onTurnStop, runStoppable, stopTurn, throwIfStopped } from "../services/turnStop.js";
 
 /** SSE로 답하는 스킬: 진행 단계를 보내고, 챗봇은 쓰는 중인 글(delta)도 보낸다(에이전트로 도는 턴도 SSE). */
@@ -260,6 +261,7 @@ const runTurn = async (req, res) => {
     if (quick.spent) Object.assign(result, { tokenUsage: addUsage(result.tokenUsage, quick.spent), ...(quick.planMiss ? { planMiss: quick.planMiss } : {}) });
     throwIfStopped(); // 멈춘 턴의 답과 확인 카드는 남기지 않는다
     written = ""; // 여기부터는 끝난 답을 저장한다
+    if (result) result.altTokens = turnAltTokens();
     if (chipSkill && result && !result.aiTask && result.draft?.source !== "aiTask") result.skill = chipSkill;
     if (req._alterResume) {
       const plan = await finishResume({ academyId: req.user.academyId, resume: req._alterResume, ok: !!result }).catch((err) => logger.error(`alter resume finish: ${err.message}`));
@@ -319,7 +321,7 @@ const runTurn = async (req, res) => {
           syllabusId: context.syllabusId,
           attachments: req._alterUserMessageSaved ? undefined : storedAttachments,
           setup: req._alterUserMessageSaved ? null : setup,
-          tokenUsage: result.tokenUsage,
+          tokenUsage: result.tokenUsage, altTokens: result.altTokens,
           review: result.review || null,
           draft: result.draft || null,
           confirmation: result.confirmation || null, aiTask: result.aiTask,
@@ -390,7 +392,7 @@ const runTurn = async (req, res) => {
 };
 
 /** 턴을 돌린다. 본문에 turnId가 있으면 stopAlter로 멈출 수 있다. */
-export const runAlter = (req, res) => runStoppable({ userId: String(req.user._id), turnId: req.body?.turnId }, () => runTurn(req, res));
+export const runAlter = (req, res) => runStoppable({ userId: String(req.user._id), turnId: req.body?.turnId }, () => countTurnAlts(() => runTurn(req, res)));
 
 /**
  * 도는 턴 멈추기(본인 것만). 이미 끝났으면 stopped: false.

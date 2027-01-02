@@ -1,6 +1,7 @@
 /** CTRL 월 사용량(Alt)은 토큰 × 모델 배수에 웹 검색 횟수를 더해 세고, 그림은 한 장 값으로 센다. */
 import { logAIUsage, usageAlts } from "../../src/services/aiUsage.js";
 import { runAlterImage } from "../../src/services/alterImage.js";
+import { countTurnAlts, turnAltTokens } from "../../src/services/turnAlts.js";
 
 const mockCreate = jest.fn();
 const mockIncrement = jest.fn();
@@ -93,4 +94,18 @@ test("그림 AI를 따로 정한 학원은 글 AI가 아니라 그 제공자와 
   expect(mockCreate.mock.calls[0][0]).toMatchObject({ provider: "gemini", model: "gemini-3.1-flash-lite-image", altTokens: 500_000, costUsd: 0.0336 });
   expect(await run({ provider: "", apiKey: "" })).toEqual({ ok: false, error: "UNSUPPORTED" });
   expect(seen).toHaveLength(1);
+});
+
+test("답에 적는 Alt는 한도에 남는 Alt와 같고, 기록을 기다리지 않아도 바로 센다", async () => {
+  const usage = { ...tokenUsage, searchCount: 1 };
+  const logs = [];
+  const counted = await countTurnAlts(async () => {
+    logs.push(logAIUsage("a1", { user, provider: "openai", model: "gpt-6-luna", feature: "chat", success: true, tokenUsage: usage }));
+    logs.push(logAIUsage("a1", { user, provider: "anthropic", model: "claude-haiku-5-5", feature: "chat", success: false, tokenUsage }));
+    return turnAltTokens();
+  });
+  await Promise.all(logs);
+  expect(counted).toBe(mockCreate.mock.calls.reduce((sum, [row]) => sum + row.altTokens, 0));
+  expect(counted).toBe(21000 * 1.3 + 150000 + 21000);
+  expect(turnAltTokens()).toBeUndefined();
 });

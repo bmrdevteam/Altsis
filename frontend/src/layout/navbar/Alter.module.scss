@@ -1237,7 +1237,9 @@
 }
 
 .guideLinkChip {
-  flex-shrink: 0;
+  // 긴 제목은 줄을 바꾼다. 줄어들지 못하게 두면 좁은 화면에서 대화 전체가 옆으로 밀렸다.
+  max-width: 100%;
+  overflow-wrap: anywhere;
   display: inline-flex;
   align-items: center;
   text-decoration: none;

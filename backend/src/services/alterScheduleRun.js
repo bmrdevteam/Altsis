@@ -18,6 +18,7 @@ import {
   slotKey,
   truncateSummary,
 } from "./alterScheduleTime.js";
+import { countTurnAlts, turnAltTokens } from "./turnAlts.js";
 
 const skipError = (err) => {
   const code = err?.code || "";
@@ -90,8 +91,8 @@ export const executeClaimedSchedule = async ({
       }
       message = withEventRunPrompt(doc.prompt);
     }
-    const result = await runWithAlterFlag(() =>
-      runAgent({
+    const { result, altTokens } = await countTurnAlts(async () => {
+      const result = await runWithAlterFlag(() => runAgent({
         academyId,
         user: ctx.user,
         academy: ctx.academy,
@@ -102,8 +103,9 @@ export const executeClaimedSchedule = async ({
         history: [],
         allowScheduleTool: false,
         triggerEvents: eventRun ? triggerEvents : undefined,
-      })
-    );
+      }));
+      return { result, altTokens: turnAltTokens() };
+    });
     const saved = await persistTurn({
       academyId,
       userId: ctx.user._id,
@@ -112,6 +114,7 @@ export const executeClaimedSchedule = async ({
       assistantMessage: result.text || "",
       skill: "agent",
       tokenUsage: result.tokenUsage,
+      altTokens,
       links: result.links || [],
       // 결과는 알림으로 알린다. 사용자가 보던 대화를 이 대화로 바꾸지 않는다.
       activate: false,

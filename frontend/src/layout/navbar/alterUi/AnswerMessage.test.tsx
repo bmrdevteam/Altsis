@@ -44,6 +44,15 @@ describe("Alter 답의 기능 단추", () => {
     expect(screen.queryByRole("menuitem", { name: /엑셀/ })).toBeNull();
   });
 
+  it("시각 옆에 이 답에 쓴 Alt를 적고, 모르면 시각만 적는다", () => {
+    const { rerender } = render(<AnswerMessage content="네." time="오후 06:28" altTokens={24000} />);
+    expect(screen.getByText("오후 06:28 · 2.4 Alt")).toBeTruthy();
+    rerender(<AnswerMessage content="네." time="오후 06:28" altTokens={0} />);
+    expect(screen.getByText("오후 06:28 · 0 Alt")).toBeTruthy();
+    rerender(<AnswerMessage content="네." time="오후 06:28" />);
+    expect(screen.getByText("오후 06:28")).toBeTruthy();
+  });
+
   it("표 답의 메뉴에는 엑셀·Word·PDF 받기가 있다", () => {
     render(<AnswerMessage content={`점수예요.\n\n${TABLE}`} />);
     openMenu();

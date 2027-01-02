@@ -33,5 +33,6 @@ export const turnReply = (result, conversationId) => ({
   ...(Array.isArray(result.cost) && result.cost.length ? { cost: result.cost.slice(0, 41) } : {}), // 호출별 단계·토큰 수(agent/turnCost.js)
   ...(result.probe ? { probe: result.probe } : {}), // 턴 살핌: 앞 문서·도구·끊김·초안 출처(alter/core/turnProbe.js)
   ...(result.tokenUsage ? { tokenUsage: publicUsage(result.tokenUsage) } : {}), ...(result.planMiss ? { planMiss: result.planMiss } : {}), // 측정이 Alt와 계획을 버린 까닭(agent/agentPlan.js planMiss)을 본다
+  ...(Number.isFinite(result.altTokens) ? { altTokens: result.altTokens } : {}), // 이 답에 쓴 Alt(services/turnAlts.js). 시각 옆에 보인다
   conversationId,
 });
