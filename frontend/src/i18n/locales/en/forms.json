@@ -1714,7 +1714,8 @@
     "cancel": "Withdraw",
     "cancelConfirm": "Delete what you submitted? This cannot be undone.",
     "cancelled": "Your submission was withdrawn and deleted.",
-    "receiptNote": "Receipt no. {{n}} · You can come back to this link. Kept until {{day}}."
+    "receiptNote": "Receipt no. {{n}} · You can come back to this link. Kept until {{day}}.",
+    "receiptClosed": "This activity is closed, so your answers cannot be shown. Response no. {{n}} is kept until {{day}}. Withdraw it to delete it now."
   },
   "student": {
     "search": "Student name",

@@ -136,7 +136,7 @@ it("목록을 읽지 못하면 0개라고 하지 않고, 다시 시도로 불러
   await mount();
   expect(container.querySelector('[role="alert"]')).toBeTruthy();
   expect(container.textContent).toContain("-/50");
-  expect(container.textContent).not.toContain("0/50");
+  expect(container.textContent).not.toMatch(/0\/50(?!0)/);
   await click("다시 시도");
   expect(container.textContent).toContain("1/50");
   expect(container.querySelector('[role="alert"]')).toBeNull();
