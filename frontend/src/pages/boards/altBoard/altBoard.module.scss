@@ -353,6 +353,34 @@
   color: var(--text-color-1);
 }
 
+.formCardTitleBtn {
+  display: block;
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+
+  // 누르는 자리를 글자 밖까지 넓힌다(.formCardLeft 전체)
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  &:focus-visible {
+    outline: none;
+
+    &::after {
+      outline: 2px solid var(--primary-color);
+      outline-offset: 4px;
+      border-radius: 6px;
+    }
+  }
+}
+
 .formCardMeta {
   display: flex;
   align-items: center;
@@ -442,6 +470,8 @@
 }
 
 .formCardHintBtn {
+  position: relative; // 카드를 덮은 제목 단추 위에서 따로 눌린다
+  z-index: 1;
   border: none;
   background: none;
   padding: 0;

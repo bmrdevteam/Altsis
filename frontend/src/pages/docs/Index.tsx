@@ -24,6 +24,7 @@ import docStyle from "./docIssue.module.scss";
 import IssueList from "./IssueList";
 import { addRecentUid, clearRecentUids, readRecentUids, recentOptions } from "./recentStudents";
 import RequestSheet from "./RequestSheet";
+import useApprovalCount from "./useApprovalCount";
 import StudentPicker from "./StudentPicker";
 import { StudentOption, toStudentOption } from "./studentSearchOptions";
 import { getSelectedFormIds, saveSelectedFormIds } from "./selectedForms";
@@ -55,8 +56,8 @@ function Docs() {
   /** 고른 학생(사람). 등록은 학기마다 다르므로 등록 대신 사람을 들고, 지금 학기의 등록은 아래에서 찾는다. */
   const [pickedUid, setPickedUid] = useState("");
   const [tab, setTab] = useState<TDocTab>(() => docTabAsked(location) || "live");
-  const [approvalCount, setApprovalCount] = useState(0);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [approvalCount, setApprovalCount, recountApprovals] = useApprovalCount(currentSchool?.school, staff, refreshKey);
   const [issueShown, setIssueShown] = useState(false);
   const [requestOpen, setRequestOpen] = useState(false);
   const [issueSetupOpen, setIssueSetupOpen] = useState(false);
@@ -121,19 +122,15 @@ function Docs() {
       })
       .catch(ALERT_ERROR)
       .finally(() => setLoading(false));
-    if (staff && currentSchool?.school) {
-      docApi
-        .RDocRequests({ view: "todo", school: currentSchool.school })
-        .then((list) => setApprovalCount(list.length))
-        .catch(() => setApprovalCount(0));
-    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // 쓴 값은 양식이나 학생을 바꾸거나 발급·신청을 마쳤을 때 비운다. 「발급본」을 보고 와도 남는다(#2532).
+  useEffect(() => void (filled.current = {}), [formData?._id, rid, refreshKey]);
 
   // 실시간 자료: 서버가 보는 사람 권한으로 만든 자료(/docs/data)
   useEffect(() => {
     setLiveData(undefined);
-    filled.current = {};
     if (shownTab !== "live" || !formData?._id || !rid) return;
     let cancelled = false;
     setLiveLoading(true);
@@ -235,6 +232,7 @@ function Docs() {
           refreshKey={refreshKey}
           paperClassName={style.paper}
           onShown={setIssueShown}
+          onCancelled={recountApprovals}
         />
       ) : null;
     }
