@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
 import Button from "components/button/Button";
 import { ALERT_ERROR } from "hooks/useAPIv2";
-import { GuestAPI, TGuestAnswers, TGuestReceipt } from "hooks/useGuestAPI";
+import { GuestAPI, TGuestAnswers, TGuestClosedReceipt, TGuestReceipt } from "hooks/useGuestAPI";
 import ActivityOutputView from "pages/boards/altBoard/output/ActivityOutputView";
 import { receiptOutput } from "utils/activityOutput/autoOutput";
 import { printArea } from "utils/printArea";
@@ -20,13 +20,14 @@ const GuestReceipt = () => {
   const { t } = useTranslation("forms");
   const { academyId = "", secret = "" } = useParams<{ academyId: string; secret: string }>();
   const [receipt, setReceipt] = useState<TGuestReceipt>();
+  const [closed, setClosed] = useState<TGuestClosedReceipt>();
   const [gone, setGone] = useState<"missing" | "cancelled">();
   const [draft, setDraft] = useState<TGuestAnswers | null>(null);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const paper = useRef<HTMLDivElement>(null);
 
-  const load = useCallback(() => GuestAPI.RGuestReceipt(academyId, secret).then(setReceipt), [academyId, secret]);
+  const load = useCallback(() => GuestAPI.RGuestReceipt(academyId, secret).then((found) => (found.closed ? setClosed(found) : setReceipt(found))), [academyId, secret]);
   useEffect(() => {
     load().catch(() => setGone("missing"));
   }, [load]);
@@ -37,12 +38,12 @@ const GuestReceipt = () => {
     [receipt],
   );
 
-  if (gone || !receipt || !output) {
-    return gone ? (
+  if (gone) {
+    return (
       <p className={style.notice} role="status">
         {t(gone === "cancelled" ? "guest.cancelled" : "guest.cannotOpen")}
       </p>
-    ) : null;
+    );
   }
 
   const run = async (work: () => Promise<void>) => {
@@ -66,6 +67,22 @@ const GuestReceipt = () => {
       await GuestAPI.DGuestReceipt(academyId, secret);
       setGone("cancelled");
     });
+  const cancelButton = (
+    <Button type="ghost" disabled={busy} style={{ color: "var(--status-error-text)" }} onClick={cancel}>
+      {t("guest.cancel")}
+    </Button>
+  );
+
+  if (closed) {
+    return (
+      <div className={style.notice}>
+        <p role="status">{t("guest.receiptClosed", { n: closed.no, day: dayText(closed.eraseOn) })}</p>
+        {cancelButton}
+      </div>
+    );
+  }
+  if (!receipt || !output) return null;
+
   const save = () => {
     const missing = firstMissing(receipt.edit?.fields ?? [], draft ?? {});
     if (missing) return window.alert(t("guest.missing", { label: missing.label }));
@@ -121,9 +138,7 @@ const GuestReceipt = () => {
             {t("guest.edit")}
           </Button>
         )}
-        <Button type="ghost" disabled={busy} style={{ color: "var(--status-error-text)" }} onClick={cancel}>
-          {t("guest.cancel")}
-        </Button>
+        {cancelButton}
       </div>
       <p className={style.keepNote}>{t("guest.receiptNote", { n: receipt.no, day: dayText(receipt.eraseOn) })}</p>
       <div ref={paper}>

@@ -34,7 +34,10 @@ export type TGuestReceipt = THead & {
   output: TActivityOutput | null;
   /** 지금 고칠 수 있으면 답하는 문항 */
   edit: { fields: TGuestField[]; seats: TGuestSeats } | null;
+  closed?: undefined;
 };
+/** 활동을 더 열 수 없을 때(지움, 비공개, 학교가 끔)의 접수증. 거두기만 할 수 있다 */
+export type TGuestClosedReceipt = { closed: true; no: number; eraseOn: string };
 
 async function call<T>(method: "GET" | "POST" | "PUT" | "DELETE", path: string, data?: object): Promise<T> {
   const response = await axios.request<T>({ method, url: `${process.env.REACT_APP_SERVER_URL}/api/guests/${path}`, withCredentials: true, data });
@@ -49,7 +52,7 @@ export const GuestAPI = {
   /** 아래는 로그인 없이 연다 */
   RGuestForm: (academyId: string, secret: string) => call<TGuestForm>("GET", `open/${at(academyId, secret)}`),
   CGuestRow: (academyId: string, secret: string, data: TGuestAnswers, agree: boolean) => call<{ receipt: string }>("POST", `open/${at(academyId, secret)}`, { data, agree }),
-  RGuestReceipt: (academyId: string, key: string) => call<TGuestReceipt>("GET", `receipt/${at(academyId, key)}`),
+  RGuestReceipt: (academyId: string, key: string) => call<TGuestReceipt | TGuestClosedReceipt>("GET", `receipt/${at(academyId, key)}`),
   UGuestReceipt: (academyId: string, key: string, data: TGuestAnswers) => call<object>("PUT", `receipt/${at(academyId, key)}`, { data }),
   DGuestReceipt: (academyId: string, key: string) => call<object>("DELETE", `receipt/${at(academyId, key)}`),
 };
