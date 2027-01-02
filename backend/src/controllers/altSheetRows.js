@@ -44,6 +44,7 @@ import { isExamForm } from "../services/quizExamRules.js";
 import { gradeQuizRow, manualScoresAfterEdit, quizCells } from "../services/quizGrade.js";
 import {
   checkDraftSaveLimit,
+  spentRows,
   collectRespondentFieldData,
   canOwnerDeleteDraft,
   needsAllowResubmitToEdit,
@@ -414,7 +415,7 @@ export const create = async (req, res) => {
         _respondent: req.user._id,
         isActive: true,
       });
-      const submittedDoc = mine.find((r) => !isDraftSheetRow(r));
+      const [submittedDoc] = spentRows(form, splitSheetRows(mine).submittedRows);
       const draftDoc = mine.find((r) => isDraftSheetRow(r));
       if (submittedDoc) {
         existing = submittedDoc;

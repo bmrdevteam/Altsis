@@ -16,6 +16,7 @@ import { sentence } from "../../../messages/sentences.js";
 import { zoneOf } from "../../core/time.js";
 import { isAiForbidden } from "../../../utils/formAiUse.js";
 import { isWeekdayScheduleEnabled } from "../../../services/weekdaySchedule.js";
+import { spentRows } from "../../../services/sheetRowDraft.js";
 import { submittedSheetRowFilter } from "../../../utils/sheetRowQuery.js";
 import { loadWorkflowCandidateMaps } from "../../../services/workflowCandidates.js";
 import { isPointingTarget, pointedActivity } from "./activityTarget.js";
@@ -47,7 +48,7 @@ const repo = (ctx) => ({
     ((formId) =>
       AltSheetRow(ctx.academyId)
         .find({ form: formId, _respondent: ctx.user._id, ...submittedSheetRowFilter() })
-        .select("_id")
+        .select("data")
         .lean()),
 });
 
@@ -125,7 +126,7 @@ export const pickRespondForm = async (ctx, activity) => {
 /** 이미 낸 응답과 다시 내기 설정. */
 export const priorResponse = async (ctx, form) => {
   if (form.settings?.allowMultipleResponses) return { kind: "more" };
-  const rows = await repo(ctx).myRows(idText(form));
+  const rows = spentRows(form, await repo(ctx).myRows(idText(form)));
   if (!rows.length) return { kind: "first" };
   return form.settings?.allowResubmit ? { kind: "replace" } : { kind: "done" };
 };
