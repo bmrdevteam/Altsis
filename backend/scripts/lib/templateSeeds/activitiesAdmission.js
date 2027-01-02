@@ -1,5 +1,7 @@
 /**
  * 기본 보드 활동: 입학을 알아보는 사람이 내는 것(설명회, 학교 방문, 원서). 학교가 켜면 계정 없이도 낸다(services/guest).
+ * 그래서 계정이 있어야 쓰는 칸(파일, 서명, 표, 결재)은 필수로 두지 않는다. 서명은 뽑은 종이에 받고, 개인정보 동의는
+ * 계정 없이 내는 화면이 목적·항목·보관 기간과 함께 늘 받으므로 문항으로 두지 않는다(두 번 묻고 기간이 어긋난다).
  * 서식의 근거: 대안학교와 국제학교가 공개한 입학 원서의 공통 칸. 주민등록번호와 종교, 가족의 직업은 받지 않는다.
  */
 import { REPEATED, ONCE, REPLY, PRIVATE, REQUIRED, choice, field, guide } from "./fields.js";
@@ -7,7 +9,7 @@ import { REPEATED, ONCE, REPLY, PRIVATE, REQUIRED, choice, field, guide } from "
 export const ADMISSION_ACTIVITIES = Object.freeze({
   "activity-open-house.json": {
     title: "입학 설명회 신청",
-    description: "설명회에 올 가정의 인원과 궁금한 것을 미리 받습니다.",
+    description: "설명회에 올 날과 인원, 궁금한 것을 미리 알립니다.",
     category: "request",
     settings: ONCE,
     fields: [
@@ -22,7 +24,7 @@ export const ADMISSION_ACTIVITIES = Object.freeze({
   },
   "activity-school-visit.json": {
     title: "학교 방문 신청",
-    description: "방문할 날과 만날 사람을 받고, 확인하면 방문 확인증이 됩니다.",
+    description: "방문할 날과 만날 사람을 적습니다. 학교가 확인하면 방문 확인증이 됩니다.",
     category: "request",
     settings: REPEATED,
     fields: [
@@ -41,10 +43,11 @@ export const ADMISSION_ACTIVITIES = Object.freeze({
   },
   "activity-admission.json": {
     title: "입학 원서",
-    description: "지원하는 학생과 보호자의 정보, 지원 동기를 받습니다.",
+    description: "학생과 보호자의 정보, 지원 동기를 적어 지원합니다.",
     category: "request",
     settings: ONCE,
     fields: [
+      guide("제출 서류와 서명은 면담하는 날 받습니다."),
       field("text", "학생 이름", REQUIRED),
       field("date", "생년월일", REQUIRED),
       field("text", "지금 다니는 학교와 학년", REQUIRED),
@@ -57,23 +60,21 @@ export const ADMISSION_ACTIVITIES = Object.freeze({
       field("textarea", "학생이 쓰는 지원 동기", REQUIRED),
       field("textarea", "보호자가 바라는 교육", REQUIRED),
       field("textarea", "학교가 미리 알면 좋은 것"),
-      field("file", "제출 서류", REQUIRED),
-      guide("- 쓰는 까닭: 입학 전형\n- 받는 것: 학생과 보호자의 이름, 생년월일, 연락처, 주소, 제출 서류\n- 보관하는 기간: 전형이 끝날 때까지\n- 동의하지 않을 수 있습니다. 그때는 지원할 수 없습니다.", "개인정보 안내"),
-      field("checkbox", "개인정보 수집에 동의합니다", REQUIRED),
-      field("signature", "학생 서명", REQUIRED),
-      field("signature", "보호자 서명", REQUIRED),
-      field("text", "접수 번호", REPLY),
+      field("file", "제출 서류"),
+      field("text", "원서 번호", REPLY),
       choice("select", "전형 상태", ["접수", "면담 안내", "합격", "예비", "불합격"], REPLY),
+      field("textarea", "지원자에게 알릴 것", REPLY),
       field("textarea", "면담 메모", PRIVATE),
     ],
   },
   "activity-en-admission.json": {
     locale: "en",
     title: "Application for Admission",
-    description: "Collects student and family details, school history and the reason for applying",
+    description: "Tell us about the student, your family and why you are applying",
     category: "request",
     settings: ONCE,
     fields: [
+      guide("Bring school records to the interview. You will sign the printed form there.", "Before you start"),
       field("text", "Student's full name", REQUIRED),
       field("date", "Date of birth", REQUIRED),
       choice("select", "Grade applying for", ["Grade 6", "Grade 7", "Grade 8", "Grade 9", "Grade 10", "Grade 11", "Grade 12"], REQUIRED),
@@ -88,12 +89,10 @@ export const ADMISSION_ACTIVITIES = Object.freeze({
       field("textarea", "Why are you applying? (student)", REQUIRED),
       field("textarea", "What do you hope for from our school? (family)", REQUIRED),
       field("textarea", "Learning support or health needs"),
-      field("file", "School records", REQUIRED),
-      guide("We use this information only to review the application and delete it when admissions close. You may choose not to agree, but we cannot review the application without it.", "How we use your information"),
-      field("checkbox", "I agree to this use of our information", REQUIRED),
-      field("signature", "Parent or guardian signature", REQUIRED),
+      field("file", "School records"),
       field("text", "Application number", REPLY),
       choice("select", "Application status", ["Received", "Interview", "Accepted", "Waitlisted", "Not accepted"], REPLY),
+      field("textarea", "Message to the applicant", REPLY),
       field("textarea", "Interview notes", PRIVATE),
     ],
   },

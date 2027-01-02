@@ -9,7 +9,7 @@ const AUTO = { ko: { school: "학교 이름", submitter: "낸 사람", submitter
 
 const CLASS = { ko: "학년·반", en: "grade" };
 
-/** 글 속의 자리: `{칸}` 답 · `{칸[]}` 보기를 모두 적고 고른 것에 표시 · `{칸=한글}` 금액을 한글로 · `{결재.부장}` 메일 머지로 꺼낸 값(src/utils/mergeValue.js) · `{칸@class}` 고른 학생의 학년과 반 · `{@school}` `{@submitter}` `{@submitterClass}` `{@submittedAt}` */
+/** 글 속의 자리: `{칸}` 답 · `{칸[]}` 보기를 모두 적고 고른 것에 표시 · `{칸=한글}` 금액을 한글로 · `{결재.부장}` 메일 머지로 꺼낸 값(src/utils/mergeValue.js) · `{칸|date:YYYY.MM.DD}` 메일 머지의 가공 · `{칸@class}` 고른 학생의 학년과 반 · `{@school}` `{@submitter}` `{@submitterClass}` `{@submittedAt}` */
 const fill = (text, { idOf, locale }) =>
   text.split(/(\{[^{}]+\})/).map((piece) => {
     if (!piece.startsWith("{") || !piece.endsWith("}")) return escaped(piece);
@@ -20,6 +20,10 @@ const fill = (text, { idOf, locale }) =>
       return `<span data-output="class:${idOf(label)}">${escaped(label)} ${CLASS[locale]}</span>`;
     }
     if (name.startsWith("결재.")) return `<span data-output="merge:${idOf("결재")}:${encodeURIComponent(name.slice(3))}">${escaped(name.slice(3))}</span>`;
+    if (name.includes("|")) {
+      const [label, ...pipes] = name.split("|");
+      return `<span data-output="merge:${idOf(label)}:${encodeURIComponent(["", ...pipes].join("|"))}">${escaped(label)}</span>`;
+    }
     const [kind, label] = name.endsWith("[]") ? ["boxes", name.slice(0, -2)] : name.endsWith("=한글") ? ["won", name.slice(0, -3)] : ["field", name];
     return `<span data-output="${kind}:${idOf(label)}">${escaped(label)}</span>`;
   }).join("");
