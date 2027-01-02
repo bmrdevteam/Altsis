@@ -1,7 +1,7 @@
 import i18n from "i18n";
 import { TAltForm } from "types/altForm";
 import { TAltSheetRow } from "types/altSheet";
-import { isApprovalRejected } from "utils/approvalLine";
+import { isApprovalRejected } from "utils/approvalRejected";
 import { estimateWeekdayOccurrenceCount } from "./weekdaySchedule";
 
 export type TActivityPeriodKind = "open" | "scheduled" | "closed";

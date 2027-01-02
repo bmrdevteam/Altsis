@@ -55,7 +55,6 @@ import {
   getCirculationConfig,
   getRequiredApprovalError,
   isApprovalLocked,
-  isApprovalRejected,
   normalizeApprovalValue,
   TApprovalApprover,
 } from "utils/approvalLine";
@@ -65,6 +64,7 @@ import {
   buildApprovalFromPicks,
   nestedCirculationUsers,
 } from "utils/formResponsePeople";
+import { isApprovalRejected } from "utils/approvalRejected";
 import { getRequiredResponseCount, isResponseQuotaUsed, spentResponseCount } from "./activityStatusVisual";
 import {
   formatOccurrenceStatusLabel,
