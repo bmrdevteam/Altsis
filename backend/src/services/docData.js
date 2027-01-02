@@ -25,6 +25,7 @@ import {
   subjectLabelsBySeason,
 } from "../utils/docData.js";
 
+import { STUDENT_SECTION, studentInfo } from "./docStudentInfo.js";
 import { subjectItemBases } from "../utils/subjectItems.js";
 
 const idText = (value) => String(value?._id ?? value ?? "");
@@ -79,7 +80,7 @@ const loadSources = async (academyId, studentReg) => {
 
 /**
  * 문서 자료를 만든다. 렌더러(EditorParser)가 그대로 읽는 모양이다:
- * `{ [schoolId]: { archive, archiveId, evaluation, formArchive } }`.
+ * `{ [schoolId]: { student, archive, archiveId, evaluation, formArchive } }`.
  *
  * @param {string} academyId
  * @param {object} studentReg 학생 등록
@@ -113,6 +114,7 @@ export const assembleDocData = async (academyId, studentReg, scope) => {
   const itemBases = subjectItemBases(school.subjectItems, [...labelsBySeason.values()].flat());
   const dbData = {
     [school.schoolId]: {
+      [STUDENT_SECTION]: studentInfo(studentReg),
       archive: pickArchive(archive?.data, archiveAllowed),
       archiveId: archive?._id ? String(archive._id) : undefined,
       evaluation: groupEvaluationRows(
