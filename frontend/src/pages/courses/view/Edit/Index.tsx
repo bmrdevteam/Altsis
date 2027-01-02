@@ -55,6 +55,7 @@ import useRegisterAlterSyllabus from "hooks/useRegisterAlterSyllabus";
 import { courseDraftAlterFields, courseDraftAlterLabel } from "pages/courses/courseAlterText";
 import { COURSE_LIST_TAB, courseListPath } from "pages/courses/courseTabKeys";
 import { Trans } from "react-i18next";
+import { courseDraftProblem } from "../courseDraftProblem";
 
 type Props = {};
 
@@ -218,20 +219,9 @@ const CoursePid = (props: Props) => {
 
   /** 기본 정보를 보고 나서 저장한다 */
   const onSubmit = () => {
-    const isPositiveInteger = (str: string) => Number.isInteger(Number(str)) && Number(str) >= 0;
-    if (!courseSubject || courseSubject.includes("")) {
-      alert(i18n.t("courses:draft.needSubject"));
-    } else if (!courseTitle || courseTitle === "") {
-      alert(i18n.t("courses:draft.needTitle"));
-    } else if (courseMentorList.length === 0) {
-      alert(i18n.t("courses:draft.needTeacher"));
-    } else if (Object.keys(courseTime).length === 0) {
-      alert(i18n.t("courses:draft.needTime"));
-    } else if (!isPositiveInteger(coursePoint)) {
-      alert(i18n.t("courses:draft.badPoint"));
-    } else if (!isPositiveInteger(courseLimit)) {
-      alert(i18n.t("courses:draft.badLimit"));
-    } else if (requiredCellsFilled()) // 강의계획서 필수 칸도 본다(#2559)
+    const problem = courseDraftProblem({ subjectLabels: currentSeason?.subjects?.label, subject: courseSubject, title: courseTitle, teachers: courseMentorList, time: Object.values(courseTime), point: coursePoint, limit: courseLimit });
+    if (problem) alert(problem);
+    else if (requiredCellsFilled()) // 강의계획서 필수 칸도 본다(#2559)
       update()
         .then(({ res1, res2 }) => {
           alert(i18n.t("courses:draft.updated"));

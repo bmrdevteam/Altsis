@@ -99,6 +99,8 @@ import useRegisterAlterEvaluation from "hooks/useRegisterAlterEvaluation";
 import useRegisterAlterSyllabusView from "hooks/useRegisterAlterSyllabusView";
 import useRegisterAlterSnapshot from "hooks/useRegisterAlterSnapshot";
 import { TAlterChatSnapshot } from "utils/alterChatSnapshot";
+import { countLimitText } from "pages/courses/courseLimit";
+import ConfirmCourseButton from "pages/courses/ConfirmCourseButton";
 
 /** 칸 너비는 평가 항목 이름으로 기억해, 같은 항목을 쓰는 수업에서 함께 쓴다 */
 const EVAL_WIDTHS_KEY = "courseEval.widths";
@@ -534,7 +536,7 @@ const CoursePid = (props: Props) => {
       { label: i18n.t("courses:meta.point"), value: String(syllabus.point) },
       {
         label: i18n.t("courses:meta.countLimit"),
-        value: `${rosterReadable ? enrollmentList.length : syllabus.count ?? 0}/${syllabus.limit}`,
+        value: countLimitText(rosterReadable ? enrollmentList.length : syllabus.count, syllabus.limit),
       },
       { label: i18n.t("courses:meta.owner"), value: syllabus.userName },
       {
@@ -884,6 +886,7 @@ const CoursePid = (props: Props) => {
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "8px", flexWrap: "wrap" }}>
                     <div className={style.title} style={{ flex: "1 1 auto", minWidth: 0 }}>{syllabus.classTitle}</div>
                     <div className={style.no_print} style={{ display: "flex", gap: "8px", alignItems: "center", flexShrink: 0 }}>
+                      <ConfirmCourseButton syllabus={syllabus} userId={currentUser?._id} onConfirmed={() => setIsLoadingSyllabus(true)} />
                       {currentRegistration?.permissionSyllabusV2 && isMentor && (
                         <>
                           <Button

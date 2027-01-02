@@ -12,7 +12,7 @@ import { logger } from "../log/logger.js";
 import { sendAutoNotification } from "../services/notifications.js";
 import { notices } from "../notices/catalog.js";
 import { isCourseStaff, isObjectIdString } from "../services/enrollmentAccess.js";
-import { editableEvaluationItems } from "../services/evaluationAccess.js";
+import { editableEvaluationItems, formEvaluationForRegistration } from "../services/evaluationAccess.js";
 import { cleanEvaluationFiles } from "../services/evaluationFiles.js";
 import { deleteEnrollmentAndRelease, reserveSeat, saveEnrollmentInSeat } from "../services/enrollmentSeats.js";
 import { listEnrollmentsFor, loadOpenEnrollmentSeason, readEnrollmentFor } from "../services/enrollmentQueries.js";
@@ -206,6 +206,7 @@ const exec = async (req) => {
 
     // 9. evaluation 동기화
     enrollment.evaluation = {};
+    const items = await formEvaluationForRegistration(req.user.academyId, registration);
     // 다른 시즌에 같은 수업이 있는 경우
     const linked = hasSubject(enrollment.subject);
     const eYear =
@@ -217,7 +218,7 @@ const exec = async (req) => {
         subject: enrollment.subject,
       }));
     if (eYear) {
-      for (let obj of registration.formEvaluation) {
+      for (let obj of items) {
         if (obj.combineBy === "year") {
           enrollment.evaluation[obj.label] =
             eYear.evaluation[obj.label] || "";
@@ -228,7 +229,7 @@ const exec = async (req) => {
     const eTerm =
       linked && _.find(exEnrollments, (e) => _.isEqual(enrollment.subject, e.subject));
     if (eTerm) {
-      for (let obj of registration.formEvaluation) {
+      for (let obj of items) {
         enrollment.evaluation[obj.label] = eTerm.evaluation[obj.label] || "";
       }
     }

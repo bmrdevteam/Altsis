@@ -1,7 +1,7 @@
 /**
  * 수강 하나 조회: 내용은 본인만 읽고, 담당 교사와 학교 관리자는 어느 수업인지만 받는다(화면이 담당 화면으로 보낸다).
  */
-import { Enrollment, Registration, Syllabus } from "../../src/models/index.js";
+import { Enrollment, Registration, Season, Syllabus } from "../../src/models/index.js";
 import { readEnrollmentFor } from "../../src/services/enrollmentQueries.js";
 
 jest.mock("../../src/models/index.js", () => ({
@@ -22,7 +22,11 @@ beforeEach(() => {
     findById: () => ({ select: () => ({ lean: async () => ({ school: "s1", teachers: [{ _id: "tea" }] }) }) }),
   });
   Registration.mockReturnValue({
-    findOne: async ({ user }) => (user === "stu" ? { formEvaluation: [item("과제", true), item("관찰", false)] } : null),
+    // 등록에 복사해 둔 평가 항목이 비어 있어도(학기 양식과 맞추기 전) 점수가 빈칸으로 보이지 않는다
+    findOne: async ({ user }) => (user === "stu" ? { formEvaluation: [] } : null),
+  });
+  Season.mockReturnValue({
+    findById: () => ({ select: () => ({ lean: async () => ({ _id: "t1", formEvaluation: [item("과제", true), item("관찰", false)] }) }) }),
   });
 });
 
