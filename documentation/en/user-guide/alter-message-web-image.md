@@ -70,7 +70,7 @@ When a notice or slides need a picture, describe it to Alter.
 The buttons above the picture move it where you need it.
 
 - **Add to slides**: appears when you have slides open in the post editor. The picture goes on the current page.
-- **Save to Drive**: puts it in the “Alter pictures” folder in My Drive. Schools that don't use Drive don't see this button.
+- **Save to Drive**: puts it in the “Alter pictures” folder in My drive. Schools that do not use Drive do not see this button.
 - **Draw again**: gives you a new card with the same description. To change something, write “brighter” or “make it portrait”.
 
 One picture uses about 50 to 80 Alt. Drawing again costs the same as a new picture.

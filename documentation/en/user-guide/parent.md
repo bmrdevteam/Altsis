@@ -84,7 +84,7 @@ If the school takes applications on a board, you can hand in a field trip applic
 
 You hand in the form with your own account, not your child's. If the form is needed for each of two children, first see whether there is a field that asks for the child's name. If you can hand it in only once, ask the teacher who made it.
 
-### Forms with a deposit account
+### Forms with a bank account
 
 A form that asks you to send money also shows a bank account. Press “Copy” to copy the bank name and account number, and paste them into your banking app as they are. Use “Share” to send them to someone else together with the amount and the account holder.
 
@@ -96,7 +96,7 @@ A form that asks you to send money also shows a bank account. Press “Copy” t
 
 You read the school's posts in **Boards**. The list shows only the notice board and the boards the school added parents to. If you can comment on a post, remember that everyone on that board reads it. In an academy that uses Drive, press “⋮” at the top right of a board and choose “Received files” to see the files shared in its posts and chats.
 
-A board’s member list shows only the teachers and you. If the school has opened that board’s list to parents, you also see the names of the other members. Login IDs are never shown. When you mention someone with `@` or pick people to circulate a form to, you choose from the same list.
+A board's member list shows only the teachers and you. If the school has opened that board's list to parents, you also see the names of the other members. IDs are never shown. When you mention someone with `@` or pick people to circulate a form to, you choose from the same list.
 
 There is no direct message on the parent screen. If something is urgent, a phone call reaches the teacher faster than the screen.
 

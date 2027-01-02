@@ -1,19 +1,19 @@
 <!-- guide-source-ko: sha256-670b9c0c566edb42 -->
 # Chat
 
-In Altsis, chat sits right where the work is. You talk about camp on the camp board and about class on the class board. The members of a board are the people in its chat, so there is no need to gather anyone. When you have something to say to just one person, send it in a 1:1 chat.
+In Altsis, chat sits right where the work is. You talk about camp on the camp board and about a course on the course board. The members of a board are the people in its chat, so there is no need to gather anyone. When you have something to say to just one person, send a direct message.
 
 - **Who**: Teachers and students. Parents, only in the chat of boards they are members of
 - **Where**: Boards › Board name › Chat, or the speech bubble icon at the top of the screen
 - **First**: Chat needs to be on for the school and the board ([Boards](boards.md), [School management](../admin-guide/school-management.md))
 
-## General chat, team rooms, and 1:1 chats
+## General chat, team rooms, and direct messages
 
 Before you send anything, choose who will hear it. There are three kinds of chat rooms.
 
 ![Even on one board, different people are listening](/guide-images/en/1-15-1.webp)
 
-Every board has one **general chat**. Members join it by themselves when they join the board, and leave it when they leave. A **team room** is for only a few people, such as a group or a planning team. People who were not invited cannot even see that the room exists. That goes for school admins too. Only two people see a **1:1 chat**.
+Every board has one **general chat**. Members join it by themselves when they join the board, and leave it when they leave. A **team room** is for only a few people, such as a group or a planning team. People who were not invited cannot even see that the room exists. That goes for school admins too. Only two people see a **direct message**.
 
 You cannot gather several people into a new room outside a board. If you need to talk with several people, create a board and use its general chat or a team room.
 
@@ -27,7 +27,7 @@ Open the “Chat” tab of a board. Type and press Enter to send. Shift+Enter st
 |---|---|---|
 | ① | General chat | The room that every member of the board is in. |
 | ② | Create team room | Only board managers and editors see this. |
-| ③ | Members | Press a name, and your 1:1 chat with that person opens in the chat window. The number beside a name is how many messages from that person you have not read. |
+| ③ | Members | Press a name, and your direct messages with that person open in the chat window. The number beside a name is how many messages from that person you have not read. |
 | ④ | Room notice | Press it to go to where the original message is. |
 | ⑤ | Notifications and search | Turn off notifications for this room, and find past messages. |
 | ⑥ | Thread | Opens the replies to this message. |
@@ -69,7 +69,7 @@ Replies in a thread are not added to the room's unread count. Only the person wh
 
 To call on someone, type @ and choose a name. They are notified even if they turned off notifications for the room. If you call people often for things that can wait, they stop listening when it matters. Use it sparingly.
 
-Threads and mentions work only in a board's general chat and team rooms. 1:1 chats have replies.
+Threads and mentions work only in a board's general chat and team rooms. Direct messages have replies.
 
 ## Room notices and finding messages
 
@@ -81,7 +81,7 @@ If “What time do we meet tomorrow?” comes up five times a day, put the one l
 
 Each room has one notice. A new one replaces the one before it. Board managers and editors put notices up and take them down. If something needs to stay for a long time, it is easier to find as a document than in chat ([Writing posts and documents](writing.md)).
 
-To find something said before, press the magnifying glass at the top of the room. Enter a word, and the messages in that room appear. Press one to go to it. You cannot search messages in a 1:1 chat.
+To find something said before, press the magnifying glass at the top of the room. Enter a word, and the messages in that room appear. Press one to go to it. You cannot search direct messages.
 
 ## Edit, delete, and react to messages
 
@@ -95,7 +95,7 @@ If you sent “gmy” and meant “gym”, there is no need to send it again. Yo
 
 Not even a board manager can delete someone else's message. If something difficult is said, ask the person who wrote it to delete it. Remember that some people read it before it was deleted, and some got it in a notification. Deleting words does not mean they were never said.
 
-## 1:1 chats and new chats
+## Direct messages and new chats
 
 Some things are hard to say in a room where everyone is. Press the speech bubble icon at the top of the screen, and all the rooms you are in are gathered there. You can carry on with board chats from here too.
 
@@ -105,7 +105,7 @@ Some things are hard to say in a room where everyone is. Press the speech bubble
 2. Search by name or ID and choose one person. You find people who are registered this season, which is Altsis's word for a school term.
 3. Press “Start chat”. If you have talked before, that room opens.
 
-This window is the one place for 1:1 chats. When you press a member's name on a board, your conversation with that person opens here too. You can keep using the board while the window is open. On a phone, the window fills the screen.
+This window is the one place for direct messages. When you press a member's name on a board, your conversation with that person opens here too. You can keep using the board while the window is open. On a phone, the window fills the screen.
 
 If you press “Large” and then open Alter, the two windows stand side by side, so you can ask Alter while you look at a conversation. On a narrow screen, only one stays open.
 
@@ -113,13 +113,13 @@ If you press “Large” and then open Alter, the two windows stand side by side
 
 For the rooms you use most, choose “Pinned” in their menu in the list. When a conversation is over, choose “Archive”. Archived rooms are at the very bottom, when you expand “Archive”. Press “Unarchive” there, and the room goes back to the list.
 
-There is no “Leave chat” in a 1:1 chat. Archiving clears the room from your list only. The other person's list and everything you said stay as they are. When a new message comes to an archived room, the room stays under “Archive” and the number on the speech bubble icon does not count it, so do not archive a room where you are waiting for an answer.
+There is no “Leave chat” in direct messages. Archiving clears the room from your list only. The other person's list and everything you said stay as they are. When a new message comes to an archived room, the room stays under “Archive” and the number on the speech bubble icon does not count it, so do not archive a room where you are waiting for an answer.
 
 ## Read counts and chat notifications
 
 The number beside a message you sent is how many people have not read it yet. When everyone has read it, the number disappears. It does not tell you who has not read it. If you open a board's room after a long time away, a line that says “Unread from here” shows where you left off.
 
-To get chat notifications on your phone, turn on lock-screen notifications first ([Notifications](notifications.md)). To keep just one room quiet, press the bell at the top of that room. It then rings only when someone mentions you, and other people do not see that you turned it off. 1:1 chats do not have a bell for each room. If you turn off “Chat message” in **Settings › Notifications**, lock-screen notifications stop for every chat, including board chats.
+To get chat notifications on your phone, turn on lock-screen notifications first ([Notifications](notifications.md)). To keep just one room quiet, press the bell at the top of that room. It then rings only when someone mentions you, and other people do not see that you turned it off. Direct messages do not have a bell for each room. If you turn off “Chat message” in **Settings › Notifications**, lock-screen notifications stop for every chat, including board chats.
 
 > [!NOTE]
 > **A room where a late answer is fine**
@@ -138,13 +138,13 @@ The star button shows when the academy and the school have turned on AI and allo
 
 ## Common questions
 
-### Can students have 1:1 chats with each other?
+### Can students send direct messages to each other?
 
 Yes. There is no setting that blocks only chats between students. There is only one that turns off chat for the whole school, and it turns off board chats as well. Before you turn chat on, talk with your students about how you will use it.
 
 ### Can admins see my conversations?
 
-Admins have no screen that opens a team room they were not invited to, or other people's 1:1 chats. Still, conversations stay on the server your school uses. Do not write passwords or students' private circumstances in chat.
+Admins have no screen that opens a team room they were not invited to, or other people's direct messages. Still, conversations stay on the server your school uses. Do not write passwords or students' private circumstances in chat.
 
 ### If I announce something in chat, can I assume everyone read it?
 
@@ -156,7 +156,7 @@ Your school has turned chat off. Parent accounts do not have this icon either. P
 
 ### Where did the old private messages go?
 
-The old way of sending private messages is gone. To reach one person, use a 1:1 chat. To reach several people, use a board's chat or a document.
+The old way of sending private messages is gone. To reach one person, send a direct message. To reach several people, use a board's chat or a document.
 
 ## See also
 

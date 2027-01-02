@@ -5,7 +5,7 @@ Your school decides what its timetable, syllabus, and evaluation items look like
 
 - **Who**: Academy admins, school admins
 - **Where**: Academy admin › Forms for academy admins, Manage › Forms for school admins. For the evaluation form, school screen › Seasons › Details › Forms
-- **First**: Agree with your teachers on the periods and times of a day, what to ask in a syllabus, and what goes on the report card. To make evaluation items, you need a season, which is what Altsis calls a term ([Season management](season-management.md))
+- **First**: Agree with your teachers on the periods and times of a day, what to ask in a syllabus, and what goes on the report card. To make evaluation items, you need a season ([Season management](season-management.md))
 
 ## The Forms screen and the form list
 
