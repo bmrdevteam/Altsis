@@ -7,6 +7,7 @@
  */
 
 import { outerRowsText, readSqlShape } from "./alterSearchSqlShape.js";
+import { ENROLLMENTS_TABLE } from "./alterSearchTables.js";
 
 const round = (n) => Math.round(n * 1000) / 1000;
 
@@ -44,7 +45,8 @@ export const creditLines = (credits) => {
   ];
 };
 
-const CREDIT_NAMES = ["point", "credit", "학점"];
+/** 학점 칸의 이름: 표의 열 이름, 영어 별칭, 그 열의 설명(모델이 한글 별칭을 붙일 때). */
+const CREDIT_NAMES = ["point", "credit", ENROLLMENTS_TABLE.columns.find((column) => column.name === "point").comment];
 /** 학생별로 센 값이 있으면 결과 표의 학점 칸을 그대로 더한 합은 뺀다(수업 2행의 3+2=5가 확정 값으로 나가지 않게). */
 export const withoutCreditSums = (stats, credits) =>
   credits ? stats.filter(({ column }) => !CREDIT_NAMES.some((name) => column.toLowerCase().includes(name))) : stats;
