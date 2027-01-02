@@ -74,6 +74,10 @@
       "needFixDotOne": "{{n}} item needs fixing.",
       "needFixDotMany": "{{n}} items need fixing.",
       "noFile": "No file selected.",
+      "people": "{{n}} people",
+      "peopleOne": "{{n}} person",
+      "peopleMany": "{{n}} people",
+      "noSchool": "No school chosen",
       "validity": "Validity"
     },
     "edit": {
@@ -705,10 +709,16 @@
       "noLimit": "No limit",
       "creditInt": "Enter credits as a whole number of 0 or more.",
       "creditOrder": "Minimum credits cannot exceed maximum credits.",
-      "activateWarn": "Really activate? Once evaluation, syllabus or timetable data is entered, those forms cannot be changed.",
-      "activateMissing": "Really activate? Forms ({{forms}}) are not set. Once evaluation, syllabus or timetable data is entered, those forms cannot be changed.",
+      "activateGaps": "Still empty: {{gaps}}",
+      "activateOpen": "Already open: {{open}}",
+      "activateForms": "Once evaluation, syllabus or timetable data is entered, those forms cannot be changed.",
       "activateConfirm": "Really activate?",
       "deactivateConfirm": "Really deactivate?"
+    },
+    "gap": {
+      "period": "Season dates",
+      "noGrade": "Students without a grade ({{n}})",
+      "noTeacher": "Students without a homeroom teacher ({{n}})"
     },
     "form": {
       "evaluation": "Evaluation"
@@ -751,6 +761,7 @@
       "notDeletedNOne": "{{n}} item was not deleted.",
       "notDeletedNMany": "{{n}} items were not deleted.",
       "bulkEdit": "Edit in bulk",
+      "keepRole": "No change",
       "bulkEditTitle": "Edit users in bulk",
       "unsavedN": "{{n}} items were not saved.",
       "unsavedNOne": "{{n}} item was not saved.",

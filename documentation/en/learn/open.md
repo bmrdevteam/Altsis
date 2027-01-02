@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-c1a693f8adf2bc19 -->
+<!-- guide-source-ko: sha256-b7b8fe5c4f429d2c -->
 # Set up your school
 
 Fill an empty academy with a school, people, and a season.
@@ -86,7 +86,7 @@ One student transfers in partway through the season. Create just that person, wi
 - **Where**: Academy admin › Users
 
 1. Press “Add” and choose “+ Create one user”
-2. Choose the school in “Schools” and press “Register” next to it
+2. Choose the school in “Schools”
 3. Choose a “Role”. Teachers and students are “Member”
 4. Enter the ID, name, and password
 5. Press “Create”

@@ -74,6 +74,10 @@
       "needFixDotOne": "수정이 필요한 항목이 {{n}}개 있습니다.",
       "needFixDotMany": "수정이 필요한 항목이 {{n}}개 있습니다.",
       "noFile": "선택된 파일이 없습니다.",
+      "people": "{{n}}명",
+      "peopleOne": "{{n}}명",
+      "peopleMany": "{{n}}명",
+      "noSchool": "선택한 학교 없음",
       "validity": "유효성"
     },
     "edit": {
@@ -705,10 +709,16 @@
       "noLimit": "제한 없음",
       "creditInt": "학점은 0 이상의 정수로 입력해주세요.",
       "creditOrder": "최소 학점은 최대 학점보다 클 수 없습니다.",
-      "activateWarn": "정말 활성화하시겠습니까? 평가, 강의계획서, 시간표 데이터가 입력되면 해당 양식은 수정할 수 없습니다.",
-      "activateMissing": "정말 활성화하시겠습니까? 양식({{forms}})이 설정되지 않은 상태입니다. 평가, 강의계획서, 시간표 데이터가 입력되면 해당 양식은 수정할 수 없습니다.",
+      "activateGaps": "비어 있는 것: {{gaps}}",
+      "activateOpen": "이미 열려 있음: {{open}}",
+      "activateForms": "평가, 강의계획서, 시간표 데이터가 입력되면 해당 양식은 수정할 수 없습니다.",
       "activateConfirm": "정말 활성화하시겠습니까?",
       "deactivateConfirm": "정말 비활성화하시겠습니까?"
+    },
+    "gap": {
+      "period": "학기 기간",
+      "noGrade": "학년 없는 학생 {{n}}명",
+      "noTeacher": "담임 없는 학생 {{n}}명"
     },
     "form": {
       "evaluation": "평가"
@@ -751,6 +761,7 @@
       "notDeletedNOne": "삭제되지 않은 항목이 {{n}}건 있습니다.",
       "notDeletedNMany": "삭제되지 않은 항목이 {{n}}건 있습니다.",
       "bulkEdit": "일괄 수정",
+      "keepRole": "그대로",
       "bulkEditTitle": "사용자 일괄 수정",
       "unsavedN": "저장되지 않은 항목이 {{n}}건 있습니다.",
       "unsavedNOne": "저장되지 않은 항목이 {{n}}건 있습니다.",

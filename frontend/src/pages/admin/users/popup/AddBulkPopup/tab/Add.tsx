@@ -69,6 +69,10 @@ function Add(props: Props) {
   const [isStatusPopupActive, setIsStatusPopupActive] =
     useState<boolean>(false);
 
+  /** 누르기 전에 몇 명이 어느 학교로 들어가는지 보인다 */
+  const count = props.userListRef.current.length;
+  const schoolNames = props.schoolListRef.current.filter((school) => school.tableRowChecked).map((school) => school.schoolName);
+
   const onClickAddBulkHandler = async () => {
     setIsStatusPopupActive(true);
 
@@ -129,10 +133,17 @@ function Add(props: Props) {
             />
           )}
         </div>
+        <div className={style.description}>
+          {count === 0
+            ? i18n.t("admin:users.bulk.noFile")
+            : `${i18n.t(count === 1 ? "admin:users.bulk.peopleOne" : "admin:users.bulk.peopleMany", { n: count })} · ${
+                schoolNames.join(", ") || i18n.t("admin:users.bulk.noSchool")
+              }`}
+        </div>
         <div>
           <Button
             type={"ghost"}
-            disabled={props.invalidUserCntRef.current !== 0}
+            disabled={count === 0 || props.invalidUserCntRef.current !== 0}
             onClick={onClickAddBulkHandler}
             disableOnclick
             style={{
