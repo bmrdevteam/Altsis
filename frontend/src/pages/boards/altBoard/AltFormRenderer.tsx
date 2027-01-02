@@ -2721,11 +2721,12 @@ const AltFormRenderer = ({
   if (canShowSubmitted) {
     const submittedLabels = submittedOutlineLabels(submittedRows);
     submittedRows.forEach((row, i) => {
+      const rejected = isApprovalRejected(row, form?.fields);
       outlineSubmitted.push({
         key: `submitted-${row._id ?? i}`,
         label: submittedLabels[i],
-        tag: t("renderer.outline.submittedTag"),
-        tagKind: "done",
+        tag: rejected ? t("approvalView.status.rejected") : t("renderer.outline.submittedTag"),
+        tagKind: rejected ? "rejected" : "done",
         active: isReviewMode && reviewIndex === i,
         onClick: () => openReview(i),
       });

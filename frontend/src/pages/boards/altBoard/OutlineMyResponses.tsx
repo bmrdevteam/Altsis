@@ -35,7 +35,7 @@ export type TOutlineResponse = {
   key: string;
   label: string;
   tag?: string;
-  tagKind?: "done" | "writing" | "draft";
+  tagKind?: "done" | "rejected" | "writing" | "draft";
   active: boolean;
   onClick: () => void;
 };
@@ -105,7 +105,9 @@ export default function OutlineMyResponses({
               ? style.outlineTagDone
               : item.tagKind === "writing"
                 ? style.outlineTagWriting
-                : ""
+                : item.tagKind === "rejected"
+                  ? style.outlineTagRejected
+                  : ""
           }`}
         >
           {item.tag}
