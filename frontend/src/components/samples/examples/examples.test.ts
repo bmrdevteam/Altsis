@@ -30,6 +30,8 @@ test("이름으로 찾고, 없으면 종류로, 그래도 없으면 비운다", 
   expect(answerOf(KO, { type: "date", label: "모르는 칸" })).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   expect(answerOf(KO, { type: "text", label: "모르는 칸" })).toBe("");
   expect(answerOf(KO, {})).toBe("");
+  // 사람을 고르는 칸은 이름을 몰라도 사람 이름으로 채운다(영어 템플릿의 「Student」가 비어 있었다)
+  expect(answerOf(examplesOf("en"), { type: "userSelect", label: "Student" }, 1)).toBe(examplesOf("en").people[1]);
 });
 
 test("시간표의 칸과 주차처럼 번호가 붙은 이름도 채운다", () => {
