@@ -27,11 +27,10 @@ import {
   normalizeSeasonScope,
   parseSimpleCountTable,
 } from "./alterSearchPushdown.js";
-import { formatAggregateNote, formatFallbackTotals, splitTotalRows, summarizeNumericColumns } from "./alterSearchAgg.js";
+import { blankGroupsLast, formatAggregateNote, formatFallbackTotals, splitTotalRows, summarizeNumericColumns } from "./alterSearchAgg.js";
 import { SEARCH_STORE_CAP, assertSelectOnly, extractReferencedTables } from "./alterSearchSql.js";
 import { schoolTimeZone } from "../utils/schoolTime.js";
 import { cutTablesNote, hiddenFilterNote, missedFormsNote, pickSearchSpecs, unreadTablesNote } from "./alterSearchPick.js";
-import { count, stated } from "../alter/core/counts.js";
 import {
   findMissingLiterals,
   formatMissingLiterals,
@@ -39,6 +38,8 @@ import {
   parseNeededTables,
   unseenTables,
 } from "./alterSearchCheck.js";
+import { count, stated } from "../alter/core/counts.js";
+import { creditLines, enrolledCredits, withoutCreditSums } from "./alterSearchCredits.js";
 
 export { mergeTokenUsage };
 
@@ -113,19 +114,6 @@ export const searchAnswerFacts = ({ aggregates = [], rowCount = 0, truncated = f
   const term = [season?.year, season?.term].map((v) => String(v || "").trim()).filter(Boolean).join(" ");
   if (term && seasonScope !== "activated" && seasonScope !== "season") facts.push(stated("기준", term));
   return facts;
-};
-
-/**
- * 묶음 표에서 첫 열(묶은 값)이 비어 있는 행을 맨 뒤로 보낸다. 나머지 차례는 SQL 그대로.
- * SQL의 ORDER BY에서 NULL이 앞에 와 "학년 미기재"가 표 맨 위에 서곤 했다(2026-12-11 5·6차 측정에서 실행마다 위·아래가 바뀜).
- */
-export const blankGroupsLast = (result) => {
-  const rows = Array.isArray(result?.rows) ? result.rows : [];
-  const key = Array.isArray(result?.columns) ? result.columns[0] : undefined;
-  if (!key || rows.length < 2 || result.columns.length < 2) return result;
-  const blank = (row) => row?.[key] == null || String(row[key]).trim() === "";
-  if (!rows.some(blank) || rows.every(blank)) return result;
-  return { ...result, rows: [...rows.filter((row) => !blank(row)), ...rows.filter(blank)] };
 };
 
 /** 검색하는 사람. "내가 담당하는" 같은 말을 SQL 조건으로 바꾸려면 모델이 누구인지 알아야 한다. */
@@ -543,14 +531,15 @@ export const runSearch = async (
   }
 
   const queryResult = blankGroupsLast(ran.queryResult);
-  const scopeNotes = [...scopedSpecs(sql).map(tableScopeNote), ...missedFormsNote(userQuestion, resolveTables(sql)), ...unreadTablesNote(userQuestion, specs, resolveTables(sql)), ...hiddenFilterNote(sql, specs, ran.queryResult.columns), ...cutTablesNote(ran.loaded)];
+  const credits = await enrolledCredits({ sql, loaded: ran.loaded, runSelect: deps.runSelect });
+  const scopeNotes = [...scopedSpecs(sql).map(tableScopeNote), ...missedFormsNote(userQuestion, resolveTables(sql)), ...unreadTablesNote(userQuestion, specs, resolveTables(sql)), ...hiddenFilterNote(sql, specs, ran.queryResult.columns), ...cutTablesNote(ran.loaded), ...creditLines(credits)];
   const tableTruncated = ran.tableTruncated;
   emit("step", { message: "검색 결과를 정리하는 중..." });
   const wantViz = explain && wantsViz(userQuestion);
   const storedRows = (queryResult.rows || []).slice(0, SEARCH_STORE_CAP);
   const truncated = tableTruncated || (queryResult.rows?.length || 0) > storedRows.length;
   const counted = splitTotalRows(queryResult.columns, storedRows); // 합계 행은 빼고 셈(#1402)
-  const aggregates = summarizeNumericColumns(queryResult.columns, counted.rows);
+  const aggregates = withoutCreditSums(summarizeNumericColumns(queryResult.columns, counted.rows), credits);
   const aggregateNote = formatAggregateNote(aggregates, { rowCount: counted.rows.length, truncated, totalRows: counted.totals.length });
   const fallbackSummary = queryResult.rowCount
     ? `${queryResult.rowCount}건을 찾았습니다.${formatFallbackTotals(aggregates)}`
