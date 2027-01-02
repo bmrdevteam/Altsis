@@ -2418,7 +2418,7 @@ const AlterPanel = ({ onClose }: Props) => {
             confirmation: result.confirmation || null,
             ask: askCardOf(result.ask), open: result.open || null, aiTask: aiTaskOf(result.aiTask),
             customSkill: customSkillLabel(result.customSkill),
-            schoolContext: result.schoolContext === true, outcome: result.outcome || null, nextAsk: result.nextAsk,
+            schoolContext: result.schoolContext === true, outcome: result.outcome || null, nextAsk: result.nextAsk, altTokens: result.altTokens,
             createdAt: new Date().toISOString(),
           },
         ]));
@@ -2458,7 +2458,7 @@ const AlterPanel = ({ onClose }: Props) => {
             confirmation: data.confirmation || null,
             ask: askCardOf(data.ask), open: data.open || null, aiTask: aiTaskOf(data.aiTask),
             customSkill: customSkillLabel(data.customSkill),
-            schoolContext: data.schoolContext === true, outcome: data.outcome || null, nextAsk: data.nextAsk,
+            schoolContext: data.schoolContext === true, outcome: data.outcome || null, nextAsk: data.nextAsk, altTokens: data.altTokens,
             createdAt: new Date().toISOString(),
           },
         ]));
@@ -4639,6 +4639,7 @@ const AlterPanel = ({ onClose }: Props) => {
               arrived={msg.failure?.said ? { said: msg.failure.said, at: 0 } : msg.arrived}
               onGrow={follow}
               time={time}
+              altTokens={msg.altTokens}
               onAgain={canAskAgain(msg, at) ? () => void runSkill((msg.skill || "agent") as TAlterSkillId, requestBefore(msg.id)) : undefined}
               mark={
                 msg.customSkill || msg.schoolContext ? (

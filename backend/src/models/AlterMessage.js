@@ -113,6 +113,8 @@ const alterMessageSchema = mongoose.Schema(
     /** 생각 과정 줄의 화면용 정보(선택): [{ text, tool?, status?, summary?, summaryI18n?, i18n? }]. 다른 언어 화면이 줄을 그 언어로 그린다. 없으면(옛 답) 줄 글 그대로. */
     thinkingViews: { type: mongoose.Schema.Types.Mixed, default: undefined },
     tokenUsage: tokenUsageSchema,
+    /** 이 답을 만드는 데 쓴 Alt(토큰 단위, services/turnAlts.js). 예전 답과 멈춘 답에는 없다. */
+    altTokens: { type: Number, default: undefined },
     /**
      * 설정 카드로 시작한 요청의 설정 요약 (user 메시지에만).
      * 화면 표시·기록용이며 LLM history·프롬프트에 넣지 않는다.

@@ -664,7 +664,7 @@ export const appendAlterTurn = async ({
   pageType,
   contextLabel,
   syllabusId,
-  tokenUsage,
+  tokenUsage, altTokens,
   review,
   draft,
   confirmation, aiTask,
@@ -742,7 +742,7 @@ export const appendAlterTurn = async ({
       ask: normalizeAskCard(ask),
       links: normalizeAlterGuideLinks(links), ...thinkingField(thinking, thinkingItems),
       attachments: normalizeStoredAttachments(assistantAttachments),
-      tokenUsage: tokenUsage || undefined,
+      tokenUsage: tokenUsage || undefined, ...(Number.isFinite(altTokens) ? { altTokens } : {}),
     });
     created.push(aiDoc.toObject());
   }
