@@ -75,3 +75,9 @@ test("구성원도 관리자도 아니면 열리지 않는다", async () => {
   await show(TODO, {}, false, null);
   expect(screen.queryByText("체험학습비")).toBeNull();
 });
+
+test("반려돼 새로 낼 수 있으면 「제출완료」 대신 「반려」이고, 쓰는 단추와 내 응답이 함께 있다", async () => {
+  expect(await show({}, { ...submitted, myDraftCount: 0, myRejected: true })).toEqual({ write: true, mine: true, writing: false });
+  expect(screen.getByText("반려")).toBeInTheDocument();
+  expect(screen.queryByText(/제출완료/)).toBeNull();
+});

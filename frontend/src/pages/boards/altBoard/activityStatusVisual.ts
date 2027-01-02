@@ -12,6 +12,7 @@ type TActivityStatusKey =
   | "closed"
   | "scheduled"
   | "submitted"
+  | "rejected"
   | "openRequired"
   | "openOptional";
 
@@ -97,12 +98,16 @@ export const isResponseQuotaUsed = (form: TAltForm, submittedCount: number): boo
   return target != null && submittedCount >= target;
 };
 
+/** 지금 낼 몫을 냈는가. 반려돼 새로 낼 수 있으면 낸 것으로 보지 않는다. */
+export const isSubmittedNow = (form: TAltForm): boolean => !!form.mySubmitted && !form.myRejected;
+
 const getActivityStatusKey = (form: TAltForm): TActivityStatusKey => {
   if (form.isDraft) return "draft";
   if (form.settings.directInputMode) return "direct";
   const period = getActivityPeriodKind(form);
   if (period === "closed") return "closed";
   if (period === "scheduled") return "scheduled";
+  if (form.myRejected) return "rejected";
   if (form.mySubmitted) return "submitted";
   if (form.myRespondent === false) return "openOptional";
   if (form.settings?.requiredMode === true) return "openRequired";
@@ -132,6 +137,7 @@ export const ACTIVITY_STATUS_VISUAL: Record<
     leadTone: "submitted",
     badgeKind: "submitted",
   },
+  rejected: { icon: "undo", leadTone: "pending", badgeKind: "pending" },
   openRequired: { icon: "time", leadTone: "pending", badgeKind: "pending" },
   openOptional: { icon: "time", leadTone: "info", badgeKind: "optional" },
 };
@@ -183,6 +189,8 @@ export const getActivityBadgeLabel = (form: TAltForm): string => {
         return i18n.t("boards:activity.badge.submittedN", { done: mine });
       }
       return activityChipLabel("submitted");
+    case "rejected":
+      return i18n.t("boards:activity.badge.rejected");
     case "openOptional":
       if (form.myRespondent === false) return "";
       return i18n.t("boards:activity.badge.optional");

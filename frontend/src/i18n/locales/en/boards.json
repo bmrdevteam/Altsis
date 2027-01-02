@@ -156,6 +156,7 @@
     "badge": {
       "submittedCount": "Submitted {{done}}/{{total}}",
       "submittedN": "Submitted {{done}}",
+      "rejected": "Rejected",
       "optional": "Optional"
     },
     "sort": {
