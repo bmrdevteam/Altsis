@@ -44,6 +44,7 @@ import { isExamForm } from "../services/quizExamRules.js";
 import { gradeQuizRow, manualScoresAfterEdit, quizCells } from "../services/quizGrade.js";
 import {
   checkDraftSaveLimit,
+  spentRows,
   collectRespondentFieldData,
   canOwnerDeleteDraft,
   needsAllowResubmitToEdit,
@@ -51,12 +52,14 @@ import {
 import { answerError, respondentFieldsOf, visibleAnswers } from "../services/responseAnswers.js";
 import { requestTimeZone } from "../services/academyTimeZone.js";
 import { freeSeats, isSeatFieldType } from "../services/dupSeats.js";
+import { saveRejected } from "../services/rejectedSeat.js";
 import { counterLimitOf } from "../services/formCounterFull.js";
 import { CAPACITY_LOCK, respondentLock, SubmitBusyError, submitLocks } from "../services/submitLocks.js";
 import { keepSlotOpen, preRegResubmit, releaseSlots, responseRowFilter, SLOT_MOVE_ERRORS, slotPickOf } from "../services/preRegSlots.js";
 import {
   submittedSheetRowFilter,
   isDraftSheetRow,
+  seatHolderFilter,
   splitSheetRows,
 } from "../utils/sheetRowQuery.js";
 import { loadWorkflowCandidateMaps } from "../services/workflowCandidates.js";
@@ -414,7 +417,7 @@ export const create = async (req, res) => {
         _respondent: req.user._id,
         isActive: true,
       });
-      const submittedDoc = mine.find((r) => !isDraftSheetRow(r));
+      const [submittedDoc] = spentRows(form, splitSheetRows(mine).submittedRows);
       const draftDoc = mine.find((r) => isDraftSheetRow(r));
       if (submittedDoc) {
         existing = submittedDoc;
@@ -648,7 +651,7 @@ export const create = async (req, res) => {
 
       // 기본 쿼리 빌더 (multiDate 필드 제외, 배열은 $in으로 요소별 매칭)
       const buildBaseQuery = () => {
-        const q = { form: form._id, ...submittedSheetRowFilter() };
+        const q = { form: form._id, ...seatHolderFilter() };
         const mdId = multiDateDupField?._id?.toString();
         for (const df of dupFields) {
           const fieldId = df._id.toString();
@@ -1278,7 +1281,9 @@ export const update = async (req, res) => {
       row.markModified("data");
     }
 
-    await row.save();
+    const rejected = notifications.some(({ kind, result }) => kind === "action" && result.value.overallStatus === "rejected");
+    if (rejected) await saveRejected({ models: dupModels(req.user.academyId), form, row }); // 반려하면 예약 자리도 비운다
+    else await row.save();
 
     for (const notification of notifications) {
       if (notification.kind === "cancel") {
@@ -1446,7 +1451,8 @@ export const bulkApprove = async (req, res) => {
         row.data.set(item.fieldId, result.value);
         row._updatedAt = new Date();
         row.markModified("data");
-        await row.save();
+        if (result.value.overallStatus === "rejected") await saveRejected({ models: dupModels(req.user.academyId), form, row });
+        else await row.save();
 
         await sendApprovalActionNotifications({
           academyId: req.user.academyId,
@@ -1517,7 +1523,7 @@ export const remove = async (req, res) => {
     if (!isAdmin && isApprovalLocked(row, form?.fields)) {
       return fail(res, 403, "approvalStartedNoDelete");
     }
-    if (form && !isDraftSheetRow(row)) {
+    if (form && !isDraftSheetRow(row) && !row._seatFreed) {
       const dupFields = getDuplicateCheckFields(form);
       const dupMode = dupFields[0]?.duplicateCheck?.mode;
       if (dupFields.length > 0 && dupMode === "free") {
@@ -1823,7 +1829,7 @@ export const findAvailableOptions = async (req, res) => {
     const rows = await AltSheetRow(req.user.academyId)
       .find({
         form: form._id,
-        ...submittedSheetRowFilter(),
+        ...seatHolderFilter(),
       })
       .select("_id data")
       .lean();

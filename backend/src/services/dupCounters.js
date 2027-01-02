@@ -8,7 +8,7 @@
  *
  * 모델은 { Counter, Row }로 받는다 (AltFormDupCounter, AltSheetRow).
  */
-import { submittedSheetRowFilter } from "../utils/sheetRowQuery.js";
+import { seatHolderFilter } from "../utils/sheetRowQuery.js";
 import {
   buildDupCounterKeys,
   getDuplicateCheckFields,
@@ -22,7 +22,7 @@ export const respondentDupKey = (key, respondentId) =>
 
 /** 조합 키에 맞는 제출본 찾기 조건 (배열 값은 요소가 같으면 맞음) */
 export const dupKeyRowQuery = (formId, key, options = {}) => {
-  const query = { form: formId, ...submittedSheetRowFilter() };
+  const query = { form: formId, ...seatHolderFilter() };
   for (const [fieldId, value] of Object.entries(JSON.parse(key))) {
     query[`data.${fieldId}`] = value;
   }

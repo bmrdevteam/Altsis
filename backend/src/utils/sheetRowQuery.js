@@ -26,3 +26,6 @@ export const splitSheetRows = (rows = []) => {
   }
   return { draftRows, submittedRows };
 };
+
+/** 예약 자리를 잡고 있는 응답: 낸 응답 가운데 반려되어 자리를 비운 것(services/rejectedSeat.js)은 뺀다 */
+export const seatHolderFilter = () => ({ ...submittedSheetRowFilter(), _seatFreed: { $ne: true } });

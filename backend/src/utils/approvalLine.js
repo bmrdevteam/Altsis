@@ -680,6 +680,16 @@ export function isApprovalLocked(row, fields) {
   return false;
 }
 
+/** 결재에서 반려로 끝난 응답인지 */
+export function isApprovalRejected(row, fields) {
+  if (!row || row.isDraft) return false;
+  return (fields || []).some(
+    (field) =>
+      field?.type === "approval" &&
+      normalizeApprovalValue(rowFieldValue(row.data, String(field._id ?? "")), field)?.overallStatus === "rejected"
+  );
+}
+
 /**
  * Apply approve/reject for current user.
  * 반려에는 사유가 있어야 한다. 화면마다 따로 확인하면 어긋나므로 여기 한 곳에서 거절한다.

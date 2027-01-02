@@ -55,6 +55,7 @@ function fakeModels(rows = []) {
       if (path === "form") return true;
       if (path === "isActive") return row.isActive !== false;
       if (path === "isDraft") return !row.isDraft;
+      if (path === "_seatFreed") return row._seatFreed !== true;
       if (path === "_respondent") return row._respondent === want;
       if (path === "_id") return row._id !== want.$ne;
       const value = row.data[path.slice("data.".length)];
@@ -88,6 +89,7 @@ describe("dupKeyRowQuery", () => {
       form: "form1",
       isActive: true,
       isDraft: { $ne: true },
+      _seatFreed: { $ne: true },
       "data.course": "미술",
       _respondent: "u1",
       _id: { $ne: "r9" },

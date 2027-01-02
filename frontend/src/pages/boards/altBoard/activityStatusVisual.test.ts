@@ -1,5 +1,5 @@
 import { TAltForm } from "types/altForm";
-import { getActivityBadgeLabel } from "./activityStatusVisual";
+import { getActivityBadgeLabel, isResponseQuotaUsed, spentResponseCount } from "./activityStatusVisual";
 
 const form = (extra: Partial<TAltForm> = {}): TAltForm =>
   ({
@@ -64,4 +64,17 @@ describe("getActivityBadgeLabel", () => {
       )
     ).toBe("");
   });
+});
+
+it("한 번만 내는 활동에서 반려된 응답은 낸 횟수로 치지 않는다", () => {
+  const approval: any = { _id: "ok", type: "approval", approvalLine: { steps: [{ order: 0, label: "담임", mode: "pick" }] } };
+  const row = (status: string): any => ({
+    _id: status,
+    data: { ok: { version: 2, overallStatus: status, currentStep: 0, steps: [{ order: 0, label: "담임", status, approver: { userId: "t" } }] } },
+  });
+  const once = form({ fields: [approval] });
+  expect(spentResponseCount(once, [row("rejected")])).toBe(0);
+  expect(isResponseQuotaUsed(once, spentResponseCount(once, [row("pending"), row("rejected")]))).toBe(true);
+  const many = form({ fields: [approval], settings: { allowMultipleResponses: true } as any });
+  expect(spentResponseCount(many, [row("rejected"), row("approved")])).toBe(2);
 });

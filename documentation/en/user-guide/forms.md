@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-92c18c0f829bb1d5 -->
+<!-- guide-source-ko: sha256-fdfdc5abd858ea21 -->
 # Activities
 
 With an activity, you write questions, publish them, and read the responses in a table. Club sign-ups, meeting times, field trip fees, short quizzes, and reflection papers are all activities. An activity closes by itself when the seats run out, and it shows you the names of those who have not submitted.
@@ -178,7 +178,7 @@ If the workshop has eight workbenches, take only eight people from the start. Yo
 | Booking | Classrooms, equipment | Joins questions such as date, period, and classroom, and takes a set number of requests whose answers are all the same. |
 | Set slots | Meeting times, seats | People choose only from slots you made beforehand. |
 
-Respondents see how many seats are left before they choose. A full option is marked “Full” and cannot be pressed. A seat is yours only once you press “Submit”. If someone else fills it while you are writing, you see “Just filled up”, and the answers you wrote stay where they are. Choose another seat and carry on. When a submitted response is deleted, its seat opens again. The same person cannot sign up for the same seat twice. However, if you allow “Multiple responses” on the “Settings” tab, one person can sign up for several different seats. To take only one sign-up from each person, leave “Multiple responses” at Not allowed.
+Respondents see how many seats are left before they choose. A full option is marked “Full” and cannot be pressed. A seat is yours only once you press “Submit”. If someone else fills it while you are writing, you see “Just filled up”, and the answers you wrote stay where they are. Choose another seat and carry on. When a submitted response is deleted or rejected in approval, its seat opens again right away. The same person cannot sign up for the same seat twice. However, if you allow “Multiple responses” on the “Settings” tab, one person can sign up for several different seats. To take only one sign-up from each person, leave “Multiple responses” at Not allowed.
 
 When fields such as a date and a period are grouped, people have to choose all of them to hold a seat. If they choose only some, they see “Your slot is not complete” with the fields that are left. If they leave all of them empty, they submit without a seat. To make them choose, turn on “Required” for those questions.
 
