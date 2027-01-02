@@ -52,7 +52,7 @@ See also: [Templates](../features/shift.md#template), [School management](../adm
 
 ## Register many users at once <!-- users -->
 
-Create every teacher and student account from one Excel file.
+Do you have to enter hundreds of people one by one? Create every teacher and student account from one Excel file.
 
 - **Who**: Admin
 - **Group**: School and people
@@ -62,8 +62,8 @@ Create every teacher and student account from one Excel file.
 1. Press “Add” <!-- usr-0 add -->
 2. Choose “Create users in bulk” <!-- usr-1 bulk -->
 3. Choose the Excel file you filled in <!-- usr-2 file -->
-4. Look for “Validation passed”, then go to the schools <!-- usr-3 tab2 -->
-5. Choose the school, then go to the last step <!-- usr-4 tab3 -->
+4. Look for “Validation passed”, then go on to choose schools <!-- usr-3 tab2 -->
+5. Choose the school, then go on to create <!-- usr-4 tab3 -->
 6. Press “Create” <!-- usr-5 ok -->
 7. Everyone is registered <!-- usr-6 -->
 
@@ -97,13 +97,13 @@ One student transfers in partway through the season. Create just that person, wi
 
 **Good to know**
 
-- After you create the account, register the person in this season too. Then the student can enroll and shows on the attendance sheet.
+- After you create the account, register the person in this season too. Then the student can enroll and shows in the register.
 
 See also: [Permissions and roles](../features/alt.md#permission), [User management](../admin-guide/user-management.md)
 
 ## Choose a school admin <!-- manager -->
 
-Give school admin rights to the person who will look after seasons and forms.
+You cannot do it all alone. Give school admin rights to the person who will look after seasons and forms.
 
 - **Who**: Admin
 - **Group**: School and people
@@ -122,13 +122,13 @@ Give school admin rights to the person who will look after seasons and forms.
 **Good to know**
 
 - On the AEG server, admins are people who finished the admin training.
-- The account level does not change. Clear the check and they are a member again right away.
+- The account role does not change. Clear the check and they are a member again right away.
 
 See also: [Permissions and roles](../features/alt.md#permission), [User management](../admin-guide/user-management.md)
 
 ## Create a season <!-- term -->
 
-Set the school year and dates for your first season. Subjects and permissions all live inside a season.
+Courses and evaluations all happen inside a season. Set the school year and dates to create your first season.
 
 - **Who**: Admin
 - **Group**: Season basics
@@ -166,7 +166,7 @@ Add the subjects teachers choose from when they open a course. You can attach it
 4. Use “Item” to add a column for English names <!-- sub-3 item -->
 5. Every subject now has an English name <!-- sub-4 -->
 
-**Done when**: The name you added shows in the subject list when you open a course.
+**Done when**: The name you added shows in the area list on the “Open a course” screen.
 
 **Good to know**
 
@@ -195,13 +195,13 @@ Enter English names once, and you do not have to type them again for an English 
 **Good to know**
 
 - In a print form, choose “Subject/English” in “Connect data”.
-- The names are saved for the school. A subject with the same name keeps them next season.
+- Item values are saved for the school. You do not enter them again next season for a subject with the same name.
 
 See also: [Issuing documents](../features/alt.md#print), [Season management](../admin-guide/season-management.md)
 
 ## Add classrooms <!-- rooms -->
 
-Register the places you teach in, and Altsis can stop two courses from using one at the same time.
+What if two courses want the same classroom? Add your classrooms, and clashing times show first.
 
 - **Who**: Admin
 - **Group**: Season basics
@@ -285,14 +285,14 @@ Put your school logo and the places everyone opens often in the left menu.
 2. Check the preview in light and dark
 3. In “Links”, enter a title and address in the empty row and press “Add”
 
-![The school's settings screen. The menu is on the left, with “Logo” and “Links” open on the right](/guide-images/en/2-02-6.webp)
+![The school's Manage screen. The menu is on the left, with “Logo” and “Links” open on the right](/guide-images/en/2-02-6.webp)
 
-**Done when**: The logo shows next to the school name in the left menu, and a “Links” menu appears.
+**Done when**: The logo shows before the school name in the left menu, and a “Links” menu appears.
 
 **Good to know**
 
 - Everyone sees the links, parents included.
-- A wide logo looks small. Choose an image with only the symbol.
+- In a wide logo, the text looks small. Choose an image with only the symbol.
 
 See also: [Permissions and roles](../features/alt.md#permission), [School management](../admin-guide/school-management.md)
 
@@ -305,8 +305,8 @@ If you turn everything on at once, nobody uses it. Start with what people open e
 - **Where**: Manage › On and off
 
 1. Turn on boards and notifications
-2. Turn on the drive when files pile up, and chat when quick questions become common
-3. Turn on external sharing when you have documents to send outside the school
+2. Turn on the drive when files pile up, and chat when urgent talk becomes frequent
+3. Turn on “Share outside” when you have documents to send outside the school
 4. Leave AI for last
 
 ![Add features one at a time, not all at once](/guide-images/en/2-12-3.webp)

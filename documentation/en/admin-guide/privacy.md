@@ -4,7 +4,7 @@
 What is in Altsis was entrusted to the school by students and their families. An admin does not own it. An admin looks after it. This document gathers in one place who sees what, where it can leak out, and what to do first when something happens.
 
 - **Who**: Academy admins and school admins. Academy admins turn AI apps and Google connections on and off
-- **Where**: Academy admin › Users, and the switches on the school management screen
+- **Where**: Academy admin › Users, and On and off on the school's Manage screen
 - **First**: Find out who your school's privacy officer is. Make decisions about the law with that person, not with this document
 
 ## What each role can see
@@ -86,7 +86,7 @@ When a teacher leaves, there is work to do before you deactivate the account. On
 
 1. Have them move the files others will take over from My drive to a board drive.
 2. Put someone else in their approval lines, homeroom, and courses ([Season management](season-management.md), [Approval lines and circulation](approval-lines.md)).
-3. If they were an admin, take back their admin “Role” and “Admin of this school”.
+3. If they were an admin, lower their role and turn off “Admin of this school”.
 4. On the last day, check the box in front of their name in **Academy admin › Users** and press “Deactivate selected”.
 
 When a student graduates or transfers, look at the guardian's account too. If a younger sibling is still at the school, leave it as it is. How long to keep what remains, and when to destroy it, is for you and the privacy officer to decide under your school's rules.
@@ -146,7 +146,7 @@ Parents see records and documents only for the children the school has linked to
 
 ### A teacher sees counseling records of students in another class.
 
-The teacher permission for that item is open to all students. To let only homeroom and assistant homeroom teachers see it, change it to their own students ([Student record forms](record-forms.md)).
+The teacher permission for that item is open to all students. To let only homeroom and assistant homeroom teachers see it, change it to one of the “my students” permissions ([Student record forms](record-forms.md)).
 
 ### An investigator or a parent asks for the contents of a chat.
 
@@ -165,4 +165,4 @@ We do not recommend it. Whoever makes a change, the same name is left behind. An
 - [Backup and restore](backup.md)
 - [AI and usage](ai-settings.md)
 - [Drive and sharing outside](../user-guide/drive.md)
-- [Lessons: Send files outside the school](../learn/files.md#external)
+- [Lesson: Send files outside the school](../learn/files.md#external)

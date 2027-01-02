@@ -122,7 +122,7 @@ To collect assignments in a course, you do not need to make a separate board and
 
 In the list of boards, a course board carries a “Course” label. Press it, and the same tab opens on the course screen.
 
-All the course teachers become board managers, and the students are the ones who respond. A student who enrolls later comes in, and a student who drops the course goes out. If the list of people looks wrong, press the sync button in the “Users” tab to match it to the students enrolled now.
+All the course teachers become board managers, and the students are the ones who respond. A student who enrolls later comes in, and a student who cancels the course goes out. If the list of people looks wrong, press the sync button in the “Users” tab to match it to the students enrolled now.
 
 You can move responses collected on a course board into the course's evaluation ([Evaluation](evaluation.md)).
 
@@ -204,7 +204,7 @@ If it is a “This season only” board, check that the person is registered in 
 
 Yes, if they are registered at the school. Choose them from the “Parents” group in the member list. The screens parents see are covered in [What parents see](parent.md).
 
-In the member list, parents see only school staff and themselves. If parents on a board need to know one another’s names, turn on “Show the member list to parents” under “Members” in “Manage board”. Login IDs stay hidden even then. The names of people who write posts, comments and chat messages are shown either way.
+In the member list, parents see only school staff and themselves. If parents on a board need to know one another's names, turn on “Show the member list to parents” under “Members” in “Manage board”. IDs stay hidden even then. The names of people who write posts, comments and chat messages are shown either way.
 
 ### How do I remove someone from a board?
 

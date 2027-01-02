@@ -195,7 +195,7 @@ In documents and Hangul, you can speak instead of typing. Press the microphone, 
 - Your words turn into text on your device. Your voice is not sent or saved anywhere.
 - When you press “Make notes”, the transcript goes to your academy's AI. Student names are hidden, but the rest of what was said goes as it is. For a sensitive talk, you can skip the button and keep only the transcript. Only teachers and admins who can use Alter see the button.
 - It cannot tell who is speaking. An owner is filled in only when someone said a name for that to-do.
-- It writes down Korean. Names and numbers are easy to mishear, so read the text once.
+- It transcribes Korean. Names and numbers are easy to mishear, so read the text once.
 - In Hangul, if you edited elsewhere after speaking, the notes go where your cursor is, not above the transcript.
 
 The message boxes in chat and Alter have the same microphone. Your words stay in the box, and you edit and send them yourself.
@@ -281,5 +281,5 @@ If you wrote it, tell Alter, “Move this post to the Winter camp board”. Pres
 
 - [Drive and sharing outside](drive.md): edit files together and send them outside
 - [Activities](forms.md): for writing that needs an answer
-- [Get a draft with a skill](alter-skills.md)
+- [Get drafts with skills](alter-skills.md)
 - Lessons: [Edit docs, sheets, and slides](../learn/files.md#docs)

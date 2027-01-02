@@ -1,7 +1,7 @@
 <!-- guide-source-ko: sha256-76893f9c0507b520 -->
 # Permission settings
 
-A season is what Altsis calls a term, and each season has three permissions: opening courses, enrolling in them, and writing evaluations. An admin opens and closes them as the time comes. You can also open one for a single person.
+A season has three permissions: opening courses, enrolling in them, and writing evaluations. An admin opens and closes them as the time comes. You can also open one for a single person.
 
 - **Who**: School admins, academy admins
 - **Where**: Manage › Seasons › Details › Permissions
@@ -29,7 +29,7 @@ The same row opens different things for teachers and for students.
 | Enrollment permission | They invite students to their courses or remove them. | They enroll in courses and cancel. |
 | Evaluation permission | They write evaluations for the courses they teach. | They write self-evaluations. |
 
-The middle row is the one people mix up. Students are the ones who enroll, so it seems fine to leave the teacher column closed. But teachers need this permission too, to add a transfer student to a course or take out someone who enrolled by mistake ([Courses](../user-guide/courses.md)).
+The middle row is the one people mix up. Students are the ones who enroll, so it seems fine to leave the teacher column closed. But teachers need this permission too, to add a transfer student to a course or take out someone who enrolled by mistake ([Open a course](../user-guide/courses.md)).
 
 ### Menus that appear when a permission opens
 
@@ -69,7 +69,7 @@ Course opening, enrollment, and evaluation each have a time to open and a time t
 | End of the season | Open “Evaluation permission” for teachers and students. | The evaluation items are all there ([Form management](form-management.md#make-evaluation-items)). |
 | Before report cards go out | Close “Evaluation permission”. | No course has empty cells. |
 
-Course opening and enrollment can overlap for a few days. Even after enrollment starts, someone will need to fix a capacity or a line in a syllabus. But once even one student has enrolled, the time of that course cannot change, even with the permission open ([Courses](../user-guide/courses.md)).
+Course opening and enrollment can overlap for a few days. Even after enrollment starts, someone will need to fix a capacity or a line in a syllabus. But once even one student has enrolled, the time of that course cannot change, even with the permission open ([Open a course](../user-guide/courses.md)).
 
 If you want self-evaluations first, open the evaluation permission for students a week earlier. Teachers can then read what students wrote before they write their own.
 
@@ -159,5 +159,5 @@ Not in this table. You decide what parents see with the feature switches ([Schoo
 
 - [Season management](season-management.md): registering and activating a season
 - [Form management](form-management.md): choosing an evaluator for each evaluation item
-- [Courses](../user-guide/courses.md): what teachers do once the permission is open
+- [Open a course](../user-guide/courses.md): what teachers do once the permission is open
 - Lessons: [Open permissions and start](../learn/season.md#activate), [Enroll in courses](../learn/class.md#enroll)

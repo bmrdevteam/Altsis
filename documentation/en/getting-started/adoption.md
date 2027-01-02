@@ -6,7 +6,7 @@ Can your school use it too? You do not need anyone to run a server. When you app
 Altsis is an alternative school information system made and run by Byeolmuri School. AEG (Altsis Educator Group) rents the Altsis server from Byeolmuri School and offers it to schools and organizations.
 
 - **Questions and applications**: the head of AEG, [bmrlove@bmrschool.org](mailto:bmrlove@bmrschool.org)
-- **As of**: January 2027, the Altsis 3.0 preview. Boards, drive, and Alter open to schools when 3.0 goes live
+- **As of**: January 2027, the Altsis 3.0 beta. Boards, drive, and Alter open to schools when 3.0 goes live
 
 ## How to apply
 
@@ -80,4 +80,4 @@ The [lessons](../learn/first.md) put the first steps for each role in order, and
 - **Development and maintenance**: Byeolmuri School does the work and AEG supports it. Features are added under Byeolmuri School's development plan, and we do not develop separately for each school
 - **Problems**: Write to the address above, and we will take care of it
 - **Privacy policy**: Altsis does not ask for personal information, but a school may collect it. Each school prepares and shares its own policy
-- **Installing it yourself**: If you can, we recommend that your school run its own server. Altsis is open source, so anyone can install it with the [Installation guide](installation.md). We do not help with setup or development
+- **Installing it yourself**: If you can, we recommend that your school run its own server. Altsis is open source, so anyone can install it with the [Installation guide](installation.md). We do not help with installation or development

@@ -144,7 +144,7 @@ A purchase request leads to an expense report, and a field trip leads to a write
 3. If there is an approval question, choose whether the button is shown “Once approved” or “Once submitted”.
 4. Under “Answers to carry”, choose which answer goes into each field of the next activity. Fields with the same name are linked already.
 
-The button does not appear on a response whose first linked answer is empty. Put “Destination” first in a leave request, and the trip report button appears only for business trips.
+The button does not appear on a response whose first linked answer is empty. Put “Destination” first in a leave and trip request, and “Write trip report” appears only for business trips.
 
 The person who submitted presses that button in “My responses”. If they have already used it, the button opens that response. If they open the next activity first, “Bring in” at the top lets them choose an earlier response. Only their own responses can be brought in.
 
@@ -213,6 +213,7 @@ If an activity needs approval or goes into a paper file, it helps to see each re
 | A question | The answer to that question. A “Response document” with a table goes in with its table. |
 | All options | Every option, with the chosen ones checked. |
 | Add total | The sum of a column you choose from a table in a “Response document”. |
+| In Korean words | Writes an amount in Korean words, as in “이십이만삼천”. |
 | Approval | The approval box, at the top of the document. |
 | A step under Approval | The name of the person who approved that step. It stays blank until they approve. |
 | Date approved | The day the last person approved. |
@@ -353,22 +354,22 @@ The button appears only for teachers and school admins who can edit a record tha
 
 You can also take responses from people who have no Altsis account, as when families sign up for an open house. People with the link answer without signing in, and get a receipt when they submit.
 
-1. On the edit screen of a public activity, or under “More” on its card, press “Accept without an account”.
+1. On the edit screen of a published activity, or under “More” on its card, press “Accept without an account”.
 2. Press “Create link”, then “Copy” to take the address.
 3. Check the time limit, how long responses are kept, and the purpose. Responses are kept for 6 months after closing unless you change it, and for 36 months at most.
 
 People who answer always see a consent box with the purpose, the information collected, and the day it is deleted. You cannot remove this box, and no one can submit without agreeing. After that day the responses are deleted by themselves. Download anything you need to keep before then.
 
-Only the person who submitted knows the address of the receipt. There they can read it again, print it, or withdraw it. If the activity lets people edit their response, they can also edit it until it closes. Withdrawing deletes the response and frees the seat. If you made an output form, that document appears in place of the receipt.
+Only the person who submitted knows the address of the receipt. There they can read it again, print it, or withdraw it. If the activity lets people edit their response, they can also edit it until it closes. Withdrawing deletes the response and frees the seat. If you made an “Output” document, it appears in place of the receipt.
 
 | Good to know | What happens |
 |---|---|
 | File, signature, approval, and AI chatbot questions | They are not shown to outsiders. If one is required, you cannot create the link. |
-| Quizzes, graded activities, direct entry, and reserved seats | You cannot create a link. |
+| Quiz, assessment, direct entry, and booking activities | You cannot create a link. |
 | Names in “Records” | Receipt numbers (#1, #2) appear. Ask for a name in a question if you need it. |
 | Turning the link off and on again | The address changes. Receipts people already have still open. |
 
-The button appears for teachers who can edit the activity once the school has turned this on. It starts off ([Managing a school](../admin-guide/school-management.md#turn-school-features-on-and-off)).
+The button appears for teachers who can edit the activity once the school has turned this on. It starts off ([School management](../admin-guide/school-management.md#turn-school-features-on-and-off)).
 
 ## Remind those who have not submitted
 

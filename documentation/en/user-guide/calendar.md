@@ -139,7 +139,7 @@ When you have done what it says, press the box on the note. It is not deleted. I
 
 ### Attach pictures and files to a note
 
-Use “Attach” to add a picture or a file. One note takes up to ten files, and each file can be up to 50MB. The files go into the “Notes” folder in your drive and use your drive storage. If you delete the note, they go to the drive trash ([Drive and sharing outside](drive.md)). Parent accounts, and academies that have not turned on drive, do not have “Attach”.
+Use “Attach” to add a picture or a file. One note takes up to ten files, and each file can be up to 50MB. The files go into the “Notes” folder in your drive and use your drive storage. If you delete the note, they go to the drive trash ([Drive and sharing outside](drive.md)). Parent accounts, and academies that have not turned on Drive, do not have “Attach”.
 
 > [!NOTE]
 > **If you want your notes beside the schedule**

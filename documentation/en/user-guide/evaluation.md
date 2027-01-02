@@ -91,7 +91,7 @@ When you have comments to write for thirty students, the first sentence is the h
 4. Read the draft for each student and press “Apply”. Nothing is saved yet.
 5. Edit row by row and press “Save”.
 
-![Drafts written by Alter. Read them first, then put them in the table](/guide-images/en/1-07-4.webp)
+![Drafts written by Alter. Read them, then press “Apply”](/guide-images/en/1-07-4.webp)
 
 Alter looks at the student's self-evaluation, what teachers have already written, and the guidelines your school set. Up to eight students are chosen at first, and you can raise that to thirty at a time. If you have more, ask in parts. If you turn off “Empty fields only”, new text also replaces what is already in the cells. For fixed values such as scores, a CSV file is more exact than Alter.
 
@@ -153,7 +153,7 @@ You are not a teacher of that course. Even if you opened the course, you do not 
 
 Evaluation permission is closed, or students write that item. If the period has passed, ask a school admin to open permission. They can open it for one person only.
 
-### What happens to the evaluation of a student who drops the course?
+### What happens to the evaluation of a student who cancels the course?
 
 It is deleted along with the enrollment. Before an enrollment is canceled, check whether anything has been written.
 

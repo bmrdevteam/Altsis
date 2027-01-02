@@ -1,11 +1,11 @@
 <!-- guide-source-ko: sha256-efbc26047ed35526 -->
 # Work with Alter
 
-Turn on AI, teach it your school's standards, and get drafts.
+Alter helps teachers focus on what only teachers can do. Turn on AI, teach it your school's standards, and get drafts.
 
 ## Turn on Alter <!-- aion -->
 
-Turn on AI for the school and decide who can use it. You do not need to do it again each season.
+Your school decides who uses it. Turn it on once, and you do not need to do it again each season.
 
 - **Who**: Admin
 - **Group**: Ask and find
@@ -49,7 +49,7 @@ The chatbot answers from the screen you are on. The agent looks through school d
 - If you are not sure, just ask. If the chatbot cannot do it, “Use Agent” shows.
 - The agent uses more than the chatbot.
 
-See also: [Alter chats and drafts](../features/ctrl.md#alter), [Talk to Alter](../user-guide/alter.md)
+See also: [Alter conversations and drafts](../features/ctrl.md#alter), [Talk to Alter](../user-guide/alter.md)
 
 ## Ask about the screen you are on <!-- askhere -->
 
@@ -69,11 +69,11 @@ Ask right there without closing the screen. Alter looks at the same screen with 
 
 - Alter understands words like “this” and “here”.
 
-See also: [Alter chats and drafts](../features/ctrl.md#alter), [Talk to Alter](../user-guide/alter.md)
+See also: [Alter conversations and drafts](../features/ctrl.md#alter), [Talk to Alter](../user-guide/alter.md)
 
 ## Find things by asking <!-- search -->
 
-Ask about the courses, evaluations, and records you can access, and see tables and charts.
+Which students have no reading record? Ask in words about the courses, evaluations, and records you can access, and see tables and charts.
 
 - **Who**: Teacher
 - **Group**: Ask and find
@@ -93,7 +93,7 @@ Ask about the courses, evaluations, and records you can access, and see tables a
 - Name the season, grade, or course for a more exact answer.
 - “Chatbot” reads the screen you are on and looks up simple things such as today's events or approvals waiting for you. “Find who has not submitted and write a text to send” works right away too. If the work takes several steps, it asks whether to continue with the agent.
 
-See also: [Search](../features/ctrl.md#search), [Chat guide](../user-guide/chat.md)
+See also: [Search](../features/ctrl.md#search), [Chat](../user-guide/chat.md)
 
 ## Search the web and make images <!-- web -->
 
@@ -112,7 +112,7 @@ Find public information outside the school, and make pictures for a notice.
 **Good to know**
 
 - Do not enter student names or contact details.
-- Alter makes a picture only after you read the description and cost on the card and press “Go ahead”.
+- Alter makes a picture only after you read the description and cost on the card and press “Run”.
 
 See also: [Search](../features/ctrl.md#search), [Alter direct messages, web search, and image generation](../user-guide/alter-message-web-image.md)
 
@@ -140,7 +140,7 @@ See also: [My skills](../features/ctrl.md#skill), [Alter skills](../user-guide/a
 
 ## Teach it your standards <!-- library -->
 
-Add your school's writing standards and materials, and drafts will sound like your school.
+Your school's writing should sound like your school. Add your writing standards and materials, and drafts follow them.
 
 - **Who**: Admin
 - **Group**: Get drafts
@@ -148,8 +148,8 @@ Add your school's writing standards and materials, and drafts will sound like yo
 - **Training**: 29
 
 1. Open “Library” from the list of conversations in Alter
-2. Create a guideline and write your standards briefly
-3. Upload files such as curriculum documents as references
+2. Create a new “Guideline” and write your standards briefly
+3. Upload files such as curriculum documents as a “Reference”
 4. Check the skills that should use them
 5. Get a draft and refine the guideline
 
@@ -161,13 +161,13 @@ Add your school's writing standards and materials, and drafts will sound like yo
 
 - Only admins write guidelines. Teachers can upload references too.
 - Upload PDF, Word, Hangul, Excel, and PowerPoint files up to 10MB.
-- For example: “Write comments in two sentences. Start with what the student did well.”
+- For example: “Write comments in two sentences, in note form. Start with what the student did well.”
 
 See also: [Library](../features/ctrl.md#library), [School management](../admin-guide/school-management.md)
 
 ## Get a draft notice <!-- draft -->
 
-Alter reads the board and writes the notice for you.
+Sometimes the first sentence will not come. Alter reads the board and writes the notice for you.
 
 - **Who**: Teacher
 - **Group**: Get drafts
@@ -188,11 +188,11 @@ Alter reads the board and writes the notice for you.
 - Nothing changes until you press “Apply”.
 - If it is not quite right, keep talking, for example “Make it shorter”.
 
-See also: [Alter chats and drafts](../features/ctrl.md#alter), [Chat guide](../user-guide/chat.md)
+See also: [Alter conversations and drafts](../features/ctrl.md#alter), [Chat](../user-guide/chat.md)
 
 ## Get draft evaluation comments <!-- evaldraft -->
 
-Alter uses activity responses and your school's guidelines to draft a comment for each student.
+Writing a comment for every student is no small job. Alter uses activity responses and your school's guidelines to draft one for each student.
 
 - **Who**: Teacher
 - **Group**: Get drafts
@@ -213,11 +213,11 @@ Alter uses activity responses and your school's guidelines to draft a comment fo
 - For fixed values such as scores, a CSV file is more exact.
 - The teacher is responsible for an evaluation. Think of the student and edit every draft.
 
-See also: [Alter chats and drafts](../features/ctrl.md#alter), [Evaluation guide](../user-guide/evaluation.md)
+See also: [Alter conversations and drafts](../features/ctrl.md#alter), [Evaluation](../user-guide/evaluation.md)
 
 ## Add events by asking <!-- agent -->
 
-Say what you need. Alter makes a card, and one press gets it done.
+You do not have to look for a menu. Say what you need, Alter makes a card, and one press gets it done.
 
 - **Who**: Teacher
 - **Group**: Hand over tasks
@@ -241,7 +241,7 @@ See also: [Agent](../features/ctrl.md#agent), [Alter memory, events, and reminde
 
 ## Make your own skill <!-- skill -->
 
-Write down the steps of something you do often and call it up at once.
+Do you repeat the same request every week? Write down the steps in order and call them up at once.
 
 - **Who**: Teacher
 - **Group**: Hand over tasks
@@ -254,7 +254,7 @@ Write down the steps of something you do often and call it up at once.
 4. Choose the data to read and save
 5. Pick it from “Skills” in Alter and say “For this week”
 
-**Done when**: The answer starts with your skill's name.
+**Done when**: “My skill · Weekly summary” shows above the answer.
 
 **Good to know**
 
@@ -284,7 +284,7 @@ You do not have to ask for three-line answers every day. Ask once, and Alter rem
 - Student names and counseling notes are not saved.
 - Only you can see it.
 
-See also: [Alter chats and drafts](../features/ctrl.md#alter), [Alter memory, events, and reminders](../user-guide/alter-memory.md)
+See also: [Alter conversations and drafts](../features/ctrl.md#alter), [Alter memory, events, and reminders](../user-guide/alter-memory.md)
 
 ## Run a task at a set time <!-- schedule -->
 
@@ -334,7 +334,7 @@ See also: [Scheduled runs](../features/ctrl.md#schedule), [Scheduled runs](../us
 
 ## Send a message with Alter <!-- message -->
 
-Ask Alter to pass on a short message, such as a new meeting time. It goes to a direct chat in your name.
+Ask Alter to pass on a short message, such as a new meeting time. It goes as a direct message in your name.
 
 - **Who**: Teacher
 - **Group**: Hand over tasks
@@ -344,7 +344,7 @@ Ask Alter to pass on a short message, such as a new meeting time. It goes to a d
 2. Read the recipient and the whole message on the card
 3. If it is right, press “Send”
 
-**Done when**: The message shows in your direct chat with that person.
+**Done when**: The message shows in your direct messages with that person.
 
 **Good to know**
 
@@ -430,7 +430,7 @@ There are two switches. Students see the star button only when both are on.
 - **Group**: Usage and access
 - **Where**: Academy admin › Plan, Manage › AI
 
-1. Tell parents and students first
+1. Tell guardians and students first
 2. Turn on “Student mode” in “Plan”
 3. Turn on “Student” in “Role permissions” in Manage › AI
 

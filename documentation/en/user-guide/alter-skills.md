@@ -24,7 +24,7 @@ A skill teaches Alter one job in advance: what to ask, what to read, and what sh
 | Image | Anywhere (when the academy has turned it on) | One picture ([Image generation](alter-message-web-image.md#image-generation)) |
 | Form | An admin making a form | Timetables, syllabuses, printed forms ([Form management](../admin-guide/form-management.md)) |
 
-Some work does not need you to open the screen first. Ask in Korean to open a course for you, anywhere, and the “Open a course” screen opens with the Course skill turned on. Tell it what the course is about, and you get a draft with the title, subject, times, and capacity filled in. If you have not decided, say “Decide for me”. The answer lists the values it chose, and you can change them on the screen. To go back to the screen you were on, press the button with its name at the top of the Alter window, such as “← Calendar”. If you have unsaved work, Alter tells you first and does not change the screen.
+Some work does not need you to open the screen first. Ask in Korean to open a course for you, anywhere, and the “Open a course” screen opens with the Course skill turned on. Tell it what the course is about, and you get a draft with the course name, subject, times, and capacity filled in. If you have not decided, say “Decide for me”. The answer lists the values it chose, and you can change them on the screen. To go back to the screen you were on, press the button with its name at the top of the Alter window, such as “← Calendar”. If you have unsaved work, Alter tells you first and does not change the screen.
 
 Events, reminders, and settings are finished right where you are. Ask in Korean to add a career counseling event at 3 on January 8, delete the meeting on the 12th, or hide weekends in the calendar, and a confirmation card appears right away. This works in Chatbot mode too. Nothing is saved until you press the card.
 
@@ -72,12 +72,12 @@ Ask for several texts at once, such as a notice, a sign-up blurb, and a script f
 | Skill | When you press “Apply” | Next |
 |---|---|---|
 | Document, Activity | The screen you were writing on changes to the draft. | Edit it, then publish. |
-| Course | The course title, times, capacity, and syllabus items are filled in. | Edit them, then save. |
+| Course | The course name, times, capacity, and syllabus items are filled in. | Edit them, then save. |
 | Evaluation | The cells of the table are filled in. | “Save” on each row |
 | Records | The record cells are filled in. | “Save” at the top |
 | Response | The fields of the activity are filled in. | Press “Submit” yourself |
 
-Slides, sheets, and web pages are a little different. The draft goes straight into the one you have open. It is not saved yet, so press “Undo” on the card and it is as if nothing happened. For a document, press undo in the editor.
+Slides, sheets, and homepages are a little different. The draft goes straight into the one you have open. It is not saved yet, so press “Undo” on the card and it is as if nothing happened. For a document, press undo in the editor.
 
 ## How to ask Alter well
 

@@ -16,8 +16,8 @@ School records, such as student records, are entrusted to us by the school, and 
 | Kind | What it includes |
 |---|---|
 | Account | Name, user ID, email, phone number, and role |
-| School life | Classes, assessments, attendance, student records, calendar events, posts, files, and messages |
-| AI chats | What you write to Alter and activity chatbots, and the replies |
+| School life | Courses, evaluations, attendance, student records, calendar events, posts, files, and messages |
+| AI conversations | What you write to Alter and activity chatbots, and the replies |
 | Usage logs | Access times and IP addresses, browser type, requests sent to the server, and errors |
 
 We use this information to run the school's work and to protect and fix the service. We do not sell it or use it for advertising.
@@ -32,7 +32,7 @@ Connecting Google is optional. Altsis works without it.
 | Google Calendar | When you ask Alter about your schedule, it reads events on your primary calendar to answer. It adds an event only when you ask and press the confirm button. It does not change or delete existing events. |
 | Google Drive | Alter reads only the files you pick in the file picker. It cannot see other files, and it does not edit, delete, or share your files. |
 
-We store your Google Account email and ID, encrypted connection tokens, and the names and types of the files you picked. We do not keep a separate copy of your events or file contents. Parts of them that appear in Alter's replies may remain in your chat history.
+We store your Google Account email and ID, encrypted connection tokens, and the names and types of the files you picked. We do not keep a separate copy of your events or file contents. Parts of them that appear in Alter's replies may remain in your conversation history.
 
 Altsis's use and transfer to any other app of information received from Google APIs will adhere to the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements.
 
@@ -47,7 +47,7 @@ We do not give information received from Google to anyone not listed here. We do
 ## How long we keep it
 
 - **Google connection**: When you press **Disconnect** in **Settings › Alter › Google**, the connection tokens and your list of picked files are deleted. Removing access in your Google Account settings also ends the connection.
-- **AI chats**: Deleted after the period your school sets. If your school has not set one, they are kept until you delete them.
+- **AI conversations**: Deleted after the period your school sets. If your school has not set one, they are kept until you delete them.
 - **School records and accounts**: Kept under your school's rules.
 
 ## How we protect it

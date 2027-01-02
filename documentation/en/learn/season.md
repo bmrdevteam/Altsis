@@ -1,11 +1,11 @@
 <!-- guide-source-ko: sha256-6fc2686dc8d6ff5f -->
 # Start your first season
 
-Connect forms and people to the season, then open permissions.
+Now bring together what you prepared. Connect forms and people to the season, then open permissions.
 
 ## Choose the season's forms <!-- link -->
 
-Connect the timetable and syllabus forms you made to this season.
+A form works only after you connect it to a season. Choose this season's timetable and syllabus forms.
 
 - **Who**: Admin
 - **Group**: Open a season
@@ -29,7 +29,7 @@ See also: [Form editor](../features/alt.md#form), [Season management](../admin-g
 
 ## Register people in the season <!-- register -->
 
-Set this season's teachers and students, with their grades and homeroom teachers.
+Who is with you this season? Set the teachers and students, with their grades and homeroom teachers.
 
 - **Who**: Admin
 - **Group**: Open a season
@@ -48,13 +48,13 @@ Set this season's teachers and students, with their grades and homeroom teachers
 **Good to know**
 
 - If you had a season before, use “Load registrations from a previous season” and change only the grades.
-- People who are not registered do not see the courses, records, or docs menus.
+- People who are not registered do not see the Courses, Records, or Documents menus.
 
 See also: [Permissions and roles](../features/alt.md#permission), [Season management](../admin-guide/season-management.md)
 
 ## Open permissions and start <!-- activate -->
 
-Open only the permissions you need now, then activate the season.
+You do not have to open every door at once. Open only the permissions you need now, then activate the season.
 
 - **Who**: Admin
 - **Group**: Open a season
@@ -84,8 +84,8 @@ A student transfers in after enrollment closes. Open it for that student without
 - **Group**: Open a season
 - **Where**: Manage › Seasons › Details › Permissions
 
-1. In the “Permissions” tab, press “Settings” in the “Enrollment permission” row
-2. Find the name in “Add exception”
+1. In the “Permissions” tab, press “Set” in the “Enrollment permission” row
+2. Find and choose the name in “Add exception”
 3. Check that the box next to it says “Allowed”
 4. Press “Add”
 5. When you finish, press “Delete” in that row
@@ -110,7 +110,7 @@ Let students see their credits and to-dos themselves. Your school decides what s
 - **Where**: Manage › Goals
 
 1. Open a group and turn on the items to show
-2. For credits or courses, enter a number in “Target”
+2. For credits or the number of subjects, enter a number in “Target”
 3. Drag the rows in “Sidebar display order” to change the order
 4. Press “Save”
 
@@ -125,7 +125,7 @@ See also: [Goals](../features/alt.md#goal), [Goals](../user-guide/goals.md)
 
 ## Copy it for the next season <!-- nextterm -->
 
-From the second season on, there is much less to prepare.
+Do you have to start over every season? Copy last season, and there is much less to prepare.
 
 - **Who**: Admin
 - **Group**: Move to the next season
@@ -191,7 +191,7 @@ When you copy a season, last year's graduates are still on the list. Remove them
 
 **Good to know**
 
-- Past evaluations and student records are not deleted.
+- Past seasons' grades and student records are not deleted.
 - Find the graduates' parents in “To clean up” and delete them.
 
 See also: [Permissions and roles](../features/alt.md#permission), [Season management](../admin-guide/season-management.md)
