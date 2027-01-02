@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-9eeab5e80ea4afca -->
+<!-- guide-source-ko: sha256-ff697ae502fa18c5 -->
 # Activities
 
 With an activity, you write questions, publish them, and read the responses in a table. Club sign-ups, meeting times, field trip fees, short quizzes, and reflection papers are all activities. An activity closes by itself when the seats run out, and it shows you the names of those who have not submitted.
@@ -232,6 +232,8 @@ To place something in the middle of a sentence, type it as below. When you finis
 
 You can make other kinds of documents in this editor too, such as official letters, certificates, and awards. To line up text such as the recipient and the subject, put it in a table and set the border to “None”. Add a logo or a seal as a picture. If you need a document number, add a question that only staff fill in, and place it.
 
+Documents in the built-in templates have a cover with color and a picture. Select all the name cells in the tables and change their background, border, and text color, and the table lines, headings, and approval box take the same color. Clear the border color of the name cells to go back to black lines.
+
 A submitted document leaves out the cells no one answered. For a blank to fill in by hand, keep a cell without a question in it. Empty lines take up the space left on the page. Dates and the approval box follow the language the document is written in.
 
 On a wide screen, people see the document fill in beside the questions as they write. On a phone, they switch between “Write” and “Document”. After they submit, “Document” shows first, and “Answers” shows the answer to each question.
@@ -398,6 +400,17 @@ The total changes as you choose levels or enter points. “Save grading” and �
 If you put an AI chatbot in an activity in assessment mode, students can press “Feedback” to get comments on the answer they are writing. It only comments, based on the rubric, and shows no level or score. The teacher decides the score.
 
 Responses you have not confirmed stay in your to-dos as “To grade”. You can also ask Alter to draft comments for many reports ([Alter skills](alter-skills.md)).
+
+## Hand out worksheets
+
+The templates include one-page worksheets designed like a textbook. There are Korean-language worksheets for Korean, English, math, social studies, and science at elementary, middle, and high school, worksheets in English, and blank ones with only the frame.
+
+1. Under “New activity”, press “Template” and choose “Worksheets”.
+2. Press “Apply”, then change the text, tables, and pictures to suit your lesson.
+3. To collect answers on screen, publish it. Students write straight into the blanks and submit.
+4. To hand it out on paper, print it from “Document” in the “Output” tab. It fits one A4 page and stays readable in black and white.
+
+Questions that ask for drawing or matching work better on paper. On a phone, students slide the worksheet sideways as they write, so a computer or tablet is better when there is a lot to fill in.
 
 ## Duplicates and templates
 

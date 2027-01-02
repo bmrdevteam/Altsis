@@ -21,6 +21,7 @@ import { ENGLISH_ACTIVITIES } from "./activitiesEnglish.js";
 import { ENGLISH_MORE_ACTIVITIES } from "./activitiesEnglishMore.js";
 import { SCHOOL_LIFE_ACTIVITIES } from "./activitiesSchoolLife.js";
 import { renderOutput } from "./outputParts.js";
+import { WORKSHEET_ACTIVITIES } from "./worksheets/index.js";
 
 /** 파일 이름 → { title, description, category, settings, fields, rubrics } */
 export const ACTIVITY_TEMPLATES = Object.freeze({
@@ -423,13 +424,14 @@ export const ACTIVITY_TEMPLATES = Object.freeze({
   ...ADMISSION_ACTIVITIES,
   ...ENGLISH_ACTIVITIES,
   ...ENGLISH_MORE_ACTIVITIES,
+  ...WORKSHEET_ACTIVITIES,
 });
 
 /** 담임은 학급 보드의 관리자라 보드에서 고른다. 다른 결재자는 보드의 사람이 아닐 때가 많아 학교 전체에서 고른다 */
 const picksFromSchool = (fields) => fields.some(({ approvalLine }) => approvalLine?.steps.some(({ label }) => label !== "담임"));
 
 /** 활동 하나를 옮길 모양으로(templateConverter/boardActivity.js의 「템플릿」 쓰임이 내는 모양). 칸 번호는 순서대로 붙인다 */
-export const buildActivityPayload = ({ title, description, settings, fields, rubrics = [], locale, members }, output) => {
+export const buildActivityPayload = ({ title, description, settings, fields, rubrics = [], locale, members }, output, look) => {
   const ids = new Map(fields.map((one, index) => [one.label, `f${index + 1}`]));
   if (ids.size !== fields.length) throw new Error(`「${title}」: 이름이 같은 칸이 있습니다`);
   const idOf = (label) => {
@@ -456,7 +458,7 @@ export const buildActivityPayload = ({ title, description, settings, fields, rub
     }),
     rubrics,
     approvalGroups: [],
-    ...(output ? { output: renderOutput(output, idOf, locale) } : {}),
+    ...(output ? { output: renderOutput(output, idOf, locale, { look, steps: fields.find(({ type }) => type === "approval")?.approvalLine.steps.length }) } : {}),
     settings: { ...kept, ...(picksFromSchool(fields) ? { approverRange: "school" } : {}), ...(next ? { next: { ...next, map: Object.entries(next.map).map(([from, toLabel]) => ({ from: idOf(from), toLabel })) } } : {}) },
     kind: "form",
     ...(members ? { members } : {}),

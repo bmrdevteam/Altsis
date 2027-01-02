@@ -1,0 +1,43 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "인물의 마음 따라가기 (중등 국어)",
+  "description": "짧은 이야기를 읽고 행동에 숨은 마음을 찾습니다.",
+  "category": "worksheet",
+  "payload": {
+    "title": "인물의 마음 따라가기 (중등 국어)",
+    "description": "짧은 이야기를 읽고 행동에 숨은 마음을 찾습니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "활동지",
+        "type": "docResponse",
+        "required": true,
+        "content": "<table><tbody><tr><td colwidth=\"440\" style=\"background-color: #7a3e86; vertical-align: middle; border-width: 1px; border-style: solid; border-color: #7a3e86; padding: 19px\"><p><span style=\"color: #ffd0dc; font-size: 14px\"><strong>중학교 국어 · 소설 읽기</strong></span></p><p style=\"text-align: left; line-height: 1.25\"><span style=\"color: #ffffff; font-size: 31px\"><strong>인물의 마음 따라가기</strong></span></p><p><span style=\"color: #ffffff; font-size: 14px\">말과 행동에서 드러나지 않은 마음을 찾아봅니다.</span></p></td><td colwidth=\"216\" style=\"background-color: #7a3e86; vertical-align: middle; border-width: 1px; border-style: solid; border-color: #7a3e86; padding: 5px\"><img src=\"/paper-art/ws-novel-head.svg\" alt=\"\" width=\"190\" data-align=\"center\"></td></tr><tr><td colspan=\"2\" colwidth=\"440,216\" style=\"background-color: #f7ecf8; vertical-align: middle; border-width: 1px; border-style: solid; border-color: #f7ecf8; padding: 7px\"><p style=\"text-align: right\"><span style=\"color: #3a2140; font-size: 13px\">____학년 ____반 ____번   이름 ______________</span></p></td></tr></tbody></table>\n\n<table><tbody><tr><td colwidth=\"478\" style=\"vertical-align: top; border-width: 2px; border-style: solid; border-color: #d9b6df; padding: 15px\"><p style=\"text-align: left; line-height: 1.75\"><span style=\"color: #8d4a9b; font-size: 13px\"><strong>가 </strong></span><span style=\"color: #3a2140; font-size: 15px; font-family: 'Noto Serif KR', serif\">우산은 하나였다. 현관에 선 지우는 비 오는 운동장을 보다가, 신발 끈을 세 번이나 고쳐 맸다.</span></p><p style=\"text-align: left; line-height: 1.75\"><span style=\"color: #8d4a9b; font-size: 13px\"><strong>나 </strong></span><span style=\"color: #3a2140; font-size: 15px; font-family: 'Noto Serif KR', serif\">“먼저 가.” 민서가 말했다. 지우는 대답 대신 우산을 폈다. 살 하나가 휘어 있었다.</span></p><p style=\"text-align: left; line-height: 1.75\"><span style=\"color: #8d4a9b; font-size: 13px\"><strong>다 </strong></span><span style=\"color: #3a2140; font-size: 15px; font-family: 'Noto Serif KR', serif\">둘은 어깨를 반쯤 적시며 걸었다. 어제 일은 아무도 꺼내지 않았다. 민서의 걸음이 조금 느려졌다.</span></p><p style=\"text-align: left; line-height: 1.75\"><span style=\"color: #8d4a9b; font-size: 13px\"><strong>라 </strong></span><span style=\"color: #3a2140; font-size: 15px; font-family: 'Noto Serif KR', serif\">갈림길에서 지우가 우산을 내밀었다. “내일 줘.” 그러고는 빗속으로 뛰었다. 뛰면서 웃고 있었다.</span></p></td><td colwidth=\"178\" style=\"background-color: #fdf0f3; vertical-align: top; border-width: 1px; border-style: solid; border-color: #fdf0f3; padding: 12px\"><p><span style=\"color: #8d4a9b; font-size: 13px\"><strong>읽기 길잡이</strong></span></p><p><span style=\"color: #3a2140; font-size: 13px\">같은 행동을 되풀이하는 까닭은 무엇일까요?</span></p><p><span style=\"color: #3a2140; font-size: 13px\">‘어제 일’은 무엇이었을지 상상해 보세요.</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<table><tbody><tr><td colwidth=\"46\" style=\"background-color: #8d4a9b; vertical-align: middle; border-width: 1px; border-style: solid; border-color: #8d4a9b; padding: 4px\"><p style=\"text-align: center\"><span style=\"color: #ffffff; font-size: 18px\"><strong>1</strong></span></p></td><td colwidth=\"610\" style=\"background-color: #f7ecf8; vertical-align: middle; border-width: 1px; border-style: solid; border-color: #f7ecf8; padding: 6px\"><p><span style=\"color: #3a2140; font-size: 17px\"><strong>행동에 숨은 마음을 찾아 써 봅시다.</strong></span></p></td></tr></tbody></table>\n\n<table><tbody><tr><td colwidth=\"196\" style=\"background-color: #8d4a9b; vertical-align: middle; border-width: 1px; border-style: solid; border-color: #8d4a9b; padding: 5px\"><p style=\"text-align: center\"><span style=\"color: #ffffff; font-size: 14px\"><strong>지우의 행동</strong></span></p></td><td colwidth=\"160\" style=\"background-color: #8d4a9b; vertical-align: middle; border-width: 1px; border-style: solid; border-color: #8d4a9b; padding: 5px\"><p style=\"text-align: center\"><span style=\"color: #ffffff; font-size: 14px\"><strong>그때의 마음</strong></span></p></td><td colwidth=\"300\" style=\"background-color: #8d4a9b; vertical-align: middle; border-width: 1px; border-style: solid; border-color: #8d4a9b; padding: 5px\"><p style=\"text-align: center\"><span style=\"color: #ffffff; font-size: 14px\"><strong>그렇게 생각한 까닭</strong></span></p></td></tr><tr><td colwidth=\"196\" style=\"vertical-align: middle; border-width: 2px; border-style: solid; border-color: #d9b6df; padding: 8px\"><p><span style=\"color: #3a2140; font-size: 14px\">신발 끈을 세 번 고쳐 맸다</span></p></td><td colwidth=\"160\" style=\"vertical-align: middle; border-width: 2px; border-style: solid; border-color: #d9b6df; padding: 8px\"><p></p></td><td colwidth=\"300\" style=\"vertical-align: middle; border-width: 2px; border-style: solid; border-color: #d9b6df; padding: 8px\"><p></p></td></tr><tr><td colwidth=\"196\" style=\"vertical-align: middle; border-width: 2px; border-style: solid; border-color: #d9b6df; padding: 8px\"><p><span style=\"color: #3a2140; font-size: 14px\">대답 대신 우산을 폈다</span></p></td><td colwidth=\"160\" style=\"vertical-align: middle; border-width: 2px; border-style: solid; border-color: #d9b6df; padding: 8px\"><p></p></td><td colwidth=\"300\" style=\"vertical-align: middle; border-width: 2px; border-style: solid; border-color: #d9b6df; padding: 8px\"><p></p></td></tr><tr><td colwidth=\"196\" style=\"vertical-align: middle; border-width: 2px; border-style: solid; border-color: #d9b6df; padding: 8px\"><p><span style=\"color: #3a2140; font-size: 14px\">“내일 줘.”라고 말했다</span></p></td><td colwidth=\"160\" style=\"vertical-align: middle; border-width: 2px; border-style: solid; border-color: #d9b6df; padding: 8px\"><p></p></td><td colwidth=\"300\" style=\"vertical-align: middle; border-width: 2px; border-style: solid; border-color: #d9b6df; padding: 8px\"><p></p></td></tr></tbody></table>\n\n<p></p>\n\n<table><tbody><tr><td colwidth=\"46\" style=\"background-color: #8d4a9b; vertical-align: middle; border-width: 1px; border-style: solid; border-color: #8d4a9b; padding: 4px\"><p style=\"text-align: center\"><span style=\"color: #ffffff; font-size: 18px\"><strong>2</strong></span></p></td><td colwidth=\"610\" style=\"background-color: #f7ecf8; vertical-align: middle; border-width: 1px; border-style: solid; border-color: #f7ecf8; padding: 6px\"><p><span style=\"color: #3a2140; font-size: 17px\"><strong>지우의 마음이 어떻게 바뀌었는지 선으로 나타내 봅시다.</strong></span></p></td></tr></tbody></table>\n\n<table><tbody><tr><td colwidth=\"656\" style=\"vertical-align: middle; border-width: 2px; border-style: solid; border-color: #d9b6df; padding: 5px\"><img src=\"/paper-art/ws-mood.svg\" alt=\"\" width=\"500\" data-align=\"center\"></td></tr></tbody></table>\n\n<p></p>\n\n<table><tbody><tr><td colwidth=\"46\" style=\"background-color: #8d4a9b; vertical-align: middle; border-width: 1px; border-style: solid; border-color: #8d4a9b; padding: 4px\"><p style=\"text-align: center\"><span style=\"color: #ffffff; font-size: 18px\"><strong>3</strong></span></p></td><td colwidth=\"610\" style=\"background-color: #f7ecf8; vertical-align: middle; border-width: 1px; border-style: solid; border-color: #f7ecf8; padding: 6px\"><p><span style=\"color: #3a2140; font-size: 17px\"><strong>민서가 되어 그날 밤의 일기를 두 문장으로 써 봅시다.</strong></span></p></td></tr></tbody></table>\n\n<table><tbody><tr><td colwidth=\"656\" style=\"vertical-align: middle; border-width: 2px; border-style: solid; border-color: #d9b6df; padding: 5px\"><p></p></td></tr><tr><td colwidth=\"656\" style=\"vertical-align: middle; border-width: 2px; border-style: solid; border-color: #d9b6df; padding: 5px\"><p></p></td></tr></tbody></table>",
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "선생님의 말",
+        "type": "textarea",
+        "required": false,
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 1
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "output": {
+      "content": "<span data-output=\"field:f1\">활동지</span>"
+    },
+    "settings": {
+      "allowResubmit": true,
+      "requiredMode": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}
