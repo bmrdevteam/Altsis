@@ -7,7 +7,9 @@ const approval = (overallStatus: string, status: string) => ({
   version: 2,
   overallStatus,
   currentStep: 0,
-  steps: [{ label: "1차 승인", approver: { _id: "u2", name: "승인자" }, status }],
+  steps: [
+    { label: "1차 승인", approver: { _id: "u2", name: "승인자" }, status },
+  ],
 });
 const row = (_id: string, ap: unknown) => ({
   _id,
@@ -17,7 +19,10 @@ const row = (_id: string, ap: unknown) => ({
   _submittedAt: "2027-01-02T08:26:00.000Z",
   _updatedAt: "2027-01-02T08:26:00.000Z",
 });
-const mockRows = [row("r1", approval("rejected", "rejected")), row("r2", approval("pending", "pending"))];
+const mockRows = [
+  row("r1", approval("rejected", "rejected")),
+  row("r2", approval("pending", "pending")),
+];
 const mockForm = {
   _id: "f1",
   title: "신청서",
@@ -31,28 +36,47 @@ const mockForm = {
 
 jest.mock("contexts/authContext", () => {
   const auth = {
-    currentUser: { _id: "u1", userId: "u1", userName: "교사", academyId: "a", auth: "member" },
+    currentUser: {
+      _id: "u1",
+      userId: "u1",
+      userName: "교사",
+      academyId: "a",
+      auth: "member",
+    },
     currentSchool: { _id: "s", school: "s" },
     currentRegistration: { role: "teacher" },
   };
   return { useAuth: () => auth };
 });
-jest.mock("contexts/themeContext", () => ({ useTheme: () => ({ designStyle: "modern" }) }));
-jest.mock("hooks/useRegisterAlterSnapshot", () => ({ __esModule: true, default: () => undefined }));
-jest.mock("hooks/useRegisterAlterFormResponse", () => ({ __esModule: true, default: () => undefined }));
+jest.mock("contexts/themeContext", () => ({
+  useTheme: () => ({ designStyle: "modern" }),
+}));
+jest.mock("hooks/useRegisterAlterSnapshot", () => ({
+  __esModule: true,
+  default: () => undefined,
+}));
+jest.mock("hooks/useRegisterAlterFormResponse", () => ({
+  __esModule: true,
+  default: () => undefined,
+}));
 jest.mock("components/markdown", () => ({
   DocumentView: () => null,
   MarkdownEditor: () => null,
   MarkdownWysiwygView: () => null,
 }));
-jest.mock("./FormAiChatField", () => ({ __esModule: true, default: () => null }));
+jest.mock("./FormAiChatField", () => ({
+  __esModule: true,
+  default: () => null,
+}));
 jest.mock("hooks/useAPIv2", () => {
   const api = {
     AltFormAPI: {
       RAltForm: () => Promise.resolve({ form: mockForm }),
       RSchoolApprovers: () => Promise.resolve({ users: [] }),
     },
-    AltSheetRowAPI: { RAltSheetRowMy: () => Promise.resolve({ rows: mockRows }) },
+    AltSheetRowAPI: {
+      RAltSheetRowMy: () => Promise.resolve({ rows: mockRows }),
+    },
     ChatAPI: {},
     FileAPI: {},
     PostAPI: {},
@@ -69,10 +93,15 @@ test("응답 목차에서 반려된 응답에는 「반려」, 나머지에는 �
     writers: { groups: {}, users: [] },
   };
   const router = createMemoryRouter([
-    { path: "/", element: <AltFormRenderer board={board} formId="f1" onBack={jest.fn()} /> },
+    {
+      path: "/",
+      element: <AltFormRenderer board={board} formId="f1" onBack={jest.fn()} />,
+    },
   ]);
   render(<RouterProvider router={router} />);
-  const outline = (await screen.findAllByRole("navigation", { name: "응답 목차" }))[0];
+  const outline = (
+    await screen.findAllByRole("navigation", { name: "응답 목차" })
+  )[0];
   const items = within(outline).getAllByRole("button", { name: /제출/ });
   const tags = items.map((item) => item.lastElementChild?.textContent);
   expect(tags.filter((tag) => tag === "반려")).toHaveLength(1);

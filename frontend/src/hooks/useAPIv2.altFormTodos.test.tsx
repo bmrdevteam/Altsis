@@ -18,7 +18,9 @@ test("활동을 고치거나 지우면 할 일 신호를 보내고, 실패하면
   await AltFormAPI.DAltForm({ params: { _id: "f" } });
   expect(heard).toHaveBeenCalledTimes(2);
   mockWrite.mockRejectedValue(new Error("x"));
-  await expect(AltFormAPI.DAltForm({ params: { _id: "f" } })).rejects.toThrow("x");
+  await expect(AltFormAPI.DAltForm({ params: { _id: "f" } })).rejects.toThrow(
+    "x",
+  );
   expect(heard).toHaveBeenCalledTimes(2);
   window.removeEventListener("altsis:todos-changed", heard);
 });
