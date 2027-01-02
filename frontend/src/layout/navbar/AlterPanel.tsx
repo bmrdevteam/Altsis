@@ -124,6 +124,7 @@ import {
   GATEWAY_RETRY_DELAYS_MS,
   gatewayRetryStep,
 } from "./alterUi/sendFailure";
+import useMediaQuery from "hooks/useMediaQuery";
 import useAPIv2 from "hooks/useAPIv2";
 import { useComposerFocus } from "./alterUi/useComposerFocus";
 import { isEmptyEval } from "utils/evaluationCsv";
@@ -253,7 +254,7 @@ const AlterPanel = ({ onClose }: Props) => {
   const { AIAPI, FormAPI, AlterSkillAPI, BoardAPI } = useAPIv2();
   const {
     pageContext,
-    isFullscreen,
+    isFullscreen: wantsFullscreen,
     isOpen,
     toggleFullscreen,
     setIsWorking: setAlterWorking,
@@ -263,6 +264,7 @@ const AlterPanel = ({ onClose }: Props) => {
     pendingAsk,
     clearPendingAsk,
   } = useAlter();
+  const isFullscreen = !useMediaQuery("(max-width: 719px)") && wantsFullscreen; // 좁은 화면에는 나란히 둘 자리가 없어 작은 창처럼 대화와 목록을 오간다(#2530)
 
   // 학생 모드는 에이전트 대화만 쓴다(본인 일정·리마인더·사용법).
   const studentMode = isAlterStudent({
@@ -3351,6 +3353,7 @@ const AlterPanel = ({ onClose }: Props) => {
       if (!result.applied) {
         setError(i18n.t("alter:apply.noDocument"));
       } else {
+        if (!besideChat) onClose(); // 넣은 글과 「되돌리기」가 창 뒤에 가리지 않게(#2530)
         setError("");
         setMessages((prev) => [
           ...prev,

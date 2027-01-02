@@ -44,6 +44,7 @@ const Alter = () => {
         aria-expanded={isOpen}
       >
         <AlterStarIcon size={20} state={isWorking ? "working" : "idle"} />
+        {hasBackgroundResult && !isWorking && <span className={style.newDot} aria-hidden />}
       </button>
       {/* 휴대폰에서는 위 막대가 쌓이는 층이라, 그 안에 두면 화면 가득 연 자료 파일 뒤에 깔린다. body로 옮겨 그린다. */}
       <ChatPortal>

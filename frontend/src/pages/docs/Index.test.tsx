@@ -40,7 +40,11 @@ jest.mock("hooks/useDocIssueAPI", () => ({
 }));
 jest.mock("editor/EditorParser", () => ({
   __esModule: true,
-  default: ({ data, dbData }: any) => <div data-testid="paper">{`${data?.title}:${dbData ? "자료" : "빈 양식"}`}</div>,
+  default: ({ data, dbData, defaultValues, onChange }: any) => (
+    <div data-testid="paper" data-filled={JSON.stringify(defaultValues || {})} onClick={() => onChange?.({ 총점: "95" })}>
+      {`${data?.title}:${dbData ? "자료" : "빈 양식"}`}
+    </div>
+  ),
 }));
 jest.mock("components/loading/Loading", () => ({ __esModule: true, default: () => <div>불러오는 중</div> }));
 jest.mock("components/select/Select", () => ({
@@ -56,8 +60,8 @@ jest.mock("components/select/Select", () => ({
 jest.mock("pages/admin/forms/FormIssuePopup", () => ({ __esModule: true, default: () => <div>발급 설정 창</div> }));
 jest.mock("./DocNumberPopup", () => ({ __esModule: true, default: () => <div>번호와 서명 창</div> }));
 jest.mock("./ApprovalList", () => ({ __esModule: true, default: () => <div>결재 목록</div> }));
-jest.mock("./IssueList", () => ({ __esModule: true, default: ({ onShown }: any) => <div onClick={() => onShown(true)}>발급본 목록</div> }));
-jest.mock("./RequestSheet", () => ({ __esModule: true, default: () => null }));
+jest.mock("./IssueList", () => ({ __esModule: true, default: ({ onShown, onCancelled }: any) => <div onClick={() => onShown(true)} onDoubleClick={onCancelled}>발급본 목록</div> }));
+jest.mock("./RequestSheet", () => ({ __esModule: true, default: ({ onSent }: any) => <button onClick={onSent}>보냄</button> }));
 
 const kid = (id: string, userName: string) => ({ _id: id, user: `u-${id}`, userId: id, userName, role: "student", grade: "1학년" });
 const page = (state?: object, hash = "") => (
@@ -109,6 +113,35 @@ describe("문서 화면", () => {
     expect(print).toBeDisabled();
     fireEvent.click(screen.getByText("발급본 목록"));
     expect(print).toBeEnabled();
+  });
+
+  const filled = () => JSON.parse(screen.getByTestId("paper").dataset.filled || "{}");
+
+  test("쓴 값은 발급본을 보고 와도 남고, 학생을 바꾸면 비운다(#2532)", async () => {
+    mockIssue = { view: "both", request: true };
+    await show({ docTab: "live", docForm: "f2", docStudent: "u-r2" });
+    await waitFor(() => expect(screen.getByTestId("paper").textContent).toBe("f2:자료"));
+    fireEvent.click(screen.getByTestId("paper"));
+    fireEvent.click(screen.getByText("발급본"));
+    fireEvent.click(screen.getByText("실시간"));
+    await waitFor(() => expect(filled()).toEqual({ 총점: "95" }));
+    fireEvent.click(screen.getByText(/김솔/));
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "김별" } });
+    fireEvent.click(await screen.findByRole("option", { name: /김별/ }));
+    await waitFor(() => expect(mockDocData).toHaveBeenLastCalledWith({ form: "f2", registration: "r1" }));
+    await waitFor(() => expect(filled()).toEqual({}));
+  });
+
+  test("신청하거나 취소하면 결재할 수를 다시 센다(#2536)", async () => {
+    mockIssue = { view: "both", request: true };
+    await show({ docTab: "live", docForm: "f2", docStudent: "u-r2" });
+    mockTodo.mockResolvedValue([{}, {}]);
+    fireEvent.click(await screen.findByText("신청"));
+    fireEvent.click(screen.getByText("보냄"));
+    await waitFor(() => expect(screen.getByRole("button", { name: /^결재/ }).textContent).toBe("결재2"));
+    mockTodo.mockResolvedValue([{}]);
+    fireEvent.doubleClick(screen.getByText("발급본 목록"));
+    await waitFor(() => expect(screen.getByRole("button", { name: /^결재/ }).textContent).toBe("결재1"));
   });
 
   test("결과 알림으로 들어오면 그 양식과 학생의 발급본이 열린다(#2368)", async () => {

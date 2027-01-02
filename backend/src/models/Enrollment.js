@@ -113,7 +113,8 @@ const enrollmentSchema = mongoose.Schema(
       default: false,
     },
   },
-  { timestamps: true }
+  // evaluation은 암호화된 한 덩어리라 겹친 save()가 서로를 덮는다. 겹치면 VersionError로 알린다(services/evaluationStore.js).
+  { timestamps: true, optimisticConcurrency: true }
 );
 
 enrollmentSchema.index(

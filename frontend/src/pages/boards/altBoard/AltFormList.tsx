@@ -15,6 +15,7 @@ import { objectDownloadAsJson } from "functions/functions";
 import Button from "components/button/Button";
 import Popup from "components/popup/Popup";
 import useCanGuest from "components/share/useCanGuest";
+import FormCardTitle from "./FormCardTitle";
 import FormIcon from "./FormIcon";
 import GuestLinkDialog from "./guest/GuestLinkDialog";
 import Svg from "assets/svg/Svg";
@@ -589,7 +590,6 @@ const AltFormList = ({
     const isDone = showMyResponses && hasSubmitted && !(form.settings.allowMultipleResponses && getRequiredResponseCount(form) == null);
     const showRespond = !form.isDraft && !isDirect && isFormRespondent(form, currentUser, myRole, schoolRole, board.school || board.schoolId) && !isDone;
     const showSheet = !!onOpenSheet;
-    const showManageMenu = canManage;
     const statusVisual = getActivityStatusVisual(form);
     const pinned = pinnedIds.has(form._id);
 
@@ -610,7 +610,7 @@ const AltFormList = ({
             <Svg type={statusVisual.icon} width="20px" height="20px" />
           </div>
           <div className={style.formCardLeft}>
-            <div className={style.formCardTitle}>{form.title}</div>
+            <FormCardTitle title={form.title} actions={[showRespond && (() => onRespondForm(form._id)), showMyResponses && (() => onViewMyResponses?.(form._id)), form.isDraft && canEditForm && (() => onFormClick(form)), showSheet && (() => onOpenSheet?.(form._id))]} />
             <div className={style.formCardMeta}>
               {form.settings.quizMode && (
                 <span
@@ -738,7 +738,7 @@ const AltFormList = ({
               )}
             </button>
           )}
-          {showManageMenu && (
+          {canManage && (
             <div style={{ position: "relative" }}>
               <button
                 type="button"
