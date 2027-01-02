@@ -7,7 +7,7 @@ import { logger } from "../log/logger.js";
 import { addUsage } from "../alter/core/usage.js";
 import { toPublicAlterError } from "../alter/core/errors.js";
 import { lockedChipRefusal } from "../alter/policy/chipScope.js";
-import { attachApplyConfirmation } from "../alter/skills/dispatch.js";
+import { attachDraftCard } from "./alterTurnDraftCard.js";
 import { eachDocument } from "./alterTurnDocs.js";
 import { chatOrRead, codeOnlyTurn, filingFirst, handoffAsk, isKnownTurnSkill, openAsked, quickFirst, resolveTurnSkill, screenSkillOffer, turnMessage } from "./alterTurnSkill.js";
 import { validateAlterTurnBody } from "./alterTurnInput.js";
@@ -273,29 +273,7 @@ const runTurn = async (req, res) => {
       if (steps.length) result.confirmation = { ...result.confirmation, steps };
     }
 
-    const confirmOnApply = new Set([
-      SKILL_IDS.SYLLABUS_DRAFT,
-      SKILL_IDS.EVALUATION_DRAFT,
-      SKILL_IDS.ARCHIVE_DRAFT,
-      SKILL_IDS.DOCUMENT_DRAFT,
-      SKILL_IDS.DOCUMENT_REVIEW,
-      SKILL_IDS.FORM_RESPONSE_DRAFT,
-      SKILL_IDS.ACTIVITY_DRAFT,
-      SKILL_IDS.FORM_DRAFT,
-      SKILL_IDS.ASSESSMENT_GRADE,
-    ]);
-    if (confirmOnApply.has(skill) && result?.draft && !result.confirmation) {
-      const attached = await attachApplyConfirmation({
-        academyId: req.user.academyId,
-        actorId: req.user._id,
-        skillId: skill,
-        request: message,
-        draft: result.draft,
-        summary: result.text,
-      });
-      result.draft = attached.draft;
-      result.confirmation = attached.confirmation;
-    }
+    await attachDraftCard({ result, skill, user: req.user, message });
 
     // 예약 제안 카드에 id를 붙여 대화에 저장한다. 저장·취소는 이 id로 하고 새로고침 뒤에도 남는다.
     if (result.scheduleProposal && result.scheduleProposal.saved !== true) {
