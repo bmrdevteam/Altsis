@@ -41,7 +41,7 @@ The items in “Goals” depend on your role. Only teachers have “Courses open
 | Records | The record items your school has opened to students | Records that collect rows show a count. Single-page records show “Entered” or “Not entered”. |
 | Board | Required activities, one row for each activity | “Required activities” is how many you have submitted of the required activities open now. What you need to grade or approve is in **Boards › To-dos**. |
 
-For an activity you answer several times, it counts the times you submitted. For an activity with two or more check cells, it counts the cells checked in your responses, out of all of them. Cells in quizzes, payment accounts, and sign-ups where you choose a spot are not counted.
+For an activity you answer several times, it counts the times you submitted. For an activity with two or more check cells, it counts the cells checked in your responses, out of all of them. Cells in quizzes, bank accounts, and sign-ups where you choose a spot are not counted.
 
 ## Set items and target numbers (school admin)
 
