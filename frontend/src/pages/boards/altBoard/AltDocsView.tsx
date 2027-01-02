@@ -7,7 +7,8 @@ import { useTheme } from "contexts/themeContext";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
 import useRegisterAlterSnapshot from "hooks/useRegisterAlterSnapshot";
-import { DOCS_PAGE, docsChatSnapshot } from "utils/alterDocsSnapshot";
+import { docsChatSnapshot } from "utils/alterDocsSnapshot";
+import { readAllPosts } from "utils/allPosts";
 import { canWriteBoard } from "utils/boardAccess";
 import { isSchoolManager } from "utils/schoolManager";
 import { TDocsScreen, useDocsViewHistory } from "./useDocsViewHistory";
@@ -134,17 +135,23 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
   });
 
   /** silent: 나란히 보기에서 목록만 조용히 새로 고칠 때 (화면을 비우지 않음) */
+  const loadRun = useRef(0);
   const loadPosts = async (silent = false) => {
+    const run = ++loadRun.current;
+    const stale = () => run !== loadRun.current; // 글이 많아 이어 읽는 사이 보드를 바꾸거나 다시 읽으면 앞의 것은 버린다
     if (!silent) setIsLoading(true);
     try {
       const needsContent = contentViewMode === "blog";
-      const { posts: loadedPosts } = await PostAPI.RPosts({
-        query: {
-          board: board._id,
-          limit: DOCS_PAGE,
-          ...(needsContent && { includeContent: "true" }),
-        },
-      });
+      const loadedPosts = await readAllPosts(
+        PostAPI.RPosts,
+        { board: board._id, ...(needsContent && { includeContent: "true" }) },
+        (some) => {
+          if (silent || needsContent || stale()) return;
+          setPosts(some);
+          setIsLoading(false);
+        }
+      );
+      if (stale()) return;
 
       // 블로그 뷰: 템플릿 변수가 있는 게시글은 merge 적용
       if (needsContent) {
@@ -164,11 +171,13 @@ const AltDocsView = ({ board, onPostsChanged, alterActive = true, inCourse }: Pr
             return p;
           })
         );
+        if (stale()) return;
         setPosts(merged);
       } else {
         setPosts(loadedPosts);
       }
     } catch (err) {
+      if (stale()) return;
       ALERT_ERROR(err);
     }
     setIsLoading(false);
