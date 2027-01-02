@@ -150,9 +150,28 @@ test("PC: 얼굴과 마이크, 쪽 넘김, 멈춤, 이름", async ({ openAs }) =
   await result.getByRole("button", { name: /저장했어요/ }).click();
   await page.waitForTimeout(3000);
   await picture(page, "드라이브");
-  say("드라이브 주소", page.url());
+  await page.goto(`${HOME}boards?drive=me&open=f1#materials`);
+  const playing = page.locator("video");
+  await expect(playing).toBeVisible();
+  await page.waitForTimeout(1500);
+  await picture(page, "드라이브-재생");
   say("드라이브 영상", await page.evaluate(() => Array.from(document.querySelectorAll("video")).map((one) => [one.src, one.duration, one.readyState, one.error?.message ?? null])));
 });
+
+/** 새 창은 이 시험에서 찍히지 않아, 그 창의 내용을 새 화면에 옮겨 찍는다 */
+const deskPicture = async (page, desk, name) => {
+  const html = await desk.evaluate(() => {
+    const copy = document.documentElement.cloneNode(true);
+    copy.querySelectorAll("link").forEach((one) => one.remove());
+    return copy.outerHTML;
+  });
+  const sheet = await page.context().newPage();
+  await sheet.setViewportSize({ width: 1000, height: 640 });
+  await sheet.setContent(html, { waitUntil: "commit" });
+  await sheet.waitForTimeout(500);
+  await picture(sheet, name);
+  await sheet.close();
+};
 
 test("발표자 화면에서 녹화", async ({ openAs }) => {
   const page = await openDeck(openAs);
@@ -171,15 +190,15 @@ test("발표자 화면에서 녹화", async ({ openAs }) => {
     document.head.querySelectorAll("link").forEach((one) => one.dispatchEvent(new Event("load")));
   }, css);
   await desk.getByRole("button", { name: "녹화" }).click({ timeout: 10_000 });
-  await picture(desk, "발표자-고르기");
+  await deskPicture(page, desk, "발표자-고르기");
   await desk.getByRole("button", { name: "시작" }).click();
   await page.waitForTimeout(1500);
-  await picture(desk, "발표자-녹화");
+  await deskPicture(page, desk, "발표자-녹화");
   await expect(page.getByRole("button", { name: "마침" })).toHaveCount(0);
   await desk.getByRole("button", { name: "마침" }).click();
   await expect(desk.getByRole("dialog", { name: "녹화한 발표" })).toBeVisible();
   await desk.waitForTimeout(500);
-  await picture(desk, "발표자-마침");
+  await deskPicture(page, desk, "발표자-마침");
   await report(page, "발표자");
 });
 
