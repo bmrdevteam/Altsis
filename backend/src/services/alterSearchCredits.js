@@ -41,7 +41,7 @@ export const creditLines = (credits) => {
   const { students, min, max, total } = credits;
   const each = min === max ? `${min}학점` : `${min}~${max}학점`;
   return [
-    `수강 학점(확정 계산): 한 명당 ${each}(학생 ${students}명 전체 ${total}학점). 수강 기록을 학생마다 더한 값입니다. 학생들의 총 학점을 물었으면 이 차례대로 한 명 기준을 먼저 쓰고 전체 합은 괄호로 덧붙이세요. 「총 ${min === max ? min : total}학점」이라고만 쓰지 마세요.`,
+    `수강 학점(확정 계산): 한 명당 ${each}(학생 ${students}명 전체 ${total}학점). 수강 기록을 학생마다 더한 값입니다. 학생들의 총 학점을 물었으면 「한 명당 ${each}(${students}명 전체 ${total}학점)」 꼴 그대로 한 명 기준을 먼저, 전체 합은 바로 뒤 괄호 안에만 쓰세요(「전체 합계는 …」 문장을 따로 쓰지 않음). 「총 ${min === max ? min : total}학점」이라고만 쓰지 마세요.`,
   ];
 };
 
