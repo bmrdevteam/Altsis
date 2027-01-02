@@ -112,7 +112,7 @@ export const preRegResubmit = async ({ Rows, form, existing, previousData, nextD
  */
 export const keepSlotOpen = async ({ Rows, form, row, respondentFields }) => {
   const slotIds = form ? preRegFieldsOf(form)?.map((f) => f._id.toString()) : null;
-  if (!slotIds || !row?._respondent || row.isDraft) return null;
+  if (!slotIds || !row?._respondent || row.isDraft || row._seatFreed) return null;
   const data = plainData(row.data);
   if (slotIds.every((id) => blank(data[id]))) return null;
   const answers = new Set((respondentFields || []).map((f) => f._id.toString()).filter((id) => !slotIds.includes(id)));

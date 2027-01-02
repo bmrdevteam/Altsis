@@ -16,7 +16,7 @@ import { isPublicAcademy } from "../publicToken.js";
 import { answerError, visibleAnswers } from "../responseAnswers.js";
 import { ShareError } from "../share/errors.js";
 import { CAPACITY_LOCK, SubmitBusyError, submitLocks } from "../submitLocks.js";
-import { submittedSheetRowFilter } from "../../utils/sheetRowQuery.js";
+import { seatHolderFilter, submittedSheetRowFilter } from "../../utils/sheetRowQuery.js";
 import { dayKey } from "../../utils/schoolTime.js";
 import { guestFieldsOf, publicField, readAnswers, whyNotGuest } from "./answers.js";
 import { eraseDay } from "./eraseDay.js";
@@ -73,7 +73,7 @@ const fullOptions = async (academyId, form) => {
   if (!setup || setup.dupFields.length !== 1 || setup.dateField) return {};
   const [field] = setup.dupFields;
   const id = String(field._id);
-  const rows = await AltSheetRow(academyId).find({ form: form._id, ...submittedSheetRowFilter() }).select(`data.${id}`).lean();
+  const rows = await AltSheetRow(academyId).find({ form: form._id, ...seatHolderFilter() }).select(`data.${id}`).lean();
   const target = form.fields.find((one) => String(one._id) === id);
   const { left } = freeSeats({ dupFields: setup.dupFields, targetField: target, values: {}, rows, allowedCount: setup.allowedCount });
   return Object.keys(left).length ? { [id]: left } : {};
@@ -221,7 +221,7 @@ export const editReceipt = async (academyId, key, { data: raw }) => {
   // 교사가 적은 답은 두고, 낸 사람의 답은 통째로 바꾼다. 조건이 바뀌어 가려진 칸의 옛 답이 남지 않는다
   const mine = new Set(guestFieldsOf(form).map((field) => String(field._id)));
   const next = { ...Object.fromEntries(Object.entries(before).filter(([id]) => !mine.has(id))), ...data };
-  const moved = await claimMovedDupKeys(models(academyId), form, before, next, { rowId: row._id });
+  const moved = row._seatFreed ? { ok: true, claimed: [], release: [] } : await claimMovedDupKeys(models(academyId), form, before, next, { rowId: row._id });
   if (!moved.ok) throw taken();
   row.data = next;
   row._updatedAt = new Date();
@@ -239,7 +239,7 @@ export const editReceipt = async (academyId, key, { data: raw }) => {
 export const eraseGuestRow = async (academyId, row, form) => {
   await row.deleteOne();
   const setup = form && freeDupSetup(form);
-  if (setup) await releaseCounterKeys(models(academyId), form._id, rowDupKeys(setup, plainData(row.data)));
+  if (setup && !row._seatFreed) await releaseCounterKeys(models(academyId), form._id, rowDupKeys(setup, plainData(row.data)));
 };
 
 /** 낸 사람이 거둔다. 마감한 뒤에도, 학교가 링크를 끈 뒤에도 할 수 있다: 동의를 거두는 일이다. */
