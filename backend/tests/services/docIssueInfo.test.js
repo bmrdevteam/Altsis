@@ -1,6 +1,7 @@
 import { draftIssueInfo, formSignLabels, issueDates, issuedInfo } from "../../src/services/docIssueInfo.js";
 import { cleanSignLabel, copySigns, imageTypeOf, signsForForm } from "../../src/services/docSigns.js";
 import { exportAdminForm, importAdminForm } from "../../src/services/templateConverter/adminForm.js";
+import { studentInfo } from "../../src/services/docStudentInfo.js";
 import { buildFormDraftDataCatalog } from "../../src/services/formDraftCatalog.js";
 
 const cell = (location, type = "data") => ({ id: "c", type, dataText: ["학교장", { tag: "DATA", location }] });
@@ -63,6 +64,20 @@ describe("양식의 서명 자리", () => {
     expect(catalog.allowedLocations.has("bmr//issue//date")).toBe(true);
     expect(catalog.allowedLocations.has("bmr//issue//sign//직인")).toBe(true);
     expect(catalog.catalogText).toContain("bmr//issue//no (문서번호)");
+  });
+});
+
+describe("학생 정보", () => {
+  test("등록에 적힌 값이고, 없는 값은 빈 글이다", () => {
+    expect(studentInfo({ userName: "가람", userId: "s1", grade: "2학년", group: "1반", teacherName: "나래", memos: ["비밀"] })).toEqual({ name: "가람", userId: "s1", grade: "2학년", group: "1반", teacher: "나래" });
+    expect(studentInfo({ userName: "가람" })).toEqual({ name: "가람", userId: "", grade: "", group: "", teacher: "" });
+  });
+
+  test("템플릿으로 옮겨도 받는 학교의 자리가 되고, Alter가 다듬을 때 지우지 않는다", () => {
+    const portable = exportAdminForm(formOf(cell("sch//student//name")), "template");
+    expect(portable.data[0].data.table[0][0].dataText[1].location).toBe("{{schoolId}}//student//name");
+    expect(importAdminForm(portable, { schoolId: "next1" }).data[0].data.table[0][0].dataText[1].location).toBe("next1//student//name");
+    expect(buildFormDraftDataCatalog({ schoolId: "next1", formArchive: [] }).allowedLocations.has("next1//student//name")).toBe(true);
   });
 });
 

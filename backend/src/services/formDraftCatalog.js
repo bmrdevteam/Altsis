@@ -3,6 +3,7 @@
  */
 import { subjectItemKey } from "../utils/subjectItems.js";
 import { issueLocation, signLocation } from "./docIssueInfo.js";
+import { STUDENT_NAMES, studentLocation } from "./docStudentInfo.js";
 
 /** 발급 정보 칸을 모델이 고를 수 있게 적는 이름. */
 const ISSUE_NAMES = Object.freeze({
@@ -62,6 +63,7 @@ const evaluationLocationsForSchool = (schoolId, seasons, itemLabels) => {
 export const buildFormDraftDataCatalog = (school, seasons = [], signLabels = [], itemLabels = []) => {
   const schoolId = String(school?.schoolId || "").trim();
   const schoolName = String(school?.schoolName || schoolId || "학교").trim();
+  const studentInfo = schoolId ? Object.entries(STUDENT_NAMES).map(([field, name]) => ({ location: studentLocation(schoolId, field), name })) : [];
   const locations = [];
   const repeatBy = [];
   const issueInfo = schoolId
@@ -98,7 +100,8 @@ export const buildFormDraftDataCatalog = (school, seasons = [], signLabels = [],
     locations.push(...ev.locations);
   }
 
-  const locationSet = new Set([...locations, ...issueInfo.map((one) => one.location)]);
+  const allLocations = [...locations, ...[...studentInfo, ...issueInfo].map((one) => one.location)];
+  const locationSet = new Set(allLocations);
   const repeatSet = new Set(repeatBy.map((r) => r.by));
   const lines = [];
   if (repeatBy.length) {
@@ -117,6 +120,10 @@ export const buildFormDraftDataCatalog = (school, seasons = [], signLabels = [],
       lines.push(`…외 ${locations.length - 120}개`);
     }
   }
+  if (studentInfo.length) {
+    lines.push("학생 정보 location (학교가 적지 않아도 채워지는 값, data 셀 dataText):");
+    for (const one of studentInfo) lines.push(`- ${one.location} (${one.name})`);
+  }
   if (issueInfo.length) {
     lines.push("발급 정보 location (발급할 때 채워지는 날짜·번호·서명, data 셀 dataText):");
     for (const one of issueInfo) lines.push(`- ${one.location} (${one.name})`);
@@ -124,7 +131,7 @@ export const buildFormDraftDataCatalog = (school, seasons = [], signLabels = [],
   return {
     schoolId,
     schoolName,
-    locations: [...locations, ...issueInfo.map((one) => one.location)],
+    locations: allLocations,
     repeatBy,
     allowedLocations: locationSet,
     allowedRepeatBy: repeatSet,
