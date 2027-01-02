@@ -198,9 +198,10 @@ const sendDirectMessage = defineTool({
   promptHints: [
     "send_direct_message는 사용자가 이번 메시지에서 보내 달라고 할 때만 부르세요. 여러 사람에게 보내면 to에 쉼표로 모두 적어 한 번만 부르세요. \"그 학생들\"처럼 앞 답을 가리키면 앞 답에 나온 이름을 그대로 적으세요. 이름이 여럿 맞으면 아이디로 고르게 하고, 성적·상담 내용은 넣지 마세요.",
   ],
-  // 꺼진 학원의 프롬프트에는 도구 대신 못 보낸다는 안내만 넣는다.
+  // 꺼진 학원의 프롬프트에는 도구 대신 못 보낸다는 안내만 넣는다. 켜진 학원에서 보드 갈래가 닫힌 턴(영어 「Send a message」)에는
+  // 말하지 않는다: 꺼졌다고 잘못 답했다. 그때는 모델이 use_work_skill로 보드 갈래를 연다.
   disabledHint: (deps = {}) =>
-    deps.mode === "chat"
+    deps.mode === "chat" && deps.alterDmEnabled !== true
       ? "1:1 메시지를 보내 달라고 하면 Alter는 보낼 수 없다고 말하고 채팅에서 직접 보내라고 안내하세요. 리마인더·일정 같은 다른 도구로 대신하지 마세요. 아카데미 관리자가 「플랜」에서 켤 수 있습니다."
       : "",
   include: (deps = {}) => deps.alterDmEnabled === true && wantsBoardWork(deps, "board"),
