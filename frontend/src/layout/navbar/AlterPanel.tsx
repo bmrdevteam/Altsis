@@ -49,6 +49,7 @@ import { useFollowScroll } from "./alterUi/useFollowScroll";
 import OriginalText, { WithOriginal } from "./alterUi/OriginalText";
 import AskCard from "./alterUi/AskCard";
 import { screenLabel } from "./alterUi/screenLabel";
+import { GRADE_SKIP_TEXT } from "utils/assessmentGradeDraft";
 import { notice, noticeBubble, noticeScreen, resultOriginal, shownContent, shownConversationTitle, type TLocalNotice } from "./alterUi/localNotice";
 import { conversationListTitle, formatAlterListTime, formatBubbleTime, listScreenTag, normalizeSkillId, skillLabel } from "./alterUi/conversationLabels";
 import AiTaskCard from "./alterUi/AiTaskCard";
@@ -3563,13 +3564,11 @@ const AlterPanel = ({ onClose }: Props) => {
             }
           )
         );
-        setAppliedDraftIds((prev) => new Set(prev).add(msgId));
+        if (result.applied) setAppliedDraftIds((prev) => new Set(prev).add(msgId));
         const appliedCount = result.appliedCount ?? (result.applied ? 1 : 0);
         const skipped = result.skipped ?? 0;
         if (!result.applied) {
-          setError(
-            i18n.t("alter:apply.noGrade")
-          );
+          setError(i18n.t(GRADE_SKIP_TEXT[result.reason || "none"]));
         } else {
           setError("");
           setMessages((prev) => [

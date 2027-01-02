@@ -1,4 +1,5 @@
 import {
+  gradeSkipReason,
   isAssessmentRowEmptyForGrade,
   isEmptyGradeDraft,
   mergeAssessmentGradeDraft,
@@ -118,5 +119,15 @@ describe("isEmptyGradeDraft / isAssessmentRowEmptyForGrade", () => {
     expect(isAssessmentRowEmptyForGrade({ isDraft: true, data: {} })).toBe(
       false
     );
+  });
+});
+
+describe("gradeSkipReason", () => {
+  it("넣지 못한 까닭을 섞지 않고, 저장 실패를 가장 먼저 말한다", () => {
+    expect(gradeSkipReason(["same"])).toBe("same");
+    expect(gradeSkipReason(["finalized"])).toBe("finalized");
+    expect(gradeSkipReason(["finalized", "same"])).toBe("same");
+    expect(gradeSkipReason(["same", "failed"])).toBe("failed");
+    expect(gradeSkipReason([])).toBe("none");
   });
 });
