@@ -54,7 +54,7 @@ const RecordResult = ({ film: { blob, cover }, title, onClose }: Props) => {
   return (
     <div className={style.veil}>
       <div className={style.result} role="dialog" aria-modal aria-label={t("slides.record.result")}>
-        {url && <VideoPlayer src={url} />}
+        {url && <VideoPlayer src={url} preload="auto" />}
         <div className={style.form}>
           <input aria-label={t("slides.record.fileLabel")} value={name} onChange={(event) => setName(event.target.value)} />
           {blob.size > FILE_LIMIT_BYTES && <p>{t("slides.record.tooBig")}</p>}
