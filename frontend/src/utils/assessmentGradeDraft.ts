@@ -8,6 +8,21 @@ export type TAssessmentGradeDraftPayload = {
   fillEmptyOnly?: boolean;
 };
 
+/** 채점 초안을 넣지 않은 까닭. same: 이미 같은 값, finalized: 확정된 평가, failed: 저장 실패, none: 넣을 것이 없음 */
+export type TGradeSkip = "same" | "finalized" | "failed" | "none";
+
+/** 한 건도 넣지 못했을 때 사람에게 알릴 까닭 하나. 다시 해야 하는 것(저장 실패)을 가장 먼저 말한다. */
+export const gradeSkipReason = (skips: TGradeSkip[]): TGradeSkip =>
+  (["failed", "same", "finalized"] as const).find((one) => skips.includes(one)) || "none";
+
+/** 까닭마다 보일 문구의 사전 키. */
+export const GRADE_SKIP_TEXT = {
+  same: "alter:apply.gradeSame",
+  finalized: "alter:apply.gradeFinalized",
+  failed: "alter:apply.gradeFailed",
+  none: "alter:apply.noGrade",
+} as const;
+
 const fieldIdOf = (field: TAltFormField) => String(field._id || "");
 
 export const isEmptyGradeFieldDraft = (

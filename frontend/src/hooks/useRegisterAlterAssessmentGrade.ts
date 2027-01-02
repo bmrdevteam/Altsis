@@ -6,11 +6,13 @@ import { TGradeDraft } from "pages/boards/altBoard/FieldAssessmentInline";
 import { getFieldRubrics } from "pages/boards/altBoard/FieldRubricPanel";
 import {
   gradeDraftFromAssessment,
+  gradeSkipReason,
   isAssessmentRowEmptyForGrade,
   isEmptyGradeDraft,
   mergeAssessmentGradeDraft,
   normalizeAssessmentGradeDraft,
   TAssessmentGradeDraftPayload,
+  TGradeSkip,
 } from "utils/assessmentGradeDraft";
 import { finalizeChatSnapshot } from "utils/alterChatSnapshot";
 
@@ -69,7 +71,10 @@ const useRegisterAlterAssessmentGrade = (params: Params) => {
   persistGradeRef.current = params.persistGrade;
 
   const formId = params.form?._id || "";
-  const rowIdsKey = params.rows.map((r) => r._id).join(",");
+  // 채점 상태도 열쇠에 넣는다: 사람이 채점을 저장하면 「미채점만」 목록이 바로 줄어야 한다.
+  const rowIdsKey = params.rows
+    .map((r) => `${r._id}:${rowFinalized(r) ? "f" : isAssessmentRowEmptyForGrade(r) ? "e" : "d"}`)
+    .join(",");
   const currentRowId = params.currentRow?._id || "";
 
   useEffect(() => {
@@ -232,13 +237,13 @@ const useRegisterAlterAssessmentGrade = (params: Params) => {
           rowsRef.current.map((row) => [row._id, row] as const)
         );
         let appliedCount = 0;
-        let skipped = 0;
+        const skips: TGradeSkip[] = [];
 
         for (const item of items) {
           const rowId = String(item.rowId || "").trim();
           const row = rowMap.get(rowId);
           if (!row || row.isDraft || rowFinalized(row)) {
-            skipped += 1;
+            skips.push(rowFinalized(row) ? "finalized" : "none");
             continue;
           }
           const incoming = normalizeAssessmentGradeDraft(
@@ -246,7 +251,7 @@ const useRegisterAlterAssessmentGrade = (params: Params) => {
             item as TAssessmentGradeDraftPayload
           );
           if (isEmptyGradeDraft(incoming)) {
-            skipped += 1;
+            skips.push("none");
             continue;
           }
           const current =
@@ -259,7 +264,7 @@ const useRegisterAlterAssessmentGrade = (params: Params) => {
             fillEmptyOnly,
           });
           if (gradeDraftsEqual(current, merged)) {
-            skipped += 1;
+            skips.push("same");
             continue;
           }
           try {
@@ -276,14 +281,15 @@ const useRegisterAlterAssessmentGrade = (params: Params) => {
             }
             appliedCount += 1;
           } catch {
-            skipped += 1;
+            skips.push("failed");
           }
         }
 
         return {
           applied: appliedCount > 0,
           appliedCount,
-          skipped,
+          skipped: skips.length,
+          reason: gradeSkipReason(skips),
         };
       },
       suggestedSkills: ["assessment-grade", "chat"],
