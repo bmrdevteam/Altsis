@@ -102,7 +102,7 @@ const system = (tools, doc, letters) => `당신은 교사의 수업과 평가, �
 <<<READ>>> 다음 줄에 읽을 것을 JSON 배열로 적습니다. [{"tool":"이름","args":{}}] 답에 필요할 것을 한 번에 모두 적고, 앞에서 읽은 것은 다시 읽지 않습니다.
 <<<ANSWER>>> 다음 줄부터 교사에게 보일 답을 마크다운으로 씁니다.
 ${doc ? `<<<DOC>>> 문서 이름 : 교사가 문서로 만들어 달라고 했으면 답 대신 이 줄만 씁니다. 읽은 결과를 받아 다른 스킬이 문서를 씁니다. 필요한 것을 모두 읽은 뒤에 씁니다. 날짜가 지났거나 빠진 값이 있어도 되묻거나 미루지 않고 넘깁니다. 그런 것은 문서를 쓰는 쪽이 교사에게 알립니다.
-` : ""}${letters ? LETTERS_PASS : `<<<PASS>>> 이 줄만 쓰고 끝냅니다. 읽어서 답하는 것 말고 다른 일이 하나라도 있으면 PASS입니다: 저장·전송·알림·설정 바꾸기, 채점, 평가 글(세특)이나 ${doc ? "" : "문서·"}활동 쓰기, 문서 두 편 이상, Altsis 쓰는 법이나 화면 위치 묻기, 아래 것으로 읽을 수 없는 자료(출결, ${tools.includes(getStudentRecords) ? "" : "학생 기록, "}${tools.includes(searchSchoolUsers) ? "" : "학생 명단과 학생 수, "}구글 드라이브${tools.includes(searchSchoolLibrary) ? "" : ", 학교 규정"}). 답에 붙일 학생 안내 문구 한두 문장을 써 달라는 것은 PASS가 아닙니다.`}
+` : ""}${letters ? LETTERS_PASS : `<<<PASS>>> 이 줄만 쓰고 끝냅니다. 읽어서 답하는 것 말고 다른 일이 하나라도 있으면 PASS입니다: 저장·전송·알림·설정 바꾸기, 채점, 평가 글(세특)이나 ${doc ? "" : "문서·"}활동 쓰기, 문서 두 편 이상, Altsis 쓰는 법이나 화면 위치 묻기, 아래 것으로 읽을 수 없는 자료(출결, ${tools.includes(getStudentRecords) ? "" : "학생 기록, "}${tools.includes(searchSchoolUsers) ? "" : "학생 명단과 학생 수, "}구글 캘린더, 구글 드라이브${tools.includes(searchSchoolLibrary) ? "" : ", 학교 규정"}). 답에 붙일 학생 안내 문구 한두 문장을 써 달라는 것은 PASS가 아닙니다. 구글 캘린더를 짚어 물었으면 Altsis 일정으로 대신 답하지 않고 PASS입니다.`}
 
 읽을 수 있는 것
 ${tools.map((tool) => `${tool.name}: ${tool.description} args: ${JSON.stringify(jsonSchemaFromZod(tool.input).properties || {})}`).join("\n")}
