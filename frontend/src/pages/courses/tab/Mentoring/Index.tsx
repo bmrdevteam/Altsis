@@ -56,6 +56,7 @@ import EvaluationFileCell from "pages/courses/evaluation/EvaluationFileCell";
 import { TFileCellItem } from "editor/functions/fileCell";
 import useNarrow from "hooks/useNarrow";
 import { createKeyedQueue } from "utils/keyedQueue";
+import { changedEvaluation } from "utils/evaluationChanges";
 import Popup from "components/popup/Popup";
 import Loading from "components/loading/Loading";
 import IconButton from "components/button/IconButton";
@@ -129,6 +130,8 @@ const CoursePid = (props: Props) => {
     useState<boolean>(false);
   const [enrollmentList, setEnrollmentList] = useState<any[]>([]);
   const enrollmentListRef = useRef<any[]>([]);
+  /** 수강마다 서버에 있는 평가. 저장할 때 이것과 달라진 항목만 보낸다. */
+  const savedEvaluationsRef = useRef(new Map<string, Record<string, unknown>>());
   const queueSave = useRef(createKeyedQueue()).current;
   const isNarrow = useNarrow();
   const pidRef = useRef(pid);
@@ -306,14 +309,26 @@ const CoursePid = (props: Props) => {
     if (render) setEnrollmentList([...next]);
   };
 
+  /**
+   * 고친 항목만 저장한다. 무엇을 고쳤는지는 앞의 저장이 끝난 뒤에 견준다:
+   * 저장하는 사이 값을 되돌렸으면 되돌린 값도 보내야 한다.
+   */
   const saveEvaluation = (enrollmentId: string, evaluation: Record<string, unknown>) =>
-    queueSave(enrollmentId, () =>
-      EnrollmentAPI.UEvaluation({ params: { _id: enrollmentId }, data: { evaluation } })
-    );
+    queueSave(enrollmentId, async () => {
+      const changed = changedEvaluation(savedEvaluationsRef.current.get(enrollmentId), evaluation);
+      if (_.isEmpty(changed)) return;
+      await EnrollmentAPI.UEvaluation({ params: { _id: enrollmentId }, data: { evaluation: changed } });
+      savedEvaluationsRef.current.set(enrollmentId, {
+        ...savedEvaluationsRef.current.get(enrollmentId),
+        ...changed,
+      });
+    });
 
   /** 파일 칸 하나만 저장한다. 표를 다시 그리지 않아 쓰던 글이 그대로 있다. */
   const saveEvaluationFiles = async (enrollmentId: string, label: string, items: TFileCellItem[]) => {
-    await saveEvaluation(enrollmentId, { [label]: items });
+    await queueSave(enrollmentId, () =>
+      EnrollmentAPI.UEvaluation({ params: { _id: enrollmentId }, data: { evaluation: { [label]: items } } })
+    );
     enrollmentListRef.current = enrollmentListRef.current.map((row) =>
       row._id === enrollmentId ? { ...row, evaluation: { ...row.evaluation, [label]: items } } : row
     );
@@ -667,6 +682,7 @@ const CoursePid = (props: Props) => {
             return { ...enrollment, isModified: false };
           }
         );
+        savedEvaluationsRef.current = new Map(list.map((row: any) => [row._id, row.evaluation ?? {}]));
         setEnrollmentList(list);
         enrollmentListRef.current = list;
       })
