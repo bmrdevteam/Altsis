@@ -41,6 +41,12 @@ describe("getActivityBadgeLabel", () => {
     ).toBe("필수 1/3");
   });
 
+  test("반려돼 새로 낼 수 있으면 「반려」, 마감되면 「마감」", () => {
+    const rejected = { mySubmitted: true, myRejected: true, myResponseCount: 1 };
+    expect(getActivityBadgeLabel(form(rejected))).toBe("반려");
+    expect(getActivityBadgeLabel(form({ ...rejected, settings: { closeAt: "2020-01-01T00:00:00Z" } as TAltForm["settings"] }))).toBe("마감");
+  });
+
   test("submitted badge when mySubmitted", () => {
     expect(
       getActivityBadgeLabel(

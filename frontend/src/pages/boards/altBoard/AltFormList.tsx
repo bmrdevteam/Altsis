@@ -38,7 +38,7 @@ import {
   getActivityBadgeLabel,
   getActivityPeriodKind,
   getActivityStatusVisual,
-  getRequiredResponseCount,
+  getRequiredResponseCount, isSubmittedNow,
   TActivityBadgeKind,
   TActivityLeadTone,
 } from "./activityStatusVisual";
@@ -104,9 +104,9 @@ const formMatchesStatus = (
   if (statusFilter === "closed") return period === "closed";
   if (statusFilter === "scheduled") return period === "scheduled";
   if (statusFilter === "submitted")
-    return period === "open" && !!form.mySubmitted;
+    return period === "open" && isSubmittedNow(form);
   if (statusFilter === "open")
-    return period === "open" && !form.mySubmitted;
+    return period === "open" && !isSubmittedNow(form);
   return true;
 };
 
@@ -443,8 +443,8 @@ const AltFormList = ({
         if (canManage) closed += 1;
       } else if (period === "scheduled") scheduled += 1;
       else if (f.settings?.requiredMode !== true) {
-        if (f.mySubmitted) done += 1;
-      } else if (f.mySubmitted) done += 1;
+        if (isSubmittedNow(f)) done += 1;
+      } else if (isSubmittedNow(f)) done += 1;
       // 미제출(필수·진행 중)은 할 일 섹션에만
     }
     return {
@@ -587,7 +587,7 @@ const AltFormList = ({
       !!form.mySubmitted && form.settings.showOwnResponse !== false;
     const showMyResponses = !isDirect && form.settings.showOwnResponse !== false && (hasSubmitted || (form.myResponseCount ?? 0) > 0) && !!onViewMyResponses; // 목표 횟수 전에도 낸 응답은 본다(#2632)
     // 다 낸 활동에는 쓰는 단추와 「작성 중」을 두지 않는다. 낸 응답은 「내 응답 보기」에서 보고 고친다.
-    const isDone = showMyResponses && hasSubmitted && !(form.settings.allowMultipleResponses && getRequiredResponseCount(form) == null);
+    const isDone = showMyResponses && hasSubmitted && !form.myRejected && !(form.settings.allowMultipleResponses && getRequiredResponseCount(form) == null);
     const showRespond = !form.isDraft && !isDirect && isFormRespondent(form, currentUser, myRole, schoolRole, board.school || board.schoolId) && !isDone;
     const showSheet = !!onOpenSheet;
     const statusVisual = getActivityStatusVisual(form);
@@ -610,7 +610,7 @@ const AltFormList = ({
             <Svg type={statusVisual.icon} width="20px" height="20px" />
           </div>
           <div className={style.formCardLeft}>
-            <FormCardTitle title={form.title} actions={[showRespond && (() => onRespondForm(form._id)), showMyResponses && (() => onViewMyResponses?.(form._id)), form.isDraft && canEditForm && (() => onFormClick(form)), showSheet && (() => onOpenSheet?.(form._id))]} />
+            <FormCardTitle title={form.title} actions={[form.myRejected && showMyResponses && (() => onViewMyResponses?.(form._id)), showRespond && (() => onRespondForm(form._id)), showMyResponses && (() => onViewMyResponses?.(form._id)), form.isDraft && canEditForm && (() => onFormClick(form)), showSheet && (() => onOpenSheet?.(form._id))]} />
             <div className={style.formCardMeta}>
               {form.settings.quizMode && (
                 <span

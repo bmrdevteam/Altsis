@@ -1,14 +1,14 @@
 import { TAltForm } from "types/altForm";
 import { TActivityListSort } from "./ActivityListFilterBar";
-import { getActivityPeriodKind } from "./activityStatusVisual";
+import { getActivityPeriodKind, isSubmittedNow } from "./activityStatusVisual";
 
 const collator = new Intl.Collator("ko", { sensitivity: "base" });
 
 const submitSortRank = (form: TAltForm): number => {
   const period = getActivityPeriodKind(form);
-  const submitted = !!form.mySubmitted;
+  const submitted = isSubmittedNow(form);
   const required = form.settings?.requiredMode === true && form.myRespondent !== false;
-  if (!submitted && period === "open" && required) return 0;
+  if (!submitted && period === "open" && (required || form.myRejected)) return 0;
   if (period === "scheduled") return 1;
   if (submitted && period !== "closed") return 2;
   return 3; // closed / optional unsubmitted
