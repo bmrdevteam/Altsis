@@ -116,7 +116,7 @@ A notification passes through four doors. If one is closed, it does not come. Ch
 
 | Door | What to check | Who can fix it |
 |---|---|---|
-| School | See whether that row in **Settings › Notifications** says “Turned off by school”. | School admin ([School management](../admin-guide/school-management.md#school-notifications)) |
+| School | See whether that row in **Settings › Notifications** says “Turned off by school”. Its switch is also off and locked. | School admin ([School management](../admin-guide/school-management.md#school-notifications)) |
 | Board | If it comes from a board, look at “Notifications” in “Manage board”. | Board manager |
 | Your settings | See whether the switch for that type is on. | You |
 | This device | If it is at the bell but not on the lock screen, this is the door. Press “Send test”. | You |

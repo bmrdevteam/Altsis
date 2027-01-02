@@ -189,27 +189,32 @@ const NotificationSettings = () => {
     }
   };
 
-  const renderToggleRow = (item: SettingItem) => (
+  const renderToggleRow = (item: SettingItem) => {
+    // 학교가 끄면 오지 않으니 꺼진 모습으로 잠근다. 저장된 내 설정은 그대로라, 학교가 켜면 되돌아온다
+    const offAtSchool = isOffAtSchool(currentSchool, item.key);
+    return (
     <div key={item.key} className={style.setting_item}>
       <div className={style.info}>
         <label className={style.label}>{settingLabel(item.key)}</label>
         <span className={style.description}>
-          {isOffAtSchool(currentSchool, item.key)
+          {offAtSchool
             ? i18n.t("settings:notification.offAtSchool")
             : settingDescription(item.key)}
         </span>
       </div>
       <div className={style.controls}>
         <ToggleSwitch ariaLabel={settingLabel(item.key)}
-          key={`${item.key}-${settings[item.key]}`}
-          defaultChecked={Boolean(settings[item.key])}
+          key={`${item.key}-${settings[item.key]}-${offAtSchool}`}
+          defaultChecked={Boolean(settings[item.key]) && !offAtSchool}
+          disabled={offAtSchool}
           onChange={(checked: boolean) => {
             updateSetting(item.key, checked);
           }}
         />
       </div>
     </div>
-  );
+    );
+  };
 
   if (isLoading) {
     return (

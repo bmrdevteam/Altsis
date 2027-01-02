@@ -206,7 +206,7 @@ Next to “Open” there are buttons with column names. Press one to hide that c
 
 > [!NOTE]
 > **On a phone**
-> The table is wide. Slide it sideways with your finger to see the other columns. Hide the ones you do not use and it gets much easier.
+> Each course is one card. Below the name you see the time, classroom, credits, number enrolled, and teacher. Press “Enroll” on the right to enroll. Press the card to open the syllabus.
 
 ## Enroll and cancel
 

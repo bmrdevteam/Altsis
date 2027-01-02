@@ -1,4 +1,8 @@
 {
+  "card": {
+    "point": "{{v}} credits",
+    "count": "Enrolled {{v}}"
+  },
   "c": {
     "noSeason": "No registered season.",
     "status": "Status",

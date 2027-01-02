@@ -126,8 +126,8 @@ export type TTableHeader = {
   render?: (value: any, row: any) => React.ReactNode;
   /** 휴대폰의 카드 보기에서 놓일 자리(TableCards). "title"인 칸이 있는 표만 휴대폰에서 카드가 된다 */
   card?: TCardSlot;
-  /** 이름 앞의 그림(카드 보기) */
-  lead?: (row: any) => React.ReactNode;
+  /** 이름 앞의 그림, 머리글 없이 읽힐 글(카드 보기) */
+  lead?: (row: any) => React.ReactNode; cardText?: (row: any) => string;
 };
 type Props = {
   type: "object-array" | "string-array";
