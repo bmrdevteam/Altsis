@@ -4,11 +4,11 @@
   "locale": "ko",
   "version": 1,
   "title": "학교 방문 신청",
-  "description": "방문할 날과 만날 사람을 받고, 확인하면 방문 확인증이 됩니다.",
+  "description": "방문할 날과 만날 사람을 적습니다. 학교가 확인하면 방문 확인증이 됩니다.",
   "category": "request",
   "payload": {
     "title": "학교 방문 신청",
-    "description": "방문할 날과 만날 사람을 받고, 확인하면 방문 확인증이 됩니다.",
+    "description": "방문할 날과 만날 사람을 적습니다. 학교가 확인하면 방문 확인증이 됩니다.",
     "fields": [
       {
         "_id": "f1",
