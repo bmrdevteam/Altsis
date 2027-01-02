@@ -33,7 +33,7 @@
     "activities": [
       {
         "title": "입학 설명회 신청",
-        "description": "설명회에 올 가정의 인원과 궁금한 것을 미리 받습니다.",
+        "description": "설명회에 올 날과 인원, 궁금한 것을 미리 알립니다.",
         "fields": [
           {
             "_id": "f1",
@@ -116,7 +116,7 @@
       },
       {
         "title": "학교 방문 신청",
-        "description": "방문할 날과 만날 사람을 받고, 확인하면 방문 확인증이 됩니다.",
+        "description": "방문할 날과 만날 사람을 적습니다. 학교가 확인하면 방문 확인증이 됩니다.",
         "fields": [
           {
             "_id": "f1",
@@ -234,31 +234,39 @@
       },
       {
         "title": "입학 원서",
-        "description": "지원하는 학생과 보호자의 정보, 지원 동기를 받습니다.",
+        "description": "학생과 보호자의 정보, 지원 동기를 적어 지원합니다.",
         "fields": [
           {
             "_id": "f1",
-            "label": "학생 이름",
-            "type": "text",
-            "required": true,
+            "label": "안내",
+            "type": "content",
+            "required": false,
+            "content": "제출 서류와 서명은 면담하는 날 받습니다.",
             "order": 0
           },
           {
             "_id": "f2",
-            "label": "생년월일",
-            "type": "date",
+            "label": "학생 이름",
+            "type": "text",
             "required": true,
             "order": 1
           },
           {
             "_id": "f3",
-            "label": "지금 다니는 학교와 학년",
-            "type": "text",
+            "label": "생년월일",
+            "type": "date",
             "required": true,
             "order": 2
           },
           {
             "_id": "f4",
+            "label": "지금 다니는 학교와 학년",
+            "type": "text",
+            "required": true,
+            "order": 3
+          },
+          {
+            "_id": "f5",
             "label": "지원하는 학년",
             "type": "select",
             "required": true,
@@ -267,111 +275,82 @@
               "2학년",
               "3학년"
             ],
-            "order": 3
-          },
-          {
-            "_id": "f5",
-            "label": "보호자 성명",
-            "type": "text",
-            "required": true,
             "order": 4
           },
           {
             "_id": "f6",
-            "label": "학생과의 관계",
+            "label": "보호자 성명",
             "type": "text",
             "required": true,
             "order": 5
           },
           {
             "_id": "f7",
-            "label": "보호자 연락처",
+            "label": "학생과의 관계",
             "type": "text",
             "required": true,
             "order": 6
           },
           {
             "_id": "f8",
-            "label": "이메일",
+            "label": "보호자 연락처",
             "type": "text",
             "required": true,
             "order": 7
           },
           {
             "_id": "f9",
-            "label": "주소",
+            "label": "이메일",
             "type": "text",
             "required": true,
             "order": 8
           },
           {
             "_id": "f10",
-            "label": "학생이 쓰는 지원 동기",
-            "type": "textarea",
+            "label": "주소",
+            "type": "text",
             "required": true,
             "order": 9
           },
           {
             "_id": "f11",
-            "label": "보호자가 바라는 교육",
+            "label": "학생이 쓰는 지원 동기",
             "type": "textarea",
             "required": true,
             "order": 10
           },
           {
             "_id": "f12",
-            "label": "학교가 미리 알면 좋은 것",
+            "label": "보호자가 바라는 교육",
             "type": "textarea",
-            "required": false,
+            "required": true,
             "order": 11
           },
           {
             "_id": "f13",
-            "label": "제출 서류",
-            "type": "file",
-            "required": true,
+            "label": "학교가 미리 알면 좋은 것",
+            "type": "textarea",
+            "required": false,
             "order": 12
           },
           {
             "_id": "f14",
-            "label": "개인정보 안내",
-            "type": "content",
+            "label": "제출 서류",
+            "type": "file",
             "required": false,
-            "content": "- 쓰는 까닭: 입학 전형\n- 받는 것: 학생과 보호자의 이름, 생년월일, 연락처, 주소, 제출 서류\n- 보관하는 기간: 전형이 끝날 때까지\n- 동의하지 않을 수 있습니다. 그때는 지원할 수 없습니다.",
             "order": 13
           },
           {
             "_id": "f15",
-            "label": "개인정보 수집에 동의합니다",
-            "type": "checkbox",
-            "required": true,
-            "order": 14
-          },
-          {
-            "_id": "f16",
-            "label": "학생 서명",
-            "type": "signature",
-            "required": true,
-            "order": 15
-          },
-          {
-            "_id": "f17",
-            "label": "보호자 서명",
-            "type": "signature",
-            "required": true,
-            "order": 16
-          },
-          {
-            "_id": "f18",
-            "label": "접수 번호",
+            "label": "원서 번호",
             "type": "text",
             "required": false,
             "permission": "owner",
             "visibleToRespondent": true,
-            "order": 17
+            "order": 14
           },
           {
-            "_id": "f19",
+            "_id": "f16",
             "label": "전형 상태",
             "type": "select",
             "required": false,
@@ -384,22 +363,31 @@
             ],
             "permission": "owner",
             "visibleToRespondent": true,
-            "order": 18
+            "order": 15
           },
           {
-            "_id": "f20",
+            "_id": "f17",
+            "label": "지원자에게 알릴 것",
+            "type": "textarea",
+            "required": false,
+            "permission": "owner",
+            "visibleToRespondent": true,
+            "order": 16
+          },
+          {
+            "_id": "f18",
             "label": "면담 메모",
             "type": "textarea",
             "required": false,
             "permission": "owner",
             "visibleToRespondent": false,
-            "order": 19
+            "order": 17
           }
         ],
         "rubrics": [],
         "approvalGroups": [],
         "output": {
-          "content": "<h1 style=\"text-align: center\">입학 원서</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>접수 번호</p></th><td colwidth=\"228\"><p><span data-output=\"field:f18\">접수 번호</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>지원 학년</p></th><td colwidth=\"228\"><p><span data-output=\"field:f4\">지원하는 학년</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학생 이름</p></th><td colwidth=\"228\"><p><span data-output=\"field:f1\">학생 이름</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>생년월일</p></th><td colwidth=\"228\"><p><span data-output=\"field:f2\">생년월일</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>지금 학교</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f3\">지금 다니는 학교와 학년</span></p></td></tr></tbody></table>\n\n### 보호자\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>성명</p></th><td colwidth=\"228\"><p><span data-output=\"field:f5\">보호자 성명</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>관계</p></th><td colwidth=\"228\"><p><span data-output=\"field:f6\">학생과의 관계</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>연락처</p></th><td colwidth=\"228\"><p><span data-output=\"field:f7\">보호자 연락처</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>이메일</p></th><td colwidth=\"228\"><p><span data-output=\"field:f8\">이메일</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>주소</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f9\">주소</span></p></td></tr></tbody></table>\n\n### 지원하는 까닭\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학생</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f10\">학생이 쓰는 지원 동기</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>보호자</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f11\">보호자가 바라는 교육</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>알릴 것</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f12\">학교가 미리 알면 좋은 것</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>붙임</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f13\">제출 서류</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>개인정보 동의</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f15\">개인정보 수집에 동의합니다</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\">위와 같이 입학을 지원합니다.</p>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">학생 <span data-output=\"field:f1\">학생 이름</span> <span data-output=\"field:f16\">학생 서명</span></p>\n\n<p style=\"text-align: right\">보호자 <span data-output=\"field:f5\">보호자 성명</span> <span data-output=\"field:f17\">보호자 서명</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+          "content": "<h1 style=\"text-align: center\">입학 원서</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>원서 번호</p></th><td colwidth=\"228\"><p><span data-output=\"field:f15\">원서 번호</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>전형 상태</p></th><td colwidth=\"228\"><p><span data-output=\"field:f16\">전형 상태</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>알릴 것</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f17\">지원자에게 알릴 것</span></p></td></tr></tbody></table>\n\n### 학생\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>이름</p></th><td colwidth=\"228\"><p><span data-output=\"field:f2\">학생 이름</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>생년월일</p></th><td colwidth=\"228\"><p><span data-output=\"merge:f3:%7Cdate%3AYYYY.%20MM.%20DD.\">생년월일</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>지금 학교</p></th><td colwidth=\"228\"><p><span data-output=\"field:f4\">지금 다니는 학교와 학년</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>지원 학년</p></th><td colwidth=\"228\"><p><span data-output=\"field:f5\">지원하는 학년</span></p></td></tr></tbody></table>\n\n### 보호자\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>성명</p></th><td colwidth=\"228\"><p><span data-output=\"field:f6\">보호자 성명</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>관계</p></th><td colwidth=\"228\"><p><span data-output=\"field:f7\">학생과의 관계</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>연락처</p></th><td colwidth=\"228\"><p><span data-output=\"field:f8\">보호자 연락처</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>이메일</p></th><td colwidth=\"228\"><p><span data-output=\"field:f9\">이메일</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>주소</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f10\">주소</span></p></td></tr></tbody></table>\n\n### 지원하는 까닭\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학생</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f11\">학생이 쓰는 지원 동기</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>보호자</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f12\">보호자가 바라는 교육</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>알아 둘 것</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f13\">학교가 미리 알면 좋은 것</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>붙임</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f14\">제출 서류</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\">위와 같이 입학을 지원합니다.</p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">학생 <span data-output=\"field:f2\">학생 이름</span> (서명)</p>\n\n<p style=\"text-align: right\">보호자 <span data-output=\"field:f6\">보호자 성명</span> (서명)</p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
         },
         "settings": {
           "allowResubmit": true,

@@ -4,11 +4,11 @@
   "locale": "ko",
   "version": 1,
   "title": "입학 설명회 신청",
-  "description": "설명회에 올 가정의 인원과 궁금한 것을 미리 받습니다.",
+  "description": "설명회에 올 날과 인원, 궁금한 것을 미리 알립니다.",
   "category": "request",
   "payload": {
     "title": "입학 설명회 신청",
-    "description": "설명회에 올 가정의 인원과 궁금한 것을 미리 받습니다.",
+    "description": "설명회에 올 날과 인원, 궁금한 것을 미리 알립니다.",
     "fields": [
       {
         "_id": "f1",
