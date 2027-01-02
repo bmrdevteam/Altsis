@@ -1,11 +1,11 @@
 <!-- guide-source-ko: sha256-9444640c56d9a657 -->
 # Evaluate, record, and issue
 
-Write evaluations, keep student records, and issue documents.
+Put a season into writing. Write evaluations, keep records, and issue documents.
 
 ## Write evaluations <!-- evaluate -->
 
-Enter the level, score, and comments right in each student's row.
+What did the student do over the season? Enter the level, score, and comments right in one row.
 
 - **Who**: Teacher
 - **Group**: Evaluation
@@ -25,11 +25,11 @@ Enter the level, score, and comments right in each student's row.
 - Drag beside a column name to change its width.
 - An evaluation also shows in other courses with the same subject for that student.
 
-See also: [Evaluation](../features/alt.md#evaluation), [Evaluation guide](../user-guide/evaluation.md)
+See also: [Evaluation](../features/alt.md#evaluation), [Evaluation](../user-guide/evaluation.md)
 
 ## Fill in many evaluations at once <!-- bulkeval -->
 
-Bring scores from Excel, or responses from a board activity, into the empty cells.
+Do not enter again what you already wrote down. Bring scores from Excel, or responses from a board activity, into the empty cells.
 
 - **Who**: Teacher
 - **Group**: Evaluation
@@ -51,7 +51,7 @@ Bring scores from Excel, or responses from a board activity, into the empty cell
 - Evaluations you already wrote do not change.
 - For responses from the course board, use “Import from activities”.
 
-See also: [Evaluation](../features/alt.md#evaluation), [Evaluation guide](../user-guide/evaluation.md)
+See also: [Evaluation](../features/alt.md#evaluation), [Evaluation](../user-guide/evaluation.md)
 
 ## Bring activity scores into evaluation <!-- scoreimport -->
 
@@ -63,7 +63,7 @@ You do not have to copy scores from quizzes and reports on the course board.
 
 1. Press “Import from activities”
 2. Choose the activity
-3. Match the activity's questions to the evaluation items
+3. Match the activity's cells to the evaluation items
 
 **Done when**: The empty cells of the items you chose fill in with scores.
 
@@ -93,7 +93,7 @@ If a student takes two courses in the same subject, you do not have to write the
 **Good to know**
 
 - Another teacher may have written it. Talk before you change it.
-- An admin sets how far this reaches with each item's evaluation unit.
+- A school admin sets how far this reaches with each item's evaluation unit.
 
 See also: [Evaluation](../features/alt.md#evaluation), [Evaluation](../user-guide/evaluation.md)
 
@@ -119,7 +119,7 @@ See also: [Evaluation](../features/alt.md#evaluation), [Evaluation](../user-guid
 
 ## Keep student records <!-- record -->
 
-Collect attendance, counseling, and activities for each student.
+Students grow outside class too. Collect attendance, counseling, and activities for each student.
 
 - **Who**: Teacher
 - **Group**: Student records
@@ -135,12 +135,12 @@ Collect attendance, counseling, and activities for each student.
 
 **Good to know**
 
-- Set the student cell to “All” to add the same row for every student you chose.
+- Set the student cell to “Everyone” to add the same row for every student you chose.
 - Several teachers can edit together. A cell shows the name of the person editing it.
 - For large amounts, a school admin can upload everything with “Excel”.
 - To bring in activity responses that have been approved, press “Add to record” in that activity's records.
 
-See also: [Student records](../features/alt.md#record), [Records guide](../user-guide/archive.md)
+See also: [Student records](../features/alt.md#record), [Student records](../user-guide/archive.md)
 
 ## Add many records with Excel <!-- recordexcel -->
 
@@ -151,7 +151,7 @@ Move records you already have in Excel, such as last year's volunteer list, all 
 - **Where**: Records › item name
 
 1. An admin presses “Excel”
-2. Download the form and enter one record per row
+2. Download the template and enter one record per row
 3. Upload the file and check it
 
 ![The file from “Download template” with one row added](/guide-images/en/2-07-5.webp)
@@ -211,7 +211,7 @@ See also: [Student records](../features/alt.md#record), [Student records](../use
 
 ## Issue a report card <!-- print -->
 
-Check the document filled in from evaluations and records, then issue it with a number and a signature.
+When the season ends, the documents remain. Check the evaluations and records filled in, then issue it with a number and a signature.
 
 - **Who**: Teacher
 - **Group**: Report cards and certificates
@@ -226,11 +226,11 @@ Check the document filled in from evaluations and records, then issue it with a 
 
 **Good to know**
 
-- An admin sets the number rule and signature in “Numbers and signatures” under the gear icon, for example “2024-206”.
+- An admin sets the number rule and signature in “Numbers and signatures” under the gear icon, for example “2024-206” or “No. 2024-0206”.
 - An issued document stays as it is, even if you change an evaluation later.
 - “Issue settings” decides whether students and parents see it and whether it needs approval.
 
-See also: [Issuing documents](../features/alt.md#print), [Documents guide](../user-guide/docs.md)
+See also: [Issuing documents](../features/alt.md#print), [Documents](../user-guide/docs.md)
 
 ## Reissue after a change <!-- reissue -->
 
@@ -246,12 +246,12 @@ You changed an evaluation after issuing the report card. Issue it again, and it 
 
 ![The “Issued” tab. Editions are on the left, and the document as it was then is on the right](/guide-images/en/1-09-2.webp)
 
-**Done when**: The new document says “Latest”, and the earlier one becomes “Earlier version”.
+**Done when**: The new document says “Latest”, and the earlier one becomes “Previous edition”.
 
 **Good to know**
 
 - If you already handed out the paper, replace it with the new one.
-- If you issued the wrong student's document, an admin presses “Revoke”.
+- If you issued the wrong student's document, a school admin presses “Revoke”.
 
 See also: [Issuing documents](../features/alt.md#print), [Documents](../user-guide/docs.md)
 

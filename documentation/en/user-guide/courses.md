@@ -38,7 +38,7 @@ Press “Choose classroom and time” and check the empty cells in the timetable
 
 ### Step 3: Write the syllabus
 
-Fill in the cells of the table below. If you have a past plan, load it and edit it. If the course is new, keep the “Open a course” screen open and ask Alter, at the top of the screen, for a syllabus draft. It also picks the course title, subject, times, and capacity, so read the draft before you put it in. It fills in the classroom only if you name one in your request ([Get drafts with skills](alter-skills.md)). Asking in Korean, “수업 개설해 줘” (open a course for me), on any other screen also opens this screen.
+Fill in the cells of the table below. If you have a past plan, load it and edit it. If the course is new, keep the “Open a course” screen open and ask Alter, at the top of the screen, for a syllabus draft. It also picks the course name, subject, times, and capacity, so read the draft before you put it in. It fills in the classroom only if you name one in your request ([Get drafts with skills](alter-skills.md)). Asking Alter in Korean to open a course, on any other screen, also opens this screen.
 
 ### Step 4: Create and approve
 

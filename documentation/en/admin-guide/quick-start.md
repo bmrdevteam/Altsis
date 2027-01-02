@@ -1,7 +1,7 @@
 <!-- guide-source-ko: sha256-9ee2c3128e4643ef -->
 # Quick start for admins
 
-Here, in order, is only what you need to take a new academy to its first season, which is one school term. Six steps are enough. The document linked in each step has the details.
+Here, in order, is only what you need to take a new academy to its first season. Six steps are enough. The document linked in each step has the details.
 
 - **Who**: Step 1 is for the owner, 2 and 3 for an academy admin, and 4 to 6 for a school admin. An academy admin can do 4 to 6 as well
 - **Where**: “Owner” in the left menu for the owner, “Academy admin” for an academy admin, “Manage” for a school admin
@@ -70,12 +70,12 @@ This is for a school admin. The timetable and syllabus forms have to be there be
 
 1. In the left menu, open **Forms** and press “Add”.
 2. Make the timetable and syllabus forms, or bring them in from “Template” ([Form management](form-management.md), [Templates](templates.md)).
-3. On the school's settings screen, open “Records” and decide the student record items ([Student record forms](record-forms.md)).
+3. On the school's Manage screen, open “Records” and decide the student record items ([Student record forms](record-forms.md)).
 4. If you have documents to print, such as a report card, make a print form ([Print forms, document numbers, and signatures](print-forms.md)). You can do this during the season.
 
 ## 5. Create a season and fill it in
 
-This is for a school admin. Open “Seasons” on the school's settings screen.
+This is for a school admin. Open “Seasons” on the school's Manage screen.
 
 1. Press “Add”, enter the school year, the season name, and the first and last day, and press “Create”.
 2. In the “Users” tab, register teachers first and then students. Parents are connected in the student's row.

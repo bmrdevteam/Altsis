@@ -5,7 +5,7 @@ Open a course, gather students, and take attendance.
 
 ## Open a course <!-- syllabus -->
 
-Write a syllabus, and you have a course.
+A course is a promise to your students. Write a syllabus, and you have a course.
 
 - **Who**: Teacher
 - **Group**: Open courses
@@ -48,7 +48,7 @@ If you teach the course every year, loading last year's plan is faster.
 **Good to know**
 
 - The time, classroom, and capacity do not come along. Set them again.
-- To use a colleague's plan, change to “Whole school”.
+- To refer to a colleague's plan, change to “Whole school”.
 
 See also: [Opening courses](../features/alt.md#course), [Courses](../user-guide/courses.md)
 
@@ -61,24 +61,24 @@ Choose a classroom first, and you see when it is free. Pick a time that no other
 - **Where**: Courses › Open a course
 
 1. Press “Choose classroom and time”
-2. Choose a room in “Choose classroom”
+2. Choose a classroom in “Choose classroom”
 3. Check the empty cells
 4. Press “Select”
 
 ![Choose the workshop, and other courses show in the times it is already used](/guide-images/en/1-04-2.webp)
 
-**Done when**: The time and room show on the screen, and “Credits” fills in with the number of cells.
+**Done when**: The time and classroom you chose show on the “Open a course” screen, and “Credits” fills in with the number of cells.
 
 **Good to know**
 
-- Altsis checks the classroom, not you. It does not stop you from teaching two courses at once.
-- To see only when rooms are free, open Courses › Classroom status.
+- Altsis checks only the classroom for clashes. It does not stop you from teaching two courses at the same time.
+- To see only when classrooms are free, open Courses › Classrooms.
 
 See also: [Opening courses](../features/alt.md#course), [Courses](../user-guide/courses.md)
 
 ## Approve a syllabus <!-- approve -->
 
-Students see a course in the enrollment list only after its teachers approve it.
+You cannot take enrollments with an unfinished syllabus. Students see a course in the enrollment list only after its teachers approve it.
 
 - **Who**: Teacher
 - **Group**: Open courses
@@ -101,7 +101,7 @@ See also: [Opening courses](../features/alt.md#course), [Courses](../user-guide/
 
 ## Enroll in courses <!-- enroll -->
 
-Choose courses while you watch the seats and credits left.
+Have you enrolled yet? You see the seats and credits left, so you do not have to guess.
 
 - **Who**: Student
 - **Group**: Gather students
@@ -153,7 +153,7 @@ See how many courses and credits you take in one table.
 - **Group**: Gather students
 - **Where**: Courses › Enrollment status
 
-1. Check your courses, credits, and hours per week
+1. Check the number of courses, your credits, and class hours per week
 2. See your courses in the table
 3. Press the three dots and choose “Download as CSV”
 
@@ -173,9 +173,9 @@ You do not have to press every name. Mark the students who are late or absent, t
 
 - **Who**: Teacher
 - **Group**: Attendance and events
-- **Where**: Courses › Courses I teach › Users › Attendance
+- **Where**: Courses › Courses I teach › Users › Register
 
-1. Press “Attendance”
+1. Press “Register”
 2. Press “Late” or “Absent” for students who are late or missing
 3. Press “Mark remaining n present”
 4. You are done when you see “Saved”
@@ -197,7 +197,7 @@ Who is often late these days? See the whole season in one place.
 
 - **Who**: Teacher
 - **Group**: Attendance and events
-- **Where**: Courses › Courses I teach › Users › Attendance
+- **Where**: Courses › Courses I teach › Users › Register
 
 1. Press “Summary”
 2. Choose the period
@@ -216,7 +216,7 @@ See also: [Timetable and classrooms](../features/alt.md#timetable), [Attendance 
 
 ## Schedule and notes <!-- calendar -->
 
-Add your own events to the first screen, where courses and school events come together.
+What do you have to do today? Add your own events to the first screen, where courses and school events come together.
 
 - **Who**: Everyone
 - **Group**: Attendance and events
@@ -234,9 +234,9 @@ Add your own events to the first screen, where courses and school events come to
 - Use the gear icon to choose which calendars and days to show.
 - Only admins add events to the school calendar.
 
-See also: [Schedule and notes](../features/alt.md#calendar), [Schedule guide](../user-guide/calendar.md)
+See also: [Schedule and notes](../features/alt.md#calendar), [Schedule](../user-guide/calendar.md)
 
-## Make a repeating event <!-- repeat -->
+## Repeating events and new calendars <!-- repeat -->
 
 Do not enter the Monday meeting sixteen times. Enter it once and repeat it.
 
