@@ -213,3 +213,22 @@ test("쓰는 중인 글(delta)을 그대로 보내고, 멈추면 쓴 데까지�
   expect(mockAppend).toHaveBeenCalledTimes(1);
   expect(mockAppend.mock.calls[0][0]).toMatchObject({ conversationId: "c9", userMessage: null, assistantMessage: "첫째는 줄 세우기", outcome: { state: "stopped" }, markWorking: false });
 });
+
+test("답을 만들며 남긴 사용 기록의 Alt를 모두 더해 답과 함께 저장하고 화면에 보낸다", async () => {
+  const { addTurnAlts } = require("../../src/services/turnAlts.js");
+  mockRun.mockImplementation(async ({ message }) => {
+    message.split(",").forEach(addTurnAlts);
+    return { skill: "agent", text: "답", links: [] };
+  });
+  const turn = async (message) => {
+    const res = stream();
+    await runAlter({ user: { _id: "u1", academyId: "a1", auth: "teacher" }, body: { season: "64b0000000000000000000a1", skill: "agent", message, context: {} } }, res);
+    const done = res.writes.find((w) => w.startsWith("event: done"));
+    return JSON.parse(done.split("data: ")[1]).altTokens;
+  };
+  // 동시에 도는 두 턴이 서로의 양을 세지 않는다.
+  expect(await Promise.all([turn("3000,1300"), turn("500")])).toEqual([4300, 500]);
+  expect(await turn("700")).toBe(700);
+  expect(mockAppend.mock.calls.at(-1)[0].altTokens).toBe(700);
+  expect(await turn("0")).toBe(0); // 모델을 부르지 않은 답
+});
