@@ -71,7 +71,7 @@ const AltsisShell = ({ base, page, title, framed = false, children }: Props) => 
             {i18n.t("pages:altsis.docs")}
           </Link>
         </nav>
-        {!currentUser && <LocaleSwitch />}
+        <LocaleSwitch />
         <Link className={style.login} to={currentUser ? "/" : "/login"}>
           {i18n.t(currentUser ? "pages:altsis.openApp" : "common:login.signIn")}
         </Link>

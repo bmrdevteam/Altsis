@@ -1,14 +1,22 @@
 /**
  * 라우터의 옛 주소·이동 처리. RouterPage가 너무 커서(큰 파일 래칫) 따로 둔다.
  */
+import { ReactNode } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 
 import { useAuth } from "../contexts/authContext";
+import I18nSync from "i18n/I18nSync";
 import { homeSchoolId } from "utils/lastContext";
 import { hasAnySchoolManagerRole } from "utils/schoolManager";
 import { isAltsisPageUrl } from "pages/altsis/altsisPath";
 import { pendingTemplatePath } from "components/template/page/templateLink";
 import { pendingConsentPath, pendingDraftPath } from "pages/oauth/pendingConsent";
+
+/** 화면 언어를 맞춘다. 소개 페이지에서는 그곳에서 고른 언어가 먼저다 */
+export const ScreenLocale = ({ children }: { children: ReactNode }) => {
+  const { pathname, search } = useLocation();
+  return <I18nSync intro={isAltsisPageUrl(pathname, search)}>{children}</I18nSync>;
+};
 
 export const LegacyRedirect = () => {
   const { currentUser, currentSchool } = useAuth();

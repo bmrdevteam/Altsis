@@ -3,9 +3,9 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import axios from "axios";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import i18n from "i18n";
-import I18nSync from "i18n/I18nSync";
 import { setVisitorLocale } from "i18n/visitorLocale";
 import { pendingTemplatePath } from "components/template/page/templateLink";
+import { ScreenLocale } from "routes/redirects";
 import AltsisPages from "../Index";
 
 let mockUser: { academyId: string } | null = null;
@@ -60,9 +60,9 @@ const Where = () => <output data-testid="where">{useLocation().pathname + useLoc
 const open = async (path = "/guide/templates") => {
   render(
     <MemoryRouter initialEntries={[path]}>
-      <I18nSync>
+      <ScreenLocale>
         <AltsisPages />
-      </I18nSync>
+      </ScreenLocale>
       <Where />
     </MemoryRouter>,
   );
@@ -120,14 +120,14 @@ test("적어 둔 템플릿은 10분이 지나면 열지 않는다", () => {
   expect(pendingTemplatePath(10 * 60 * 1000 + 1)).toBe("");
 });
 
-test("로그인한 사람은 바로 앱에서 열고, 언어 단추가 없다", async () => {
+test("로그인한 사람은 바로 앱에서 연다", async () => {
   mockUser = { academyId: "bmr" };
   await open("/guide/templates?view=absence");
   expect(screen.getByRole("link", { name: "사용하기" })).toHaveAttribute("href", "/boards?template=t1");
-  expect(screen.queryByRole("button", { name: "English" })).toBeNull();
 });
 
-test("언어 단추를 누르면 영어로 바뀌고 영어 템플릿을 읽는다. 다시 누르면 돌아온다", async () => {
+test.each([null, { academyId: "bmr" }])("언어 단추를 누르면 영어로 바뀌고 영어 템플릿을 읽는다. 다시 누르면 돌아온다 (%p)", async (user) => {
+  mockUser = user;
   await open();
   await act(async () => void fireEvent.click(screen.getByRole("button", { name: "English" })));
   expect(i18n.language).toBe("en");
