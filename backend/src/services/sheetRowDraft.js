@@ -8,6 +8,7 @@ import {
   resolveOccurrenceKey,
 } from "./weekdaySchedule.js";
 import { sentence } from "../messages/sentences.js";
+import { isApprovalRejected } from "../utils/approvalLine.js";
 
 /**
  * 저장 시 respondent 필드만 추출. 필수값 검사는 하지 않는다.
@@ -34,6 +35,15 @@ export const collectRespondentFieldData = (form, bodyData = {}, clock) => {
 };
 
 /**
+ * 낼 수 있는 횟수를 쓴 응답. 한 번만 내는 활동에서 반려된 응답은 세지 않아, 고쳐서 새로 낼 수 있다.
+ * 반려된 응답은 기록으로 남는다(지우거나 덮어쓰지 않는다). 화면의 altBoard/activityStatusVisual.ts와 같은 규칙.
+ */
+export const spentRows = (form, submittedRows = []) =>
+  form?.settings?.allowMultipleResponses
+    ? submittedRows
+    : submittedRows.filter((row) => !isApprovalRejected(row, form?.fields));
+
+/**
  * 새 초안을 만들 수 있는지. 기존 초안 갱신(updatingDraftId)은 횟수 제한 없음.
  * @returns {{ allowed: boolean, message?: string, existingDraft?: object }}
  */
@@ -52,7 +62,7 @@ export const checkDraftSaveLimit = (
   }
 
   if (!form?.settings?.allowMultipleResponses) {
-    if (submittedRows.length > 0) {
+    if (spentRows(form, submittedRows).length > 0) {
       return { allowed: false, ...sentence("alreadyResponded") };
     }
     if (draftRows.length > 0) {

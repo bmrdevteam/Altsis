@@ -127,7 +127,7 @@ import {
   filterReusedPickPeople,
   formatReusedDroppedNotice,
 } from "./reuseResponseDraft";
-import { getRequiredResponseCount } from "./activityStatusVisual";
+import { getRequiredResponseCount, spentResponseCount } from "./activityStatusVisual";
 import {
   getOpenOccurrences,
   hasSubmittedOccurrence,
@@ -1209,7 +1209,7 @@ const AltSheetView = ({
       periodOpen: isWithinFormPeriod(selectedForm, now),
       occurrenceOpen,
       allowMultipleResponses: !!selectedForm.settings?.allowMultipleResponses,
-      mySubmittedCount: mySubmitted.length,
+      mySubmittedCount: spentResponseCount(selectedForm, mySubmitted),
       myDraftCount: myDrafts.length,
       requiredTarget: getRequiredResponseCount(selectedForm),
     });
