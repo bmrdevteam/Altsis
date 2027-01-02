@@ -4,11 +4,13 @@
 jest.mock("../../src/_s3/fileBucket.js", () => require("../helpers/driveWorld.js").mockBucket());
 jest.mock("../../src/_database/redis/index.js", () => require("../helpers/driveWorld.js").mockRedis());
 jest.mock("../../src/models/Academy.js", () => require("../helpers/driveWorld.js").mockAcademy());
+jest.mock("../../src/services/altFormCalendar.js", () => ({ syncFormCalendar: async () => {} }));
 
 import mongoose from "mongoose";
 import * as guests from "../../src/controllers/guests.js";
 import { AltForm, AltFormDupCounter, AltSheetRow } from "../../src/models/index.js";
 import { GuestLink } from "../../src/models/GuestLink.js";
+import { removeAltForm } from "../../src/services/altFormRemoval.js";
 import { eraseExpired } from "../../src/services/guest/erase.js";
 import { addMonths, eraseDay } from "../../src/services/guest/eraseDay.js";
 import { decideParentApi } from "../../src/services/parentAccess.js";
@@ -219,6 +221,26 @@ describe("접수증", () => {
     await models.School(HOME).updateOne({ _id: world.school._id }, { guestSubmitEnabled: true });
     expect((await submit(await openForm(form), good())).status).toBe(200);
     expect(opened).toBeTruthy();
+  });
+
+  test("교사가 활동을 지워도 접수증에서 거둘 수 있다. 답과 활동 내용은 나가지 않는다", async () => {
+    const { form, path } = await submitted({ allowResubmit: true });
+    await AltForm(HOME).updateOne({ _id: form._id }, { isDraft: true });
+    await removeAltForm(HOME, form._id, manager);
+    expect(await rows()).toMatchObject([{ isActive: false }]);
+    const { status, body } = await receipt(guests.receipt, path);
+    expect(status).toBe(200);
+    expect(body).toEqual({ closed: true, no: 1, eraseOn: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) });
+    expect((await receipt(guests.edit, path, { data: good() })).status).toBe(404);
+    expect((await receipt(guests.cancel, path)).status).toBe(200);
+    expect(await rows()).toEqual([]);
+    for (const handler of [guests.receipt, guests.cancel]) expect((await receipt(handler, path)).status).toBe(404);
+  });
+
+  test("학교가 기능을 꺼도 접수증은 거둘 수 있게 열린다", async () => {
+    const { path } = await submitted();
+    await models.School(HOME).updateOne({ _id: world.school._id }, { guestSubmitEnabled: false });
+    expect(await receipt(guests.receipt, path)).toMatchObject({ status: 200, body: { closed: true, no: 1 } });
   });
 });
 

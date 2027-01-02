@@ -530,5 +530,21 @@ export async function purgeAppByForm(academyId, formId) {
   await dropAppSubscribers(academyId, String(app._id));
 }
 
+/**
+ * 보드를 지울 때 그 안의 웹앱을 모두 지운다. 활동의 응답처럼 기록도 남기지 않는다.
+ * 파일 줄(AltAppAsset)은 닫은 채로 둔다: 저장소에서 지우지 못한 파일의 키를 찾을 자리다.
+ */
+export async function purgeAppsByBoard(academyId, boardId) {
+  const apps = await AltApp(academyId).find({ board: boardId }).select("_id form").lean();
+  if (!apps.length) return;
+  for (const { form } of apps) await purgeAppByForm(academyId, form);
+
+  const ofApps = { app: { $in: apps.map(({ _id }) => _id) } };
+  await AltAppRecord(academyId).deleteMany(ofApps);
+  await AltAppCollection(academyId).deleteMany(ofApps);
+  await AltAppPublicLink(academyId).deleteMany(ofApps);
+  await AltApp(academyId).deleteMany({ board: boardId });
+}
+
 // 권한 함수는 altAppAccess.js에 있다. 기존 호출부(컨트롤러·실시간)가 쓰는 경로를 유지한다.
 export { audit, STARTER_HTML, starterHtmlFor, assertAppManager, loadAppContext, loadBoardRole, loadManagedAppContext };
