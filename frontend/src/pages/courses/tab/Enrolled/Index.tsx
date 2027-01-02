@@ -68,6 +68,7 @@ import CourseCoverImage, {
 } from "pages/courses/view/CourseCoverImage";
 import UsersTab from "./UsersTab";
 import useRegisterAlterSyllabusView from "hooks/useRegisterAlterSyllabusView";
+import { limitText } from "pages/courses/courseLimit";
 
 type Props = {};
 
@@ -180,8 +181,8 @@ const CourseEnrollment = (props: Props) => {
           ", "
         ),
       },
-      { label: i18n.t("courses:meta.point"), value: String(enrollmentData?.point) },
-      { label: i18n.t("courses:meta.limit"), value: String(enrollmentData?.limit) },
+      { label: i18n.t("courses:meta.point"), value: String(enrollmentData?.point ?? "") },
+      { label: i18n.t("courses:meta.limit"), value: limitText(enrollmentData?.limit) },
       { label: i18n.t("courses:meta.owner"), value: enrollmentData?.userName },
       {
         label: i18n.t("courses:meta.teacher"),

@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-7354906a03cafcae -->
+<!-- guide-source-ko: sha256-2a8919dd2173beae -->
 # School essentials
 
 ## Opening courses <!-- course syl -->
@@ -51,7 +51,7 @@ See courses in the shape of your school's own timetable.
 
 **What it does**
 
-- See the courses you take on a timetable. Press a cell to open the course. Courses you teach show in your schedule.
+- See the courses you take and teach on a timetable. Press a cell to open the course.
 - Check when a classroom is free in classroom usage.
 - Search and filter every course this season.
 

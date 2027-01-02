@@ -19,6 +19,7 @@ import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
 import { computeEnrolledSummary, withItemIds } from "utils/computeCourseSummaries";
 import { goalItemLabel, goalItemValue } from "pages/goals/goalItemLabel";
 import { TEvalChipLabel } from "pages/courses/courseTodosCache";
+import CourseListAction from "pages/courses/CourseListAction";
 
 type Props = {
   courseList: any[];
@@ -98,6 +99,7 @@ const List = (props: Props) => {
             <span className={style.summary_value}>{goalItemValue(item.value)}</span>
           </div>
         ))}
+        <CourseListAction to="enroll" />
       </div>
       {isOverMaxCredit && (
         <div className={style.summary_warning}>
