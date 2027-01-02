@@ -116,6 +116,8 @@ function Basic(props: Props) {
   ];
 
   const registerHandler = async () => {
+    // 아무도 고르지 않으면 막대가 차지 않아 닫을 수 없는 창에 갇힌다
+    if (selectedUsers.current.length === 0) return alert(i18n.t("admin:users.noneSelected"));
     setResultPopupActive(true);
 
     const failedUserList: (TUser & { message: string })[] = [];
@@ -142,7 +144,7 @@ function Basic(props: Props) {
         setRatio((i + 1) / selectedUsers.current.length);
       }
     }
-    alert(SUCCESS_MESSAGE);
+    if (failedUserList.length === 0) alert(SUCCESS_MESSAGE);
     setFailedUserList(failedUserList);
 
     props.setIsLoading(true);

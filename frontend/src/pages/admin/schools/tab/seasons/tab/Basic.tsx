@@ -36,10 +36,9 @@ import style from "style/pages/admin/schools.module.scss";
 
 import _ from "lodash";
 import useAPIv2, { ALERT_ERROR } from "hooks/useAPIv2";
+import { TSeasonWithRegistrations } from "types/seasons";
+import { activateQuestion } from "../seasonGaps";
 import { onAlterRefresh } from "layout/navbar/alterUi/alterRefresh";
-
-/** 아직 정하지 않은 양식의 이름(사전 키). 글은 물어볼 때 찾는다. */
-type TMissingForm = "admin:forms.type.timetable" | "admin:forms.type.syllabus" | "admin:seasons.form.evaluation";
 
 type Props = {
   _id: string;
@@ -56,8 +55,8 @@ function Basic(props: Props) {
 
   /* document fields */
   const [isActivated, setIsActivated] = useState<boolean>();
-  const [isActivatedFirst, setIsActivatedFirst] = useState<boolean>();
-  const [undefinedForms, setUndefinedForms] = useState<TMissingForm[]>([]);
+  /** 저장된 학기(명단 포함). 「활성화」를 누를 때 비어 있는 것을 센다 */
+  const [saved, setSaved] = useState<TSeasonWithRegistrations>();
   const [year, setYear] = useState<string>("");
   const [term, setTerm] = useState<string>("");
   const [period, setPeriod] = useState<{ start: string; end: string }>({
@@ -69,7 +68,7 @@ function Basic(props: Props) {
 
   const setSeasonData = (seasonData: any) => {
     setIsActivated(seasonData.isActivated);
-    setIsActivatedFirst(seasonData.isActivatedFirst);
+    setSaved((ex) => ex && { ...ex, ...seasonData, registrations: ex.registrations });
     setYear(seasonData.year ?? "");
     setTerm(seasonData.term ?? "");
     setPeriod(seasonData.period || { start: "", end: "" });
@@ -91,13 +90,7 @@ function Basic(props: Props) {
       SeasonAPI.RSeason({ params: { _id: props._id } })
         .then(({ season }) => {
           setSeasonData(season);
-          if (!season.isActivatedFirst) {
-            const undefinedForms: TMissingForm[] = [];
-            if (!season.formTimetable) undefinedForms.push("admin:forms.type.timetable" as const);
-            if (!season.formSyllabus) undefinedForms.push("admin:forms.type.syllabus" as const);
-            if (season.formEvaluation.length === 0) undefinedForms.push("admin:seasons.form.evaluation" as const);
-            setUndefinedForms(undefinedForms);
-          }
+          setSaved(season);
         })
         .then(() => setIsLoading(false));
     }
@@ -298,39 +291,16 @@ function Basic(props: Props) {
                 marginTop: "24px",
               }}
               onClick={() => {
-                if (!isActivatedFirst) {
-                  if (
-                    undefinedForms.length === 0
-                      ? window.confirm(
-                          i18n.t("admin:seasons.basic.activateWarn")
-                        )
-                      : window.confirm(
-                          i18n.t("admin:seasons.basic.activateMissing", { forms: undefinedForms.map((key) => i18n.t(key)).join(", ") })
-                        )
-                  ) {
-                    SeasonAPI.UActivateSeason({ params: { _id: props._id } })
-                      .then(({ season }) => {
-                        alert(SUCCESS_MESSAGE);
-                        setSeasonData(season);
-                        props.setIsLoading(true);
-                      })
-                      .catch((err) => {
-                        alert(messageFromResponse(err));
-                      });
-                  }
-                } else {
-                  if (window.confirm(i18n.t("admin:seasons.basic.activateConfirm")) === true) {
-                    SeasonAPI.UActivateSeason({ params: { _id: props._id } })
-                      .then(({ season }) => {
-                        alert(SUCCESS_MESSAGE);
-                        setSeasonData(season);
-                        props.setIsLoading(true);
-                      })
-                      .catch((err) => {
-                        alert(messageFromResponse(err));
-                      });
-                  }
-                }
+                if (!saved || !window.confirm(activateQuestion(saved))) return;
+                SeasonAPI.UActivateSeason({ params: { _id: props._id } })
+                  .then(({ season }) => {
+                    alert(SUCCESS_MESSAGE);
+                    setSeasonData(season);
+                    props.setIsLoading(true);
+                  })
+                  .catch((err) => {
+                    alert(messageFromResponse(err));
+                  });
               }}
             >
               {i18n.t("admin:seasons.activate")}
