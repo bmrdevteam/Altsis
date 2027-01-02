@@ -1,5 +1,7 @@
 import i18n from "i18n";
 import { TAltForm } from "types/altForm";
+import { TAltSheetRow } from "types/altSheet";
+import { isApprovalRejected } from "utils/approvalLine";
 import { estimateWeekdayOccurrenceCount } from "./weekdaySchedule";
 
 export type TActivityPeriodKind = "open" | "scheduled" | "closed";
@@ -81,6 +83,12 @@ export const getRequiredResponseCount = (
   if (!Number.isFinite(n) || n < 1) return 1;
   return Math.floor(n);
 };
+
+/** 낼 수 있는 횟수를 쓴 응답 수. 한 번만 내는 활동에서 반려된 응답은 세지 않아 새로 낼 수 있다(서버 services/sheetRowDraft.js의 spentRows와 같은 규칙). */
+export const spentResponseCount = (form: TAltForm | null | undefined, submittedRows: TAltSheetRow[]): number =>
+  form?.settings?.allowMultipleResponses
+    ? submittedRows.length
+    : submittedRows.filter((row) => !isApprovalRejected(row, form?.fields)).length;
 
 /** 낼 수 있는 만큼 다 냈는가: 한 번만 내는 활동은 한 번, 필수로 여러 번 내는 활동은 목표 횟수. */
 export const isResponseQuotaUsed = (form: TAltForm, submittedCount: number): boolean => {

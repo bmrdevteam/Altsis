@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-c0e5084d54f98d07 -->
+<!-- guide-source-ko: sha256-5c46d23cf9c2f746 -->
 # Approvals on one page
 
 Here is everything about submitting and approving in a board activity, on one page. Print it and keep it beside your desk. For more detail, see [Approvals](approval.md).
@@ -25,7 +25,7 @@ There are four things to remember.
 - If you only press “Save draft”, it goes to nobody.
 - If you leave an approver you can choose empty, that step is skipped. You cannot change an approver marked “Fixed”.
 - Once anyone has approved or rejected it, the person who submitted cannot edit it.
-- If it is rejected, you submit a new one. If the activity can be submitted more than once, “Reuse” carries over what you wrote.
+- If it is rejected, you submit a new one. While the activity is open, “Reuse” carries over what you wrote.
 
 ## Go through many at once in the Approval view
 

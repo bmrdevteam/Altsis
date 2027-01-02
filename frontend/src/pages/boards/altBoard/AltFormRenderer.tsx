@@ -55,6 +55,7 @@ import {
   getCirculationConfig,
   getRequiredApprovalError,
   isApprovalLocked,
+  isApprovalRejected,
   normalizeApprovalValue,
   TApprovalApprover,
 } from "utils/approvalLine";
@@ -64,7 +65,7 @@ import {
   buildApprovalFromPicks,
   nestedCirculationUsers,
 } from "utils/formResponsePeople";
-import { getRequiredResponseCount, isResponseQuotaUsed } from "./activityStatusVisual";
+import { getRequiredResponseCount, isResponseQuotaUsed, spentResponseCount } from "./activityStatusVisual";
 import {
   formatOccurrenceStatusLabel,
   getOpenOccurrences,
@@ -344,6 +345,13 @@ const AltFormRenderer = ({
     return next;
   };
 
+  /** 열면 낸 응답부터 보일지: 더 낼 것이 없거나, 반려된 응답뿐이라 까닭을 먼저 읽을 때. 새로 쓰던 것이 있으면 그것을 연다. */
+  const opensSubmittedFirst = (target: TAltForm, rows: TAltSheetRow[]) => {
+    const { submittedRows: done, draftRows: drafts } = splitMyRows(rows);
+    const writingAgain = drafts.length > 0 || hasLocalComposeDraft(currentUser?._id, target._id);
+    return isResponseQuotaUsed(target, writingAgain ? spentResponseCount(target, done) : done.length);
+  };
+
   useEffect(() => {
     Promise.all([
       AltFormAPI.RAltForm({ params: { _id: formId } }),
@@ -368,7 +376,7 @@ const AltFormRenderer = ({
               )
             )
           : 0;
-        const cannotWrite = isResponseQuotaUsed(loadedForm, submitted.length);
+        const readFirst = opensSubmittedFirst(loadedForm, loadedRows);
 
         if (initialReuseData) {
           setEditingSubmitted(false);
@@ -380,7 +388,7 @@ const AltFormRenderer = ({
           setViewMode("compose");
           setData(applyFieldDefaults(loadedForm.fields, initialReuseData));
           if (initialReuseNotice) setReuseDroppedNotice(initialReuseNotice);
-        } else if (startInReview || (cannotWrite && canReviewSubmitted)) {
+        } else if (startInReview || (readFirst && canReviewSubmitted)) {
           const row = submitted[submittedIdx] || submitted[0];
           setReviewIndex(submittedIdx);
           setViewMode("review");
@@ -461,6 +469,7 @@ const AltFormRenderer = ({
 
   const draftRows = useMemo(() => sortDraftRows(myRows), [myRows]);
   const submittedRows = useMemo(() => sortSubmittedRows(myRows), [myRows]);
+  const spentCount = spentResponseCount(form, submittedRows);
   const hasLocalNew =
     !!currentUser?._id &&
     !!form &&
@@ -470,7 +479,7 @@ const AltFormRenderer = ({
   const activeDraftRow = isComposeMode ? draftRows.find((row) => row._id === myRow?._id) : undefined;
   // 더 쓸 수 없으면(한 번만 내는 활동에 초안이 있을 때) 빈 「새 응답」을 보이지 않는다. 쓰던 글이 남아 있으면 보인다.
   const withLocalSlot =
-    (isComposeMode && !activeDraftRow) || hasLocalNew || canCreateAdditionalDraft(form, submittedRows.length, draftRows.length);
+    (isComposeMode && !activeDraftRow) || hasLocalNew || canCreateAdditionalDraft(form, spentCount, draftRows.length);
   const inProgressItems = useMemo(
     () => buildInProgressDraftList(myRows, withLocalSlot),
     [myRows, withLocalSlot]
@@ -508,7 +517,7 @@ const AltFormRenderer = ({
     form?.settings.showOwnResponse !== false && submittedRows.length > 0;
   /** 다 내서 새로 쓸 것이 없고 낸 응답만 보는 활동. 빈 양식을 열면 낼 수 없거나, 고칠 수 있는 활동에서는 낸 응답을 덮어썼다. 시험은 끝난 화면을 스스로 보인다. */
   const nothingLeftToWrite =
-    !!form && canShowSubmitted && !examOf(form) && isResponseQuotaUsed(form, submittedRows.length);
+    !!form && canShowSubmitted && !examOf(form) && isResponseQuotaUsed(form, spentCount);
 
   const readLocalNewData = () => {
     if (!currentUser?._id || !form) return {};
@@ -542,7 +551,7 @@ const AltFormRenderer = ({
   /** 작성을 열 칸: 새 응답을 쓸 수 있거나 쓰던 글이 있으면 새 응답, 아니면 가장 최근 초안 */
   const firstWriteSlot = (rows: TAltSheetRow[]) => {
     const { submittedRows: done, draftRows: drafts } = splitMyRows(rows);
-    const withLocal = hasLocalComposeDraft(currentUser?._id, form?._id) || canCreateAdditionalDraft(form, done.length, drafts.length);
+    const withLocal = hasLocalComposeDraft(currentUser?._id, form?._id) || canCreateAdditionalDraft(form, spentResponseCount(form, done), drafts.length);
     return buildInProgressDraftList(rows, withLocal)[0];
   };
   const startCompose = () => openWriteSlot(firstWriteSlot(myRows));
@@ -568,7 +577,7 @@ const AltFormRenderer = ({
   const switchViewMode = (mode: TFormViewMode) => {
     if (!form) return;
     if (mode === "compose" || mode === "drafts") {
-      if (nothingLeftToWrite) openReview(0); // 쓰는 주소(mode=respond)로 와도 낸 응답을 연다
+      if (canShowSubmitted && form && !examOf(form) && opensSubmittedFirst(form, myRows)) openReview(0); // 쓰는 주소(mode=respond)로 와도 낸 응답을 연다
       else startCompose();
       return;
     }
@@ -681,8 +690,9 @@ const AltFormRenderer = ({
   const requiredTarget = getRequiredResponseCount(form);
   const multipleQuotaReached =
     requiredTarget != null && submittedRows.length >= requiredTarget;
+  /** 낸 것이 있어도 하나 더 낼 수 있다: 여러 번 내는 활동이거나, 낸 것이 반려되었다 */
   const canComposeMultiple =
-    !!form?.settings.allowMultipleResponses &&
+    (!!form?.settings.allowMultipleResponses || (submittedRows.length > 0 && spentCount === 0)) &&
     canSubmit &&
     !multipleQuotaReached;
   const editingDraftRow = !!(myRow && isDraftSheetRow(myRow));
@@ -694,7 +704,7 @@ const AltFormRenderer = ({
       editingDraftRow ||
       canCreateAdditionalDraft(
         form,
-        submittedRows.length,
+        spentCount,
         draftRows.length
       ));
   const canResubmit =
@@ -1211,7 +1221,7 @@ const AltFormRenderer = ({
         );
       } else {
         enterReviewForSubmittedRow(
-          form.settings.allowMultipleResponses ? [row, ...myRows] : [row],
+          [row, ...myRows.filter((r) => r._id !== row._id)],
           row,
           submitData
         );
@@ -3117,6 +3127,8 @@ const AltFormRenderer = ({
             <strong>
               {canEditReviewRow
                 ? t("renderer.banner.canEdit")
+                : canComposeMultiple && isApprovalRejected(reviewLockRow, form?.fields)
+                  ? t("renderer.banner.rejected")
                 : reviewApprovalLocked
                   ? t("renderer.banner.approvalLocked")
                   : t("renderer.banner.locked")}

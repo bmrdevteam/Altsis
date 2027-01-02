@@ -305,6 +305,19 @@ export function isApprovalLocked(
   return false;
 }
 
+/** 결재에서 반려로 끝난 응답인지 */
+export function isApprovalRejected(
+  row: { isDraft?: boolean; data?: Record<string, any> | Map<string, any> | null } | null | undefined,
+  fields: Array<Pick<TAltFormField, "type" | "_id" | "approvalLine">> | undefined
+): boolean {
+  if (!row || row.isDraft) return false;
+  return (fields || []).some(
+    (field) =>
+      field?.type === "approval" &&
+      normalizeApprovalValue(approvalFieldValue(row.data, String(field._id ?? "")), field)?.overallStatus === "rejected"
+  );
+}
+
 export function defaultApprovalLine(): TApprovalLine {
   return {
     steps: [{ order: 0, label: "1차 승인", mode: "pick" }],

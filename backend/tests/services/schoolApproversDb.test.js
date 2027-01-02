@@ -140,3 +140,24 @@ test("고정 단계에 승인자가 없으면 공개하지 못하고 비공개�
   const { _id: user, userId, userName } = people.owner;
   expect((await save({ fields: [field({ user: String(user), userId, userName })], isDraft: false })).status).toBe(200);
 });
+
+test("한 번만 내는 활동이라도 반려되면 새로 낼 수 있고, 반려된 응답은 기록으로 남는다. 결재 중이거나 승인되면 더 내지 못한다", async () => {
+  const made = await makeForm({ approverRange: "school", allowResubmit: true });
+  const act = (row, status) => call(rows.update, people.vice, { params: { _id: row }, body: { data: { [made.field._id]: { status, reason: "날짜를 고쳐 주세요" } } } });
+  const first = String((await submit(made, people.vice)).body.row._id);
+  const draft = () => call(rows.saveDraft, people.kid, { body: { form: String(made.form._id), data: { [made.text._id]: "고쳐 쓰는 중" } } });
+  expect((await draft()).status).toBe(409);
+  expect((await act(first, "rejected")).status).toBe(200);
+
+  expect((await draft()).status).toBe(200);
+  const again = await submit(made, people.vice);
+  expect(again.status).toBe(200);
+  const second = String(again.body.row._id);
+  expect(second).not.toBe(first);
+  const saved = await AltSheetRow(EVAL_ACADEMY).find({ form: made.form._id }).lean();
+  expect(saved.map((row) => [String(row._id), !!row.isDraft, row.data[made.field._id].overallStatus]).sort()).toEqual([[first, false, "rejected"], [second, false, "pending"]].sort());
+
+  expect((await act(second, "approved")).status).toBe(200);
+  expect((await submit(made, people.vice)).status).toBe(403);
+  expect((await draft()).status).toBe(409);
+});

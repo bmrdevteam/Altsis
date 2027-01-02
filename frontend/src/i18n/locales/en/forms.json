@@ -568,6 +568,7 @@
       "submittedAt": "Submitted: {{time}}",
       "canEdit": "You can edit or delete this response.",
       "approvalLocked": "Approval has started, so it cannot be edited or deleted.",
+      "rejected": "This was rejected. Press “Reuse” to fix it and submit a new one.",
       "locked": "Responses cannot be edited."
     },
     "owner": {

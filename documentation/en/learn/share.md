@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-2ebec5868ac54509 -->
+<!-- guide-source-ko: sha256-071ae27731a483d9 -->
 # Boards and activities
 
 Write posts, take sign-ups, give assignments, and approve forms.
@@ -333,7 +333,7 @@ Your form came back. Read the reason, copy what you wrote, and submit a new one.
 
 **Good to know**
 
-- “Reuse” shows only in activities you can submit more than once.
+- “Reuse” does not show in an activity that has closed.
 
 See also: [Approvals](../features/shift.md#approval), [Approvals](../user-guide/approval.md)
 
