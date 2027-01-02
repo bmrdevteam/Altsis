@@ -51,6 +51,8 @@ import {
 import { answerError, respondentFieldsOf, visibleAnswers } from "../services/responseAnswers.js";
 import { requestTimeZone } from "../services/academyTimeZone.js";
 import { freeSeats, isSeatFieldType } from "../services/dupSeats.js";
+import { counterLimitOf } from "../services/formCounterFull.js";
+import { CAPACITY_LOCK, respondentLock, SubmitBusyError, submitLocks } from "../services/submitLocks.js";
 import { keepSlotOpen, preRegResubmit, releaseSlots, responseRowFilter, SLOT_MOVE_ERRORS, slotPickOf } from "../services/preRegSlots.js";
 import {
   submittedSheetRowFilter,
@@ -329,6 +331,7 @@ export const saveDraft = async (req, res) => {
  * @version 1.0.0
  */
 export const create = async (req, res) => {
+  let locks;
   try {
     for (let field of ["form", "data"]) {
       if (!(field in req.body)) {
@@ -380,6 +383,10 @@ export const create = async (req, res) => {
       circulationCandidates,
     };
     const circulationSubmitOptions = { candidates: circulationCandidates };
+
+    // 같은 사람의 신청은 하나씩: 여러 창에서 함께 내도 앞의 응답을 보고 판단한다
+    locks = submitLocks(AltFormDupCounter(req.user.academyId), form._id);
+    await locks.hold(respondentLock(req.user._id));
 
     // 기존 응답: 단건 재제출, 초안 승격, 또는 복수 응답에서 지정한 행 수정
     let existing = null;
@@ -602,18 +609,14 @@ export const create = async (req, res) => {
       }
     }
 
-    // counter 필드 검사
-    for (const field of form.fields) {
-      if (field.type !== "counter") continue;
-      const maxCount = field.validation?.maxCount;
-      if (!maxCount) continue;
-      const currentCount = await AltSheetRow(req.user.academyId).countDocuments({
-        form: form._id,
-        ...responseRowFilter(form),
-      });
-      if (currentCount >= maxCount) {
-        return fail(res, 409, "capacityFull");
-      }
+    // counter 필드 검사: 정원이 있으면 세고 저장할 때까지 다른 신청을 기다리게 한다
+    const capacity = counterLimitOf(form);
+    if (capacity) {
+      const isFull = async () =>
+        (await AltSheetRow(req.user.academyId).countDocuments({ form: form._id, ...responseRowFilter(form) })) >= capacity;
+      if (await isFull()) return fail(res, 409, "capacityFull"); // 이미 찼으면 기다리지 않는다
+      await locks.hold(CAPACITY_LOCK);
+      if (await isFull()) return fail(res, 409, "capacityFull");
     }
 
     // 중복 검사
@@ -882,6 +885,8 @@ export const create = async (req, res) => {
       throw createErr;
     }
 
+    await locks.release(); // 저장했다. 알림을 보내는 동안 다음 신청을 막지 않는다
+
     // 현재 단계 승인자에게 알림
     const approvalNotifEnabled = await isBoardNotificationEnabled(
       req.user.academyId,
@@ -954,11 +959,14 @@ export const create = async (req, res) => {
 
     return res.status(200).send({ row: serializeRowForViewer(row, form, board, req.user, viewer) });
   } catch (err) {
+    if (err instanceof SubmitBusyError) return fail(res, 503, "submitBusy");
     if (err.code === 11000) {
       return fail(res, 409, "alreadyResponded");
     }
     logger.error(err.message);
     return fail(res, 500, "serverError");
+  } finally {
+    await locks?.release();
   }
 };
 
