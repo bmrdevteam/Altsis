@@ -106,3 +106,20 @@ it("한 쪽이면 쪽 넘기기와 정렬을 숨기고, 여러 쪽이면 보인�
   expect(cards()[0]).toHaveTextContent("가람학교");
   expect(screen.getByRole("button", { name: "이름" })).toHaveAttribute("aria-pressed", "true");
 });
+
+it("누를 수 있는 상태는 카드에서도 단추이고, 이름 칸에 할 일이 있으면 카드를 눌러 연다", () => {
+  const apply = jest.fn();
+  const go = jest.fn();
+  draw([
+    { text: "신청", key: "on", type: "status", card: "badge", status: { true: { text: "신청", color: "green", onClick: apply }, false: { text: "마감", color: "red" } } },
+    { text: "이름", key: "name", type: "text", card: "title", onClick: go },
+    { text: "ID", key: "id", type: "text", card: "sub", cardText: (row) => `${row.id} 번` },
+  ]);
+  expect(cards()[0]).toHaveTextContent("narae 번");
+  fireEvent.click(within(cards()[0]).getByRole("button", { name: "신청" }));
+  expect(apply).toHaveBeenCalledWith(expect.objectContaining({ _id: "a" }));
+  expect(go).not.toHaveBeenCalled();
+  expect(within(cards()[1]).queryByRole("button", { name: "마감" })).toBeNull();
+  fireEvent.click(within(cards()[1]).getByRole("button", { name: /가람학교/ }));
+  expect(go).toHaveBeenCalledWith(expect.objectContaining({ _id: "b" }));
+});

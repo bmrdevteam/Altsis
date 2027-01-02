@@ -77,3 +77,11 @@ test("opening the chat list drops people who can no longer see the board", async
   const [room] = await listBoardChatRooms(EVAL_ACADEMY, doc, student);
   expect(room.participants.map((p) => p.userId).sort()).toEqual(["changed", "office", "teacher"]);
 });
+
+test("채팅을 켠 보드를 여럿이 동시에 처음 열어도 오류 없이 방 하나를 함께 쓴다", async () => {
+  await ChatRoom(EVAL_ACADEMY).init(); // 보드마다 전체 채팅 하나라는 색인
+  const opened = board({ teacher: true });
+  const lists = await Promise.all(Array.from({ length: 5 }, () => listBoardChatRooms(EVAL_ACADEMY, opened, oid())));
+  expect(new Set(lists.map(([room]) => String(room._id))).size).toBe(1);
+  expect(await ChatRoom(EVAL_ACADEMY).countDocuments({ board: opened._id })).toBe(1);
+});
