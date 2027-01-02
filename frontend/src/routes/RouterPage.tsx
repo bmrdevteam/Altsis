@@ -60,7 +60,6 @@ import UserSearchResult from "pages/userSearchResult/Index";
 import Sidebar from "../layout/sidebar/Sidebar";
 import Navbar from "layout/navbar/Navbar";
 import { AlterProvider } from "contexts/alterContext";
-import I18nSync from "i18n/I18nSync";
 
 //hooks
 import { useAuth } from "../contexts/authContext";
@@ -99,6 +98,7 @@ import {
   HideOnPublicApp,
   LegacyRedirect,
   SchoolOptional,
+  ScreenLocale,
 } from "./redirects";
 import { OAuthConsent, OpenAlterDraft } from "pages/oauth/aiAppPages";
 
@@ -121,7 +121,7 @@ function RouterPage() {
       <BrowserRouter>
         {/* 언어가 바뀌면 I18nSync 안쪽만 새로 그린다. Alter 제공자는 그 바깥이라 패널의 열림 상태가 남는다. */}
         <AlterProvider>
-        <I18nSync>
+        <ScreenLocale>
         {currentUser && (
           <HideOnPublicApp>
             <Sidebar />
@@ -731,7 +731,7 @@ function RouterPage() {
           </Routes>
           </RouteErrorBoundary>
         </div>
-        </I18nSync>
+        </ScreenLocale>
         </AlterProvider>
       </BrowserRouter>
     </div>

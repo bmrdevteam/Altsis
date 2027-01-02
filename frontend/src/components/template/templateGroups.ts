@@ -25,6 +25,7 @@ export const GROUP_ORDER: readonly TTemplateGroup[] = [
 /** 묶음의 그림(assets/svg의 이름) */
 export const GROUP_ICON: Record<TTemplateGroup, string> = {
   request: "editNote",
+  worksheet: "article",
   lesson: "menuBook",
   record: "write",
   survey: "checklist",

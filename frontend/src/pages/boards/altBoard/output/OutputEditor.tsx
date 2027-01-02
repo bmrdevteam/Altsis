@@ -7,6 +7,7 @@ import type { Editor } from "@tiptap/react";
 import Button from "components/button/Button";
 import Svg from "assets/svg/Svg";
 import { MarkdownEditor } from "components/markdown";
+import { printArea } from "utils/printArea";
 import {
   OutputApproval,
   OutputField,
@@ -17,6 +18,7 @@ import { approvalMarks } from "utils/activityOutput/fill";
 import {
   AUTO_KINDS,
   approvalHtml,
+  isAnswerSheet,
   markKey,
   readMark,
   TAutoKind,
@@ -31,6 +33,7 @@ import {
   markOfMerge,
 } from "utils/activityOutput/merge";
 import { outputLocale } from "utils/activityOutput/locale";
+import { paperTone } from "utils/activityOutput/tone";
 import { tableColumns } from "utils/activityOutput/tables";
 import ActivityOutputView from "./ActivityOutputView";
 import OutputViewSwitch, { TOutputView } from "./OutputViewSwitch";
@@ -81,6 +84,7 @@ const OutputEditor = ({
   /** 자동 만들기로 문서를 통째로 바꾸면 편집기를 새로 연다 */
   const [round, setRound] = useState(0);
   const editorRef = useRef<Editor | null>(null);
+  const paperRef = useRef<HTMLDivElement>(null);
   const fieldsRef = useRef(fields);
   fieldsRef.current = fields;
 
@@ -128,6 +132,8 @@ const OutputEditor = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 노드는 fieldsRef로 지금 문항을 읽는다
     [t],
   );
+
+  const tone = useMemo(() => paperTone(value?.content ?? ""), [value?.content]);
 
   const make = () => {
     if (value && !window.confirm(t("output.remake"))) return;
@@ -261,6 +267,17 @@ const OutputEditor = ({
     <div>
       <div className={`${style.bar} ${style.stickyBar}`}>
         <OutputViewSwitch value={view} onChange={setView} writing />
+        {view === "document" && isAnswerSheet(value.content, fields) && (
+          <Button
+            type="ghost"
+            ariaLabel={t("output.print")}
+            onClick={() =>
+              printArea(paperRef.current?.querySelector<HTMLElement>("[data-output-paper]"), { title })
+            }
+          >
+            <Svg type="print" width="18px" height="18px" />
+          </Button>
+        )}
         <span className={style.push} />
         <Button type="ghost" onClick={make}>
           {t("output.make")}
@@ -270,7 +287,7 @@ const OutputEditor = ({
         </Button>
       </div>
       {view === "document" ? (
-        <div className={style.desk}>
+        <div className={style.desk} ref={paperRef}>
           <ActivityOutputView
             output={value}
             fields={fields}
@@ -279,7 +296,7 @@ const OutputEditor = ({
         </div>
       ) : (
         <div className={`${style.builder} ${paletteHost ? style.alone : ""}`}>
-          <div className={style.canvas}>
+          <div className={style.canvas} style={tone ?? undefined} data-toned={tone ? "" : undefined}>
             <MarkdownEditor
               key={round}
               value={value.content}

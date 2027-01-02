@@ -3,7 +3,7 @@ import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from "i18n/locale";
 import { setVisitorLocale } from "i18n/visitorLocale";
 import style from "./altsis.module.scss";
 
-/** 소개 페이지를 다른 언어로 본다. 로그인한 사람에게는 두지 않는다(설정에서 고른 언어를 따른다) */
+/** 소개 페이지를 다른 언어로 본다. 로그인한 사람의 앱 언어는 바뀌지 않는다 */
 const LocaleSwitch = () => {
   const other = SUPPORTED_LOCALES.find((locale) => locale !== i18n.language) ?? DEFAULT_LOCALE;
   return (

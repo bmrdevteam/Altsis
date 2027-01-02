@@ -36,6 +36,10 @@ export type TScene = {
   content?: () => string;
 };
 
+/** 문서의 갈래에 어울리는 스타일. 창을 열면 이것이 먼저 보이고, 그대로 적용하면 이 스타일이 입혀진다 */
+const SUGGESTED: Record<string, TLookId> = { 안내: "apricot", News: "apricot", 계획: "indigo", 기록: "porcelain", Meetings: "porcelain" };
+const suggestedLook = (category: unknown): TLookId => SUGGESTED[String(category ?? "")] ?? "indigo";
+
 /** 스타일의 작은 그림. 발표 표지와 같은 그림을 쓴다 */
 const ART = Object.fromEntries(LOOK_IDS.map((id) => [id, artSvg(LOOKS[id])])) as Record<TLookId, string>;
 
@@ -104,7 +108,9 @@ export const scenesOf = ({ kind, title, locale, payload }: TShown, school?: stri
       }),
     );
     if (worn) return looks.sort((a, b) => Number(b.key === worn) - Number(a.key === worn));
-    return [{ key: "plain", label: i18n.t("common:template.page.plain"), body: () => <Paper markdown={previewDoc(text, title, null, examples)} /> }, ...looks];
+    const plain: TScene = { key: "plain", label: i18n.t("common:template.page.plain"), body: () => <Paper markdown={previewDoc(text, title, null, examples)} /> };
+    const first = suggestedLook(payload?.category);
+    return [...looks.sort((a, b) => Number(b.key === first) - Number(a.key === first)), plain];
   }
   if (kind === "boardActivity") {
     const settings = templateTraits(kind, payload).map((trait) => ({ key: trait.key, label: traitSettingName(trait), meta: trait.detail }));

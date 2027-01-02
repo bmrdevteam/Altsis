@@ -1215,6 +1215,7 @@
     "categoryLabel": "Category",
     "category": {
       "request": "Requests & approvals",
+      "worksheet": "Worksheets",
       "lesson": "Class activities",
       "record": "Records & reflection",
       "survey": "Surveys & bookings",

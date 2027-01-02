@@ -154,6 +154,7 @@ describe("템플릿으로 저장", () => {
     expect(select.value).toBe("etc");
     expect(Array.from(select.options).map((o) => o.textContent)).toEqual([
       "신청·결재",
+      "활동지",
       "수업 활동",
       "기록·성찰",
       "조사·예약",

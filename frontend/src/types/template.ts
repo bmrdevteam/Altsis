@@ -35,10 +35,11 @@ export type TBoardPicks = { activities?: string[]; posts?: string[] };
 
 /**
  * 분류(#2813): 템플릿 고르기 창의 묶음. 보드 활동 템플릿만 갖는다(서버 constants/templates.js의 TEMPLATE_CATEGORIES).
- * request: 신청·결재 · lesson: 수업 활동 · record: 기록·성찰 · survey: 조사·예약 · etc: 기타
+ * request: 신청·결재 · worksheet: 활동지 · lesson: 수업 활동 · record: 기록·성찰 · survey: 조사·예약 · etc: 기타
  */
 export const TEMPLATE_CATEGORIES = [
   "request",
+  "worksheet",
   "lesson",
   "record",
   "survey",
