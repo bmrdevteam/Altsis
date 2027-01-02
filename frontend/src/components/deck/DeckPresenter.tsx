@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { Deck } from "./deckBundle";
@@ -49,10 +49,14 @@ type Props = {
   onTurn: (step: number) => void;
   onKey: (event: KeyboardEvent) => void;
   onClose: () => void;
+  /** 머리줄의 녹화 단추 */
+  tools?: ReactNode;
+  /** 위에 띄우는 창 */
+  layer?: ReactNode;
 };
 
 /** 발표자만 보는 창: 지금 쪽과 다음 쪽, 메모, 지난 시간 */
-const DeckPresenter = ({ to: { view: to, styling }, engine, deck, page, onTurn, onKey, onClose }: Props) => {
+const DeckPresenter = ({ to: { view: to, styling }, engine, deck, page, onTurn, onKey, onClose, tools, layer }: Props) => {
   const { t } = useTranslation("editor");
   const { DeckThumb } = engine;
   const [since] = useState(() => Date.now());
@@ -100,6 +104,7 @@ const DeckPresenter = ({ to: { view: to, styling }, engine, deck, page, onTurn, 
         <span>
           {page + 1} / {slides.length}
         </span>
+        {tools}
         <button type="button" disabled={page === 0} onClick={() => onTurn(-1)}>
           {t("slides.back")}
         </button>
@@ -112,6 +117,7 @@ const DeckPresenter = ({ to: { view: to, styling }, engine, deck, page, onTurn, 
         {next ? <DeckThumb slide={next} width={Math.round(room * (1 - NOW_PART))} /> : <p>{t("slides.last")}</p>}
       </div>
       <p className={style.notes}>{deck.facts(page).notes}</p>
+      {layer}
     </div>,
     to.document.body,
   );

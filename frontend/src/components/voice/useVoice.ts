@@ -1,5 +1,6 @@
 /** 말로 쓰기 한 자리: 받기 → 듣기 → 멈춤 → 마침. 들은 말은 부르는 쪽이 제 글에 넣는다. */
 import { useCallback, useEffect, useRef, useState } from "react";
+import useAwake from "hooks/useAwake";
 import { makeContext, openMicrophone, TMicrophone } from "./microphone";
 import { isVoiceKept } from "./voiceLib";
 import { beginTurn, loadVoice, TVoiceError } from "./voiceWorker";
@@ -14,8 +15,6 @@ export type TVoicePhase =
   /** 마친 뒤 남은 말을 듣는다 */
   | "ending"
   | "done";
-
-type TLock = { release: () => Promise<void> };
 
 type Listener = {
   /** 다 들은 말 */
@@ -183,31 +182,12 @@ const useVoice = (listener: Listener) => {
     go("idle");
   }, [closeMic, go, show]);
 
+  // 듣는 동안 휴대폰 화면이 꺼지면 마이크도 꺼진다
+  useAwake(phase === "live");
   useEffect(() => {
     if (phase !== "live") return undefined;
     const timer = setInterval(() => setSeconds((was) => was + 1), 1000);
-    // 듣는 동안 휴대폰 화면이 꺼지면 마이크도 꺼진다
-    let lock: TLock | null = null;
-    let live = true;
-    const { wakeLock } = navigator as unknown as { wakeLock?: { request: (type: "screen") => Promise<TLock> } };
-    const hold = () => {
-      if (document.visibilityState !== "visible") return;
-      wakeLock?.request("screen").then(
-        (made) => {
-          if (live) lock = made;
-          else void made.release();
-        },
-        () => {},
-      );
-    };
-    hold();
-    document.addEventListener("visibilitychange", hold);
-    return () => {
-      live = false;
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", hold);
-      void lock?.release().catch(() => {});
-    };
+    return () => clearInterval(timer);
   }, [phase]);
 
   useEffect(() => {
