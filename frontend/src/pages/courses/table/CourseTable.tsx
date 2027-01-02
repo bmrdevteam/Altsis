@@ -7,6 +7,7 @@ import { useAuth } from "contexts/authContext";
 
 import { defaultHeaderList } from "./defaultHeaderList";
 import { structureCourseRows } from "./structureCourseRows";
+import { toCourseCard } from "./courseCard";
 
 import ViewPopup from "../view/ViewPopup";
 import StatusPopup from "../view/StatusPopup";
@@ -167,43 +168,28 @@ const CourseTable = (props: Props) => {
           notConfirmed: {
             text: i18n.t("courses:c.notConfirmed"),
             color: "red",
-            onClick: (e) => {
-              if (props.isMentor) {
-                SyllabusAPI.UConfirmSyllabus({ params: { _id: e._id } })
-                  .then(() => {
-                    alert(i18n.t("courses:c.done"));
-                    invalidateTodos();
-                    if (props.setIsLoading) {
-                      props.setIsLoading(true);
-                    }
-                  })
-                  .catch((err) => {
-                    ALERT_ERROR(err);
-                  });
-              }
+            onClick: !props.isMentor ? undefined : (e) => {
+              SyllabusAPI.UConfirmSyllabus({ params: { _id: e._id } })
+                .then(() => {
+                  alert(i18n.t("courses:c.done"));
+                  invalidateTodos();
+                  props.setIsLoading?.(true);
+                })
+                .catch(ALERT_ERROR);
             },
           },
           fullyConfirmed: {
             text: i18n.t("courses:c.confirmed"),
             color: "green",
-            onClick: (e) => {
-              if (props.isMentor) {
-                if (e.count !== 0)
-                  alert(i18n.t("courses:c.cantCancelConfirm"));
-                else {
-                  SyllabusAPI.UCancleConfirmSyllabus({ params: { _id: e._id } })
-                    .then(() => {
-                      alert(i18n.t("courses:c.done"));
-                      invalidateTodos();
-                      if (props.setIsLoading) {
-                        props.setIsLoading(true);
-                      }
-                    })
-                    .catch((err) => {
-                      ALERT_ERROR(err);
-                    });
-                }
-              }
+            onClick: !props.isMentor ? undefined : (e) => {
+              if (e.count !== 0) return alert(i18n.t("courses:c.cantCancelConfirm"));
+              SyllabusAPI.UCancleConfirmSyllabus({ params: { _id: e._id } })
+                .then(() => {
+                  alert(i18n.t("courses:c.done"));
+                  invalidateTodos();
+                  props.setIsLoading?.(true);
+                })
+                .catch(ALERT_ERROR);
             },
           },
           semiConfirmed: {
@@ -309,7 +295,7 @@ const CourseTable = (props: Props) => {
       return props.visibleKeys.has(h.key);
     });
 
-    setHeaderList([...(props.preHeaderList ?? []), ...dataHeaders]);
+    setHeaderList([...(props.preHeaderList ?? []), ...dataHeaders].map(toCourseCard));
 
     return () => {};
   }, [
