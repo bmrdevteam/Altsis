@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-9c7627578cdc95f5 -->
+<!-- guide-source-ko: sha256-d98034077993efee -->
 # Approval lines and circulation
 
 Add an approval question to a board activity, and absence notes and field trip requests are approved in the order you set. This document covers who approves and who only reads, and how to build and change an approval line. To submit documents and approve them, see [Approvals](../user-guide/approval.md).
@@ -51,7 +51,7 @@ Turn one row of your table into one activity. In **Boards › Activities › Sta
 | ① | Question type | Choose “Approval”. |
 | ② | Step name | Change “Approval step 1” to something like “Homeroom check”. This name shows in notifications and to-dos. |
 | ③ | Chosen at submission, or Fixed | Decide whether the submitter or the form chooses the approver. |
-| ④ | Chosen person | With “Fixed”, always find and add someone. If it is empty, nobody can submit. |
+| ④ | Chosen person | With “Fixed”, always find and add someone. If it is empty, you cannot publish the activity. |
 | ⑤ | Add approval step | Adds one more step below. |
 | ⑥ | Required | Turn it on so that nobody can submit without an approver. |
 

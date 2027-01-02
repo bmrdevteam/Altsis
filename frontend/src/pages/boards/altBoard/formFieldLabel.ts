@@ -1,5 +1,5 @@
 import i18n from "i18n";
-import { TAltFormFieldType } from "types/altForm";
+import { TAltFormField, TAltFormFieldType } from "types/altForm";
 
 /** 항목 유형의 이름(단답형·객관식…). 화면 언어를 따른다. 모르는 유형은 빈 글. */
 export const fieldTypeLabel = (type?: string): string => {
@@ -27,6 +27,17 @@ export const nextFieldLabel = (
   type: TAltFormFieldType,
   existingLabels: string[]
 ): string => nextLabelFrom(fieldTypeLabel(type), existingLabels);
+
+/** 종류를 바꿀 때의 이름. 손대지 않은 기본 이름이면 새 종류의 기본 이름으로 따라가고, 직접 쓴 이름은 둔다. */
+export const labelAfterTypeChange = (
+  field: Pick<TAltFormField, "type" | "label">,
+  nextType: TAltFormFieldType,
+  otherLabels: string[]
+): string => {
+  const label = String(field.label || "").trim();
+  const untouched = !label || label.replace(/ \d+$/, "") === fieldTypeLabel(field.type);
+  return untouched ? nextFieldLabel(nextType, otherLabels) : field.label;
+};
 
 export const nextCanvasLabel = (existingLabels: string[]): string =>
   nextLabelFrom(canvasFieldLabel(), existingLabels);
