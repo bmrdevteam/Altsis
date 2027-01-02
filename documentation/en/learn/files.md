@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-49e6a70d8ba9ddb6 -->
+<!-- guide-source-ko: sha256-401678797024f0b4 -->
 # Docs, drive, and chat
 
 Write documents, collect files, and talk with the people on your board.
@@ -92,6 +92,7 @@ Make your slides, and write what you will say in the notes.
 
 - Notes are saved in the file, so anyone who gets the file can read them.
 - Open “Presenter view” to see the next slide and your notes in a new window.
+- Press “Record” to keep your slides and voice as a video.
 
 See also: [Docs, sheets, slides, Hangul, and web pages](../features/shift.md#docs), [Writing posts and documents](../user-guide/writing.md)
 
