@@ -2,6 +2,15 @@
   {
     "kind": "boardActivity",
     "locale": "en",
+    "title": "AI Tools Permission",
+    "prints": [
+      "ce6aa915ccaf21a7",
+      "c35a32fc7f04b86b"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "en",
     "title": "Absence Note",
     "prints": [
       "cb2d8a03cf28fde1",
@@ -363,7 +372,17 @@
       "418831d79b621458",
       "a0278318f12aa78f",
       "37ee07cf7dbb128e",
-      "01bab77a4a65a6ef"
+      "01bab77a4a65a6ef",
+      "79d55cf393a4fcd8",
+      "636bc8494eac7cca"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "건강 정보와 응급 처치 동의서",
+    "prints": [
+      "0b5bff86f6f5ec8e"
     ]
   },
   {
@@ -664,6 +683,14 @@
   {
     "kind": "boardActivity",
     "locale": "ko",
+    "title": "사진·영상 촬영과 사용 동의서",
+    "prints": [
+      "a669deb61d5bf1c3"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
     "title": "상담 기록",
     "prints": [
       "ef628125e034ad3f",
@@ -679,6 +706,15 @@
     "title": "상담 예약",
     "prints": [
       "56b31df298b76c1f"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "상담·심리검사 동의서",
+    "prints": [
+      "af06894534a6c460",
+      "4d71c89ecf0c5634"
     ]
   },
   {
@@ -707,10 +743,30 @@
   {
     "kind": "boardActivity",
     "locale": "ko",
+    "title": "생성형 AI 활용 동의서",
+    "prints": [
+      "0073b2360cc5d308",
+      "4fe8c48551a75e6c",
+      "686a8bf6a8d72bd3"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
     "title": "수업 나눔 기록",
     "prints": [
       "83adaab0cbe1bb12",
       "7460ef01f4dd23a5"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "스마트기기 대여 동의서",
+    "prints": [
+      "b6ac22a0356ef2e1",
+      "d36cad101f34738e",
+      "6f4606ff58a2bb12"
     ]
   },
   {
@@ -761,6 +817,15 @@
   {
     "kind": "boardActivity",
     "locale": "ko",
+    "title": "연구 참여 동의서",
+    "prints": [
+      "993e99231210d989",
+      "f64434c41e28ed36"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
     "title": "예산 요구서",
     "prints": [
       "aedb3a54e73faae2",
@@ -769,6 +834,14 @@
       "c51846fa2d9f9e77",
       "3f8dee981707d9c5",
       "4b6bdabe12ab37fc"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "온라인 학습 서비스 이용 동의서",
+    "prints": [
+      "250b97c32d189df8"
     ]
   },
   {
@@ -1105,6 +1178,14 @@
   {
     "kind": "boardActivity",
     "locale": "ko",
+    "title": "학생 작품 활용 동의서",
+    "prints": [
+      "0b3c3a138d548916"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
     "title": "학적 변동 신청",
     "prints": [
       "288b5ffae098f07b",
@@ -1315,7 +1396,10 @@
       "c421e363e3fd1c92",
       "99fc72a3d7928b6a",
       "f0345270cc5b0029",
-      "c720951a68ed0703"
+      "c720951a68ed0703",
+      "2499d93f070bde97",
+      "37d5571bd63a9d29",
+      "6940d7fca3247903"
     ]
   },
   {
@@ -1399,6 +1483,17 @@
     "prints": [
       "d109d713fe5bd134",
       "1f1333b50c697022"
+    ]
+  },
+  {
+    "kind": "board",
+    "locale": "ko",
+    "title": "동의서 보드",
+    "prints": [
+      "06b7f1a4ae2c1af7",
+      "9ef83750ff496b38",
+      "321472d1335f25e2",
+      "a0aa4a43c9e42205"
     ]
   },
   {
@@ -1502,7 +1597,9 @@
       "36799082c28e7b5c",
       "917cd85263046647",
       "0db2752595741b44",
-      "a8caf7d6914072a2"
+      "a8caf7d6914072a2",
+      "195cd915ace78358",
+      "81528728393531cb"
     ]
   },
   {

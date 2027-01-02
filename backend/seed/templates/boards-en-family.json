@@ -491,6 +491,114 @@
         "kind": "form"
       },
       {
+        "title": "AI Tools Permission",
+        "description": "Tells families which AI tools a class uses and asks for permission.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "Student",
+            "type": "userSelect",
+            "required": true,
+            "validation": {
+              "people": "student"
+            },
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "Tools we use",
+            "type": "content",
+            "required": false,
+            "content": "| Tool | Used for | Age requirement | Information collected |\n| --- | --- | --- | --- |\n| (Tool name) | (Class and task) | (From the terms of use) | Name, school email, prompts and responses |",
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "Class rules",
+            "type": "content",
+            "required": false,
+            "content": "- Use AI only when the teacher says it is allowed.\n- Never enter names, photos, grades or health information.\n- Check AI answers against another source.\n- Say which tool was used and how.",
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "We have read the class rules together",
+            "type": "checkbox",
+            "required": true,
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "Use of AI tools in class",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "I give permission",
+              "I do not give permission"
+            ],
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "A student account for the tools listed",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "I give permission",
+              "I do not give permission"
+            ],
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "If you say no",
+            "type": "content",
+            "required": false,
+            "content": "Your choice does not affect grades. Students without permission get another activity with the same goal. You can change your mind at any time.",
+            "order": 6
+          },
+          {
+            "_id": "f8",
+            "label": "Questions for the teacher",
+            "type": "textarea",
+            "required": false,
+            "order": 7
+          },
+          {
+            "_id": "f9",
+            "label": "Student signature",
+            "type": "signature",
+            "required": true,
+            "order": 8
+          },
+          {
+            "_id": "f10",
+            "label": "Parent or guardian name",
+            "type": "text",
+            "required": true,
+            "order": 9
+          },
+          {
+            "_id": "f11",
+            "label": "Parent or guardian signature",
+            "type": "signature",
+            "required": true,
+            "order": 10
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "output": {
+          "content": "<table><tbody><tr><td style=\"background-color: #2273b9; vertical-align: middle; border-width: 1px; border-style: solid; border-color: #2273b9; padding: 18px\"><p><span style=\"color: #ffe08a; font-size: 13px\"><strong>Learning with AI</strong></span></p><h1><span style=\"color: #ffffff; font-size: 29px\"><strong>AI Tools Permission</strong></span></h1></td><td colwidth=\"170\" style=\"background-color: #2273b9; vertical-align: middle; border-width: 1px; border-style: solid; border-color: #2273b9; padding: 4px\"><img src=\"/paper-art/robot.svg\" alt=\"\" width=\"150\" data-align=\"center\"></td></tr></tbody></table>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #e8f2fb; border-width: 1px; border-style: solid; border-color: #a9cbe6\"><p><span style=\"color: #1d5f9b\">School</span></p></th><td colwidth=\"228\"><p><span data-output=\"school\">School name</span></p></td><th colwidth=\"100\" style=\"background-color: #e8f2fb; border-width: 1px; border-style: solid; border-color: #a9cbe6\"><p><span style=\"color: #1d5f9b\">Date</span></p></th><td colwidth=\"228\"><p><span data-output=\"submittedAt\">Date submitted</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #e8f2fb; border-width: 1px; border-style: solid; border-color: #a9cbe6\"><p><span style=\"color: #1d5f9b\">Student</span></p></th><td colwidth=\"228\"><p><span data-output=\"field:f1\">Student</span></p></td><th colwidth=\"100\" style=\"background-color: #e8f2fb; border-width: 1px; border-style: solid; border-color: #a9cbe6\"><p><span style=\"color: #1d5f9b\">Grade</span></p></th><td colwidth=\"228\"><p><span data-output=\"class:f1\">Student grade</span></p></td></tr></tbody></table>\n\n### Tools we use\n\n<span data-output=\"field:f2\">Tools we use</span>\n\n### Class rules\n\n<span data-output=\"field:f3\">Class rules</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #e8f2fb; border-width: 1px; border-style: solid; border-color: #a9cbe6\"><p><span style=\"color: #1d5f9b\">Read</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f4\">We have read the class rules together</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #e8f2fb; border-width: 1px; border-style: solid; border-color: #a9cbe6\"><p><span style=\"color: #1d5f9b\">AI in class</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f5\">Use of AI tools in class</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #e8f2fb; border-width: 1px; border-style: solid; border-color: #a9cbe6\"><p><span style=\"color: #1d5f9b\">Account</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f6\">A student account for the tools listed</span></p></td></tr></tbody></table>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #e8f2fb; border-width: 1px; border-style: solid; border-color: #a9cbe6\"><p><span style=\"color: #1d5f9b\">Questions</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f8\">Questions for the teacher</span></p></td></tr></tbody></table>\n\n<p style=\"text-align: left\"><span data-output=\"field:f7\">If you say no</span></p>\n\n<p></p>\n\n<p style=\"text-align: right\">Student: <span data-output=\"field:f9\">Student signature</span></p>\n\n<p style=\"text-align: right\">Parent or guardian: <span data-output=\"field:f10\">Parent or guardian name</span> <span data-output=\"field:f11\">Parent or guardian signature</span></p>"
+        },
+        "settings": {
+          "allowResubmit": true,
+          "requiredMode": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      },
+      {
         "title": "Medication Authorization",
         "description": "Families give the name, dose and time of medicine taken at school.",
         "fields": [

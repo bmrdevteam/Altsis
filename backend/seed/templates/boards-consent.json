@@ -1,0 +1,1147 @@
+{
+  "format": "altsis-template",
+  "kind": "board",
+  "locale": "ko",
+  "version": 1,
+  "title": "동의서 보드",
+  "description": "개인정보, AI 활용, 사진, 온라인 서비스, 작품, 건강, 기기, 상담, 연구 동의를 학기 초에 한곳에서 받는 보드",
+  "payload": {
+    "name": "동의서 보드",
+    "description": "개인정보, AI 활용, 사진, 온라인 서비스, 작품, 건강, 기기, 상담, 연구 동의를 학기 초에 한곳에서 받는 보드",
+    "boardType": "user",
+    "boardMode": "alt",
+    "contentViewMode": "table",
+    "chatEnabled": true,
+    "members": {
+      "groups": {
+        "manager": false,
+        "teacher": false,
+        "student": false,
+        "parent": false
+      }
+    },
+    "writers": {
+      "groups": {
+        "manager": false,
+        "teacher": false,
+        "student": false,
+        "parent": false
+      }
+    },
+    "coverColor": "#8b5cf6",
+    "chatIcon": "article",
+    "activities": [
+      {
+        "title": "개인정보 수집·이용 동의서",
+        "description": "학기 초에 필수, 건강 정보, 제3자 제공을 나누어 보호자의 동의를 받습니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "학생",
+            "type": "userSelect",
+            "required": true,
+            "validation": {
+              "people": "student"
+            },
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "필수 항목",
+            "type": "content",
+            "required": false,
+            "content": "| 목적 | 항목 | 보유 기간 |\n| --- | --- | --- |\n| 학적과 출결 관리 | 이름, 생년월일, 주소, 연락처 | 법령이 정한 기간 |\n| 비상 연락 | 보호자 이름, 관계, 연락처 | 학년이 끝날 때까지 |\n\n동의하지 않을 수 있습니다. 동의하지 않으면 학적 관리와 비상 연락이 어렵습니다.",
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "필수 항목 동의",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "동의합니다",
+              "동의하지 않습니다"
+            ],
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "건강 정보",
+            "type": "content",
+            "required": false,
+            "content": "| 목적 | 항목 | 보유 기간 |\n| --- | --- | --- |\n| 응급 대처와 급식 | 알레르기, 앓는 병, 먹는 약 | 학년이 끝날 때까지 |\n\n건강 정보는 민감정보라 따로 동의를 받습니다. 동의하지 않아도 불이익이 없지만, 급할 때 알맞게 돕기 어렵습니다.",
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "건강 정보 동의",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "동의합니다",
+              "동의하지 않습니다"
+            ],
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "제3자 제공",
+            "type": "content",
+            "required": false,
+            "content": "| 받는 곳 | 목적 | 항목 | 보유 기간 |\n| --- | --- | --- | --- |\n| (보험사 이름) | 체험학습 단체 보험 | 이름, 생년월일 | 보험이 끝날 때까지 |\n\n동의하지 않을 수 있습니다. 동의하지 않으면 단체 보험에 들 수 없습니다.",
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "제3자 제공 동의",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "동의합니다",
+              "동의하지 않습니다"
+            ],
+            "order": 6
+          },
+          {
+            "_id": "f8",
+            "label": "학생 서명",
+            "type": "signature",
+            "required": true,
+            "order": 7
+          },
+          {
+            "_id": "f9",
+            "label": "보호자 성명",
+            "type": "text",
+            "required": true,
+            "order": 8
+          },
+          {
+            "_id": "f10",
+            "label": "보호자 서명",
+            "type": "signature",
+            "required": true,
+            "order": 9
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "output": {
+          "content": "<table><tbody><tr><td style=\"background-color: #5443ab; vertical-align: middle; border-width: 1px; border-style: solid; border-color: #5443ab; padding: 18px\"><p><span style=\"color: #ffd98c; font-size: 13px\"><strong>학기 초 동의</strong></span></p><h1><span style=\"color: #ffffff; font-size: 29px\"><strong>개인정보 수집·이용 동의서</strong></span></h1></td><td colwidth=\"170\" style=\"background-color: #5443ab; vertical-align: middle; border-width: 1px; border-style: solid; border-color: #5443ab; padding: 4px\"><img src=\"/paper-art/lock.svg\" alt=\"\" width=\"150\" data-align=\"center\"></td></tr></tbody></table>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f0eefb; border-width: 1px; border-style: solid; border-color: #c2bae8\"><p><span style=\"color: #4b3a9c\">학생</span></p></th><td colwidth=\"228\"><p><span data-output=\"field:f1\">학생</span></p></td><th colwidth=\"100\" style=\"background-color: #f0eefb; border-width: 1px; border-style: solid; border-color: #c2bae8\"><p><span style=\"color: #4b3a9c\">학년·반</span></p></th><td colwidth=\"228\"><p><span data-output=\"class:f1\">학생 학년·반</span></p></td></tr></tbody></table>\n\n### 필수 항목\n\n<span data-output=\"field:f2\">필수 항목</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f0eefb; border-width: 1px; border-style: solid; border-color: #c2bae8\"><p><span style=\"color: #4b3a9c\">동의</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f3\">필수 항목 동의</span></p></td></tr></tbody></table>\n\n### 건강 정보\n\n<span data-output=\"field:f4\">건강 정보</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f0eefb; border-width: 1px; border-style: solid; border-color: #c2bae8\"><p><span style=\"color: #4b3a9c\">동의</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f5\">건강 정보 동의</span></p></td></tr></tbody></table>\n\n### 제3자 제공\n\n<span data-output=\"field:f6\">제3자 제공</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f0eefb; border-width: 1px; border-style: solid; border-color: #c2bae8\"><p><span style=\"color: #4b3a9c\">동의</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f7\">제3자 제공 동의</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">학생 <span data-output=\"field:f1\">학생</span> <span data-output=\"field:f8\">학생 서명</span>     보호자 <span data-output=\"field:f9\">보호자 성명</span> <span data-output=\"field:f10\">보호자 서명</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+        },
+        "settings": {
+          "allowResubmit": true,
+          "requiredMode": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      },
+      {
+        "title": "생성형 AI 활용 동의서",
+        "description": "수업에 쓰는 AI 서비스와 지킬 약속을 알리고 학생과 보호자의 동의를 받습니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "학생",
+            "type": "userSelect",
+            "required": true,
+            "validation": {
+              "people": "student"
+            },
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "쓰는 서비스",
+            "type": "content",
+            "required": false,
+            "content": "| 서비스 | 쓰는 수업과 하는 일 | 쓸 수 있는 나이 |\n| --- | --- | --- |\n| (서비스 이름) | (과목, 자료 찾기와 글 다듬기) | (약관의 나이 기준) |",
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "함께 지킬 약속",
+            "type": "content",
+            "required": false,
+            "content": "- 선생님이 정한 수업과 과제에서만 씁니다.\n- 이름, 학번, 사진, 성적, 상담 내용을 질문에 넣지 않습니다.\n- AI의 답은 틀리거나 치우칠 수 있어 다른 자료로 확인합니다.\n- 과제에 쓴 도구와 방법, 내가 고친 것을 밝힙니다.",
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "약속을 함께 읽었습니다",
+            "type": "checkbox",
+            "required": true,
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "AI를 쓰는 수업 참여",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "동의합니다",
+              "동의하지 않습니다"
+            ],
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "개인정보 수집·이용",
+            "type": "content",
+            "required": false,
+            "content": "| 목적 | 항목 | 보유 기간 |\n| --- | --- | --- |\n| 계정 만들기와 수업 활용 | 이름, 학교 이메일, 쓴 질문과 받은 답 | 학년이 끝날 때까지 |",
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "개인정보 수집·이용 동의",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "동의합니다",
+              "동의하지 않습니다"
+            ],
+            "order": 6
+          },
+          {
+            "_id": "f8",
+            "label": "개인정보 국외 이전",
+            "type": "content",
+            "required": false,
+            "content": "| 받는 곳과 연락처 | 나라 | 항목 | 시기와 방법 | 목적과 보유 기간 |\n| --- | --- | --- | --- | --- |\n| (회사, 이메일) | (나라) | 이름, 이메일, 질문과 답 | 쓸 때마다 인터넷으로 | 서비스 제공, 학년이 끝날 때까지 |",
+            "order": 7
+          },
+          {
+            "_id": "f9",
+            "label": "개인정보 국외 이전 동의",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "동의합니다",
+              "동의하지 않습니다"
+            ],
+            "order": 8
+          },
+          {
+            "_id": "f10",
+            "label": "동의하지 않으면",
+            "type": "content",
+            "required": false,
+            "content": "동의하지 않으면 AI 없이 같은 목표를 배우며 불이익이 없습니다. 동의는 언제든 거둘 수 있습니다.",
+            "order": 9
+          },
+          {
+            "_id": "f11",
+            "label": "학생 서명",
+            "type": "signature",
+            "required": true,
+            "order": 10
+          },
+          {
+            "_id": "f12",
+            "label": "보호자 성명",
+            "type": "text",
+            "required": true,
+            "order": 11
+          },
+          {
+            "_id": "f13",
+            "label": "보호자 서명",
+            "type": "signature",
+            "required": true,
+            "order": 12
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "output": {
+          "content": "<table><tbody><tr><td style=\"background-color: #2273b9; vertical-align: middle; border-width: 1px; border-style: solid; border-color: #2273b9; padding: 18px\"><p><span style=\"color: #ffe08a; font-size: 13px\"><strong>인공지능과 함께 배우기</strong></span></p><h1><span style=\"color: #ffffff; font-size: 29px\"><strong>생성형 AI 활용 동의서</strong></span></h1></td><td colwidth=\"170\" style=\"background-color: #2273b9; vertical-align: middle; border-width: 1px; border-style: solid; border-color: #2273b9; padding: 4px\"><img src=\"/paper-art/robot.svg\" alt=\"\" width=\"150\" data-align=\"center\"></td></tr></tbody></table>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #e8f2fb; border-width: 1px; border-style: solid; border-color: #a9cbe6\"><p><span style=\"color: #1d5f9b\">학생</span></p></th><td colwidth=\"228\"><p><span data-output=\"field:f1\">학생</span></p></td><th colwidth=\"100\" style=\"background-color: #e8f2fb; border-width: 1px; border-style: solid; border-color: #a9cbe6\"><p><span style=\"color: #1d5f9b\">학년·반</span></p></th><td colwidth=\"228\"><p><span data-output=\"class:f1\">학생 학년·반</span></p></td></tr></tbody></table>\n\n<span data-output=\"field:f2\">쓰는 서비스</span>\n\n### 함께 지킬 약속\n\n<span data-output=\"field:f3\">함께 지킬 약속</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #e8f2fb; border-width: 1px; border-style: solid; border-color: #a9cbe6\"><p><span style=\"color: #1d5f9b\">함께 읽음</span></p></th><td colwidth=\"228\"><p><span data-output=\"field:f4\">약속을 함께 읽었습니다</span></p></td><th colwidth=\"100\" style=\"background-color: #e8f2fb; border-width: 1px; border-style: solid; border-color: #a9cbe6\"><p><span style=\"color: #1d5f9b\">수업 참여</span></p></th><td colwidth=\"228\"><p><span data-output=\"boxes:f5\">AI를 쓰는 수업 참여</span></p></td></tr></tbody></table>\n\n### 개인정보 수집·이용\n\n<span data-output=\"field:f6\">개인정보 수집·이용</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #e8f2fb; border-width: 1px; border-style: solid; border-color: #a9cbe6\"><p><span style=\"color: #1d5f9b\">동의</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f7\">개인정보 수집·이용 동의</span></p></td></tr></tbody></table>\n\n### 개인정보 국외 이전\n\n<span data-output=\"field:f8\">개인정보 국외 이전</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #e8f2fb; border-width: 1px; border-style: solid; border-color: #a9cbe6\"><p><span style=\"color: #1d5f9b\">동의</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f9\">개인정보 국외 이전 동의</span></p></td></tr></tbody></table>\n\n<p style=\"text-align: left\"><span data-output=\"field:f10\">동의하지 않으면</span></p>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">학생 <span data-output=\"field:f1\">학생</span> <span data-output=\"field:f11\">학생 서명</span>     보호자 <span data-output=\"field:f12\">보호자 성명</span> <span data-output=\"field:f13\">보호자 서명</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+        },
+        "settings": {
+          "allowResubmit": true,
+          "requiredMode": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      },
+      {
+        "title": "사진·영상 촬영과 사용 동의서",
+        "description": "학교 활동 사진을 어디까지 써도 되는지 쓰는 곳마다 따로 묻습니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "학생",
+            "type": "userSelect",
+            "required": true,
+            "validation": {
+              "people": "student"
+            },
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "알려 드립니다",
+            "type": "content",
+            "required": false,
+            "content": "| 목적 | 항목 | 보유 기간 |\n| --- | --- | --- |\n| 학교 활동의 기록과 소개 | 얼굴이 나온 사진과 영상 | 졸업할 때까지 |",
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "학급 안에서 나누기",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "동의합니다",
+              "동의하지 않습니다"
+            ],
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "학교 누리집과 소식지",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "동의합니다",
+              "동의하지 않습니다"
+            ],
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "학교 SNS",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "동의합니다",
+              "동의하지 않습니다"
+            ],
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "홍보 책자와 영상",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "동의합니다",
+              "동의하지 않습니다"
+            ],
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "졸업앨범",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "동의합니다",
+              "동의하지 않습니다"
+            ],
+            "order": 6
+          },
+          {
+            "_id": "f8",
+            "label": "학교가 지킬 것",
+            "type": "content",
+            "required": false,
+            "content": "- 이름과 연락처가 함께 드러나지 않게 합니다.\n- 합성하거나 AI 학습 자료로 넘기지 않습니다.\n- 내려 달라고 하면 바로 내립니다. 이미 인쇄한 것은 거두기 어렵습니다.",
+            "order": 7
+          },
+          {
+            "_id": "f9",
+            "label": "동의하지 않으면",
+            "type": "content",
+            "required": false,
+            "content": "동의하지 않아도 불이익이 없고, 동의한 뒤에도 언제든 거둘 수 있습니다.",
+            "order": 8
+          },
+          {
+            "_id": "f10",
+            "label": "학생 서명",
+            "type": "signature",
+            "required": true,
+            "order": 9
+          },
+          {
+            "_id": "f11",
+            "label": "보호자 성명",
+            "type": "text",
+            "required": true,
+            "order": 10
+          },
+          {
+            "_id": "f12",
+            "label": "보호자 서명",
+            "type": "signature",
+            "required": true,
+            "order": 11
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "output": {
+          "content": "<table><tbody><tr><td style=\"background-color: #c2561a; vertical-align: middle; border-width: 1px; border-style: solid; border-color: #c2561a; padding: 18px\"><p><span style=\"color: #ffeab0; font-size: 13px\"><strong>학교의 기록</strong></span></p><h1><span style=\"color: #ffffff; font-size: 29px\"><strong>사진·영상 촬영과 사용 동의서</strong></span></h1></td><td colwidth=\"170\" style=\"background-color: #c2561a; vertical-align: middle; border-width: 1px; border-style: solid; border-color: #c2561a; padding: 4px\"><img src=\"/paper-art/camera.svg\" alt=\"\" width=\"150\" data-align=\"center\"></td></tr></tbody></table>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #fef1e6; border-width: 1px; border-style: solid; border-color: #efc3a0\"><p><span style=\"color: #a8450f\">학생</span></p></th><td colwidth=\"228\"><p><span data-output=\"field:f1\">학생</span></p></td><th colwidth=\"100\" style=\"background-color: #fef1e6; border-width: 1px; border-style: solid; border-color: #efc3a0\"><p><span style=\"color: #a8450f\">학년·반</span></p></th><td colwidth=\"228\"><p><span data-output=\"class:f1\">학생 학년·반</span></p></td></tr></tbody></table>\n\n### 알려 드립니다\n\n<span data-output=\"field:f2\">알려 드립니다</span>\n\n### 쓰는 곳\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #fef1e6; border-width: 1px; border-style: solid; border-color: #efc3a0\"><p><span style=\"color: #a8450f\">학급 안</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f3\">학급 안에서 나누기</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #fef1e6; border-width: 1px; border-style: solid; border-color: #efc3a0\"><p><span style=\"color: #a8450f\">누리집</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f4\">학교 누리집과 소식지</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #fef1e6; border-width: 1px; border-style: solid; border-color: #efc3a0\"><p><span style=\"color: #a8450f\">SNS</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f5\">학교 SNS</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #fef1e6; border-width: 1px; border-style: solid; border-color: #efc3a0\"><p><span style=\"color: #a8450f\">홍보물</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f6\">홍보 책자와 영상</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #fef1e6; border-width: 1px; border-style: solid; border-color: #efc3a0\"><p><span style=\"color: #a8450f\">졸업앨범</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f7\">졸업앨범</span></p></td></tr></tbody></table>\n\n### 학교가 지킬 것\n\n<span data-output=\"field:f8\">학교가 지킬 것</span>\n\n<p style=\"text-align: left\"><span data-output=\"field:f9\">동의하지 않으면</span></p>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">학생 <span data-output=\"field:f1\">학생</span> <span data-output=\"field:f10\">학생 서명</span>     보호자 <span data-output=\"field:f11\">보호자 성명</span> <span data-output=\"field:f12\">보호자 서명</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+        },
+        "settings": {
+          "allowResubmit": true,
+          "requiredMode": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      },
+      {
+        "title": "온라인 학습 서비스 이용 동의서",
+        "description": "수업에 쓰는 학습 서비스의 가입과 계정 관리에 동의를 받습니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "학생",
+            "type": "userSelect",
+            "required": true,
+            "validation": {
+              "people": "student"
+            },
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "쓰는 서비스",
+            "type": "content",
+            "required": false,
+            "content": "| 서비스 | 목적 | 항목 | 보유 기간 |\n| --- | --- | --- | --- |\n| (서비스 이름) | 과제와 수업 자료 | 이름, 학교 이메일 | 학년이 끝날 때까지 |\n| (서비스 이름) | 퀴즈와 연습 문제 | 이름, 학년, 학습 기록 | 학년이 끝날 때까지 |",
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "서비스 가입과 개인정보 이용",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "동의합니다",
+              "동의하지 않습니다"
+            ],
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "학교가 대신하는 계정 관리",
+            "type": "content",
+            "required": false,
+            "content": "- 학교가 계정을 만들고 학생에게 알려 줍니다.\n- 비밀번호를 잊었을 때 선생님이 다시 정해 줍니다.\n- 졸업하거나 전학하면 계정을 지웁니다.",
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "계정 관리를 학교에 맡기기",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "동의합니다",
+              "동의하지 않습니다"
+            ],
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "빼고 싶은 서비스와 까닭",
+            "type": "textarea",
+            "required": false,
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "동의하지 않으면",
+            "type": "content",
+            "required": false,
+            "content": "동의하지 않아도 불이익이 없고, 동의한 뒤에도 언제든 거둘 수 있습니다. 동의하지 않은 학생에게는 종이 자료나 다른 방법을 마련합니다.",
+            "order": 6
+          },
+          {
+            "_id": "f8",
+            "label": "학생 서명",
+            "type": "signature",
+            "required": true,
+            "order": 7
+          },
+          {
+            "_id": "f9",
+            "label": "보호자 성명",
+            "type": "text",
+            "required": true,
+            "order": 8
+          },
+          {
+            "_id": "f10",
+            "label": "보호자 서명",
+            "type": "signature",
+            "required": true,
+            "order": 9
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "output": {
+          "content": "<table><tbody><tr><td style=\"background-color: #1f7a6b; vertical-align: middle; border-width: 1px; border-style: solid; border-color: #1f7a6b; padding: 18px\"><p><span style=\"color: #ffe08a; font-size: 13px\"><strong>온라인 수업</strong></span></p><h1><span style=\"color: #ffffff; font-size: 29px\"><strong>온라인 학습 서비스 이용 동의서</strong></span></h1></td><td colwidth=\"170\" style=\"background-color: #1f7a6b; vertical-align: middle; border-width: 1px; border-style: solid; border-color: #1f7a6b; padding: 4px\"><img src=\"/paper-art/laptop.svg\" alt=\"\" width=\"150\" data-align=\"center\"></td></tr></tbody></table>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #e6f4f0; border-width: 1px; border-style: solid; border-color: #a3cfc5\"><p><span style=\"color: #17655a\">학생</span></p></th><td colwidth=\"228\"><p><span data-output=\"field:f1\">학생</span></p></td><th colwidth=\"100\" style=\"background-color: #e6f4f0; border-width: 1px; border-style: solid; border-color: #a3cfc5\"><p><span style=\"color: #17655a\">학년·반</span></p></th><td colwidth=\"228\"><p><span data-output=\"class:f1\">학생 학년·반</span></p></td></tr></tbody></table>\n\n### 쓰는 서비스\n\n<span data-output=\"field:f2\">쓰는 서비스</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #e6f4f0; border-width: 1px; border-style: solid; border-color: #a3cfc5\"><p><span style=\"color: #17655a\">동의</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f3\">서비스 가입과 개인정보 이용</span></p></td></tr></tbody></table>\n\n### 학교가 대신하는 계정 관리\n\n<span data-output=\"field:f4\">학교가 대신하는 계정 관리</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #e6f4f0; border-width: 1px; border-style: solid; border-color: #a3cfc5\"><p><span style=\"color: #17655a\">동의</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f5\">계정 관리를 학교에 맡기기</span></p></td></tr></tbody></table>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #e6f4f0; border-width: 1px; border-style: solid; border-color: #a3cfc5\"><p><span style=\"color: #17655a\">뺄 서비스</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f6\">빼고 싶은 서비스와 까닭</span></p></td></tr></tbody></table>\n\n<p style=\"text-align: left\"><span data-output=\"field:f7\">동의하지 않으면</span></p>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">학생 <span data-output=\"field:f1\">학생</span> <span data-output=\"field:f8\">학생 서명</span>     보호자 <span data-output=\"field:f9\">보호자 성명</span> <span data-output=\"field:f10\">보호자 서명</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+        },
+        "settings": {
+          "allowResubmit": true,
+          "requiredMode": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      },
+      {
+        "title": "학생 작품 활용 동의서",
+        "description": "글, 그림, 영상 같은 학생 작품을 쓸 곳과 이름 표시 방법을 정합니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "학생",
+            "type": "userSelect",
+            "required": true,
+            "validation": {
+              "people": "student"
+            },
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "작품 이름",
+            "type": "text",
+            "required": true,
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "작품의 종류",
+            "type": "select",
+            "required": true,
+            "options": [
+              "글",
+              "그림·조형",
+              "사진·영상",
+              "음악·공연",
+              "프로그램·발명",
+              "그 밖"
+            ],
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "학교가 지킬 것",
+            "type": "content",
+            "required": false,
+            "content": "- 작품의 저작권은 학생에게 있습니다.\n- 고른 곳에만 쓰고, 다른 곳에 쓸 때는 다시 묻습니다.\n- 내용을 고치거나 AI 학습 자료로 넘기지 않습니다.",
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "학교 안 전시와 발표",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "동의합니다",
+              "동의하지 않습니다"
+            ],
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "학교 누리집과 소식지",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "동의합니다",
+              "동의하지 않습니다"
+            ],
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "작품집과 책으로 펴내기",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "동의합니다",
+              "동의하지 않습니다"
+            ],
+            "order": 6
+          },
+          {
+            "_id": "f8",
+            "label": "대회와 바깥 전시에 내기",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "동의합니다",
+              "동의하지 않습니다"
+            ],
+            "order": 7
+          },
+          {
+            "_id": "f9",
+            "label": "이름 표시",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "이름",
+              "필명",
+              "표시하지 않음"
+            ],
+            "order": 8
+          },
+          {
+            "_id": "f10",
+            "label": "필명",
+            "type": "text",
+            "required": true,
+            "order": 9,
+            "displayCondition": {
+              "enabled": true,
+              "logic": "or",
+              "conditions": [
+                {
+                  "fieldId": "f9",
+                  "operator": "equals",
+                  "value": "필명"
+                }
+              ]
+            }
+          },
+          {
+            "_id": "f11",
+            "label": "동의하지 않으면",
+            "type": "content",
+            "required": false,
+            "content": "동의하지 않아도 불이익이 없고, 동의한 뒤에도 언제든 거둘 수 있습니다.",
+            "order": 10
+          },
+          {
+            "_id": "f12",
+            "label": "학생 서명",
+            "type": "signature",
+            "required": true,
+            "order": 11
+          },
+          {
+            "_id": "f13",
+            "label": "보호자 성명",
+            "type": "text",
+            "required": true,
+            "order": 12
+          },
+          {
+            "_id": "f14",
+            "label": "보호자 서명",
+            "type": "signature",
+            "required": true,
+            "order": 13
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "output": {
+          "content": "<table><tbody><tr><td style=\"background-color: #b5457a; vertical-align: middle; border-width: 1px; border-style: solid; border-color: #b5457a; padding: 18px\"><p><span style=\"color: #ffe3a8; font-size: 13px\"><strong>나의 작품</strong></span></p><h1><span style=\"color: #ffffff; font-size: 29px\"><strong>학생 작품 활용 동의서</strong></span></h1></td><td colwidth=\"170\" style=\"background-color: #b5457a; vertical-align: middle; border-width: 1px; border-style: solid; border-color: #b5457a; padding: 4px\"><img src=\"/paper-art/palette.svg\" alt=\"\" width=\"150\" data-align=\"center\"></td></tr></tbody></table>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #fceef4; border-width: 1px; border-style: solid; border-color: #e8bbd0\"><p><span style=\"color: #a23a69\">학생</span></p></th><td colwidth=\"228\"><p><span data-output=\"field:f1\">학생</span></p></td><th colwidth=\"100\" style=\"background-color: #fceef4; border-width: 1px; border-style: solid; border-color: #e8bbd0\"><p><span style=\"color: #a23a69\">학년·반</span></p></th><td colwidth=\"228\"><p><span data-output=\"class:f1\">학생 학년·반</span></p></td></tr></tbody></table>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #fceef4; border-width: 1px; border-style: solid; border-color: #e8bbd0\"><p><span style=\"color: #a23a69\">작품</span></p></th><td colwidth=\"228\"><p><span data-output=\"field:f2\">작품 이름</span></p></td><th colwidth=\"100\" style=\"background-color: #fceef4; border-width: 1px; border-style: solid; border-color: #e8bbd0\"><p><span style=\"color: #a23a69\">종류</span></p></th><td colwidth=\"228\"><p><span data-output=\"field:f3\">작품의 종류</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #fceef4; border-width: 1px; border-style: solid; border-color: #e8bbd0\"><p><span style=\"color: #a23a69\">이름 표시</span></p></th><td colwidth=\"228\"><p><span data-output=\"boxes:f9\">이름 표시</span></p></td><th colwidth=\"100\" style=\"background-color: #fceef4; border-width: 1px; border-style: solid; border-color: #e8bbd0\"><p><span style=\"color: #a23a69\">필명</span></p></th><td colwidth=\"228\"><p><span data-output=\"field:f10\">필명</span></p></td></tr></tbody></table>\n\n### 학교가 지킬 것\n\n<span data-output=\"field:f4\">학교가 지킬 것</span>\n\n### 쓰는 곳\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #fceef4; border-width: 1px; border-style: solid; border-color: #e8bbd0\"><p><span style=\"color: #a23a69\">전시, 발표</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f5\">학교 안 전시와 발표</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #fceef4; border-width: 1px; border-style: solid; border-color: #e8bbd0\"><p><span style=\"color: #a23a69\">누리집</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f6\">학교 누리집과 소식지</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #fceef4; border-width: 1px; border-style: solid; border-color: #e8bbd0\"><p><span style=\"color: #a23a69\">작품집</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f7\">작품집과 책으로 펴내기</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #fceef4; border-width: 1px; border-style: solid; border-color: #e8bbd0\"><p><span style=\"color: #a23a69\">대회</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f8\">대회와 바깥 전시에 내기</span></p></td></tr></tbody></table>\n\n<p style=\"text-align: left\"><span data-output=\"field:f11\">동의하지 않으면</span></p>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">학생 <span data-output=\"field:f1\">학생</span> <span data-output=\"field:f12\">학생 서명</span>     보호자 <span data-output=\"field:f13\">보호자 성명</span> <span data-output=\"field:f14\">보호자 서명</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+        },
+        "settings": {
+          "allowResubmit": true,
+          "requiredMode": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      },
+      {
+        "title": "건강 정보와 응급 처치 동의서",
+        "description": "알레르기와 먹는 약을 받고, 급할 때 병원에 데려가는 것에 동의를 받습니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "학생",
+            "type": "userSelect",
+            "required": true,
+            "validation": {
+              "people": "student"
+            },
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "알레르기와 못 먹는 음식",
+            "type": "textarea",
+            "required": false,
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "앓는 병과 먹는 약",
+            "type": "textarea",
+            "required": false,
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "증상이 나타날 때 할 일",
+            "type": "textarea",
+            "required": false,
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "다니는 병원",
+            "type": "text",
+            "required": false,
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "비상 연락처 1(이름, 관계, 전화)",
+            "type": "text",
+            "required": true,
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "비상 연락처 2(이름, 관계, 전화)",
+            "type": "text",
+            "required": false,
+            "order": 6
+          },
+          {
+            "_id": "f8",
+            "label": "건강 정보 이용",
+            "type": "content",
+            "required": false,
+            "content": "| 목적 | 항목 | 보유 기간 |\n| --- | --- | --- |\n| 응급 대처, 급식, 체험학습 | 위에 적은 건강 정보 | 학년이 끝날 때까지 |\n\n담임, 보건, 급식 담당만 봅니다. 동의하지 않아도 불이익이 없지만, 급할 때 알맞게 돕기 어렵습니다.",
+            "order": 7
+          },
+          {
+            "_id": "f9",
+            "label": "건강 정보 이용 동의",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "동의합니다",
+              "동의하지 않습니다"
+            ],
+            "order": 8
+          },
+          {
+            "_id": "f10",
+            "label": "응급 처치와 이송",
+            "type": "content",
+            "required": false,
+            "content": "급할 때 학교는 먼저 보호자에게 연락합니다. 연락이 닿지 않거나 기다릴 수 없으면 119를 부르거나 가까운 병원에 데려갑니다.",
+            "order": 9
+          },
+          {
+            "_id": "f11",
+            "label": "응급 처치와 이송 동의",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "동의합니다",
+              "동의하지 않습니다"
+            ],
+            "order": 10
+          },
+          {
+            "_id": "f12",
+            "label": "학생 서명",
+            "type": "signature",
+            "required": true,
+            "order": 11
+          },
+          {
+            "_id": "f13",
+            "label": "보호자 성명",
+            "type": "text",
+            "required": true,
+            "order": 12
+          },
+          {
+            "_id": "f14",
+            "label": "보호자 서명",
+            "type": "signature",
+            "required": true,
+            "order": 13
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "output": {
+          "content": "<table><tbody><tr><td style=\"background-color: #b8413a; vertical-align: middle; border-width: 1px; border-style: solid; border-color: #b8413a; padding: 18px\"><p><span style=\"color: #ffe3a8; font-size: 13px\"><strong>건강과 안전</strong></span></p><h1><span style=\"color: #ffffff; font-size: 29px\"><strong>건강 정보와 응급 처치 동의서</strong></span></h1></td><td colwidth=\"170\" style=\"background-color: #b8413a; vertical-align: middle; border-width: 1px; border-style: solid; border-color: #b8413a; padding: 4px\"><img src=\"/paper-art/medicine.svg\" alt=\"\" width=\"150\" data-align=\"center\"></td></tr></tbody></table>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #fdefed; border-width: 1px; border-style: solid; border-color: #e9bab5\"><p><span style=\"color: #a5342c\">학생</span></p></th><td colwidth=\"228\"><p><span data-output=\"field:f1\">학생</span></p></td><th colwidth=\"100\" style=\"background-color: #fdefed; border-width: 1px; border-style: solid; border-color: #e9bab5\"><p><span style=\"color: #a5342c\">학년·반</span></p></th><td colwidth=\"228\"><p><span data-output=\"class:f1\">학생 학년·반</span></p></td></tr></tbody></table>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #fdefed; border-width: 1px; border-style: solid; border-color: #e9bab5\"><p><span style=\"color: #a5342c\">알레르기</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f2\">알레르기와 못 먹는 음식</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #fdefed; border-width: 1px; border-style: solid; border-color: #e9bab5\"><p><span style=\"color: #a5342c\">병과 약</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f3\">앓는 병과 먹는 약</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #fdefed; border-width: 1px; border-style: solid; border-color: #e9bab5\"><p><span style=\"color: #a5342c\">할 일</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f4\">증상이 나타날 때 할 일</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #fdefed; border-width: 1px; border-style: solid; border-color: #e9bab5\"><p><span style=\"color: #a5342c\">병원</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f5\">다니는 병원</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #fdefed; border-width: 1px; border-style: solid; border-color: #e9bab5\"><p><span style=\"color: #a5342c\">연락처 1</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f6\">비상 연락처 1(이름, 관계, 전화)</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #fdefed; border-width: 1px; border-style: solid; border-color: #e9bab5\"><p><span style=\"color: #a5342c\">연락처 2</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f7\">비상 연락처 2(이름, 관계, 전화)</span></p></td></tr></tbody></table>\n\n### 건강 정보 이용\n\n<span data-output=\"field:f8\">건강 정보 이용</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #fdefed; border-width: 1px; border-style: solid; border-color: #e9bab5\"><p><span style=\"color: #a5342c\">동의</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f9\">건강 정보 이용 동의</span></p></td></tr></tbody></table>\n\n### 응급 처치와 이송\n\n<span data-output=\"field:f10\">응급 처치와 이송</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #fdefed; border-width: 1px; border-style: solid; border-color: #e9bab5\"><p><span style=\"color: #a5342c\">동의</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f11\">응급 처치와 이송 동의</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">학생 <span data-output=\"field:f1\">학생</span> <span data-output=\"field:f12\">학생 서명</span>     보호자 <span data-output=\"field:f13\">보호자 성명</span> <span data-output=\"field:f14\">보호자 서명</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+        },
+        "settings": {
+          "allowResubmit": true,
+          "requiredMode": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      },
+      {
+        "title": "스마트기기 대여 동의서",
+        "description": "기기를 빌려주며 쓰는 약속, 관리 프로그램, 고장 처리를 확인합니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "학생",
+            "type": "userSelect",
+            "required": true,
+            "validation": {
+              "people": "student"
+            },
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "기기와 관리 번호",
+            "type": "text",
+            "required": true,
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "돌려줄 날",
+            "type": "date",
+            "required": true,
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "쓰는 약속",
+            "type": "content",
+            "required": false,
+            "content": "- 수업과 과제에 쓰고, 다른 사람에게 빌려주지 않습니다.\n- 수업 시간에는 선생님의 안내에 따라 씁니다.\n- 비밀번호를 나누지 않고, 허락 없이 앱을 깔지 않습니다.\n- 잃어버리거나 고장 나면 바로 선생님에게 알립니다.",
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "약속을 함께 읽었습니다",
+            "type": "checkbox",
+            "required": true,
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "관리 프로그램",
+            "type": "content",
+            "required": false,
+            "content": "학교가 관리 프로그램을 깔아 앱과 접속을 관리합니다. 수업 시간에만 화면을 확인하고, 집에서 쓰는 내용은 보지 않습니다.",
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "관리 프로그램 설치",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "동의합니다",
+              "동의하지 않습니다"
+            ],
+            "order": 6
+          },
+          {
+            "_id": "f8",
+            "label": "고장과 분실",
+            "type": "content",
+            "required": false,
+            "content": "쓰다가 저절로 난 고장은 학교가 고칩니다. 일부러 망가뜨리거나 잃어버렸을 때의 비용은 (학교의 기준)에 따릅니다.",
+            "order": 7
+          },
+          {
+            "_id": "f9",
+            "label": "고장과 분실의 처리 기준",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "동의합니다",
+              "동의하지 않습니다"
+            ],
+            "order": 8
+          },
+          {
+            "_id": "f10",
+            "label": "학생 서명",
+            "type": "signature",
+            "required": true,
+            "order": 9
+          },
+          {
+            "_id": "f11",
+            "label": "보호자 성명",
+            "type": "text",
+            "required": true,
+            "order": 10
+          },
+          {
+            "_id": "f12",
+            "label": "보호자 서명",
+            "type": "signature",
+            "required": true,
+            "order": 11
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "output": {
+          "content": "<table><tbody><tr><td style=\"background-color: #3a7f41; vertical-align: middle; border-width: 1px; border-style: solid; border-color: #3a7f41; padding: 18px\"><p><span style=\"color: #ffe49a; font-size: 13px\"><strong>빌려 쓰는 기기</strong></span></p><h1><span style=\"color: #ffffff; font-size: 29px\"><strong>스마트기기 대여 동의서</strong></span></h1></td><td colwidth=\"170\" style=\"background-color: #3a7f41; vertical-align: middle; border-width: 1px; border-style: solid; border-color: #3a7f41; padding: 4px\"><img src=\"/paper-art/tablet.svg\" alt=\"\" width=\"150\" data-align=\"center\"></td></tr></tbody></table>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #ebf5ea; border-width: 1px; border-style: solid; border-color: #aed2ae\"><p><span style=\"color: #2e6b34\">학생</span></p></th><td colwidth=\"228\"><p><span data-output=\"field:f1\">학생</span></p></td><th colwidth=\"100\" style=\"background-color: #ebf5ea; border-width: 1px; border-style: solid; border-color: #aed2ae\"><p><span style=\"color: #2e6b34\">학년·반</span></p></th><td colwidth=\"228\"><p><span data-output=\"class:f1\">학생 학년·반</span></p></td></tr></tbody></table>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #ebf5ea; border-width: 1px; border-style: solid; border-color: #aed2ae\"><p><span style=\"color: #2e6b34\">기기</span></p></th><td colwidth=\"228\"><p><span data-output=\"field:f2\">기기와 관리 번호</span></p></td><th colwidth=\"100\" style=\"background-color: #ebf5ea; border-width: 1px; border-style: solid; border-color: #aed2ae\"><p><span style=\"color: #2e6b34\">돌려줄 날</span></p></th><td colwidth=\"228\"><p><span data-output=\"field:f3\">돌려줄 날</span></p></td></tr></tbody></table>\n\n### 쓰는 약속\n\n<span data-output=\"field:f4\">쓰는 약속</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #ebf5ea; border-width: 1px; border-style: solid; border-color: #aed2ae\"><p><span style=\"color: #2e6b34\">함께 읽음</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f5\">약속을 함께 읽었습니다</span></p></td></tr></tbody></table>\n\n### 관리 프로그램\n\n<span data-output=\"field:f6\">관리 프로그램</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #ebf5ea; border-width: 1px; border-style: solid; border-color: #aed2ae\"><p><span style=\"color: #2e6b34\">동의</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f7\">관리 프로그램 설치</span></p></td></tr></tbody></table>\n\n### 고장과 분실\n\n<span data-output=\"field:f8\">고장과 분실</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #ebf5ea; border-width: 1px; border-style: solid; border-color: #aed2ae\"><p><span style=\"color: #2e6b34\">동의</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f9\">고장과 분실의 처리 기준</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">학생 <span data-output=\"field:f1\">학생</span> <span data-output=\"field:f10\">학생 서명</span>     보호자 <span data-output=\"field:f11\">보호자 성명</span> <span data-output=\"field:f12\">보호자 서명</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+        },
+        "settings": {
+          "allowResubmit": true,
+          "allowMultipleResponses": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      },
+      {
+        "title": "상담·심리검사 동의서",
+        "description": "상담과 심리검사를 시작하기 전에 비밀 보장과 그 한계를 알리고 동의를 받습니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "학생",
+            "type": "userSelect",
+            "required": true,
+            "validation": {
+              "people": "student"
+            },
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "비밀 보장",
+            "type": "content",
+            "required": false,
+            "content": "- 상담에서 나눈 이야기는 학생의 허락 없이 알리지 않습니다.\n- 학생이나 다른 사람의 안전이 위험할 때, 법에 따라 신고하거나 내야 할 때는 꼭 필요한 만큼만 알립니다.\n- 학생과 보호자는 언제든 그만둘 수 있습니다.",
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "민감정보 이용",
+            "type": "content",
+            "required": false,
+            "content": "| 목적 | 항목 | 보유 기간 |\n| --- | --- | --- |\n| 상담과 심리검사 | 상담 내용, 검사 결과, 건강 정보 | 졸업할 때까지 |\n\n마음과 건강에 관한 민감정보라 따로 동의를 받습니다. 동의하지 않아도 불이익이 없고, 동의한 뒤에도 언제든 거둘 수 있습니다.",
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "상담",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "동의합니다",
+              "동의하지 않습니다"
+            ],
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "심리검사",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "동의합니다",
+              "동의하지 않습니다"
+            ],
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "민감정보 이용 동의",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "동의합니다",
+              "동의하지 않습니다"
+            ],
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "필요한 내용을 담임과 나누기",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "동의합니다",
+              "동의하지 않습니다"
+            ],
+            "order": 6
+          },
+          {
+            "_id": "f8",
+            "label": "바깥 전문 기관에 연결하기",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "동의합니다",
+              "동의하지 않습니다"
+            ],
+            "order": 7
+          },
+          {
+            "_id": "f9",
+            "label": "상담 교사가 알아 두면 좋은 것",
+            "type": "textarea",
+            "required": false,
+            "order": 8
+          },
+          {
+            "_id": "f10",
+            "label": "학생 서명",
+            "type": "signature",
+            "required": true,
+            "order": 9
+          },
+          {
+            "_id": "f11",
+            "label": "보호자 성명",
+            "type": "text",
+            "required": true,
+            "order": 10
+          },
+          {
+            "_id": "f12",
+            "label": "보호자 서명",
+            "type": "signature",
+            "required": true,
+            "order": 11
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "output": {
+          "content": "<table><tbody><tr><td style=\"background-color: #1f7a6b; vertical-align: middle; border-width: 1px; border-style: solid; border-color: #1f7a6b; padding: 18px\"><p><span style=\"color: #ffe08a; font-size: 13px\"><strong>마음 돌봄</strong></span></p><h1><span style=\"color: #ffffff; font-size: 29px\"><strong>상담·심리검사 동의서</strong></span></h1></td><td colwidth=\"170\" style=\"background-color: #1f7a6b; vertical-align: middle; border-width: 1px; border-style: solid; border-color: #1f7a6b; padding: 4px\"><img src=\"/paper-art/talk.svg\" alt=\"\" width=\"150\" data-align=\"center\"></td></tr></tbody></table>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #e6f4f0; border-width: 1px; border-style: solid; border-color: #a3cfc5\"><p><span style=\"color: #17655a\">학생</span></p></th><td colwidth=\"228\"><p><span data-output=\"field:f1\">학생</span></p></td><th colwidth=\"100\" style=\"background-color: #e6f4f0; border-width: 1px; border-style: solid; border-color: #a3cfc5\"><p><span style=\"color: #17655a\">학년·반</span></p></th><td colwidth=\"228\"><p><span data-output=\"class:f1\">학생 학년·반</span></p></td></tr></tbody></table>\n\n### 비밀 보장\n\n<span data-output=\"field:f2\">비밀 보장</span>\n\n### 민감정보 이용\n\n<span data-output=\"field:f3\">민감정보 이용</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #e6f4f0; border-width: 1px; border-style: solid; border-color: #a3cfc5\"><p><span style=\"color: #17655a\">동의</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f6\">민감정보 이용 동의</span></p></td></tr></tbody></table>\n\n### 하는 일\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #e6f4f0; border-width: 1px; border-style: solid; border-color: #a3cfc5\"><p><span style=\"color: #17655a\">상담</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f4\">상담</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #e6f4f0; border-width: 1px; border-style: solid; border-color: #a3cfc5\"><p><span style=\"color: #17655a\">심리검사</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f5\">심리검사</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #e6f4f0; border-width: 1px; border-style: solid; border-color: #a3cfc5\"><p><span style=\"color: #17655a\">담임과 공유</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f7\">필요한 내용을 담임과 나누기</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #e6f4f0; border-width: 1px; border-style: solid; border-color: #a3cfc5\"><p><span style=\"color: #17655a\">기관 연결</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f8\">바깥 전문 기관에 연결하기</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #e6f4f0; border-width: 1px; border-style: solid; border-color: #a3cfc5\"><p><span style=\"color: #17655a\">알아 둘 것</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f9\">상담 교사가 알아 두면 좋은 것</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">학생 <span data-output=\"field:f1\">학생</span> <span data-output=\"field:f10\">학생 서명</span>     보호자 <span data-output=\"field:f11\">보호자 성명</span> <span data-output=\"field:f12\">보호자 서명</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+        },
+        "settings": {
+          "allowResubmit": true,
+          "requiredMode": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      },
+      {
+        "title": "연구 참여 동의서",
+        "description": "수업 연구나 설문에 학생이 참여하기 전에 목적과 권리를 알리고 동의를 받습니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "학생",
+            "type": "userSelect",
+            "required": true,
+            "validation": {
+              "people": "student"
+            },
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "연구 안내",
+            "type": "content",
+            "required": false,
+            "content": "| 알려 드립니다 | 내용 |\n| --- | --- |\n| 연구 이름 | (연구 이름) |\n| 연구하는 사람 | (이름, 소속, 연락처) |\n| 목적 | (무엇을 알아보려는 연구인지) |\n| 하는 일과 걸리는 시간 | (설문 15분, 면담 30분) |\n| 모으는 것 | 설문 답, 면담 기록, 수업 결과물 |\n| 보관과 삭제 | 연구가 끝나고 3년 뒤 지움 |",
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "참여하는 사람의 권리",
+            "type": "content",
+            "required": false,
+            "content": "- 참여는 자유이고, 하지 않아도 성적과 학교생활에 영향이 없습니다.\n- 하다가 그만두어도 되고, 그때까지 모은 자료를 지워 달라고 할 수 있습니다.\n- 이름은 번호로 바꾸어 보관하고, 누구인지 알 수 없게 발표합니다.",
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "연구 참여",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "동의합니다",
+              "동의하지 않습니다"
+            ],
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "녹음과 녹화",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "동의합니다",
+              "동의하지 않습니다"
+            ],
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "이름을 가린 글과 결과물의 인용",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "동의합니다",
+              "동의하지 않습니다"
+            ],
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "궁금한 점",
+            "type": "textarea",
+            "required": false,
+            "order": 6
+          },
+          {
+            "_id": "f8",
+            "label": "답변",
+            "type": "textarea",
+            "required": false,
+            "permission": "owner",
+            "visibleToRespondent": true,
+            "order": 7
+          },
+          {
+            "_id": "f9",
+            "label": "학생 서명",
+            "type": "signature",
+            "required": true,
+            "order": 8
+          },
+          {
+            "_id": "f10",
+            "label": "보호자 성명",
+            "type": "text",
+            "required": true,
+            "order": 9
+          },
+          {
+            "_id": "f11",
+            "label": "보호자 서명",
+            "type": "signature",
+            "required": true,
+            "order": 10
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "output": {
+          "content": "<table><tbody><tr><td style=\"background-color: #27477d; vertical-align: middle; border-width: 1px; border-style: solid; border-color: #27477d; padding: 18px\"><p><span style=\"color: #ffe08a; font-size: 13px\"><strong>함께하는 연구</strong></span></p><h1><span style=\"color: #ffffff; font-size: 29px\"><strong>연구 참여 동의서</strong></span></h1></td><td colwidth=\"170\" style=\"background-color: #27477d; vertical-align: middle; border-width: 1px; border-style: solid; border-color: #27477d; padding: 4px\"><img src=\"/paper-art/lens.svg\" alt=\"\" width=\"150\" data-align=\"center\"></td></tr></tbody></table>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #eff3f9; border-width: 1px; border-style: solid; border-color: #aab9d3\"><p><span style=\"color: #1f3a68\">학생</span></p></th><td colwidth=\"228\"><p><span data-output=\"field:f1\">학생</span></p></td><th colwidth=\"100\" style=\"background-color: #eff3f9; border-width: 1px; border-style: solid; border-color: #aab9d3\"><p><span style=\"color: #1f3a68\">학년·반</span></p></th><td colwidth=\"228\"><p><span data-output=\"class:f1\">학생 학년·반</span></p></td></tr></tbody></table>\n\n### 연구 안내\n\n<span data-output=\"field:f2\">연구 안내</span>\n\n### 참여하는 사람의 권리\n\n<span data-output=\"field:f3\">참여하는 사람의 권리</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #eff3f9; border-width: 1px; border-style: solid; border-color: #aab9d3\"><p><span style=\"color: #1f3a68\">연구 참여</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f4\">연구 참여</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #eff3f9; border-width: 1px; border-style: solid; border-color: #aab9d3\"><p><span style=\"color: #1f3a68\">녹음, 녹화</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f5\">녹음과 녹화</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #eff3f9; border-width: 1px; border-style: solid; border-color: #aab9d3\"><p><span style=\"color: #1f3a68\">인용</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f6\">이름을 가린 글과 결과물의 인용</span></p></td></tr></tbody></table>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #eff3f9; border-width: 1px; border-style: solid; border-color: #aab9d3\"><p><span style=\"color: #1f3a68\">궁금한 점</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f7\">궁금한 점</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">학생 <span data-output=\"field:f1\">학생</span> <span data-output=\"field:f9\">학생 서명</span>     보호자 <span data-output=\"field:f10\">보호자 성명</span> <span data-output=\"field:f11\">보호자 서명</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+        },
+        "settings": {
+          "allowResubmit": true,
+          "requiredMode": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      }
+    ],
+    "posts": [
+      {
+        "title": "동의서 안내",
+        "content": "## 이렇게 냅니다\n\n학생과 보호자가 함께 읽고, 항목마다 동의하는지 따로 고릅니다.\n\n서명하고 냅니다. 마음이 바뀌면 학교에 알립니다.\n\n## 동의서\n\n| 동의서 | 쓰이는 때 | 동의하지 않으면 |\n| --- | --- | --- |\n| 개인정보 수집·이용 동의서 | 학기 초 | 필수 항목은 학적 관리와 비상 연락이 어렵습니다 |\n| 생성형 AI 활용 동의서 | AI를 쓰는 수업 | AI 없이 같은 목표를 배웁니다 |\n| 사진·영상 촬영과 사용 동의서 | 행사와 학교 소식 | 그곳에는 쓰지 않습니다 |\n| 온라인 학습 서비스 이용 동의서 | 과제와 퀴즈 | 종이 자료나 다른 방법을 씁니다 |\n| 학생 작품 활용 동의서 | 전시와 작품집 | 작품을 싣지 않습니다 |\n| 건강 정보와 응급 처치 동의서 | 급식, 체험학습, 응급 상황 | 급할 때 알맞게 돕기 어렵습니다 |\n| 스마트기기 대여 동의서 | 기기를 빌릴 때 | 집으로 빌려 갈 수 없습니다 |\n| 상담·심리검사 동의서 | 상담과 검사 전 | 상담과 검사를 하지 않습니다 |\n| 연구 참여 동의서 | 연구와 설문 전 | 성적과 학교생활에 영향이 없습니다 |\n\n어린 학생의 개인정보는 보호자가 동의해야 쓸 수 있습니다.\n\n## 묻는 곳\n\n<table style=\"width: 656px;\"><colgroup><col style=\"width: 100px;\"><col style=\"width: 228px;\"><col style=\"width: 100px;\"><col style=\"width: 228px;\"></colgroup><tbody><tr><th colspan=\"1\" rowspan=\"1\" colwidth=\"100\" style=\"background-color: rgb(241, 242, 244);\"><p>담당</p></th><td colspan=\"1\" rowspan=\"1\" colwidth=\"228\"><p></p></td><th colspan=\"1\" rowspan=\"1\" colwidth=\"100\" style=\"background-color: rgb(241, 242, 244);\"><p>연락처</p></th><td colspan=\"1\" rowspan=\"1\" colwidth=\"228\"><p></p></td></tr></tbody></table>\n\n궁금한 것은 내기 전에 물어봐 주세요.",
+        "isPinned": true,
+        "category": "안내"
+      }
+    ]
+  }
+}

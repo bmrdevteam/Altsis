@@ -15,7 +15,7 @@ const groups = (...on) => ({ groups: Object.fromEntries(ROLE_GROUPS.map((role) =
 
 /**
  * coverColor는 보드 커버 색 목록(utils/boardCoverColor.ts)에서, chatIcon은 채팅 아이콘 목록(services/boardChatIcon.js)에서 고른다.
- * 커버 색은 같은 언어의 보드끼리 겹치지 않게 한다. docs의 첫 문서는 고정한다.
+ * 커버 색은 같은 언어의 보드끼리 되도록 겹치지 않게 한다(목록의 색을 다 쓴 뒤에만 겹친다). docs의 첫 문서는 고정한다.
  * 한국어 활동은 모두 어느 보드엔가 있다: 보드만 골라도 필요한 활동이 함께 들어간다.
  */
 export const BOARD_TEMPLATES = Object.freeze({
@@ -72,7 +72,7 @@ export const BOARD_TEMPLATES = Object.freeze({
     chatIcon: "forum",
     members: [],
     writers: [],
-    activities: ["Absence Note", "Field Trip Permission", "Health and Emergency Information", "Media and Technology Agreement", "Medication Authorization", "Conference Sign-Up", "Family Volunteer Sign-Up"],
+    activities: ["Absence Note", "Field Trip Permission", "Health and Emergency Information", "Media and Technology Agreement", "AI Tools Permission", "Medication Authorization", "Conference Sign-Up", "Family Volunteer Sign-Up"],
     docs: ["familyNewsletter"],
   },
   "boards-en-staff.json": {
@@ -97,6 +97,17 @@ export const BOARD_TEMPLATES = Object.freeze({
     writers: [],
     activities: ["개인정보 수집·이용 동의서", "학부모 상담 예약", "행사·체험학습 참가 동의서", "투약 의뢰서", "통학 차량 신청", "방과후 강좌 신청", "교육비 지원 신청", "증명서 발급 신청", "민원·건의", "학교 교육 만족도 조사"],
     docs: ["parentLetter"],
+  },
+  "boards-consent.json": {
+    name: "동의서 보드",
+    description: "개인정보, AI 활용, 사진, 온라인 서비스, 작품, 건강, 기기, 상담, 연구 동의를 학기 초에 한곳에서 받는 보드",
+    boardType: "user",
+    coverColor: "#8b5cf6",
+    chatIcon: "article",
+    members: [],
+    writers: [],
+    activities: ["개인정보 수집·이용 동의서", "생성형 AI 활용 동의서", "사진·영상 촬영과 사용 동의서", "온라인 학습 서비스 이용 동의서", "학생 작품 활용 동의서", "건강 정보와 응급 처치 동의서", "스마트기기 대여 동의서", "상담·심리검사 동의서", "연구 참여 동의서"],
+    docs: ["consentGuide"],
   },
   "boards-budget.json": {
     name: "예산·구매 보드",
