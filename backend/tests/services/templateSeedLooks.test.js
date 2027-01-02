@@ -13,9 +13,10 @@ beforeAll(async () => {
   activities = (await loadTemplateSeeds()).filter(({ file }) => file.kind === "boardActivity");
 });
 
-test("쓰는 그림은 모두 앱에 있고, 쓰지 않는 그림은 두지 않는다", () => {
+test("쓰는 그림은 모두 앱에 있다(쓰지 않게 된 그림도 학교가 적용한 서류가 가리키므로 지우지 않는다)", () => {
   const used = new Set(activities.flatMap(({ file }) => [...text(file).matchAll(/paper-art\/([\w-]+\.svg)/g)].map((one) => one[1])));
-  expect([...used].sort()).toEqual(fs.readdirSync(ART).sort());
+  const kept = new Set(fs.readdirSync(ART));
+  expect([...used].filter((name) => !kept.has(name))).toEqual([]);
 });
 
 test("디자인이 가리키는 활동이 있고, 기안은 꾸미지 않는다", () => {
@@ -44,6 +45,15 @@ describe("활동지", () => {
     const names = sheets().map(({ name }) => name);
     for (const level of ["elementary", "middle", "high"]) for (const subject of ["korean", "english", "math", "social", "science", "blank"]) expect(names).toContain(`activity-worksheet-${level}-${subject}.json`);
     expect(sheets().filter(({ file }) => file.locale === "en").length).toBe(9);
+  });
+  test("빈칸과 네모는 글자 그림이 아니라 쓰고 누르는 자리다", () => {
+    for (const { name, file } of sheets()) {
+      const { content } = file.payload.fields[0];
+      expect([name, content.match(/_{4,}|[☐□]|\\square/g)]).toEqual([name, null]);
+    }
+    const slots = sheets().filter(({ file }) => /<u>\u00a0+<\/u>/.test(file.payload.fields[0].content));
+    const ticks = sheets().filter(({ file }) => file.payload.fields[0].content.includes("data-inline-checkbox"));
+    expect([slots.length, ticks.length > 15]).toEqual([sheets().length, true]);
   });
   test("학생이 쓰는 글이 곧 종이 한 장이고, 표는 종이 폭을 넘지 않는다", () => {
     for (const { name, file } of sheets()) {
