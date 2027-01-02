@@ -212,3 +212,16 @@ export const formatFallbackTotals = (stats) => {
     .map((s) => `${s.column} 합계 ${formatAggNumber(s.sum)}`)
     .join(", ")}.`;
 };
+
+/**
+ * 묶음 표에서 첫 열(묶은 값)이 비어 있는 행을 맨 뒤로 보낸다. 나머지 차례는 SQL 그대로.
+ * SQL의 ORDER BY에서 NULL이 앞에 와 "학년 미기재"가 표 맨 위에 서곤 했다(2026-12-11 5·6차 측정에서 실행마다 위·아래가 바뀜).
+ */
+export const blankGroupsLast = (result) => {
+  const rows = Array.isArray(result?.rows) ? result.rows : [];
+  const key = Array.isArray(result?.columns) ? result.columns[0] : undefined;
+  if (!key || rows.length < 2 || result.columns.length < 2) return result;
+  const blank = (row) => row?.[key] == null || String(row[key]).trim() === "";
+  if (!rows.some(blank) || rows.every(blank)) return result;
+  return { ...result, rows: [...rows.filter((row) => !blank(row)), ...rows.filter(blank)] };
+};
