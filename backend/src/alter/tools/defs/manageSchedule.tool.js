@@ -1,8 +1,27 @@
 import { readLine } from "../../core/sayLine.js";
 import { z } from "zod";
-import { buildScheduleFields } from "../../../services/alterScheduleTime.js";
+import { buildScheduleFields, readsAsWrite } from "../../../services/alterScheduleTime.js";
 import { defineTool } from "../defineTool.js";
 import { clip } from "../lib/compact.js";
+import { judgeSays } from "../lib/askedJudge.js";
+
+/**
+ * 예약 내용(prompt)이 쓰기로 읽혀 제안을 만들지 않을 때 Alter가 읽는 글(#2749). 낱말 판정은 영어 「anything to grade」처럼
+ * 조회의 대상으로 나온 낱말도 쓰기로 읽으므로, 조회를 부탁한 사용자에게 「예약은 조회만 됩니다」라고만 옮기면 알아듣지 못한다.
+ */
+const WRITE_ROUTINE_NOTE =
+  "예약 제안을 만들지 않았습니다. 예약 내용(prompt)에 저장·제출·채점·지우기나 다른 사람에게 보내기로 읽히는 말이 있고, 사용자의 말에서 조회만 하는 예약을 시킨 부분을 확인하지 못했습니다. 예약 실행은 읽기만 하고 결과는 사용자 본인에게만 알립니다. 사용자가 조회·확인만 부탁했으면 prompt를 「…가 있는지 확인해 알려 주기」처럼 조회하는 말로 다시 적어 한 번만 더 부르세요. 사용자가 저장하거나 남에게 보내는 일을 예약해 달라고 했으면 다시 부르지 말고, 예약은 조회와 본인 알림만 한다고 알린 뒤 같은 때에 조회해 알려 주는 예약(예: 매일 9시에 채점할 항목이 있는지 정리)을 대신 제안하세요.";
+
+/**
+ * 낱말 판정이 막은 예약 내용을 사용자 말만 보는 판단기에 한 번 더 묻는다(lib/askedJudge.js). 낱말이 통과시키면 부르지 않는다.
+ * 판단기가 없으면(시험 대본·키 없는 실행) 전처럼 막힌다. 예약 실행이 쓰지 못하게 하는 것은 이 판정이 아니라 도구 층이다
+ * (agent/modeTools.js runsInMode가 쓰기 도구를 빼고, writeConfirm.proposeWrite가 채팅 밖에서 카드를 만들지 않는다).
+ * @returns {Promise<"reads"|"judged"|"writes">}
+ */
+const promptVerdict = async (ctx, tool, args) => {
+  if (!readsAsWrite(args.prompt)) return "reads";
+  return (await judgeSays(ctx, tool, args, "routine")) ? "judged" : "writes";
+};
 import { zoneOf } from "../../core/time.js";
 
 const filters = z.object({
@@ -37,7 +56,7 @@ const input = z.object({
   schedule: schedule.optional(),
 });
 
-export default defineTool({
+const manageSchedule = defineTool({
   name: "manage_schedule", mcp: "off",
   label: "예약",
   description: "예약 실행을 제안만 합니다. 저장은 사용자가 합니다. prompt는 조회와 안내만.",
@@ -93,6 +112,8 @@ export default defineTool({
         error: "action은 list, propose_create, propose_delete 입니다.",
       };
     }
+    const verdict = await promptVerdict(ctx, manageSchedule, rawArgs);
+    if (verdict === "writes") return { summary: WRITE_ROUTINE_NOTE, saved: false, error: "WRITE_ROUTINE" };
     try {
       const fields = buildScheduleFields({
         // 이름은 카드에서 고치는 표시 말이라, 비면 할 일(prompt) 첫 줄로 채운다(r7 db-morning-routine: 이름 없이 불러 한 번 더 돎).
@@ -102,7 +123,7 @@ export default defineTool({
         trigger: rawArgs.trigger,
         event: rawArgs.event,
         schedule: rawArgs.schedule,
-      }, new Date(), zoneOf(ctx)); // 시간대를 적지 않은 새 루틴은 학교 시간대
+      }, new Date(), zoneOf(ctx), { judgedReadOnly: verdict === "judged" }); // 시간대를 적지 않은 새 루틴은 학교 시간대
       return {
         summary: "예약 제안입니다. 저장은 사용자가 합니다.",
         display: "예약 제안",
@@ -125,6 +146,8 @@ export default defineTool({
               }
             : {}),
           timezone: fields.timezone,
+          // 저장할 때 낱말 판정을 다시 하지 않게 하는 표시. 대화에 저장된 제안에서만 읽는다(routes/alterScheduleHandlers.js).
+          ...(verdict === "judged" ? { readOnlyJudged: true } : {}),
           nextRunAt: fields.nextRunAt ? fields.nextRunAt.toISOString() : null,
         },
       };
@@ -137,3 +160,5 @@ export default defineTool({
     }
   },
 });
+
+export default manageSchedule;

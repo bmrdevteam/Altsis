@@ -6,10 +6,17 @@
  * 이 함수의 인자에 없다: 고리를 돌기 전에 만들고, 고리가 무엇을 읽든 판단기의 입력은 바뀌지 않는다.
  * 사용자가 추천 글을 넣어 보낸 부분은 Alter가 쓴 글이라 뺀다(core/nextAsk.js). 남는 말이 없으면 판단기도 없다.
  * 사람이 보는 채팅에서만 만든다. 시험 대본·바꿔 끼운 모델·키 없는 실행은 null(가드는 예전처럼 낱말 목록만 본다).
+ *
+ * 판단마다 한 줄을 남긴다(#2749 2차): 도구 이름, 물음, 어디서 정해졌는지(asked·not_asked·quote_miss·shape·timeout·error), 걸린 시간.
+ * 시험 서버에서 영어 부탁이 한 번 막혔다가 다시 말하면 되었는데, 모델이 아니라고 한 것인지 시간 초과인지 근거 말이 어긋난 것인지
+ * 기록이 없어 가릴 수 없었다. 사용자 글·모델 글은 적지 않는다.
  */
+import { logger } from "../../log/logger.js";
 import { ownSaid } from "../core/nextAsk.js";
 import { openCardTools } from "../core/openCard.js";
 import { createWriteJudge } from "../routing/writeJudge.js";
+
+const noteVerdict = ({ tool, ask, why, ms }) => logger.info(`alter askedWrite: tool=${tool} ask=${ask} verdict=${why} ms=${ms}`);
 
 /**
  * @param {{ mode: string, provider: object, input: object, request: string, pageContext?: object|null, plain: (req: object) => Promise<{ text: string, usage?: object }|null>, count: (usage: object|null) => void }} args
@@ -25,5 +32,5 @@ export const askedWriteFor = ({ mode, provider = {}, input = {}, request = "", p
   };
   const own = (text) => ownSaid({ pageContext }, text);
   const history = (Array.isArray(input.history) ? input.history : []).map((row) => (row?.role === "user" ? { ...row, content: own(row.content) } : row));
-  return createWriteJudge({ complete, message: own(input.message), request: own(request), history, pageContext, cardTools: openCardTools({ pageContext }) });
+  return createWriteJudge({ complete, message: own(input.message), request: own(request), history, pageContext, cardTools: openCardTools({ pageContext }), onVerdict: noteVerdict });
 };
