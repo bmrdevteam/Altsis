@@ -21,6 +21,8 @@ const MAX_CONTENT = 500;
 
 const SchoolMemorySection = ({ schoolId, schoolName }: { schoolId?: string; schoolName?: string }) => {
   const [rows, setRows] = useState<TSchoolMemory[]>([]);
+  /** 목록을 읽었는가. 읽지 못한 것을 「0개」로 보이지 않는다(#2636) */
+  const [loaded, setLoaded] = useState(false);
   const [canWrite, setCanWrite] = useState(false);
   const [limit, setLimit] = useState(30);
   const [content, setContent] = useState("");
@@ -42,10 +44,12 @@ const SchoolMemorySection = ({ schoolId, schoolName }: { schoolId?: string; scho
     setRows(data.memories);
     setCanWrite(data.canWrite);
     setLimit(data.limit);
+    setLoaded(true);
   };
 
   useEffect(() => {
     setRows([]);
+    setLoaded(false);
     setError("");
     load().catch((err) => setError(err?.message || i18n.t("settings:schoolMemory.loadFailed")));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -89,7 +93,7 @@ const SchoolMemorySection = ({ schoolId, schoolName }: { schoolId?: string; scho
       <div className={style.alter_list_head}>
         <span className={style.alter_list_title}>{i18n.t("settings:schoolMemory.title")}{schoolName ? ` · ${schoolName}` : ""}</span>
         <span className={style.alter_count}>
-          {rows.length}/{limit}
+          {loaded ? rows.length : "-"}/{limit}
         </span>
       </div>
       <p className={style.routine_help}>

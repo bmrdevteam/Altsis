@@ -29,6 +29,8 @@ const MemorySettings = () => {
   const { currentRegistration, currentSchool } = useAuth();
   const { AlterMemoryAPI } = useAPIv2();
   const [rows, setRows] = useState<AlterMemory[]>([]);
+  /** 목록을 한 번이라도 읽었는가. 읽지 못한 것을 「0개」로 보이지 않는다(#2636) */
+  const [loaded, setLoaded] = useState(false);
   const [limit, setLimit] = useState(50);
   const [content, setContent] = useState("");
   const [kind, setKind] = useState<MemoryKind>("context");
@@ -42,6 +44,7 @@ const MemorySettings = () => {
     const data = await AlterMemoryAPI.RAlterMemories();
     setRows(data.memories || []);
     if (data.limits?.perUser) setLimit(data.limits.perUser);
+    setLoaded(true);
   };
 
   useEffect(() => {
@@ -51,6 +54,7 @@ const MemorySettings = () => {
         if (cancelled) return;
         setRows(data.memories || []);
         if (data.limits?.perUser) setLimit(data.limits.perUser);
+        setLoaded(true);
       })
       .catch((err) => {
         if (!cancelled) setError(errorMessage(err, i18n.t("settings:memory.loadFailed")));
@@ -67,6 +71,11 @@ const MemorySettings = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []
   );
+
+  const retry = () => {
+    setError("");
+    load().catch((err) => setError(errorMessage(err, i18n.t("settings:memory.loadFailed"))));
+  };
 
   const draft = useDraftSwitch({ content, kind }); // 쓰던 기억을 묻지 않고 버리지 않는다(#2650)
   const reset = () => {
@@ -205,15 +214,20 @@ const MemorySettings = () => {
           />
         </label>
         <p id="memory-count" className={style.routine_help}>
-          {i18n.t("settings:memory.count", { len: content.length, max: MAX_CONTENT, n: rows.length, limit })}
+          {i18n.t("settings:memory.count", { len: content.length, max: MAX_CONTENT, n: loaded ? rows.length : "-", limit })}
         </p>
       </div>
 
       <div className={style.alter_list_head}>
         <span className={style.alter_list_title}>{i18n.t("settings:memory.saved_list")}</span>
         <span className={style.alter_count}>
-          {rows.length}/{limit}
+          {loaded ? rows.length : "-"}/{limit}
         </span>
+        {!loaded && error ? (
+          <button type="button" className={style.btn_text} onClick={retry}>
+            {i18n.t("common:template.retry")}
+          </button>
+        ) : null}
         {rows.length > 0 ? (
           <button
             type="button"
@@ -225,7 +239,7 @@ const MemorySettings = () => {
           </button>
         ) : null}
       </div>
-      {rows.length === 0 ? <p className={style.alter_empty}>{i18n.t("settings:memory.empty")}</p> : null}
+      {loaded && rows.length === 0 ? <p className={style.alter_empty}>{i18n.t("settings:memory.empty")}</p> : null}
       <ul className={style.memory_list} aria-label={i18n.t("settings:memory.saved_list")}>
         {rows.map((row) => (
           <li

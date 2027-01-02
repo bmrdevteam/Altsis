@@ -130,3 +130,14 @@ it("Alter 확인 카드로 기억을 저장하면 열린 목록을 다시 읽는
   expect(mockDb.R.mock.calls.length).toBeGreaterThan(before);
   expect(container.textContent).toContain("2학년 담임");
 });
+
+it("목록을 읽지 못하면 0개라고 하지 않고, 다시 시도로 불러온다(#2636)", async () => {
+  mockDb.R.mockRejectedValueOnce(new Error("down"));
+  await mount();
+  expect(container.querySelector('[role="alert"]')).toBeTruthy();
+  expect(container.textContent).toContain("-/50");
+  expect(container.textContent).not.toContain("0/50");
+  await click("다시 시도");
+  expect(container.textContent).toContain("1/50");
+  expect(container.querySelector('[role="alert"]')).toBeNull();
+});
