@@ -64,6 +64,16 @@ describe("로그인 전 화면의 언어", () => {
     expect(i18n.language).toBe("ko");
   });
 
+  test("로그인한 사람도 소개 페이지에서는 그곳에서 고른 언어로 보고, 앱으로 돌아오면 제 언어다", async () => {
+    mockAuth = signedIn("ko");
+    act(() => setVisitorLocale("en"));
+    const { rerender } = render(<I18nSync intro />);
+    await waitFor(() => expect(i18n.language).toBe("en"));
+    rerender(<I18nSync />);
+    await waitFor(() => expect(i18n.language).toBe("ko"));
+    act(() => setVisitorLocale(null));
+  });
+
   test("스위치가 꺼진 학원은 한국어", async () => {
     render(<I18nSync />);
     act(() => setGuestAcademy({ ...english, i18nEnabled: false }));

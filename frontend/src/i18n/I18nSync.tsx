@@ -8,6 +8,12 @@ import { resolveScreenLocale } from "./locale";
 import { saveLastLocale } from "./lastLocale";
 import { displayTimeZone, setSchoolTimeSetting } from "./schoolTime";
 
+type Props = {
+  children?: ReactNode;
+  /** 소개 페이지를 보고 있다. 로그인했어도 거기서 고른 언어로 보이고, 앱으로 돌아오면 설정의 언어다 */
+  intro?: boolean;
+};
+
 const subscribe = (listener: () => void) => {
   i18n.on("languageChanged", listener);
   return () => i18n.off("languageChanged", listener);
@@ -24,17 +30,18 @@ const appliedLocale = () => i18n.language;
  * 인증·테마·라우터·Alter 제공자는 이 바깥에 둔다(다시 만들지 않는다).
  * Alter가 답을 쓰는 동안에는 미룬다 — 새로 마운트하면 받고 있던 답이 끊긴다.
  */
-const I18nSync = ({ children }: { children?: ReactNode }) => {
+const I18nSync = ({ children, intro = false }: Props) => {
   const auth = useAuthMaybe();
   const guestAcademy = useGuestAcademy();
   const visitorLocale = useVisitorLocale();
   const alterWorking = useAlterOptional()?.isWorking === true;
-  const locale = resolveScreenLocale({
+  const own = resolveScreenLocale({
     user: auth?.currentUser,
     academy: auth?.currentSchool?.academyFeatures ?? auth?.schoollessAcademy,
     guestAcademy,
     visitorLocale,
   });
+  const locale = (intro && visitorLocale) || own;
   const applied = useSyncExternalStore(subscribe, appliedLocale);
   // 학교 시간대도 여기서 맞춘다. 안쪽 화면이 그릴 때 읽으므로 그리기 전에 넣는다(같은 값을 다시 넣어도 달라지지 않는다).
   setSchoolTimeSetting(auth?.currentUser ? auth.currentSchool?.academyFeatures : null);

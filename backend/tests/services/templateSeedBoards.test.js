@@ -141,9 +141,9 @@ describe("보드 템플릿", () => {
     ]);
   });
 
-  test("한국어 활동은 모두 어느 보드엔가 있다", () => {
+  test("한국어 활동은 모두 어느 보드엔가 있다(활동지는 낱개로 고른다)", () => {
     const inside = new Set(BOARD_TEMPLATE_FILES.flatMap((name) => titles(seedOf(name).payload.activities)));
-    expect(titles(filesOf("boardActivity").filter((file) => file.locale !== "en")).filter((title) => !inside.has(title))).toEqual([]);
+    expect(titles(filesOf("boardActivity").filter((file) => file.locale !== "en" && file.category !== "worksheet")).filter((title) => !inside.has(title))).toEqual([]);
   });
 
   test("담은 활동은 낱개 기본 보드 활동의 본문과 같다(두 벌이 아니다)", () => {

@@ -3,6 +3,7 @@
  *
  * 만드는 것:
  *  - `activity-*.json`: 보드 활동(activities.js)
+ *  - `activity-worksheet-*.json`: 학생에게 나눠 주는 활동지(worksheets/)
  *  - `boards-*.json`: 보드. 활동은 낱개 보드 활동과 같은 본문을 담는다(boards.js)
  *  - `doc-*.json`: 보드 문서(boardDocs.js)
  *  - `syllabus-semester.json`: 한 학기 강의계획서(syllabus.js)
@@ -20,6 +21,7 @@ import { buildProjectRecordForm } from "./projectRecord.js";
 import { BOARD_DOCS, DOC_TEMPLATES, boardDocPayload } from "./boardDocs.js";
 import { ACTIVITY_TEMPLATES, buildActivityPayload } from "./activities.js";
 import { ACTIVITY_OUTPUTS } from "./outputs.js";
+import { OUTPUT_LOOKS } from "./outputLooks.js";
 import { BOARD_TEMPLATES, buildBoardPayload } from "./boards.js";
 import { STANDARD_PACK_DESCRIPTION, STANDARD_PACK_TITLE, buildStandardPack } from "./standardRecord.js";
 import { SEMESTER_SYLLABUS_DESCRIPTION, SEMESTER_SYLLABUS_TITLE, buildSemesterSyllabus } from "./syllabus.js";
@@ -54,7 +56,7 @@ export const DOC_TEMPLATE_FILES = Object.freeze(Object.keys(DOC_TEMPLATES));
 const activityTemplateFiles = () =>
   Object.fromEntries(
     Object.entries(ACTIVITY_TEMPLATES).map(([name, activity]) => {
-      const { payload, ...file } = templateFile("boardActivity", activity.title, activity.description, buildActivityPayload(activity, ACTIVITY_OUTPUTS[name]), activity.locale);
+      const { payload, ...file } = templateFile("boardActivity", activity.title, activity.description, buildActivityPayload(activity, ACTIVITY_OUTPUTS[name], OUTPUT_LOOKS[name]), activity.locale);
       return [name, { ...file, category: activity.category, payload }];
     })
   );

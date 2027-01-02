@@ -8,6 +8,7 @@ import type { TActivityOutput } from "types/altForm";
 import { PAGE_SETUP_ATTR } from "utils/pageSetup";
 import { NO_PRINT_CLASS } from "utils/printArea";
 import { fillOutput, TOutputField } from "utils/activityOutput/fill";
+import { paperTone } from "utils/activityOutput/tone";
 import { outputLocale, outputWord, TSubmitterClass } from "utils/activityOutput/locale";
 import FormFileAnswerList from "../FormFileAnswerList";
 import type { TFormFileRef } from "../formFilePreview";
@@ -41,11 +42,12 @@ const ActivityOutputView = ({ output, fields, data, submitter, submitterClass, s
     () => fillOutput(output.content, { fields, data: data || {}, schoolName, submitter, submitterClass, submittedAt, images }),
     [output.content, fields, data, schoolName, submitter, submitterClass, submittedAt, images],
   );
+  const tone = useMemo(() => paperTone(output.content), [output.content]);
   const files = fields.filter((field) => field.type === "file" && Array.isArray(data?.[field._id]) && data[field._id].length > 0);
 
   return (
     <div className={style.view} ref={frameRef}>
-      <div className={style.paper} style={zoom < 1 ? { zoom } : undefined} data-output-paper>
+      <div className={style.paper} style={{ ...tone, ...(zoom < 1 && { zoom }) }} data-toned={tone ? "" : undefined} data-output-paper>
         <MarkdownWysiwygView content={content} runApps={false} extraExtensions={extensions} />
         {/* 용지를 정하지 않은 문서도 보통 여백으로 인쇄한다(utils/printArea) */}
         <div {...{ [PAGE_SETUP_ATTR]: "" }} hidden />

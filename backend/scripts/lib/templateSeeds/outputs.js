@@ -5,6 +5,7 @@
 import { gap, heading, lines, optionalLines, rows, rule, say, sign, stamps, titled, to, whole } from "./outputParts.js";
 import { OFFICE_OUTPUTS } from "./outputsOffice.js";
 import { ENGLISH_OUTPUTS } from "./outputsEnglish.js";
+import { WORKSHEET_OUTPUTS } from "./worksheets/index.js";
 
 const DATE = say("{@submittedAt}");
 const PRINCIPAL = to("{@school}장 귀하");
@@ -265,4 +266,5 @@ export const ACTIVITY_OUTPUTS = Object.freeze({
 
   ...OFFICE_OUTPUTS,
   ...ENGLISH_OUTPUTS,
+  ...WORKSHEET_OUTPUTS,
 });
