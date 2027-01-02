@@ -421,6 +421,28 @@
   }
 }
 
+// 활동지를 쓰는 편집기: 묶음 사이의 빈 줄과 이어진 표가 인쇄한 종이와 같아, 쪽 보기에서도 한 장이다
+.sheet.sheet {
+  :global(.ProseMirror > p:has(> br:only-child)) {
+    min-height: 6px;
+    margin: 0;
+    line-height: 6px;
+
+    &:last-child {
+      height: 0; // 편집기가 끝에 붙인 빈 줄이 다음 쪽을 만들지 않게
+      min-height: 0;
+    }
+  }
+
+  :global(.tableWrapper:has(+ .tableWrapper) table) {
+    margin-bottom: 0;
+  }
+
+  :global(.tableWrapper + .tableWrapper) {
+    margin-top: -1px;
+  }
+}
+
 .palette {
   position: sticky;
   top: 12px;
