@@ -13,6 +13,11 @@ describe("기억 저장소 두 곳 (#1357 #1361)", () => {
     expect(note).toContain("개인 기억(나만 봄, 1개):\n- 금요일 오전 9시 조회");
   });
 
+  test("실린 기억이 있으면 잊으라는 말에 지우기 카드를 만들라고 적고, 없으면 적지 않는다(#2749)", () => {
+    expect(memoryStoresNote({ own: "- 금요일 오전 9시 조회", personal: 1, schoolCount: 0 })).toContain("action remove");
+    expect(memoryStoresNote({ personal: 0, schoolCount: 0 })).not.toContain("action remove");
+  });
+
   test("잘려 실린 기억은 전체 개수와 실린 개수를 함께 적고, 학교 맥락을 못 읽으면 그렇게 적는다", () => {
     const note = memoryStoresNote({ own: "- a\n- b", school: "", personal: 5, schoolCount: null });
     expect(note).toContain("5개, 아래는 최근 2개");
