@@ -162,6 +162,14 @@ describe("내기", () => {
     expect(answers.map(({ status }) => status).sort()).toEqual([200, 409, 409, 409]);
     expect((await visit(opened)).body.seats[field.day._id]["16일"]).toBe(0);
   });
+
+  test("카운터의 정원은 여럿이 함께 눌러도 넘지 않는다", async () => {
+    const opened = await openForm(await makeForm({ more: [["정원", "counter", { validation: { maxCount: 2 } }]] }));
+    await AltForm(HOME).updateMany({}, { $set: { "fields.1.duplicateCheck.enabled": false } });
+    const answers = await Promise.all(Array.from({ length: 12 }, () => submit(opened, good())));
+    const codes = answers.map((one) => one.status);
+    expect([codes.filter((code) => code === 409).length, (await rows()).length]).toEqual([10, 2]);
+  });
 });
 
 describe("접수증", () => {

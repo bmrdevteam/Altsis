@@ -1538,7 +1538,8 @@
     "limit": "Number accepted",
     "pickField": "Choose a question",
     "join": "Add this question",
-    "dropField": "Remove {{name}}"
+    "dropField": "Remove {{name}}",
+    "multipleNotice": "Multiple responses are allowed, so one person can sign up for several options."
   },
   "slots": {
     "make": "Create slots",

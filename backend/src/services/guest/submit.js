@@ -15,6 +15,7 @@ import { schoolBoardOff } from "../materialScope.js";
 import { isPublicAcademy } from "../publicToken.js";
 import { answerError, visibleAnswers } from "../responseAnswers.js";
 import { ShareError } from "../share/errors.js";
+import { CAPACITY_LOCK, SubmitBusyError, submitLocks } from "../submitLocks.js";
 import { submittedSheetRowFilter } from "../../utils/sheetRowQuery.js";
 import { dayKey } from "../../utils/schoolTime.js";
 import { guestFieldsOf, publicField, readAnswers, whyNotGuest } from "./answers.js";
@@ -108,14 +109,32 @@ const checkedAnswers = async (academyId, form, raw) => {
 
 const taken = () => new ShareError(409, "guestSeatTaken");
 
+const capacityCounter = (form) => form.fields.find((field) => field.type === "counter" && field.validation?.maxCount);
+
 const assertRoom = async (academyId, form) => {
   const Rows = AltSheetRow(academyId);
-  const counter = form.fields.find((field) => field.type === "counter" && field.validation?.maxCount);
+  const counter = capacityCounter(form);
   const [all, guests] = await Promise.all([
     counter ? Rows.countDocuments({ form: form._id, ...submittedSheetRowFilter() }) : 0,
     Rows.countDocuments({ form: form._id, "_guest.no": { $exists: true } }),
   ]);
   if (guests >= ROWS_MAX || (counter && all >= counter.validation.maxCount)) throw new ShareError(409, "capacityFull");
+};
+
+/** 정원이 있는 활동은 자리를 세고 저장할 때까지 다른 신청을 기다리게 한다. 계정으로 내는 길(altSheetRows create)과 같은 잠금이다. */
+const withRoom = async (academyId, form, save) => {
+  await assertRoom(academyId, form); // 이미 찼으면 기다리지 않는다
+  if (!capacityCounter(form)) return save();
+  const locks = submitLocks(AltFormDupCounter(academyId), form._id);
+  try {
+    await locks.hold(CAPACITY_LOCK);
+    await assertRoom(academyId, form);
+    return await save();
+  } catch (err) {
+    throw err instanceof SubmitBusyError ? new ShareError(503, "submitBusy") : err;
+  } finally {
+    await locks.release();
+  }
 };
 
 /**
@@ -128,8 +147,11 @@ export const submitAsGuest = async (academyId, secret, { data: raw, agree }) => 
   if (windowOf(form) !== "open") throw new ShareError(403, "guestClosed");
   if (agree !== true) throw new ShareError(400, "guestConsentRequired");
   const data = await checkedAnswers(academyId, form, raw);
-  await assertRoom(academyId, form);
+  return withRoom(academyId, form, () => saveGuestRow(academyId, { link, form, data }));
+};
 
+/** 자리를 잡고 응답을 저장한다. 저장하지 못하면 자리를 놓는다. */
+const saveGuestRow = async (academyId, { link, form, data }) => {
   const setup = freeDupSetup(form);
   const claim = setup ? await claimDupKeys(models(academyId), form._id, rowDupKeys(setup, data), setup.allowedCount) : { ok: true, claimed: [] };
   if (!claim.ok) throw taken();
