@@ -14,6 +14,7 @@ import { TEMPLATE_CATEGORIES } from "../../src/constants/templates.js";
 import { ACTIVITY_TEMPLATES, buildActivityPayload } from "../../scripts/lib/templateSeeds/activities.js";
 import { buildBoardPayload } from "../../scripts/lib/templateSeeds/boards.js";
 import { BOARD_TEMPLATE_FILES, DOC_TEMPLATE_FILES } from "../../scripts/lib/templateSeeds/index.js";
+import { whyNotGuest } from "../../src/services/guest/answers.js";
 import { BOARD_DOCS } from "../../scripts/lib/templateSeeds/boardDocs.js";
 
 let seeds;
@@ -65,6 +66,17 @@ describe("보드 활동 템플릿", () => {
     const one = (fields) => () => buildActivityPayload({ title: "[시험]", settings: {}, fields });
     expect(one([{ label: "가", type: "text" }, { label: "가", type: "text" }])).toThrow(/이름이 같은 칸/);
     expect(one([{ label: "가", type: "radio", options: ["예"] }, { label: "나", type: "text", when: { name: "가", answers: ["아니오"] } }])).toThrow(/없는 답/);
+  });
+
+  test("학교 밖 사람이 내는 활동은 계정 없이 받을 수 있고, 학교의 답이 모두 접수증에 나온다", () => {
+    for (const title of ["입학 설명회 신청", "학교 방문 신청", "입학 원서", "Application for Admission", "강사 지원서"]) {
+      const { payload } = activities().find((file) => file.title === title);
+      const fields = payload.fields.map((field) => ({ permission: "respondent", ...field }));
+      expect([title, whyNotGuest({ ...payload, fields })]).toEqual([title, null]);
+      // 접수증은 「출력」의 문서다. 문서에 없는 답은 낸 사람이 볼 길이 없다
+      const unseen = fields.filter((field) => field.permission === "owner" && field.visibleToRespondent && payload.output && !payload.output.content.includes(`:${field._id}`));
+      expect([title, unseen.map(({ label }) => label)]).toEqual([title, []]);
+    }
   });
 
   test("교감, 교장, 행정실장이 결재하는 활동은 결재자를 학교 전체에서 고른다", () => {

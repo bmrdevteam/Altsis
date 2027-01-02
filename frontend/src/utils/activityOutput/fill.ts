@@ -87,7 +87,8 @@ const TWO = (n: number) => String(n).padStart(2, "0");
 /** 문서 탭의 `|date:YYYY.MM.DD`와 같은 모양. 모양이 없으면 문서의 긴 날짜 */
 const mergeDate = (value: any, shape: string, locale: TOutputLocale): string => {
   const at = new Date(value);
-  if (!value || Number.isNaN(at.getTime())) return "";
+  if (!value) return "";
+  if (Number.isNaN(at.getTime())) return String(value);
   if (!shape) return formatLongDate(at, "ymd", OUTPUT_INTL[locale]);
   const [year, month, day] = (isDayKey(value) ? String(value) : screenDateOnlyKey(at)).split("-");
   const { hour, minute, second } = screenParts(at);

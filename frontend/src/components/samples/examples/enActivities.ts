@@ -21,6 +21,7 @@ export const EN_ACTIVITIES: TExamples["fields"] = {
   "Learning support or health needs": ["Peanut allergy"],
   "School records": ["records.pdf"],
   "Application number": ["2027-018", "2027-019", "2027-020"],
+  "Message to the applicant": ["Your interview is on March 25 at 4:00 p.m."],
   "Interview notes": ["Talked at length about a science project."],
   // Attendance, trips, health
   "Who will pick up the student": ["Taylor Kim (parent)"],
