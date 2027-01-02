@@ -161,13 +161,9 @@ const Season = (props: Props) => {
         )
       );
 
-      // 복사해 만든 학기에는 명단이 따라오므로 다시 읽어 연다
-      const copied = Boolean(data.copyFrom);
-      props.setSeasonToEdit(
-        copied
-          ? (await SeasonAPI.RSeason({ params: { _id: season._id } })).season
-          : { ...season, registrations: [] }
-      );
+      // 복사하면 명단이 따라오므로 다시 읽어 연다
+      const { season: created } = await SeasonAPI.RSeason({ params: { _id: season._id } });
+      props.setSeasonToEdit(created);
       props.setEditPopupActive(true);
       props.setPopupActive(false);
     } catch (err) {
