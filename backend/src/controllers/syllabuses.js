@@ -39,8 +39,8 @@ import {
 import { getCourseTodosForUser } from "../services/schoolCourseTodos.js";
 import { buildSyllabusListQuery } from "../utils/syllabusListQuery.js";
 import { listStudentCoursesFor } from "../services/enrollmentQueries.js";
-import { hasSubject } from "../services/evaluationSiblings.js";
 import { isSeasonTeacher, resolveSyllabusTeachers } from "../services/syllabusTeachers.js";
+import { EvaluationBusyError, moveEvaluationToSubject } from "../services/evaluationStore.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import { deleteSyllabus } from "../services/syllabusDelete.js";
 import { resolveFormEvaluation } from "../utils/evaluationForm.js";
@@ -719,9 +719,6 @@ export const updateV2 = async (req, res) => {
         return res.status(409).send({ message: SYLLABUS_COUNT_EXCEEDS_LIMIT });
       }
 
-      const enrollments = await Enrollment(user.academyId).find({
-        syllabus: syllabus._id,
-      });
       /* 강의실 중복 확인 */
       if (
         (isUpdated["time"] || isUpdated["classroom"]) &&
@@ -741,13 +738,13 @@ export const updateV2 = async (req, res) => {
         syllabus[field] = nextValues[field];
       }
 
-      await Promise.all(
-        enrollments.map((e) => {
-          for (let field of fields) {
-            e[field] = syllabus[field];
-          }
-          return e.save();
-        })
+      // 수강에는 수업 정보 칸만 바꾼다. 문서를 저장하면 암호화된 평가까지 다시 쓴다.
+      // 빈 객체(info)는 toObject가 빼므로, 없는 칸은 수강에서도 지운다.
+      const course = _.pick(syllabus.toObject(), fields);
+      const emptied = _.difference(fields, Object.keys(course));
+      await Enrollment(user.academyId).updateMany(
+        { syllabus: syllabus._id },
+        { $set: course, $unset: Object.fromEntries(emptied.map((field) => [field, 1])) }
       );
 
       await syllabus.save();
@@ -820,113 +817,18 @@ export const updateSubject = async (req, res) => {
       });
     }
 
-    const enrollments = await Enrollment(user.academyId)
-      .find({
-        syllabus: syllabus._id,
-      })
-      .select("+evaluation");
+    const enrollments = await Enrollment(user.academyId).find({ syllabus: syllabus._id });
+    const { subject } = req.body;
 
-    const newSubject = req.body.subject;
-    syllabus["subject"] = newSubject;
-
-    const updates = [];
+    // 수강을 먼저 바꾼다. 중간에 실패하면 수업의 교과목이 그대로라 다시 저장할 수 있다.
     const changes = [];
-
-    // evaluation 동기화
-    for (let enrollment of enrollments) {
-      enrollment.subject = newSubject;
-      const change = {
-        labels: [],
-        before: [],
-        after: [],
-      };
-
-      const exEnrollmentsByYear = hasSubject(newSubject)
-        ? await Enrollment(user.academyId)
-            .find({
-              _id: { $ne: enrollment._id },
-              school: enrollment.school,
-              year: enrollment.year,
-              student: enrollment.student,
-              subject: enrollment.subject,
-            })
-            .select("+evaluation")
-        : [];
-
-      const exEnrollmentsByTerm = _.filter(
-        exEnrollmentsByYear,
-        (_enrollment) => _enrollment.term === enrollment.term
-      );
-
-      let isUpdatedByTerm = false;
-      let isUpdatedByYear = false;
-
-      for (let obj of registration.formEvaluation) {
-        // term으로 묶이는 평가 항목
-        if (obj.combineBy === "term" && exEnrollmentsByTerm.length > 0) {
-          // 변경되는 교과목의 기존 평가 사항이 있는 경우
-          if (
-            exEnrollmentsByTerm[0].evaluation &&
-            exEnrollmentsByTerm[0].evaluation[obj.label] &&
-            exEnrollmentsByTerm[0].evaluation[obj.label] !== ""
-          ) {
-            change.labels.push(obj.label);
-            change.before.push(enrollment.evaluation[obj.label] ?? "");
-            change.after.push(exEnrollmentsByTerm[0].evaluation[obj.label]);
-
-            Object.assign(enrollment.evaluation || {}, {
-              [obj.label]: exEnrollmentsByTerm[0].evaluation[obj.label],
-            });
-          }
-          // 변경 전 평가 사항이 있는 경우
-          else if (
-            enrollment.evaluation[obj.label] &&
-            enrollment.evaluation[obj.label] !== ""
-          ) {
-            for (let e of exEnrollmentsByTerm) {
-              Object.assign(e.evaluation || {}, {
-                [obj.label]: enrollment.evaluation[obj.label],
-              });
-            }
-            isUpdatedByTerm = true;
-          }
-        }
-
-        // year로 묶이는 평가 항목
-        else if (obj.combineBy === "year" && exEnrollmentsByYear.length > 0) {
-          // 변경되는 교과목의 기존 평가 사항이 있는 경우
-          if (
-            exEnrollmentsByYear[0].evaluation &&
-            exEnrollmentsByYear[0].evaluation[obj.label] &&
-            exEnrollmentsByYear[0].evaluation[obj.label] !== ""
-          ) {
-            change.labels.push(obj.label);
-            change.before.push(enrollment.evaluation[obj.label] ?? "");
-            change.after.push(exEnrollmentsByYear[0].evaluation[obj.label]);
-
-            Object.assign(enrollment.evaluation || {}, {
-              [obj.label]: exEnrollmentsByYear[0].evaluation[obj.label],
-            });
-          }
-          // 변경 전 평가 사항이 있는 경우
-          else if (
-            enrollment.evaluation[obj.label] &&
-            enrollment.evaluation[obj.label] !== ""
-          ) {
-            for (let e of exEnrollmentsByTerm)
-              Object.assign(e.evaluation || {}, {
-                [obj.label]: enrollment.evaluation[obj.label],
-              });
-            for (let e of exEnrollmentsByYear) {
-              Object.assign(e.evaluation || {}, {
-                [obj.label]: enrollment.evaluation[obj.label],
-              });
-            }
-            isUpdatedByYear = true;
-          }
-        }
-      }
-
+    for (const enrollment of enrollments) {
+      const change = await moveEvaluationToSubject({
+        academyId: user.academyId,
+        enrollment,
+        subject,
+        items: registration.formEvaluation,
+      });
       if (change.labels.length > 0) {
         changes.push({
           student: enrollment.student,
@@ -935,21 +837,14 @@ export const updateSubject = async (req, res) => {
           ...change,
         });
       }
-
-      updates.push(enrollment);
-      if (isUpdatedByTerm && !isUpdatedByYear) {
-        updates.push(...exEnrollmentsByTerm);
-      } else if (isUpdatedByYear) {
-        updates.push(...exEnrollmentsByYear);
-      }
     }
 
-    // save documents
+    syllabus.subject = subject;
     await syllabus.save();
-    await Promise.all(updates.map((e) => e.save()));
 
     return res.status(200).send({ syllabus, changes });
   } catch (err) {
+    if (err instanceof EvaluationBusyError) return res.status(503).send({ message: err.message });
     logger.error(err.message);
     return fail(res, err.status || 500, "serverError");
   }
@@ -1675,6 +1570,7 @@ export const importEvaluationFromBoard = async (req, res) => {
       const kind = { FORM_BOARD_MISMATCH: "formNotInCourseBoard", BOARD_REQUIRED: "courseBoardMissing" }[err.message];
       return kind ? fail(res, 400, kind) : res.status(400).send({ message: err.message });
     }
+    if (err instanceof EvaluationBusyError) return res.status(503).send({ message: err.message });
     logger.error(err.message);
     return fail(res, 500, "serverError");
   }
@@ -1725,6 +1621,7 @@ export const importEvaluationFromCsvHandler = async (req, res) => {
 
     return res.status(200).send(result);
   } catch (err) {
+    if (err instanceof EvaluationBusyError) return res.status(503).send({ message: err.message });
     logger.error(err.message);
     return fail(res, 500, "serverError");
   }

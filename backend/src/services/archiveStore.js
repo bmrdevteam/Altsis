@@ -7,6 +7,7 @@
  */
 
 import { Archive } from "../models/Archive.js";
+import { changeDocument } from "../utils/changeDocument.js";
 import { recordArchiveHistory } from "./archiveHistory.js";
 import { adoptRowIds, isArrayArchive, mergeArchiveData } from "./archiveMerge.js";
 
@@ -14,9 +15,6 @@ import { adoptRowIds, isArrayArchive, mergeArchiveData } from "./archiveMerge.js
 export const ARCHIVE_CONFLICT = "ARCHIVE_CONFLICT";
 /** 503: 다른 기록 저장과 계속 겹쳐 저장하지 못함 */
 export const ARCHIVE_SAVE_BUSY = "ARCHIVE_SAVE_BUSY";
-
-const SAVE_ATTEMPTS = 8;
-const RETRY_BASE_MS = 15;
 
 /** 다른 저장과 계속 겹쳐 끝내 저장하지 못했다. */
 export class ArchiveBusyError extends Error {
@@ -38,9 +36,6 @@ export const findOrCreateArchive = async (academyId, reg) =>
     schoolName: reg.schoolName,
   });
 
-const pause = (attempt) =>
-  new Promise((resolve) => setTimeout(resolve, RETRY_BASE_MS * (attempt + Math.random())));
-
 /**
  * 기록 문서 하나를 고쳐 저장한다. 겹치면 다시 읽고 change를 다시 부르므로, change는 받은 data만 보고 정해야 한다.
  * @param {string} academyId
@@ -49,23 +44,18 @@ const pause = (attempt) =>
  * @param {{ first?: object }} [options] first: 이미 읽어 둔 문서(첫 시도에 쓴다)
  * @returns {Promise<object|null>} 마지막으로 읽은(저장했으면 저장한) 문서. 문서가 없으면 null
  */
-export const changeArchive = async (academyId, archiveId, change, { first } = {}) => {
-  for (let attempt = 0; attempt < SAVE_ATTEMPTS; attempt++) {
-    const archive = attempt === 0 && first ? first : await Archive(academyId).findById(archiveId);
-    if (!archive) return null;
-    const next = change(archive.data ?? {});
-    if (next === null) return archive;
-    archive.data = next;
-    try {
-      await archive.save();
-      return archive;
-    } catch (err) {
-      if (err?.name !== "VersionError") throw err;
-      await pause(attempt);
-    }
-  }
-  throw new ArchiveBusyError();
-};
+export const changeArchive = (academyId, archiveId, change, { first } = {}) =>
+  changeDocument({
+    read: () => Archive(academyId).findById(archiveId),
+    first,
+    apply: (archive) => {
+      const next = change(archive.data ?? {});
+      if (next === null) return false;
+      archive.data = next;
+      return true;
+    },
+    busy: () => new ArchiveBusyError(),
+  });
 
 /**
  * 한 항목에 변경(changes)을 얹어 저장한다. 같은 칸이 겹치면 아무것도 저장하지 않고 충돌을 돌려준다.
