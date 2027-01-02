@@ -108,3 +108,15 @@ test("취소는 되묻고, 지운 뒤에는 접수증을 보이지 않는다", a
   expect(mockApi.DGuestReceipt).toHaveBeenCalledWith("a", "key");
   expect(screen.getByText("제출을 취소하고 내용을 지웠습니다.")).toBeInTheDocument();
 });
+
+test("활동이 닫힌 접수증은 답 없이 알리고, 취소할 수 있다", async () => {
+  mockApi.RGuestReceipt.mockResolvedValue({ closed: true, no: 38, eraseOn: "2027-07-20" });
+  mockApi.DGuestReceipt.mockResolvedValue({});
+  window.confirm = jest.fn().mockReturnValue(true);
+  await open("/apply/receipt/a/key");
+  expect(screen.getByRole("status")).toHaveTextContent("접수번호 38의 응답은");
+  expect(screen.queryByRole("button", { name: "접수증 링크 복사" })).toBeNull();
+  await press("제출 취소");
+  expect(mockApi.DGuestReceipt).toHaveBeenCalledWith("a", "key");
+  expect(screen.getByText("제출을 취소하고 내용을 지웠습니다.")).toBeInTheDocument();
+});

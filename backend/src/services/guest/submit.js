@@ -32,13 +32,19 @@ const hashOf = (key) => crypto.createHash("sha256").update(key).digest("hex");
 const models = (academyId) => ({ Counter: AltFormDupCounter(academyId), Row: AltSheetRow(academyId) });
 const plainData = (data) => (data instanceof Map ? Object.fromEntries(data) : data || {});
 
-/** 지금 밖에서 열 수 있는 활동과 학교. 열 수 없으면 까닭을 가르지 않고 404다. */
-const openActivity = async (academyId, formId) => {
+/** 지금 밖에서 열 수 있는 활동과 학교. 열 수 없으면 null. */
+const findOpenActivity = async (academyId, formId) => {
   const { form, board, error } = await loadLiveFormBoard(academyId, formId);
-  if (error || form.isDraft || (await schoolBoardOff(academyId, board))) throw missing();
+  if (error || form.isDraft || (await schoolBoardOff(academyId, board))) return null;
   const school = await School(academyId).findById(board.school).select("schoolName logo guestSubmitEnabled").lean();
-  if (school?.guestSubmitEnabled !== true) throw missing();
-  return { form, school };
+  return school?.guestSubmitEnabled === true ? { form, school } : null;
+};
+
+/** 열 수 없으면 까닭을 가르지 않고 404다. */
+const openActivity = async (academyId, formId) => {
+  const activity = await findOpenActivity(academyId, formId);
+  if (!activity) throw missing();
+  return activity;
 };
 
 const windowOf = (form, now = new Date()) => {
@@ -184,20 +190,27 @@ const saveGuestRow = async (academyId, { link, form, data }) => {
   }
 };
 
-const openReceipt = async (academyId, key) => {
+/** 접수증 글자로 응답을 찾는다. 활동을 지우면 응답도 isActive가 false가 되지만 지우는 날까지 남으므로, 거둘 수 있게 그것도 찾는다. */
+const findReceiptRow = async (academyId, key) => {
   if (!SECRET.test(String(key)) || !(await isPublicAcademy(academyId))) throw missing();
-  const row = await AltSheetRow(academyId).findOne({ "_guest.keyHash": hashOf(key), isActive: true });
+  const row = await AltSheetRow(academyId).findOne({ "_guest.keyHash": hashOf(key) });
   if (!row) throw missing();
-  const { form, school } = await openActivity(academyId, row.form);
-  return { row, form, school };
+  return row;
 };
 
 const canEdit = (form) => form.settings?.allowResubmit === true && windowOf(form) === "open" && !whyNotGuest(form);
 
-/** 접수증: 낸 답과, 낸 사람에게 보이기로 한 교사의 답(결과). 고칠 수 있으면 문항도 함께 준다. */
+/**
+ * 접수증: 낸 답과, 낸 사람에게 보이기로 한 교사의 답(결과). 고칠 수 있으면 문항도 함께 준다.
+ * 활동을 더 열 수 없으면(지움, 비공개, 학교가 끔) 답은 싣지 않고 거두는 데 쓸 것만 준다.
+ */
 export const viewReceipt = async (academyId, key) => {
-  const { row, form, school } = await openReceipt(academyId, key);
+  const row = await findReceiptRow(academyId, key);
+  const activity = await findOpenActivity(academyId, row.form);
   const zone = await loadSchoolTimeZone(academyId);
+  const eraseOn = dayKey(new Date(row._guest.eraseAt.getTime() - 1), zone);
+  if (!activity) return { closed: true, no: row._guest.no, eraseOn };
+  const { form, school } = activity;
   const answered = new Set(guestFieldsOf(form).map((field) => String(field._id)));
   const fields = getVisibleRowFields(form, "respondent").filter((field) => answered.has(String(field._id)) || (field.permission === "owner" && SHOWN_TO_GUEST.has(field.type)));
   const data = plainData(row.data);
@@ -205,7 +218,7 @@ export const viewReceipt = async (academyId, key) => {
     ...head(form, school),
     no: row._guest.no,
     submittedAt: row._submittedAt,
-    eraseOn: dayKey(new Date(row._guest.eraseAt.getTime() - 1), zone),
+    eraseOn,
     fields: fields.map(publicField),
     data: Object.fromEntries(fields.map((field) => [String(field._id), data[String(field._id)] ?? null])),
     output: form.output?.content ? { content: form.output.content } : null,
@@ -214,7 +227,8 @@ export const viewReceipt = async (academyId, key) => {
 };
 
 export const editReceipt = async (academyId, key, { data: raw }) => {
-  const { row, form } = await openReceipt(academyId, key);
+  const row = await findReceiptRow(academyId, key);
+  const { form } = await openActivity(academyId, row.form);
   if (!canEdit(form)) throw new ShareError(403, "guestClosed");
   const data = await checkedAnswers(academyId, form, raw);
   const before = plainData(row.data);
@@ -242,10 +256,8 @@ export const eraseGuestRow = async (academyId, row, form) => {
   if (setup) await releaseCounterKeys(models(academyId), form._id, rowDupKeys(setup, plainData(row.data)));
 };
 
-/** 낸 사람이 거둔다. 마감한 뒤에도, 학교가 링크를 끈 뒤에도 할 수 있다: 동의를 거두는 일이다. */
+/** 낸 사람이 거둔다. 마감한 뒤에도, 학교가 링크를 끄거나 활동을 지운 뒤에도 할 수 있다: 동의를 거두는 일이다. */
 export const cancelReceipt = async (academyId, key) => {
-  if (!SECRET.test(String(key)) || !(await isPublicAcademy(academyId))) throw missing();
-  const row = await AltSheetRow(academyId).findOne({ "_guest.keyHash": hashOf(key), isActive: true });
-  if (!row) throw missing();
+  const row = await findReceiptRow(academyId, key);
   await eraseGuestRow(academyId, row, await AltForm(academyId).findById(row.form));
 };
