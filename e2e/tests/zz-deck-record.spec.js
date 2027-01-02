@@ -12,6 +12,7 @@ const picture = async (page, name) => {
 const openDeck = async (openAs, size) => {
   const page = await openAs(TEACHER);
   await page.addInitScript(() => {
+    localStorage.setItem("appDesignStyle", "modern");
     const make = URL.createObjectURL.bind(URL);
     URL.createObjectURL = (blob) => {
       if (blob.type?.startsWith("video/")) window.madeVideo = blob;
@@ -19,6 +20,39 @@ const openDeck = async (openAs, size) => {
     };
   });
   if (size) await page.setViewportSize(size);
+  // 시험 학원은 드라이브가 꺼져 있고 S3도 없다. 드라이브의 답만 지어낸다.
+  const item = { id: "f1", space: "me", parent: null, kind: "file", name: "발표 녹화.mp4", ext: "mp4", fileType: "other", size: 90000, viewable: true, version: "v1", createdAt: new Date().toISOString(), modifiedAt: new Date().toISOString(), createdByName: "교사", modifiedByName: "교사", can: { change: true, edit: true }, versions: 1, totalBytes: 90000 };
+  const space = { id: "me", type: "user", name: "", canWrite: true, canManage: true, used: 90000, limit: 5e9, readers: null };
+  let film = null;
+  let signed = 0;
+  await page.route("**/api/schools/**", async (route) => {
+    const answer = await route.fetch();
+    const text = await answer.text();
+    await route.fulfill({ response: answer, body: text.replace(/("academyFeatures":\{)/g, '$1"driveEnabled":true,').replace(/,"driveEnabled":false/g, "") });
+  });
+  await page.route("**/api/drive/**", async (route) => {
+    const request = route.request();
+    const { pathname } = new URL(request.url());
+    const rest = pathname.split("/api/drive")[1];
+    say("드라이브", `${request.method()} ${rest}`);
+    const answer = (body) => route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "http://localhost:3030", "access-control-allow-credentials": "true" }, body: JSON.stringify(body) });
+    if (request.method() === "OPTIONS") return route.continue();
+    if (request.method() === "POST" && rest === "/files") {
+      film = request.postDataBuffer();
+      say("올린 크기", film?.length ?? null);
+      return answer({ item });
+    }
+    if (rest === "/spaces") return answer({ me: space, boards: [] });
+    if (rest.startsWith("/spaces/")) return answer(space);
+    if (rest === "/items") return answer({ space, path: [], items: film ? [item] : [], nextCursor: null });
+    if (rest === "/items/f1/signed") {
+      signed += 1;
+      return answer({ preSignedUrl: `http://localhost:3030/film-${signed}.mp4` });
+    }
+    if (rest === "/items/f1") return answer({ space, path: [], item });
+    return answer({ item, thumbs: {}, items: [], versions: [] });
+  });
+  await page.route("**/film-*.mp4", (route) => route.fulfill({ status: 200, contentType: "video/mp4", body: film }));
   await page.goto(`${HOME}boards`);
   await page.getByRole("button", { name: /^교무보드/ }).click();
   await page.locator("#content").getByText("문서", { exact: true }).click();
@@ -66,8 +100,15 @@ const report = async (page, name) => {
 
 test("PC: 얼굴과 마이크, 쪽 넘김, 멈춤, 이름", async ({ openAs }) => {
   const page = await openDeck(openAs);
+  const paintPage = async (color) => {
+    await page.getByRole("tab", { name: "디자인" }).click();
+    await page.getByRole("button", { name: "배경색" }).click();
+    await page.getByTitle(color, { exact: true }).click();
+  };
+  await paintPage("#EF4444");
+  await page.getByRole("tab", { name: "홈" }).click();
   await page.getByLabel("새 슬라이드").selectOption("titleContent");
-  await page.getByRole("tab", { name: "디자인" }).click();
+  await paintPage("#3B82F6");
   await page.getByLabel("화면 전환", { exact: true }).selectOption("push");
   await page.getByRole("button", { name: "발표하기" }).first().click();
   const show = page.getByRole("dialog", { name: "발표하기" });
@@ -102,8 +143,15 @@ test("PC: 얼굴과 마이크, 쪽 넘김, 멈춤, 이름", async ({ openAs }) =
   expect(facts.width).toBe(1280);
   const [file] = await Promise.all([page.waitForEvent("download"), result.getByRole("button", { name: "내려받기" }).click()]);
   say("파일", file.suggestedFilename());
-  await result.getByRole("button", { name: "닫기" }).click();
-  await expect(show).toBeVisible();
+  await result.getByRole("button", { name: "드라이브에 저장" }).click();
+  await expect(result.getByRole("button", { name: /저장했어요/ })).toBeVisible();
+  await picture(page, "pc-저장");
+  await page.evaluate(() => window.addEventListener("beforeunload", (event) => event.stopImmediatePropagation(), true));
+  await result.getByRole("button", { name: /저장했어요/ }).click();
+  await page.waitForTimeout(3000);
+  await picture(page, "드라이브");
+  say("드라이브 주소", page.url());
+  say("드라이브 영상", await page.evaluate(() => Array.from(document.querySelectorAll("video")).map((one) => [one.src, one.duration, one.readyState, one.error?.message ?? null])));
 });
 
 test("발표자 화면에서 녹화", async ({ openAs }) => {
@@ -112,7 +160,11 @@ test("발표자 화면에서 녹화", async ({ openAs }) => {
   const show = page.getByRole("dialog", { name: "발표하기" });
   await show.hover();
   const [desk] = await Promise.all([page.waitForEvent("popup"), show.getByRole("button", { name: "발표자 화면" }).click()]);
-  await desk.getByRole("button", { name: "녹화" }).click();
+  desk.on("console", (line) => say("발표자 콘솔", line.text()));
+  await desk.waitForTimeout(4000);
+  say("발표자 창", await page.evaluate(() => ({ links: document.head.querySelectorAll('link[rel="stylesheet"]').length, wide: !!document.fullscreenElement })));
+  say("발표자 창 안", await desk.evaluate(() => ({ url: location.href, base: document.baseURI, body: document.body.innerHTML.length, head: Array.from(document.head.querySelectorAll("link")).map((one) => [one.href, !!one.sheet]) })));
+  await desk.getByRole("button", { name: "녹화" }).click({ timeout: 10_000 });
   await picture(desk, "발표자-고르기");
   await desk.getByRole("button", { name: "시작" }).click();
   await page.waitForTimeout(1500);
