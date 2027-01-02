@@ -71,7 +71,11 @@ const Paper = ({ markdown }: { markdown: string }) => (
   </div>
 );
 
-export const scenesOf = ({ kind, title, locale, payload }: TTemplateDetail): TScene[] => {
+/** 그리는 데 쓰는 것만. 소개 페이지의 기본 템플릿에는 만든 사람이나 범위가 없다 */
+type TShown = Pick<TTemplateDetail, "kind" | "title" | "locale" | "payload">;
+
+/** @param school 문서에 적을 학교 이름. 없으면 지금 학교 */
+export const scenesOf = ({ kind, title, locale, payload }: TShown, school?: string): TScene[] => {
   const examples = examplesOf(locale);
   const activity = (one: any) => () => <ActivityTemplateLook payload={one} examples={examples} />;
   /** 활동의 「출력」: 낸 응답이 되는 문서 */
@@ -80,7 +84,7 @@ export const scenesOf = ({ kind, title, locale, payload }: TTemplateDetail): TSc
     label: i18n.t("forms:output.document"),
     body: () => (
       <Suspense fallback={null}>
-        <ActivityOutputView output={one.output} fields={one.fields} {...sampleAnswers(one.fields, locale)} />
+        <ActivityOutputView output={one.output} fields={one.fields} school={school} {...sampleAnswers(one.fields, locale)} />
       </Suspense>
     ),
   });

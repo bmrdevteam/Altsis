@@ -399,6 +399,7 @@
     "failed": "Could not open the page. Please try again.",
     "all": "All",
     "byKey": "Choose by key",
+    "otherLanguage": "Korean",
     "path": "Where to go",
     "notes": "Good to know",
     "book": {
@@ -447,6 +448,24 @@
       "previous": "Previous",
       "next": "Next",
       "again": "Start over"
+    },
+    "templates": {
+      "name": "Templates",
+      "title": "School paperwork,\nready to browse\nand use",
+      "chapters": "Topics",
+      "chapter": {
+        "class": "Class",
+        "family": "Families",
+        "lesson": "Teaching",
+        "office": "Office",
+        "safety": "Safety",
+        "admission": "Admissions",
+        "record": "Records"
+      },
+      "use": "Use template",
+      "previous": "Previous template",
+      "next": "Next template",
+      "none": "No templates found. Try another word."
     },
     "news": {
       "name": "What's new",

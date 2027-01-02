@@ -5,6 +5,7 @@ import { useAuth } from "contexts/authContext";
 import logo from "assets/img/altsis-logo.png";
 import { useHeadLink } from "pages/share/useHeadTag";
 import { guideHref } from "pages/guide/guidePath";
+import LocaleSwitch from "./LocaleSwitch";
 import { ALTSIS_PAGES, pageHref, SITE_DOCS_BASE, TAltsisPage } from "./altsisPath";
 import style from "./altsis.module.scss";
 
@@ -70,6 +71,7 @@ const AltsisShell = ({ base, page, title, framed = false, children }: Props) => 
             {i18n.t("pages:altsis.docs")}
           </Link>
         </nav>
+        {!currentUser && <LocaleSwitch />}
         <Link className={style.login} to={currentUser ? "/" : "/login"}>
           {i18n.t(currentUser ? "pages:altsis.openApp" : "common:login.signIn")}
         </Link>

@@ -1,7 +1,8 @@
 import i18n from "i18n";
-import { useMemo } from "react";
+import { lazy, Suspense, useMemo } from "react";
 import { useLocation } from "react-router-dom";
 import { useGuestLocale } from "i18n/useGuestLocale";
+import { useVisitorLocale } from "i18n/visitorLocale";
 import { GUIDE_DOCS, GUIDE_DOCS_BY_LOCALE } from "pages/guide/guideDocs.generated";
 import { guideDocsFor } from "pages/guide/guideLocale";
 import { guideBaseFromPathname } from "pages/guide/guidePath";
@@ -14,6 +15,9 @@ import LearnPage from "./LearnPage";
 import NewsPage from "./NewsPage";
 import style from "./altsis.module.scss";
 
+/** 서류를 그리는 부품이 무겁다. 템플릿 쪽을 열 때 비로소 불러온다 */
+const TemplatesPage = lazy(() => import("./templates/TemplatesPage"));
+
 const PageBody = ({ base, page }: { base: string; page?: TAltsisPage }) => {
   // 화면 언어의 문서(그 언어판이 없는 문서는 한국어). 언어가 바뀌면 화면 전체가 새로 마운트된다
   const docs = useMemo(() => guideDocsFor(i18n.language, GUIDE_DOCS, GUIDE_DOCS_BY_LOCALE), []);
@@ -22,6 +26,12 @@ const PageBody = ({ base, page }: { base: string; page?: TAltsisPage }) => {
       return <FeaturesPage base={base} docs={docs} />;
     case "learn":
       return <LearnPage base={base} docs={docs} />;
+    case "templates":
+      return (
+        <Suspense fallback={null}>
+          <TemplatesPage base={base} />
+        </Suspense>
+      );
     case "news":
       return <NewsPage base={base} />;
     default:
@@ -29,10 +39,11 @@ const PageBody = ({ base, page }: { base: string; page?: TAltsisPage }) => {
   }
 };
 
-/** Altsis 페이지: 첫 페이지, 기능, 따라 하기, 새 소식, 도입, 안내 문서. 안내 자리(/guide)에 있고, 로그인하지 않아도 열린다. 로그인했어도 앱의 메뉴 없이 연다(routes/redirects.tsx) */
+/** Altsis 페이지: 첫 페이지, 기능, 따라 하기, 템플릿, 새 소식, 도입, 안내 문서. 안내 자리(/guide)에 있고, 로그인하지 않아도 열린다. 로그인했어도 앱의 메뉴 없이 연다(routes/redirects.tsx) */
 const AltsisPages = () => {
   const { pathname } = useLocation();
-  useGuestLocale(); // 로그인 전: 지난번에 고른 학원의 언어
+  // 로그인 전: 여기서 고른 언어, 없으면 지난번에 고른 학원의 언어
+  useGuestLocale(useVisitorLocale() ? null : undefined);
   const base = guideBaseFromPathname(pathname);
   if (isSiteDocs(pathname)) {
     return (

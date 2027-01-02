@@ -3,6 +3,7 @@ import { useAuthMaybe } from "contexts/authContext";
 import { useAlterOptional } from "contexts/alterContext";
 import i18n from "./index";
 import { useGuestAcademy } from "./guestAcademy";
+import { useVisitorLocale } from "./visitorLocale";
 import { resolveScreenLocale } from "./locale";
 import { saveLastLocale } from "./lastLocale";
 import { displayTimeZone, setSchoolTimeSetting } from "./schoolTime";
@@ -26,11 +27,13 @@ const appliedLocale = () => i18n.language;
 const I18nSync = ({ children }: { children?: ReactNode }) => {
   const auth = useAuthMaybe();
   const guestAcademy = useGuestAcademy();
+  const visitorLocale = useVisitorLocale();
   const alterWorking = useAlterOptional()?.isWorking === true;
   const locale = resolveScreenLocale({
     user: auth?.currentUser,
     academy: auth?.currentSchool?.academyFeatures ?? auth?.schoollessAcademy,
     guestAcademy,
+    visitorLocale,
   });
   const applied = useSyncExternalStore(subscribe, appliedLocale);
   // 학교 시간대도 여기서 맞춘다. 안쪽 화면이 그릴 때 읽으므로 그리기 전에 넣는다(같은 값을 다시 넣어도 달라지지 않는다).
