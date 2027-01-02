@@ -8,6 +8,7 @@
  *   fakeModels.reset(); fakeModels.put("AltForm", { _id: "form1", ... });
  *
  * 지원: Model(academyId).findById(id)[.lean()], .find({ _id: { $in } } | {})[.select()][.limit()][.lean()].
+ * updateMany는 부를 수만 있고 문서를 바꾸지 않는다.
  * find는 _id $in 말고 다른 조건을 보지 않는다(limit·sort도 듣지 않는다). findOne은 넣은 첫 문서를 준다.
  * Academy는 뿌리 DB 모델이라 늘 가짜다: Academy.findOne({ academyId })[.select()][.lean()] — 넣은 학원이 없으면 null(시간대 없음 = 서울).
  * 가짜로 바꾸지 않은 모델은 진짜 모듈에서 꺼낸다. models/index.js는 mongodb 연결과 서로 불러 순환하므로
@@ -38,6 +39,7 @@ const fakeModel = (name) => () => ({
     return lazy(ids ? all.filter((d) => ids.includes(String(d._id))) : all);
   },
   findOne: () => lazy((state.docs[name] || [])[0] || null),
+  updateMany: async () => ({ acknowledged: true }),
 });
 
 const fakeAcademy = {
