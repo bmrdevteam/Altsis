@@ -461,6 +461,16 @@ const hasEmptyFixedStep = (field) =>
   getApprovalLineSteps(field).some((s) => s.mode === "fixed" && !s.approver?.userId);
 
 /**
+ * 공개할 수 있는 결재선인가. 고정 단계에 승인자가 없으면 아무도 제출할 수 없으므로, 응답을 받기 전에 만드는 사람에게 알린다.
+ * @param {object[]} fields 활동의 칸
+ * @returns {{ message: string, code: string, params?: object }|null} 알릴 말(응답 본문) 또는 null
+ */
+export const approvalPublishIssue = (fields) => {
+  const field = (fields || []).find((f) => f.type === "approval" && hasEmptyFixedStep(f));
+  return field ? lineIssue(field, "approvalField", "FixedApproverMissing") : null;
+};
+
+/**
  * Validate submit payload. Fixed steps must have a form approver.
  * Empty pick steps are skipped; a required field needs at least one remaining approver.
  * @returns {{ message: string, code: string, params?: object }|null} 알릴 말(응답 본문) 또는 null

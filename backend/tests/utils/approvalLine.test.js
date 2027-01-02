@@ -13,6 +13,7 @@ import {
   canCancelLastApproval,
   applyApprovalCancel,
   applyApprovalAction,
+  approvalPublishIssue,
 } from "../../src/utils/approvalLine.js";
 
 const approver = {
@@ -853,3 +854,16 @@ describe("applyApprovalCancel", () => {
   });
 });
 
+
+describe("approvalPublishIssue — 공개하기 전의 결재선", () => {
+  const field = (steps, label = "담임 승인") => ({ type: "approval", label, approvalLine: { steps } });
+  const fixed = (approver) => ({ order: 0, label: "1차", mode: "fixed", approver });
+
+  test("고정 단계에 승인자가 없으면 어느 칸인지 알린다", () => {
+    expect(approvalPublishIssue([{ type: "text" }, field([fixed()])])).toMatchObject({ message: "담임 승인: 고정 승인자가 설정되지 않았습니다." });
+  });
+  test("승인자가 있거나 제출자가 고르는 단계면 통과한다", () => {
+    expect(approvalPublishIssue([field([fixed({ userId: "t1", userName: "김교사" })]), field([{ order: 0, label: "1차", mode: "pick" }])])).toBeNull();
+    expect(approvalPublishIssue(undefined)).toBeNull();
+  });
+});

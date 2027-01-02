@@ -37,6 +37,7 @@ import {
 import { assertFileFields, removeAppAssets } from "./altAppAssets.js";
 import { isSchoolManager } from "../utils/schoolManager.js";
 import { settleFormPeriod } from "./formPeriod.js";
+import { approvalPublishIssue } from "../utils/approvalLine.js";
 import { defaultNameFor, localeOfUser } from "./creatorLocale.js";
 
 /** 새 웹앱의 첫 화면. 기본 이름처럼 만든 사람의 화면 언어로 저장한다(#2687). 한국어는 전과 같은 글자다. */
@@ -390,6 +391,8 @@ export async function removeRecord(academyId, formId, principal, recordId) {
 export async function issuePublicLink(academyId, formId, user, input, ip) {
   const context = await loadManagedAppContext(academyId, formId, user);
   const mode = input.mode === "read" ? "read" : "submit";
+  const lineIssue = approvalPublishIssue(context.form.fields);
+  if (lineIssue) throw fail(400, lineIssue.message, lineIssue.code);
   context.form.isDraft = false;
   if (context.app.status === "draft") context.app.status = "open";
   await context.form.save();

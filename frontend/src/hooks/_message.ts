@@ -128,9 +128,8 @@ export function messageFromResponseOrError(err: unknown, fallback: string): stri
 }
 
 /**
- * ALERT_ERROR(useAPIv2)의 글. 한국어 화면은 예전 그대로다
- * (아는 코드는 사전 글, 그 밖은 「알 수 없는 에러 + status + message」).
- * 영어 화면에서는 한국어 문장을 붙이지 않는다.
+ * ALERT_ERROR(useAPIv2)의 글. 아는 코드는 사전 글, 서버가 까닭을 문장으로 보냈으면 그 문장만,
+ * 뜻을 모르는 코드만 「알 수 없는 에러 + status + message」다. 영어 화면에서는 한국어 문장을 붙이지 않는다.
  */
 export function alertErrorText(err: any): string {
   const data = err?.response?.data;
@@ -138,6 +137,7 @@ export function alertErrorText(err: any): string {
   if (!data?.message) return unknownMessage();
   const known = MESSAGE.get(data.message);
   if (known) return known;
+  if (!isEnglishScreen() && typeof data.message === "string" && HANGUL.test(data.message)) return data.message;
   const tail = `\n\nstatus: ${err.response.status}\nmessage: ${data.message}`;
   if (!isEnglishScreen() || typeof data.message !== "string") return unknownMessage() + tail;
   if (isCodeShape(data.message)) {
@@ -148,13 +148,9 @@ export function alertErrorText(err: any): string {
   return englishForSentence(responseOf(err), data.message) ?? i18n.t("common:errKind.request");
 }
 
-/**
- * 서버가 까닭을 한국어 문장으로 보냈으면 그 문장만 보인다(「알 수 없는 에러 + status」를 앞에 붙이지 않는다).
- * 코드이거나 까닭이 없으면 alertErrorText와 같다. 양식 화면이 쓴다.
- */
+/** 오류를 알림창으로(ALERT_ERROR와 같은 글). useAPIv2를 가져올 수 없는 양식 에디터 쪽이 쓴다. */
 export function alertReason(err: unknown): void {
-  const message = textOf(responseOf(err).message);
-  alert(message && !isEnglishScreen() && HANGUL.test(message) ? message : alertErrorText(err));
+  alert(alertErrorText(err));
 }
 
 function errorCodeFrom(err: unknown): string | undefined {
