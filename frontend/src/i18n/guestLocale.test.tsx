@@ -3,6 +3,7 @@ import i18n from "./index";
 import I18nSync from "./I18nSync";
 import { getGuestAcademy, setGuestAcademy } from "./guestAcademy";
 import { useGuestLocale } from "./useGuestLocale";
+import { setVisitorLocale } from "./visitorLocale";
 
 let mockAuth: any = null;
 const mockRAcademy = jest.fn();
@@ -48,6 +49,19 @@ describe("로그인 전 화면의 언어", () => {
     expect(document.documentElement.lang).toBe("en");
     act(() => setGuestAcademy(null));
     await waitFor(() => expect(i18n.language).toBe("ko"));
+  });
+
+  test("소개 페이지에서 고른 언어는 학원을 고르기 전까지만 쓴다. 학원을 고르면 그 학원을 따른다", async () => {
+    render(<I18nSync />);
+    act(() => setVisitorLocale("en"));
+    await waitFor(() => expect(i18n.language).toBe("en"));
+    act(() => setGuestAcademy({ ...english, i18nEnabled: false }));
+    await waitFor(() => expect(i18n.language).toBe("ko"));
+    act(() => {
+      setGuestAcademy(null);
+      setVisitorLocale(null);
+    });
+    expect(i18n.language).toBe("ko");
   });
 
   test("스위치가 꺼진 학원은 한국어", async () => {

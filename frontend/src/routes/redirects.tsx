@@ -7,6 +7,7 @@ import { useAuth } from "../contexts/authContext";
 import { homeSchoolId } from "utils/lastContext";
 import { hasAnySchoolManagerRole } from "utils/schoolManager";
 import { isAltsisPageUrl } from "pages/altsis/altsisPath";
+import { pendingTemplatePath } from "components/template/page/templateLink";
 import { pendingConsentPath, pendingDraftPath } from "pages/oauth/pendingConsent";
 
 export const LegacyRedirect = () => {
@@ -20,6 +21,10 @@ export const LegacyRedirect = () => {
   if (currentUser?.academyId) {
     const schoolId = homeSchoolId(currentUser, currentSchool);
     if (schoolId) {
+      // 소개 페이지에서 「사용하기」를 누르고 로그인했으면 그 템플릿을 연다
+      const template = pendingTemplatePath();
+      if (template) return <Navigate to={`/${currentUser.academyId}/${schoolId}${template}`} replace />;
+
       const homePath = `/${currentUser.academyId}/${schoolId}/`;
 
       // If path is root "/" or just the academy slug (e.g., "/bmr"),

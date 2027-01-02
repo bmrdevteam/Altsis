@@ -48,13 +48,17 @@ type ScreenInput = {
   academy?: AcademyLocaleSetting | null;
   /** 로그인 전에 고른 학원(로그인 화면의 학원). 아직 고르지 않았으면 없다. */
   guestAcademy?: AcademyLocaleSetting | null;
+  /** 로그인하지 않은 사람이 소개 페이지에서 고른 언어(visitorLocale.ts) */
+  visitorLocale?: Locale | null;
 };
 
 /**
  * 지금 화면의 언어. 로그인했으면 위 규칙(사용자 설정 우선)이고,
- * 로그인 전이면 고른 학원의 기본 언어다(스위치가 꺼졌거나 학원을 고르기 전이면 한국어).
+ * 로그인 전이면 고른 학원의 기본 언어다(스위치가 꺼졌으면 한국어). 학원을 고르기 전이면 소개 페이지에서 고른 언어, 그것도 없으면 한국어다.
  */
-export const resolveScreenLocale = ({ user, academy, guestAcademy }: ScreenInput = {}): Locale =>
+export const resolveScreenLocale = ({ user, academy, guestAcademy, visitorLocale }: ScreenInput = {}): Locale =>
   user
     ? resolveLocale({ userLocale: user.locale, i18nEnabled: academy?.i18nEnabled, defaultLocale: academy?.defaultLocale })
-    : resolveLocale({ i18nEnabled: guestAcademy?.i18nEnabled, defaultLocale: guestAcademy?.defaultLocale });
+    : guestAcademy
+      ? resolveLocale({ i18nEnabled: guestAcademy.i18nEnabled, defaultLocale: guestAcademy.defaultLocale })
+      : (visitorLocale ?? DEFAULT_LOCALE);

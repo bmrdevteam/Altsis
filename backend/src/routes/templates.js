@@ -4,6 +4,8 @@ import { isLoggedIn } from "../middleware/auth.js";
 import * as templates from "../controllers/templates.js";
 import * as edits from "../controllers/templateEdit.js";
 import * as files from "../controllers/templateFiles.js";
+import { catalog } from "../controllers/templateCatalog.js";
+import { publicSiteLimiter } from "../middleware/publicLimiter.js";
 
 //=================================
 //        Template (#2778)
@@ -16,6 +18,8 @@ router.get("/", isLoggedIn, templates.find);
 router.post("/file", isLoggedIn, files.upload);
 router.get("/defaults", isLoggedIn, files.planDefaults);
 router.post("/defaults", isLoggedIn, files.applyDefaults);
+// 소개 페이지의 「템플릿」. 저장소의 기본 템플릿만 로그인 없이 보인다.
+router.get("/catalog", publicSiteLimiter, catalog);
 router.get("/:_id", isLoggedIn, templates.findOne);
 router.get("/:_id/file", isLoggedIn, files.download);
 router.post("/:_id/apply/preview", isLoggedIn, templates.previewApply);
