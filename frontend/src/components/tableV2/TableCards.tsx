@@ -11,7 +11,10 @@ import { rowForHandler } from "./rowForHandler";
 import type { TTableHeader } from "./Table";
 import style from "./tableCards.module.scss";
 
-/** title: 이름 · sub: 이름 아래 한 줄 · badge: 오른쪽 상태(보통 상태는 빼고) · open: 카드를 누르면 할 일 · action: 오른쪽 단추 */
+/**
+ * title: 이름 · sub: 이름 아래 한 줄 · badge: 오른쪽 상태(보통 상태는 빼고. 누를 수 있는 상태는 단추) ·
+ * open: 카드를 누르면 할 일(없으면 이름 칸의 할 일) · action: 오른쪽 단추
+ */
 export type TCardSlot = "title" | "sub" | "badge" | "open" | "action";
 
 /** 카드로 그릴 수 있는 표인가: 이름이 될 칸을 정해 둔 표만 */
@@ -50,7 +53,7 @@ const Check = ({ on, label, named, onClick }: { on: boolean; label: string; name
 const TableCards = ({ header, rows, sortable, orderBy, order, onSort, onCheck, onCheckAll }: Props) => {
   const at = (slot: TCardSlot) => header.filter((column) => column.card === slot);
   const [title] = at("title");
-  const [open] = at("open");
+  const open = at("open")[0] ?? (title.onClick ? title : undefined);
   const subs = at("sub");
   const badges = at("badge");
   const actions = at("action");
@@ -58,9 +61,12 @@ const TableCards = ({ header, rows, sortable, orderBy, order, onSort, onCheck, o
 
   /** 한 칸의 글. 상태 칸은 정해 둔 이름으로 */
   const textOf = (column: TTableHeader, row: Row): ReactNode => {
+    if (column.cardText) return column.cardText(row);
     const value = row[`${column.key}`];
     return column.type === "status" ? column.status?.[`${value}`]?.text ?? value : value;
   };
+
+  const statusOf = (column: TTableHeader, row: Row) => column.status?.[`${row[`${column.key}`]}`];
 
   const main = (row: Row) => (
     <>
@@ -74,8 +80,8 @@ const TableCards = ({ header, rows, sortable, orderBy, order, onSort, onCheck, o
         )}
       </span>
       {badges.map((column) => {
-        const status = column.status?.[`${row[`${column.key}`]}`];
-        return !status || status.usual ? null : (
+        const status = statusOf(column, row);
+        return !status || status.usual || status.onClick ? null : (
           <span key={column.key} className={style.badge} style={cellInkStyle(status.color)}>
             {status.text}
           </span>
@@ -116,6 +122,20 @@ const TableCards = ({ header, rows, sortable, orderBy, order, onSort, onCheck, o
             ) : (
               <div className={style.main}>{main(row)}</div>
             )}
+            {badges.map((column) => {
+              const status = statusOf(column, row);
+              return !status?.onClick ? null : (
+                <button
+                  key={column.key}
+                  type="button"
+                  className={style.action}
+                  style={cellInkStyle(status.color)}
+                  onClick={() => status.onClick?.(rowForHandler(row))}
+                >
+                  {status.text}
+                </button>
+              );
+            })}
             {actions.map((column) => (
               <button
                 key={column.key}
