@@ -1,5 +1,5 @@
 /**
- * 활동지를 짧게 적는 도구. 글 에디터의 표·색·그림·수식만 쓴다 — 선생님이 에디터에서 그대로 고치고, 학생이 칸 안에 답을 적는다.
+ * 활동지를 짧게 적는 도구. 글 에디터의 표·색·그림·수식만 쓴다 — 선생님이 에디터에서 그대로 고치고, 학생이 칸 안에 답을 적는다(밑줄 빈칸, 누르는 네모).
  * 학교급마다 머리가 다르다: 초등은 큰 그림과 밝은 면, 중등은 색을 채운 표지, 고등은 흰 바탕에 굵은 테두리.
  * 그림은 frontend/public/paper-art에 있다(ws-로 시작).
  */
@@ -13,6 +13,12 @@ export const p = (inside, align, lineHeight) => {
 };
 /** 답을 적을 빈 줄 */
 export const blank = (count = 1) => "<p></p>".repeat(count);
+/** 누르면 표시되고, 인쇄하면 네모로 나오는 칸 */
+export const tick = '<input type="checkbox" data-inline-checkbox data-checked="false" />';
+/** 분수의 빈칸: 위아래에 수를 적는다 */
+export const fractionSlot = () => p("______", "center") + p("", "center");
+/** 글 속의 밑줄(____)은 밑줄 친 빈칸이 된다: 누르고 쓰면 글자에도 밑줄이 그어진다 */
+const withSlots = (html) => html.replace(/_{4,}/g, (line) => `<u>${"\u00a0".repeat(Math.round(line.length * 1.8))}</u>`);
 /** 이어진 빈칸은 하나로 줄어든다 */
 export const wide = (count) => "\u00a0".repeat(count);
 export const pic = (name, width) => `<img src="/paper-art/ws-${name}.svg" alt="" width="${width}" data-align="center">`;
@@ -49,6 +55,8 @@ export const grid = (...rows) => {
   rows.forEach((row, r) => row.forEach(({ w, span = 1 }, c) => w && span === 1 && (given[starts[r][c]] = w)));
   const rest = Math.floor((SHEET - given.reduce((sum, w) => sum + w, 0)) / Math.max(given.filter((w) => !w).length, 1));
   const widths = given.map((w) => w || rest);
+  // 나누어떨어지지 않은 몇 px은 마지막 열이 갖는다
+  if (given.includes(0)) widths[given.lastIndexOf(0)] += SHEET - widths.reduce((sum, w) => sum + w, 0);
   return `<table><tbody>${rows.map((row, r) => `<tr>${row.map((one, c) => cell(one, widths.slice(starts[r][c], starts[r][c] + (one.span ?? 1)))).join("")}</tr>`).join("")}</tbody></table>`;
 };
 /** 묶음 사이. 종이 한 장을 채우도록 남는 자리를 나눠 갖는다 */
@@ -134,11 +142,11 @@ export const sheet = (level, palette, locale = "ko") => {
     dashes: (...cells) => grid(cells.map((h) => box(h, { edge: [2, L.line, "dashed"], v: "top" }))),
     /** 글을 쓸 줄 */
     lines: (count) => grid(...Array.from({ length: count }, () => [box(blank(), { pad: 5 })])),
-    check: (name, ...items) => grid([label(name, { w: 112 }), ...items.map((text) => ({ h: p(run(`☐ ${text}`, { s: 14, c: L.ink }), "center"), bg: L.soft, pad: 6 }))]),
+    check: (name, ...items) => grid([label(name, { w: 112 }), ...items.map((text) => ({ h: p(`${tick} ${run(text, { s: 14, c: L.ink })}`, "center"), bg: L.soft, pad: 6 }))]),
     say,
     strong: (text) => run(text, { s: 15, c: L.main, b: 1 }),
   };
 };
 
 /** 활동지의 글. 비어 있는 것은 뺀다 */
-export const pages = (...blocks) => blocks.filter(Boolean).join("\n\n");
+export const pages = (...blocks) => withSlots(blocks.filter(Boolean).join("\n\n"));
