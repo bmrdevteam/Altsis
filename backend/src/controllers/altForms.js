@@ -28,7 +28,7 @@ import { syncFormCalendar } from "../services/altFormCalendar.js";
 import { removeAltForm } from "../services/altFormRemoval.js";
 import { findLiveBoard, loadLiveFormBoard } from "../services/liveFormBoard.js";
 import { isOnBoardActivityList } from "../services/boardActivityList.js";
-import { buildApprovalAccessOr, sanitizeApprovalGroups } from "../utils/approvalLine.js";
+import { approvalPublishIssue, buildApprovalAccessOr, sanitizeApprovalGroups } from "../utils/approvalLine.js";
 import { normalizeFormMembers, normalizeFormWriters } from "../utils/formAccess.js";
 import { aiUseOf } from "../utils/formAiUse.js";
 import { isBoardNotificationEnabled } from "../services/notifications.js";
@@ -334,6 +334,9 @@ export const create = async (req, res) => {
     if (outputTooLong(req.body.output)) return res.status(400).send({ message: "ACTIVITY_OUTPUT_TOO_LONG" });
     const examErr = settleExamSettings(createSettings, fields);
     if (examErr) return res.status(400).send(examErr);
+    const asDraft = "isDraft" in req.body ? !!req.body.isDraft : true; // 기본 비공개
+    const lineErr = asDraft ? null : approvalPublishIssue(fields);
+    if (lineErr) return res.status(400).send(lineErr);
 
     const form = await AltForm(req.user.academyId).create({
       board: board._id,
@@ -350,8 +353,7 @@ export const create = async (req, res) => {
       output: outputOf(req.body.output),
       members: normalizeFormMembers(req.body.members),
       writers: normalizeFormWriters(req.body.writers),
-      // 기본 비공개. 명시적으로 isDraft:false 일 때만 공개 생성
-      isDraft: "isDraft" in req.body ? !!req.body.isDraft : true,
+      isDraft: asDraft,
     });
 
     // AltSheet 자동 생성
@@ -611,6 +613,8 @@ export const update = async (req, res) => {
     if ("isDraft" in req.body) {
       form.isDraft = !!req.body.isDraft;
     }
+    const lineErr = !form.isDraft && ("fields" in req.body || "isDraft" in req.body) ? approvalPublishIssue(form.fields) : null;
+    if (lineErr) return res.status(400).send(lineErr);
     if ("members" in req.body) {
       form.members = normalizeFormMembers(req.body.members);
       form.markModified("members");
