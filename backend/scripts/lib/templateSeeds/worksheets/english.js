@@ -1,5 +1,5 @@
 /** 영어로 쓴 활동지. 미국 학교의 학년 구분을 따른다 */
-import { blank, gap, p, pages, pic, run, sheet, wide } from "./parts.js";
+import { blank, gap, p, pages, pic, run, sheet, tick, wide } from "./parts.js";
 
 const story = () => {
   const s = sheet("elementary", "berry", "en");
@@ -14,7 +14,7 @@ const story = () => {
     s.step("2", "How did Fox’s feelings change?", "Write one word for each, and show the words that told you."),
     s.boxes(["At first", "When he found the mitten", "At the end"].map((time) => p(run(time, { s: 14, c: s.L.main, b: 1 })) + blank(2))),
     gap,
-    s.step("3", "Draw what happens the next day. Then write about it."),
+    s.step("3", "Draw what happens the next day. Then write about it.", "You can add a photo."),
     s.dashes(blank(4), blank(4)),
     gap,
     s.check("Check", "I know who and where", "I found the problem", "I can tell the ending")
@@ -31,7 +31,7 @@ const arrays = () => {
     s.step("1", "Write the rows, then write the multiplication sentence."),
     s.boxes(["arr1", "arr2", "arr3"].map((art) => pic(art, 128) + sentence)),
     gap,
-    s.step("2", "Draw an array for each one.", "Circle the dots you need."),
+    s.step("2", "Draw an array for each one.", "Circle the dots, or type the rows."),
     s.boxes(["4 × 6 = ____", "5 × 7 = ____", "3 × 9 = ____"].map((text) => p(run(text, { s: 16, c: s.L.main, b: 1 }), "center") + pic("dots", 128))),
     gap,
     s.step("3", "Turn it around."),
@@ -40,7 +40,7 @@ const arrays = () => {
     s.step("4", "Write your own story problem for 4 × 8."),
     s.lines(2),
     gap,
-    s.check("Check", "I can draw an array", "I can write the sentence", "I can explain it")
+    s.check("Check", "I can draw an array", "I can write it", "I can explain it")
   );
 };
 
@@ -51,13 +51,13 @@ const water = () => {
     s.talk("drop", "Think first", "After a storm the playground is covered in puddles. By the next afternoon they are gone. Where did the water go?"),
     gap,
     s.step("1", "Label the water cycle.", "Use the word bank."),
-    s.boxes([{ h: pic("water-cycle", 380), pad: 5, span: 4 }], ["1", "2", "3", "4"].map((n) => p(s.strong(n) + " _______________"))),
+    s.boxes([{ h: pic("water-cycle", 380), pad: 5, span: 4 }], ["1", "2", "3", "4"].map((n) => p(s.strong(n) + wide(2)))),
     s.tag("Word bank", p(run(["collection", "condensation", "evaporation", "precipitation"].join(wide(4)), { s: 15, c: s.L.ink, b: 1 }), "center")),
     gap,
     s.step("2", "Finish the sentences."),
     s.boxes([p(run("Heat from the ____________ turns water into vapor.", { s: 15 })) + p(run("The vapor cools and forms ____________.", { s: 15 })) + p(run("When the drops get heavy, they fall as ____________.", { s: 15 }))]),
     gap,
-    s.step("3", "Your turn", "Draw or write what happens to a puddle on a hot day."),
+    s.step("3", "Your turn", "Draw, write, or add a photo of a puddle on a hot day."),
     s.dashes(...["First", "Next", "Last"].map((time) => p(run(time, { s: 14, c: s.L.main, b: 1 })) + blank(2))),
     gap,
     s.check("Check", "I can name the steps", "I can put them in order", "I can explain why")
@@ -129,6 +129,8 @@ const web = () => {
   );
 };
 
+const SCALE = [1, 2, 3, 4, 5].map((n) => `${tick} ${n}`).join(wide(1));
+
 const essay = () => {
   const s = sheet("high", "deep", "en");
   return pages(
@@ -146,8 +148,8 @@ const essay = () => {
     s.step("1", "Take the argument apart."),
     s.table(["Claim", "Evidence", "Counterclaim and reply"], [[2, 2, 2]]),
     gap,
-    s.step("2", "How strong is it?", "Circle a number, then explain."),
-    s.table(["", "1 weak – 5 strong", "Why"], [["The evidence fits the claim.", `1${wide(3)}2${wide(3)}3${wide(3)}4${wide(3)}5`, ""], ["The writer is fair to the other side.", `1${wide(3)}2${wide(3)}3${wide(3)}4${wide(3)}5`, ""]], [200, 150, 0]),
+    s.step("2", "How strong is it?", "Check a number, then explain."),
+    s.table(["", "1 weak – 5 strong", "Why"], [["The evidence fits the claim.", SCALE, ""], ["The writer is fair to the other side.", SCALE, ""]], [190, 210, 0]),
     gap,
     s.step("3", "Write back in two sentences.", "Agree, disagree, or add a condition."),
     s.lines(2),
@@ -164,12 +166,12 @@ const slope = () => {
     s.tag("Key idea", p(run("In ", { s: 15 }) + "$y=mx+b$" + run(", ", { s: 15 }) + "$m$" + run(" is the slope (how fast it changes) and ", { s: 15 }) + "$b$" + run(" is the y-intercept (where it starts).", { s: 15 }))),
     gap,
     s.step("1", "Ana is saving for a guitar.", "Use the graph."),
-    s.boxes([{ h: pic("savings", 232), pad: 5, w: 286 }, { h: ask("How much did she start with?") + p("$b=$ ________") + ask("How much does she save each week?") + p("$m=$ ________") + ask("Write the equation.") + p("$y=$ ________________") + ask("When will she have $95?".replace("$", "&#36;")) + p("________________"), v: "top" }]),
+    s.boxes([{ h: pic("savings", 232), pad: 5, w: 286 }, { h: ask("How much did she start with?") + p("$b=$ ________") + ask("How much does she save each week?") + p("$m=$ ________") + ask("Write the equation.") + p("$y=$ __________") + ask("When will she have $95? ________".replace("$", "&#36;")), v: "top" }]),
     gap,
     s.step("2", "Match the story to the slope."),
     s.table(["Story", "Slope: +, − or 0", "How you know"], [["A candle burns down.", "", ""], ["A car stays parked.", "", ""], ["Water fills a bathtub.", "", ""]], [210, 190, 0]),
     gap,
-    s.step("3", "Graph it.", "A phone starts at 90% and loses 15% every hour."),
+    s.step("3", "Graph it.", "A phone starts at 90% and loses 15% every hour. You can add a photo."),
     s.boxes([{ h: p(run("Equation", { s: 14, c: s.L.main, b: 1 })) + blank(1) + p(run("When does it reach 0%?", { s: 14, c: s.L.main, b: 1 })) + blank(1) + p(run("Label your axes.", { s: 13, c: s.L.dim })), v: "top" }, { h: pic("grid", 200), pad: 5, w: 286 }]),
     gap,
     s.check("Check", "I can read m and b", "I can write the equation", "I can tell the story")
@@ -184,15 +186,15 @@ const chemistry = () => {
     s.tag("Key idea", p(run("Atoms are not created or destroyed in a chemical reaction. Change the <strong>coefficients</strong>, never the small subscripts.", { s: 15, c: s.L.ink }))),
     gap,
     s.step("1", "Find the problem, then fix it."),
-    s.boxes([{ h: pic("h2o", 480), pad: 5, span: 2 }], [p(run("Count first", { s: 14, c: s.L.main, b: 1 })) + p(run("H: ____ in, ____ out", { s: 15 })) + p(run("O: ____ in, ____ out", { s: 15 })), p(run("Balanced", { s: 14, c: s.L.main, b: 1 })) + p("$\\square\\,\\mathrm{H_2}+\\square\\,\\mathrm{O_2}\\rightarrow\\square\\,\\mathrm{H_2O}$", "left", 2.2)]),
+    s.boxes([{ h: pic("h2o", 480), pad: 5, span: 2 }], [p(run("Count first", { s: 14, c: s.L.main, b: 1 })) + p(run("H: ____ in, ____ out", { s: 15 })) + p(run("O: ____ in, ____ out", { s: 15 })), p(run("Balanced", { s: 14, c: s.L.main, b: 1 })) + p("____ $\\mathrm{H_2}+{}$ ____ $\\mathrm{O_2}\\rightarrow{}$ ____ $\\mathrm{H_2O}$", "left", 2.2)]),
     gap,
     s.step("2", "Balance each equation.", "Write 1 if the coefficient is one."),
     s.boxes(
-      [equation("$\\square\\,\\mathrm{N_2}+\\square\\,\\mathrm{H_2}\\rightarrow\\square\\,\\mathrm{NH_3}$"), equation("$\\square\\,\\mathrm{Mg}+\\square\\,\\mathrm{O_2}\\rightarrow\\square\\,\\mathrm{MgO}$")],
-      [equation("$\\square\\,\\mathrm{CH_4}+\\square\\,\\mathrm{O_2}\\rightarrow\\square\\,\\mathrm{CO_2}+\\square\\,\\mathrm{H_2O}$"), equation("$\\square\\,\\mathrm{Fe}+\\square\\,\\mathrm{O_2}\\rightarrow\\square\\,\\mathrm{Fe_2O_3}$")]
+      [equation("____ $\\mathrm{N_2}+{}$ ____ $\\mathrm{H_2}\\rightarrow{}$ ____ $\\mathrm{NH_3}$"), equation("____ $\\mathrm{Mg}+{}$ ____ $\\mathrm{O_2}\\rightarrow{}$ ____ $\\mathrm{MgO}$")],
+      [equation("____ $\\mathrm{CH_4}+{}$ ____ $\\mathrm{O_2}\\rightarrow{}$ ____ $\\mathrm{CO_2}+{}$ ____ $\\mathrm{H_2O}$"), equation("____ $\\mathrm{Fe}+{}$ ____ $\\mathrm{O_2}\\rightarrow{}$ ____ $\\mathrm{Fe_2O_3}$")]
     ),
     gap,
-    s.step("3", "Draw the particles for the first equation in part 2."),
+    s.step("3", "Draw the particles for the first equation in part 2.", "You can add a photo."),
     s.dashes(p(run("Before", { s: 14, c: s.L.main, b: 1 })) + blank(2), p(run("After", { s: 14, c: s.L.main, b: 1 })) + blank(2)),
     gap,
     s.step("4", "A classmate balances water by writing H₂O₂. What is wrong with that?"),
