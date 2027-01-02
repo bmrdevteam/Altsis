@@ -18,7 +18,7 @@ IDs become part of the address. The address for signing in has the academy ID in
 | Academy ID | 2 to 20 English letters and digits | The sign-in address. You are asked for it the first time you sign in. |
 | Academy name | 2 to 20 Korean or English letters and digits. Spaces are fine. | The sign-in screen and admin menus |
 | School ID | 2 to 20 lowercase English letters and digits | The address after you sign in |
-| School name | 2 to 20 Korean or English letters and digits. Spaces are fine. | The left menu, the list of schools, and the settings screens |
+| School name | 2 to 20 Korean or English letters and digits. Spaces are fine. | The left menu, the list of schools, and the Manage screen |
 
 > [!WARNING]
 > **None of the four can be changed later**

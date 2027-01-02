@@ -52,13 +52,13 @@ You choose the people who will help you in the same window. They need an account
 3. If it is not registered yet, choose the school in ①, turn on ②, and press “Register”.
 4. Ask that person to refresh the screen. “Manage” appears in their left menu.
 
-To take it back, turn the switch off. The account stays as it is, and only “Manage” goes away. Do not mix this up with “Delete”, which takes the person out of the school altogether. To see who is a school admin, look in “Users” on the school's settings screen for people whose role says “Manager”.
+To take it back, turn the switch off. The account stays as it is, and only “Manage” goes away. Do not mix this up with “Delete”, which takes the person out of the school altogether. To see who is a school admin, look in “Users” on the school's Manage screen for people whose role says “Manager”.
 
-## A look around the school's settings screen
+## A look around the school's Manage screen
 
-Press “Details” in the list of schools and that school's settings screen opens. School admins get here directly by pressing “Manage” in the left menu.
+Press “Details” in the list of schools and that school's Manage screen opens. School admins get here directly by pressing “Manage” in the left menu.
 
-![The school's settings screen. The menu is on the left, with “Logo” and “Links” open on the right](/guide-images/en/2-02-6.webp)
+![The school's Manage screen. The menu is on the left, with “Logo” and “Links” open on the right](/guide-images/en/2-02-6.webp)
 
 | No. | Name | What is inside |
 |---|---|---|
@@ -75,7 +75,7 @@ On a phone, only the menu shows first. Press an item to go to its screen, and us
 
 ### Find the school name and school ID
 
-The school's settings screen has no “Basic info” tab. You set the school name and ID when you create the school, and you cannot change them on the Altsis screen or with Alter. If the name really must change, ask whoever runs the Altsis server. Altsis has no field for the school's address or phone number.
+The school's Manage screen has no “Basic info” tab. You set the school name and ID when you create the school, and you cannot change them on the Altsis screen or with Alter. If the name really must change, ask whoever runs the Altsis server. Altsis has no field for the school's address or phone number.
 
 ## School logo and links
 
@@ -200,7 +200,7 @@ So to close a web page, open the document and turn off sharing or make it privat
 
 You want to turn on the drive, and it is not among the seven in “On and off”. The owner turns on the drive in the academy's “On and off”. For English screens, the owner turns on “Language switch” in the academy's “Basic info”. It changes the menus and buttons, not the text people have written.
 
-When the drive is on, “Drive storage” appears under “Usage” on the school's settings screen. Set how big each person's My drive can be, separately for teachers and students, and press “Save”. At first it is 5GB for teachers and 1GB for students.
+When the drive is on, “Drive storage” appears under “Usage” on the school's Manage screen. Set how big each person's My drive can be, separately for teachers and students, and press “Save”. At first it is 5GB for teachers and 1GB for students.
 
 ![Where you set how much one person can use](/guide-images/en/2-12-7.webp)
 

@@ -5,7 +5,7 @@ You do not have to draw your timetable, syllabus, and report card on a blank pag
 
 - **Who**: Academy admins and school admins, for forms and packs. Anyone who uses boards, for activities, documents, and boards
 - **Where**: Left menu › Forms › Add › Template
-- **First**: Create your school ([School management](school-management.md)). To add evaluation items at the same time, you also need a season, which is what Altsis calls a term ([Season management](season-management.md))
+- **First**: Create your school ([School management](school-management.md)). To add evaluation items at the same time, you also need a season ([Season management](season-management.md))
 
 ## Where to open the template window
 
