@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-0b7375b5b486eca3 -->
+<!-- guide-source-ko: sha256-2d96e6abcf099a77 -->
 # Season management
 
 A season is one term of the school year, the place where people, subjects, classrooms, and forms meet. If even one of them is missing, the next person's work stops. This document covers preparing and activating your first season, and copying a past season to move on to the next.
@@ -183,7 +183,7 @@ If your school uses AI, an admin can also ask Alter. Ask “Is anything missing 
 
 ### Activate the season
 
-Press “Activate” at the bottom of the “Basic info” tab, then press “OK”. When the status in the list changes to “Enabled”, the season appears at the top of the screen for everyone registered in it. People who were already signed in need to refresh to see it.
+Press “Activate” at the bottom of the “Basic info” tab. You are told what is still empty and which permissions are already open; read it, then press “OK”. When the status in the list changes to “Enabled”, the season appears at the top of the screen for everyone registered in it. People who were already signed in need to refresh to see it.
 
 When is a good time to press it? The first day of school is too late. Teachers see “Courses” only after the season is activated, and only then can they write their syllabuses. The day teachers begin to open courses, some day in February, is about right.
 
@@ -199,7 +199,7 @@ First finish last season's evaluations and close its three permissions ([Permiss
 2. Press “Choose season”, then “Select” in the row of the season you want to copy.
 3. To bring the events too, check the two boxes that appear below.
 4. Press “Create”.
-5. Press “Details” next to the new season in the list to open it. When you copy a season, the window does not open by itself.
+5. The new season's window opens next. Start checking from the “Users” tab.
 
 ![Choose a season to copy, and two boxes ask whether to bring its events](/guide-images/en/2-11-2.webp)
 
@@ -273,9 +273,7 @@ You change the grades of students who move up in the **Users** tab of the season
 
 In the “Edit users in bulk” window, only the fields you touch change. Fields you leave empty keep each person's own value. If the students share a group and a homeroom teacher, you can enter those at the same time.
 
-> [!WARNING]
-> **Choose one role at a time**
-> “Role” is the one exception. Everyone you checked changes to the role shown in the window. If students and teachers are checked together when you press “Edit”, a teacher can become a student. Press “Student” or “Teacher” above the table before you begin.
+“Role” also stays as it is while it says “No change”. If you choose a role, everyone you checked gets it.
 
 ### What changes with the homeroom teacher
 

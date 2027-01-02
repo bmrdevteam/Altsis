@@ -33,7 +33,6 @@ import { useState, useEffect, useRef } from "react";
 import style from "style/pages/admin/schools.module.scss";
 
 // components
-import Button from "components/button/Button";
 import { PanelButton } from "components/panel/Panel";
 import Input from "components/input/Input";
 import Select from "components/select/Select";
@@ -87,8 +86,6 @@ function Add(props: Props) {
   const [schoolList, setSchoolList] = useState<TSchool[]>([]);
 
   /* user fields */
-  const selectedSchoolTextRef = useRef<string>("");
-
   const [schools, setSchools] = useState<TUserSchool[]>([]);
   const inputRef = useRef<TInput>({
     auth: "member",
@@ -105,22 +102,22 @@ function Add(props: Props) {
 
   const { close } = useCloseGuard(props.setPopupAcitve, () => [schools, inputRef.current]);
 
-  const addUserSchoolHandler = () => {
-    if (selectedSchoolTextRef.current === "") return;
-
-    const { _id, schoolId, schoolName } = JSON.parse(selectedSchoolTextRef.current);
-    if (_.find(schools, (_school) => _school.school === _id)) return;
-
-    setSchools([
-      ...schools,
-      {
-        school: _id,
-        schoolId,
-        schoolName,
-        schoolAuth:
-          inputRef.current.auth === "manager" ? "manager" : "member",
-      },
-    ]);
+  /** 고른 학교를 바로 더한다. 따로 「등록」을 누르게 하면 빠뜨린 채 학교 없는 계정이 만들어진다 */
+  const addSchool = (school?: TSchool) => {
+    if (!school) return;
+    setSchools((ex) =>
+      ex.some((one) => one.school === school._id)
+        ? ex
+        : [
+            ...ex,
+            {
+              school: school._id,
+              schoolId: school.schoolId,
+              schoolName: school.schoolName,
+              schoolAuth: inputRef.current.auth === "manager" ? "manager" : "member",
+            },
+          ]
+    );
   };
 
   const removeUserSchoolHandler = (sid: string) => {
@@ -212,6 +209,7 @@ function Add(props: Props) {
       SchoolAPI.RSchools()
         .then(({ schools }) => {
           setSchoolList(schools);
+          if (schools.length === 1) addSchool(schools[0]); // 학교가 하나뿐이면 고를 것이 없다
         })
         .then(() => setIsLoadingSchools(false))
         .catch((err: any) => alert(messageFromResponse(err)));
@@ -241,21 +239,14 @@ function Add(props: Props) {
               ...schoolList.map((_school) => {
                 return {
                   text: `${_school.schoolName}(${_school.schoolId})`,
-                  value: JSON.stringify({
-                    _id: _school._id,
-                    schoolId: _school.schoolId,
-                    schoolName: _school.schoolName,
-                  }),
+                  value: _school._id,
                 };
               }),
             ]}
             onChange={(e: string) => {
-              selectedSchoolTextRef.current = e;
+              addSchool(schoolList.find((school) => school._id === e));
             }}
           />
-          <Button type="ghost" onClick={addUserSchoolHandler}>
-            {i18n.t("admin:c.register")}
-          </Button>
         </div>
         <div style={{ marginTop: "12px" }}>
           <Table
@@ -341,6 +332,11 @@ function Add(props: Props) {
             ]}
             setValue={(e: AccountGrade) => {
               const account = accountFromGrade(e);
+              // 학교를 먼저 고르고 등급을 「매니저」로 바꿔도 그 학교의 관리자가 된다
+              if ((inputRef.current.auth === "manager") !== (account.auth === "manager")) {
+                const schoolAuth = account.auth === "manager" ? "manager" : "member";
+                setSchools((ex) => ex.map((school) => ({ ...school, schoolAuth })));
+              }
               inputRef.current.auth = account.auth;
               inputRef.current.isParent = account.isParent;
             }}
