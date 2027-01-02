@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-80ccf302e00c6666 -->
+<!-- guide-source-ko: sha256-4139e581368e5b7b -->
 # Activities
 
 With an activity, you write questions, publish them, and read the responses in a table. Club sign-ups, meeting times, field trip fees, short quizzes, and reflection papers are all activities. An activity closes by itself when the seats run out, and it shows you the names of those who have not submitted.
@@ -367,6 +367,7 @@ Only the person who submitted knows the address of the receipt. There they can r
 | Quizzes, graded activities, direct entry, and reserved seats | You cannot create a link. |
 | Names in “Records” | Receipt numbers (#1, #2) appear. Ask for a name in a question if you need it. |
 | Turning the link off and on again | The address changes. Receipts people already have still open. |
+| Making the activity private or deleting it | People can no longer see their answers at the receipt address, but they can still withdraw. Responses that are not withdrawn stay until their deletion date. |
 
 The button appears for teachers who can edit the activity once the school has turned this on. It starts off ([Managing a school](../admin-guide/school-management.md#turn-school-features-on-and-off)).
 
