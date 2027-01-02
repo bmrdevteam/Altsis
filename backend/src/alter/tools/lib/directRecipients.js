@@ -72,6 +72,35 @@ export const findRecipient = async ({ academyId, seasonId, senderId, query }) =>
   return { ...pickPerson(open, text), ...(parent ? { parent } : {}) };
 };
 
+const NAME_MIN = 2;
+const NAME_MAX = 20;
+const WORDS = 40;
+/** 낱말의 앞부분마다. 「홍길동01에게」의 이름을 조사를 몰라도 찾는다. */
+const headsOf = (word) => Array.from({ length: Math.max(0, Math.min(word.length, NAME_MAX) - NAME_MIN + 1) }, (_, i) => word.slice(0, NAME_MIN + i));
+
+/**
+ * 말에 이름이나 아이디가 그대로 나온 이번 학기 사람. 낱말마다 가장 길게 맞는 이름만 본다(「김민수에게」에서 「김민」을 찾지 않는다).
+ * @returns {Promise<{ people: string[], parents: string[] }>} parents: 그 이름이 학부모 전용 계정뿐이라 1:1 메시지를 받을 수 없는 사람
+ */
+export const findNamed = async ({ academyId, seasonId, senderId, text }) => {
+  const words = [...new Set(String(text || "").split(/[\s,·]+/))].slice(0, WORDS).map(headsOf);
+  const heads = words.flat();
+  if (!seasonId || !heads.length) return { people: [], parents: [] };
+  const rows = await Registration(academyId)
+    .find({ season: seasonId, user: { $ne: senderId }, $or: [{ userName: { $in: heads } }, { userId: { $in: heads } }] })
+    .select("user userId userName")
+    .lean();
+  const { parents } = await loadPeople(academyId, rows.map((row) => row.user));
+  const out = { people: new Set(), parents: new Set() };
+  for (const word of words) {
+    const name = word.reverse().find((head) => rows.some((row) => row.userName === head || row.userId === head));
+    if (!name) continue;
+    const open = rows.some((row) => (row.userName === name || row.userId === name) && !parents.has(String(row.user)));
+    out[open ? "people" : "parents"].add(name);
+  }
+  return { people: [...out.people], parents: [...out.parents] };
+};
+
 /** 확인 카드를 누를 때: 카드의 그 사람이 아직 이번 학기에 등록되어 있는가. */
 export const reloadRecipient = async ({ academyId, seasonId, senderId, userObjectId }) => {
   if (!userObjectId || String(userObjectId) === String(senderId)) return null;

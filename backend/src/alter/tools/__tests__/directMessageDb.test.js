@@ -8,6 +8,7 @@ import { ChatMessage, ChatRoom, Registration, User } from "../../../models/index
 import { EVAL_ACADEMY, startEvalMongo, stopEvalMongo } from "../../eval/mongo.js";
 import { getTool } from "../registry.js";
 import { askedToSend } from "../defs/sendDirectMessage.tool.js";
+import { findNamed } from "../lib/directRecipients.js";
 
 const oid = () => new mongoose.Types.ObjectId();
 const season = oid();
@@ -143,5 +144,16 @@ describe("send_direct_message", () => {
       tool().commit(ctx, { to: "x", message: "y" }, { pin: String(sender._id) })
     ).rejects.toThrow("이번 학기에 없어");
     expect(await ChatMessage(EVAL_ACADEMY).countDocuments({ content: "y" })).toBe(0);
+  });
+});
+
+describe("말에 이름이 나온 사람", () => {
+  const named = (text) => findNamed({ academyId: EVAL_ACADEMY, seasonId: season, senderId: sender._id, text });
+
+  it("조사가 붙어도 가장 길게 맞는 이름을 찾고, 학부모 계정은 따로 준다", async () => {
+    expect(await named("김하나둘에게 1:1 메시지 보내 줘")).toEqual({ people: ["김하나둘"], parents: [] });
+    expect(await named("dmStu1한테 메시지 보내 줘")).toEqual({ people: ["dmStu1"], parents: [] });
+    expect(await named("학부모만에게 메시지 보내 줘")).toEqual({ people: [], parents: ["학부모만"] });
+    expect(await named("학부모들께 메시지 보내 줘")).toEqual({ people: [], parents: [] });
   });
 });

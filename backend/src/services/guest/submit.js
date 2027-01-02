@@ -10,13 +10,14 @@ import { loadSchoolTimeZone } from "../academyTimeZone.js";
 import { conditionClock, getVisibleRowFields } from "../altForms.js";
 import { claimDupKeys, claimMovedDupKeys, freeDupSetup, releaseCounterKeys, rowDupKeys } from "../dupCounters.js";
 import { freeSeats } from "../dupSeats.js";
+import { capacityRowFilter } from "../formCounterFull.js";
 import { loadLiveFormBoard } from "../liveFormBoard.js";
 import { schoolBoardOff } from "../materialScope.js";
 import { isPublicAcademy } from "../publicToken.js";
 import { answerError, visibleAnswers } from "../responseAnswers.js";
 import { ShareError } from "../share/errors.js";
 import { CAPACITY_LOCK, SubmitBusyError, submitLocks } from "../submitLocks.js";
-import { seatHolderFilter, submittedSheetRowFilter } from "../../utils/sheetRowQuery.js";
+import { seatHolderFilter } from "../../utils/sheetRowQuery.js";
 import { dayKey } from "../../utils/schoolTime.js";
 import { guestFieldsOf, publicField, readAnswers, whyNotGuest } from "./answers.js";
 import { eraseDay } from "./eraseDay.js";
@@ -115,7 +116,7 @@ const assertRoom = async (academyId, form) => {
   const Rows = AltSheetRow(academyId);
   const counter = capacityCounter(form);
   const [all, guests] = await Promise.all([
-    counter ? Rows.countDocuments({ form: form._id, ...submittedSheetRowFilter() }) : 0,
+    counter ? Rows.countDocuments({ form: form._id, ...capacityRowFilter(form) }) : 0,
     Rows.countDocuments({ form: form._id, "_guest.no": { $exists: true } }),
   ]);
   if (guests >= ROWS_MAX || (counter && all >= counter.validation.maxCount)) throw new ShareError(409, "capacityFull");
