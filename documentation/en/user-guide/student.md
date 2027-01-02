@@ -22,7 +22,7 @@ Before you close the window and call it done, check three things.
 If “Enrollment” is not in the left menu, it is not enrollment time yet. It appears when your school opens enrollment.
 
 > [!WARNING]
-> **If you drop a course during the season**
+> **If you cancel a course during the season**
 > When you cancel an enrollment, the evaluations written for that course and your own self-evaluation disappear from the screen. They come back if you enroll in the same course again. Talk with the course teacher before you press the button.
 
 ## See your schedule and to-dos
@@ -55,7 +55,7 @@ While you write, your text stays only on the device you are using. To start on a
 4. If you are finished, press “Submit”.
 5. Go back to your to-dos and see whether the activity is gone. If it is gone, it went through.
 
-Whether you can change it afterwards depends on the activity. If you can, you see “Edit this response”. Once approval of an application has started, you cannot change it any more. Field types, sign-ups, and deposit accounts are covered in [Activities](forms.md).
+Whether you can change it afterwards depends on the activity. If you can, you see “Edit this response”. Once approval of an application has started, you cannot change it any more. Field types, sign-ups, and bank accounts are covered in [Activities](forms.md).
 
 ## Take an exam
 
@@ -76,7 +76,7 @@ When you press “Submit”, you are told how many questions have no answer and 
 
 ## Course materials and chat
 
-If your teacher made a board for the course, press the course in **Courses › Enrollment status** and you see “Activities”, “Docs”, “Chat”, and “Drive” next to “Syllabus”. “Drive” is there only in academies that use the drive. “Users” shows who is taking the course with you.
+If your teacher made a board for the course, press the course in **Courses › Enrollment status** and you see “Activities”, “Docs”, “Chat”, and “Drive” next to “Syllabus”. “Drive” is there only in academies that use Drive. “Users” shows who is taking the course with you.
 
 | What you want to do | Where to open | Read more |
 |---|---|---|

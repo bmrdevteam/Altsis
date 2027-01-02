@@ -63,9 +63,9 @@ Counseling notes are in “Records”, report cards are in “Documents”, and 
 | See the responses so far | Board name › Activities › Records | [Activities](forms.md) |
 | Print a response as a one-page document | Edit form on the activity › Output | [Activities](forms.md) |
 | Add approved responses to student records | Activities › Records › Document › Add to record | [Activities](forms.md) |
-| Remind those who have not handed it in | Edit form of the activity › Submissions | [Activities](forms.md) |
+| Remind those who have not handed it in | Edit form on the activity › Submissions | [Activities](forms.md) |
 | Take sign-ups from people without an account | Activity card › More › Accept without an account | [Activities](forms.md) |
-| Write a letter home | Board name › Docs › New document | [Writing posts and documents](writing.md) |
+| Write a notice | Board name › Docs › New document | [Writing posts and documents](writing.md) |
 | Send a link to parents | “Share outside” on a document or file | [Drive and sharing outside](drive.md) |
 | Get back a deleted file | Drive › Trash | [Drive and sharing outside](drive.md) |
 | Approve something | Boards › To-dos | [Approvals](approval.md) |
@@ -79,7 +79,7 @@ Press the star in the top bar to open Alter. Skills, scheduled runs, and the con
 |---|---|---|
 | Find something by asking | The star in the top bar › Agent | [Talk to Alter](alter.md) |
 | Add an event by asking | The star in the top bar | [Talk to Alter](alter.md) |
-| Get a draft of a letter home | The star, with a new document open | [Skills](alter-skills.md) |
+| Get a draft of a notice | The star, with a new document open | [Skills](alter-skills.md) |
 | Save a request I keep making | Settings › Alter › Skills | [Skills](alter-skills.md) |
 | Have it sum things up every morning | Settings › Alter › Scheduled runs | [Scheduled runs](alter-schedule.md) |
 | Have it remember my preferences | Settings › Alter › Memory | [Memory](alter-memory.md) |

@@ -122,7 +122,7 @@ If you are not a teacher of that course, you see only the roster. Even the perso
 
 The course has no time, or the season has no start and end date. If you are in a hurry, press the date and choose from “Another day”. Ask a school admin to set the season's dates.
 
-### What happens to the attendance of a student who drops the course?
+### What happens to the attendance of a student who cancels the course?
 
 The student's row disappears from the register. If they join the course again later, the attendance you wrote shows again.
 
