@@ -4,28 +4,36 @@
   "locale": "en",
   "version": 1,
   "title": "Application for Admission",
-  "description": "Collects student and family details, school history and the reason for applying",
+  "description": "Tell us about the student, your family and why you are applying",
   "category": "request",
   "payload": {
     "title": "Application for Admission",
-    "description": "Collects student and family details, school history and the reason for applying",
+    "description": "Tell us about the student, your family and why you are applying",
     "fields": [
       {
         "_id": "f1",
-        "label": "Student's full name",
-        "type": "text",
-        "required": true,
+        "label": "Before you start",
+        "type": "content",
+        "required": false,
+        "content": "Bring school records to the interview. You will sign the printed form there.",
         "order": 0
       },
       {
         "_id": "f2",
-        "label": "Date of birth",
-        "type": "date",
+        "label": "Student's full name",
+        "type": "text",
         "required": true,
         "order": 1
       },
       {
         "_id": "f3",
+        "label": "Date of birth",
+        "type": "date",
+        "required": true,
+        "order": 2
+      },
+      {
+        "_id": "f4",
         "label": "Grade applying for",
         "type": "select",
         "required": true,
@@ -38,125 +46,103 @@
           "Grade 11",
           "Grade 12"
         ],
-        "order": 2
-      },
-      {
-        "_id": "f4",
-        "label": "Preferred start date",
-        "type": "date",
-        "required": true,
         "order": 3
       },
       {
         "_id": "f5",
-        "label": "Current school and grade",
-        "type": "text",
+        "label": "Preferred start date",
+        "type": "date",
         "required": true,
         "order": 4
       },
       {
         "_id": "f6",
-        "label": "Languages spoken at home",
+        "label": "Current school and grade",
         "type": "text",
         "required": true,
         "order": 5
       },
       {
         "_id": "f7",
-        "label": "Parent or guardian name",
+        "label": "Languages spoken at home",
         "type": "text",
         "required": true,
         "order": 6
       },
       {
         "_id": "f8",
-        "label": "Relationship to student",
+        "label": "Parent or guardian name",
         "type": "text",
         "required": true,
         "order": 7
       },
       {
         "_id": "f9",
-        "label": "Phone",
+        "label": "Relationship to student",
         "type": "text",
         "required": true,
         "order": 8
       },
       {
         "_id": "f10",
-        "label": "Email",
+        "label": "Phone",
         "type": "text",
         "required": true,
         "order": 9
       },
       {
         "_id": "f11",
-        "label": "Home address",
+        "label": "Email",
         "type": "text",
         "required": true,
         "order": 10
       },
       {
         "_id": "f12",
-        "label": "Why are you applying? (student)",
-        "type": "textarea",
+        "label": "Home address",
+        "type": "text",
         "required": true,
         "order": 11
       },
       {
         "_id": "f13",
-        "label": "What do you hope for from our school? (family)",
+        "label": "Why are you applying? (student)",
         "type": "textarea",
         "required": true,
         "order": 12
       },
       {
         "_id": "f14",
-        "label": "Learning support or health needs",
+        "label": "What do you hope for from our school? (family)",
         "type": "textarea",
-        "required": false,
+        "required": true,
         "order": 13
       },
       {
         "_id": "f15",
-        "label": "School records",
-        "type": "file",
-        "required": true,
+        "label": "Learning support or health needs",
+        "type": "textarea",
+        "required": false,
         "order": 14
       },
       {
         "_id": "f16",
-        "label": "How we use your information",
-        "type": "content",
+        "label": "School records",
+        "type": "file",
         "required": false,
-        "content": "We use this information only to review the application and delete it when admissions close. You may choose not to agree, but we cannot review the application without it.",
         "order": 15
       },
       {
         "_id": "f17",
-        "label": "I agree to this use of our information",
-        "type": "checkbox",
-        "required": true,
-        "order": 16
-      },
-      {
-        "_id": "f18",
-        "label": "Parent or guardian signature",
-        "type": "signature",
-        "required": true,
-        "order": 17
-      },
-      {
-        "_id": "f19",
         "label": "Application number",
         "type": "text",
         "required": false,
         "permission": "owner",
         "visibleToRespondent": true,
-        "order": 18
+        "order": 16
       },
       {
-        "_id": "f20",
+        "_id": "f18",
         "label": "Application status",
         "type": "select",
         "required": false,
@@ -169,22 +155,31 @@
         ],
         "permission": "owner",
         "visibleToRespondent": true,
-        "order": 19
+        "order": 17
       },
       {
-        "_id": "f21",
+        "_id": "f19",
+        "label": "Message to the applicant",
+        "type": "textarea",
+        "required": false,
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 18
+      },
+      {
+        "_id": "f20",
         "label": "Interview notes",
         "type": "textarea",
         "required": false,
         "permission": "owner",
         "visibleToRespondent": false,
-        "order": 20
+        "order": 19
       }
     ],
     "rubrics": [],
     "approvalGroups": [],
     "output": {
-      "content": "<h1 style=\"text-align: center\">Application for Admission</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>School</p></th><td colwidth=\"228\"><p><span data-output=\"school\">School name</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Application no.</p></th><td colwidth=\"228\"><p><span data-output=\"field:f19\">Application number</span></p></td></tr></tbody></table>\n\n### Student\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Name</p></th><td colwidth=\"228\"><p><span data-output=\"field:f1\">Student's full name</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Date of birth</p></th><td colwidth=\"228\"><p><span data-output=\"field:f2\">Date of birth</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Grade</p></th><td colwidth=\"228\"><p><span data-output=\"field:f3\">Grade applying for</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Start date</p></th><td colwidth=\"228\"><p><span data-output=\"field:f4\">Preferred start date</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Current school</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f5\">Current school and grade</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Languages</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f6\">Languages spoken at home</span></p></td></tr></tbody></table>\n\n### Parent or guardian\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Name</p></th><td colwidth=\"228\"><p><span data-output=\"field:f7\">Parent or guardian name</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Relation</p></th><td colwidth=\"228\"><p><span data-output=\"field:f8\">Relationship to student</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Phone</p></th><td colwidth=\"228\"><p><span data-output=\"field:f9\">Phone</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Email</p></th><td colwidth=\"228\"><p><span data-output=\"field:f10\">Email</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Address</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f11\">Home address</span></p></td></tr></tbody></table>\n\n### About the application\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Student</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f12\">Why are you applying? (student)</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Family</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f13\">What do you hope for from our school? (family)</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Support needs</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f14\">Learning support or health needs</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Attached</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f15\">School records</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Privacy</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f17\">I agree to this use of our information</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: right\">Parent or guardian: <span data-output=\"field:f7\">Parent or guardian name</span> <span data-output=\"field:f18\">Parent or guardian signature</span></p>\n\n<p style=\"text-align: right\">Date: <span data-output=\"submittedAt\">Date submitted</span></p>"
+      "content": "<h1 style=\"text-align: center\">Application for Admission</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>School</p></th><td colwidth=\"228\"><p><span data-output=\"school\">School name</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>No.</p></th><td colwidth=\"228\"><p><span data-output=\"field:f17\">Application number</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Status</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f18\">Application status</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Message</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f19\">Message to the applicant</span></p></td></tr></tbody></table>\n\n### Student\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Name</p></th><td colwidth=\"228\"><p><span data-output=\"field:f2\">Student's full name</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Born</p></th><td colwidth=\"228\"><p><span data-output=\"merge:f3:%7Cdate%3AYYYY-MM-DD\">Date of birth</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Grade</p></th><td colwidth=\"228\"><p><span data-output=\"field:f4\">Grade applying for</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Start date</p></th><td colwidth=\"228\"><p><span data-output=\"field:f5\">Preferred start date</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>School now</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f6\">Current school and grade</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Languages</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f7\">Languages spoken at home</span></p></td></tr></tbody></table>\n\n### Parent or guardian\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Name</p></th><td colwidth=\"228\"><p><span data-output=\"field:f8\">Parent or guardian name</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Relation</p></th><td colwidth=\"228\"><p><span data-output=\"field:f9\">Relationship to student</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Phone</p></th><td colwidth=\"228\"><p><span data-output=\"field:f10\">Phone</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Email</p></th><td colwidth=\"228\"><p><span data-output=\"field:f11\">Email</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Address</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f12\">Home address</span></p></td></tr></tbody></table>\n\n### About the application\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Student</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f13\">Why are you applying? (student)</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Family</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f14\">What do you hope for from our school? (family)</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Support</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f15\">Learning support or health needs</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Attached</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f16\">School records</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: right\">Parent or guardian: <span data-output=\"field:f8\">Parent or guardian name</span> (signature)</p>\n\n<p style=\"text-align: right\">Date: <span data-output=\"submittedAt\">Date submitted</span></p>"
     },
     "settings": {
       "allowResubmit": true,

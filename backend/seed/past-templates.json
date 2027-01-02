@@ -15,7 +15,10 @@
     "title": "Application for Admission",
     "prints": [
       "540e2bb24113e45d",
-      "8bb97ddba5fba48f"
+      "8bb97ddba5fba48f",
+      "9625ebbb677c7ea7",
+      "13b34780941f2001",
+      "aef72c4624b9b1cc"
     ]
   },
   {
@@ -149,7 +152,9 @@
     "prints": [
       "af7d22e683c7f5dd",
       "39ea51f8de0db750",
-      "659cf82c9eddcd6f"
+      "659cf82c9eddcd6f",
+      "328d61d5d15ec042",
+      "cf75fd9efde4f962"
     ]
   },
   {
@@ -477,10 +482,22 @@
   {
     "kind": "boardActivity",
     "locale": "ko",
+    "title": "입학 설명회 신청",
+    "prints": [
+      "74fc21acca29787d"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
     "title": "입학 원서",
     "prints": [
       "132f562c2265c600",
-      "441afb1fa5a46ec4"
+      "441afb1fa5a46ec4",
+      "ca5f165f5b15ec10",
+      "cac2f153fd36b233",
+      "1fbf0184b251a0ce",
+      "0deeff9fc926aee5"
     ]
   },
   {
@@ -648,6 +665,14 @@
     "title": "필기·정리 노트",
     "prints": [
       "c8332104c4df0299"
+    ]
+  },
+  {
+    "kind": "boardActivity",
+    "locale": "ko",
+    "title": "학교 방문 신청",
+    "prints": [
+      "471ca56a5efc67b8"
     ]
   },
   {
@@ -948,7 +973,11 @@
     "prints": [
       "e11a2d172d374902",
       "5739d1855c7a68a9",
-      "612aea5964e89b46"
+      "612aea5964e89b46",
+      "564bf243ad6e200a",
+      "efdcdb21e3a3c023",
+      "6506b0427cfcec26",
+      "b7a64fbbe20df58c"
     ]
   },
   {
