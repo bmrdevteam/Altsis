@@ -92,6 +92,7 @@ Altsis를 학교에 들이는 길입니다. 서버를 빌려 쓰려면 도입 �
 | [설치 가이드](getting-started/installation.md) | 프로젝트 클론부터 실행까지 단계별 설명 |
 | [초기 설정](getting-started/initial-setup.md) | 첫 소유자 계정 만들기(`yarn create-owner`)와 로그인 |
 | [빠른 시작](getting-started/quick-start.md) | 10분 안에 시스템을 구동하는 요약 가이드 |
+| [개인정보 처리방침](getting-started/privacy-policy.md) | Altsis가 다루는 정보와 구글 연결에서 읽는 것 |
 
 ### 4. [배포 및 운영](deployment/README.md)
 프로덕션 환경의 배포와 운영에 관한 가이드입니다.

@@ -15,6 +15,8 @@ const FONTS = [
   "https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400&display=swap",
 ];
 const GITHUB = "https://github.com/bmrdevteam/altsis";
+/** 개인정보 처리방침. 구글 심사에도 이 문서의 주소를 낸다 */
+const PRIVACY_DOC = "getting-started/privacy-policy.md";
 
 type TCurrent = TAltsisPage | "docs";
 
@@ -85,6 +87,7 @@ const AltsisShell = ({ base, page, title, framed = false, children }: Props) => 
               <a href={GITHUB} target="_blank" rel="noopener noreferrer">
                 GitHub
               </a>
+              <Link to={guideHref(SITE_DOCS_BASE, PRIVACY_DOC)}>{i18n.t("pages:altsis.privacy")}</Link>
             </nav>
           </footer>
         )}
