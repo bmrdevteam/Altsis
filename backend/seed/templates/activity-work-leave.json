@@ -249,7 +249,26 @@
       "allowResubmit": true,
       "allowMultipleResponses": true,
       "showOwnResponse": true,
-      "approverRange": "school"
+      "approverRange": "school",
+      "next": {
+        "title": "출장·연수 보고",
+        "label": "출장 보고 쓰기",
+        "when": "approved",
+        "map": [
+          {
+            "from": "f5",
+            "toLabel": "장소와 주관"
+          },
+          {
+            "from": "f8",
+            "toLabel": "출장·연수 이름"
+          },
+          {
+            "from": "f2",
+            "toLabel": "날짜"
+          }
+        ]
+      }
     },
     "kind": "form"
   }

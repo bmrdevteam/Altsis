@@ -180,7 +180,22 @@
       "allowResubmit": true,
       "allowMultipleResponses": true,
       "showOwnResponse": true,
-      "approverRange": "school"
+      "approverRange": "school",
+      "next": {
+        "title": "행사 결과 보고",
+        "label": "결과 보고 쓰기",
+        "when": "approved",
+        "map": [
+          {
+            "from": "f1",
+            "toLabel": "행사 이름"
+          },
+          {
+            "from": "f3",
+            "toLabel": "행사한 곳"
+          }
+        ]
+      }
     },
     "kind": "form",
     "members": {

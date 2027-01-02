@@ -120,7 +120,8 @@
       "allowResubmit": true,
       "allowMultipleResponses": true,
       "showOwnResponse": true,
-      "shareResponses": true
+      "shareResponses": true,
+      "approverRange": "school"
     },
     "kind": "form"
   }

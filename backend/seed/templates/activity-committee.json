@@ -1,0 +1,118 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "학교운영위원회 심의 결과",
+  "description": "안건마다 나눈 의견과 심의 결과를 남기고 학교장의 확인을 받습니다.",
+  "category": "record",
+  "payload": {
+    "title": "학교운영위원회 심의 결과",
+    "description": "안건마다 나눈 의견과 심의 결과를 남기고 학교장의 확인을 받습니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "회의 차수",
+        "type": "text",
+        "required": true,
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "심의한 날",
+        "type": "date",
+        "required": true,
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "심의한 곳",
+        "type": "text",
+        "required": true,
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "전체 위원 수",
+        "type": "number",
+        "required": true,
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "참석한 위원 수",
+        "type": "number",
+        "required": true,
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "안건과 심의 결과",
+        "type": "docResponse",
+        "required": true,
+        "content": "| 심의 안건 | 나온 의견 | 심의 결과 |\n| --- | --- | --- |\n|   |   |   |\n|   |   |   |\n|   |   |   |\n|   |   |   |",
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "학교가 할 일",
+        "type": "textarea",
+        "required": false,
+        "order": 6
+      },
+      {
+        "_id": "f8",
+        "label": "회의 자료",
+        "type": "file",
+        "required": false,
+        "order": 7
+      },
+      {
+        "_id": "f9",
+        "label": "확인",
+        "type": "approval",
+        "required": true,
+        "approvalLine": {
+          "steps": [
+            {
+              "order": 0,
+              "label": "교감",
+              "mode": "pick"
+            },
+            {
+              "order": 1,
+              "label": "교장",
+              "mode": "pick"
+            }
+          ],
+          "circulation": {
+            "mode": "off",
+            "users": []
+          }
+        },
+        "order": 8
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "output": {
+      "content": "<div data-output-approval=\"f9\"></div>\n\n<h1 style=\"text-align: center\">학교운영위원회 심의 결과</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>회의 차수</p></th><td colwidth=\"228\"><p><span data-output=\"field:f1\">회의 차수</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>곳</p></th><td colwidth=\"228\"><p><span data-output=\"field:f3\">심의한 곳</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>날짜</p></th><td colwidth=\"228\"><p><span data-output=\"field:f2\">심의한 날</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>참석</p></th><td colwidth=\"228\"><p>전체 <span data-output=\"field:f4\">전체 위원 수</span>명 가운데 <span data-output=\"field:f5\">참석한 위원 수</span>명</p></td></tr></tbody></table>\n\n### 안건과 심의 결과\n\n<span data-output=\"field:f6\">안건과 심의 결과</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학교가 할 일</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f7\">학교가 할 일</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>붙임</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f8\">회의 자료</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\">위와 같이 심의하였습니다.</p>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">쓴 사람 <span data-output=\"submitter\">낸 사람</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+    },
+    "settings": {
+      "allowResubmit": true,
+      "allowMultipleResponses": true,
+      "showOwnResponse": true,
+      "approverRange": "school"
+    },
+    "kind": "form",
+    "members": {
+      "groups": {
+        "manager": true,
+        "teacher": true,
+        "student": false,
+        "parent": false
+      },
+      "users": []
+    }
+  }
+}

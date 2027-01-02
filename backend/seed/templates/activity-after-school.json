@@ -12,22 +12,20 @@
     "fields": [
       {
         "_id": "f1",
-        "label": "강좌 안내",
-        "type": "content",
-        "required": false,
-        "content": "| 강좌 | 요일과 시간 | 장소 | 정원 |\n| --- | --- | --- | --- |\n| 강좌 가 |   |   | 20명 |\n| 강좌 나 |   |   | 20명 |\n| 강좌 다 |   |   | 20명 |",
+        "label": "학생",
+        "type": "userSelect",
+        "required": true,
+        "validation": {
+          "people": "student"
+        },
         "order": 0
       },
       {
         "_id": "f2",
-        "label": "학년",
-        "type": "select",
-        "required": true,
-        "options": [
-          "1학년",
-          "2학년",
-          "3학년"
-        ],
+        "label": "강좌 안내",
+        "type": "content",
+        "required": false,
+        "content": "| 강좌 | 요일과 시간 | 장소 | 정원 |\n| --- | --- | --- | --- |\n| 강좌 가 |   |   | 20명 |\n| 강좌 나 |   |   | 20명 |\n| 강좌 다 |   |   | 20명 |",
         "order": 1
       },
       {
@@ -66,13 +64,6 @@
           "학교 차"
         ],
         "order": 4
-      },
-      {
-        "_id": "f6",
-        "label": "보호자 연락처",
-        "type": "text",
-        "required": true,
-        "order": 5
       }
     ],
     "rubrics": [],

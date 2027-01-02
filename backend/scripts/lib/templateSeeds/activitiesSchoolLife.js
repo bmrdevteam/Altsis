@@ -43,6 +43,7 @@ export const SCHOOL_LIFE_ACTIVITIES = Object.freeze({
     category: "request",
     settings: REPEATED,
     fields: [
+      student("학생", REQUIRED),
       choice("radio", "종류", ["주말 귀가", "외박", "외출"], REQUIRED),
       field("date", "나가는 날", REQUIRED),
       field("time", "나가는 때", REQUIRED),
@@ -162,7 +163,6 @@ export const SCHOOL_LIFE_ACTIVITIES = Object.freeze({
       choice("multiSelect", "지원이 필요한 것", ["수업료", "급식비", "기숙사비", "현장체험학습비", "교재·준비물", "교복", "통신·기기"], REQUIRED),
       field("textarea", "알려 주실 사정"),
       field("file", "증빙 서류"),
-      field("text", "연락받을 전화번호", REQUIRED),
       field("signature", "보호자 서명", REQUIRED),
       approval("결재", "행정실장", "교장"),
       choice("select", "처리 상태", ["확인 중", "서류 보완", "지원 결정", "지원 어려움"], REPLY),
