@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-17464e56e45534a2 -->
+<!-- guide-source-ko: sha256-c197cd93fae9a13f -->
 # Courses
 
 Write a syllabus, and you have a course. When the course teachers approve it, students see it in their enrollment list, and the courses they enroll in go into their timetable. This document covers it all, from opening a course to enrollment, invitations, and timetables.
