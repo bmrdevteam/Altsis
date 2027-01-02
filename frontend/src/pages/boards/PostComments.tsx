@@ -93,89 +93,92 @@ const PostComments = ({ postId, comments, currentUserId, isManager, onComments, 
         <Trans t={t} i18nKey="postView.comments" values={{ n: comments.length }} components={{ s: <span className={splitStyle.docFaint} /> }} />
       </h3>
 
-      <div className={style.list}>
-        {threadComments(comments).map((comment) => (
-          <div
-            key={comment._id}
-            ref={comment._id === addedId ? addedRef : undefined}
-            className={`${style.comment} ${comment.depth ? style.reply : ""}`}
-          >
-            {comment.depth === 1 && (
-              <div className={style.replyTo}>
-                ↳ {comment.replyTo ? t("postView.replyTo", { name: comment.replyTo }) : t("postView.replyToDeleted")}
-              </div>
-            )}
-            <div className={style.head}>
-              <span className={style.face} style={profileBackground(comment.authorProfile, comment.authorName, comment.author)} aria-hidden />
-              <div className={style.who}>
-                <b>{comment.authorName}</b>
-                {shownLoginId({ user: comment.author, userId: comment.authorId }) && <span>({comment.authorId})</span>}
-                <time dateTime={comment.createdAt}>{formatDateTime(comment.createdAt)}</time>
-              </div>
-              {editing?._id !== comment._id && (
-                <div className={style.actions}>
-                  <button type="button" className={style.action} onClick={() => startReply(comment)}>
-                    {t("postView.reply")}
-                  </button>
-                  {(isManager || currentUserId === comment.author) && (
-                    <>
-                      <button type="button" className={style.action} onClick={() => setEditing({ _id: comment._id, content: comment.content })}>
-                        {t("postView.edit")}
-                      </button>
-                      <button type="button" className={style.action} onClick={() => remove(comment._id)}>
-                        {t("postView.delete")}
-                      </button>
-                    </>
-                  )}
+      {/* 입력 칸은 이 상자 안에서만 화면 아래에 붙는다. 제목(댓글 수)을 덮지 않게 제목은 밖에 둔다(#2488) */}
+      <div>
+        <div className={style.list}>
+          {threadComments(comments).map((comment) => (
+            <div
+              key={comment._id}
+              ref={comment._id === addedId ? addedRef : undefined}
+              className={`${style.comment} ${comment.depth ? style.reply : ""}`}
+            >
+              {comment.depth === 1 && (
+                <div className={style.replyTo}>
+                  ↳ {comment.replyTo ? t("postView.replyTo", { name: comment.replyTo }) : t("postView.replyToDeleted")}
                 </div>
               )}
-            </div>
-
-            {editing?._id === comment._id ? (
-              <div className={splitStyle.commentForm}>
-                <textarea
-                  className={splitStyle.commentInput}
-                  aria-label={t("postView.comment")}
-                  rows={3}
-                  value={editing.content}
-                  autoFocus
-                  onChange={(e) => setEditing({ _id: comment._id, content: e.target.value })}
-                />
-                <button type="button" className={style.action} onClick={() => setEditing(null)}>
-                  {t("compose.cancel")}
-                </button>
-                <button type="button" className={splitStyle.primaryBtnSm} disabled={busy || !editing.content.trim()} onClick={() => void saveEdit(editing)}>
-                  {t("compose.save")}
-                </button>
+              <div className={style.head}>
+                <span className={style.face} style={profileBackground(comment.authorProfile, comment.authorName, comment.author)} aria-hidden />
+                <div className={style.who}>
+                  <b>{comment.authorName}</b>
+                  {shownLoginId({ user: comment.author, userId: comment.authorId }) && <span>({comment.authorId})</span>}
+                  <time dateTime={comment.createdAt}>{formatDateTime(comment.createdAt)}</time>
+                </div>
+                {editing?._id !== comment._id && (
+                  <div className={style.actions}>
+                    <button type="button" className={style.action} onClick={() => startReply(comment)}>
+                      {t("postView.reply")}
+                    </button>
+                    {(isManager || currentUserId === comment.author) && (
+                      <>
+                        <button type="button" className={style.action} onClick={() => setEditing({ _id: comment._id, content: comment.content })}>
+                          {t("postView.edit")}
+                        </button>
+                        <button type="button" className={style.action} onClick={() => remove(comment._id)}>
+                          {t("postView.delete")}
+                        </button>
+                      </>
+                    )}
+                  </div>
+                )}
               </div>
-            ) : (
-              <p className={style.content}>{comment.content}</p>
-            )}
-          </div>
-        ))}
-      </div>
 
-      <div className={`${splitStyle.commentForm} ${splitStyle.commentDock} ${style.composer}`}>
-        {replyTarget && (
-          <div className={style.replying}>
-            ↳ {t("postView.replying", { name: replyTarget.authorName })}
-            <button type="button" className={style.action} onClick={() => setReplyTarget(null)}>
-              {t("compose.cancel")}
-            </button>
-          </div>
-        )}
-        <textarea
-          ref={inputRef}
-          className={splitStyle.commentInput}
-          placeholder={inputLabel}
-          aria-label={inputLabel}
-          rows={1}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-        />
-        <button type="button" className={splitStyle.primaryBtnSm} onClick={() => void submit()} disabled={busy || !text.trim()}>
-          {t("postView.submit")}
-        </button>
+              {editing?._id === comment._id ? (
+                <div className={splitStyle.commentForm}>
+                  <textarea
+                    className={splitStyle.commentInput}
+                    aria-label={t("postView.comment")}
+                    rows={3}
+                    value={editing.content}
+                    autoFocus
+                    onChange={(e) => setEditing({ _id: comment._id, content: e.target.value })}
+                  />
+                  <button type="button" className={style.action} onClick={() => setEditing(null)}>
+                    {t("compose.cancel")}
+                  </button>
+                  <button type="button" className={splitStyle.primaryBtnSm} disabled={busy || !editing.content.trim()} onClick={() => void saveEdit(editing)}>
+                    {t("compose.save")}
+                  </button>
+                </div>
+              ) : (
+                <p className={style.content}>{comment.content}</p>
+              )}
+            </div>
+          ))}
+        </div>
+
+        <div className={`${splitStyle.commentForm} ${splitStyle.commentDock} ${style.composer}`}>
+          {replyTarget && (
+            <div className={style.replying}>
+              ↳ {t("postView.replying", { name: replyTarget.authorName })}
+              <button type="button" className={style.action} onClick={() => setReplyTarget(null)}>
+                {t("compose.cancel")}
+              </button>
+            </div>
+          )}
+          <textarea
+            ref={inputRef}
+            className={splitStyle.commentInput}
+            placeholder={inputLabel}
+            aria-label={inputLabel}
+            rows={1}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          />
+          <button type="button" className={splitStyle.primaryBtnSm} onClick={() => void submit()} disabled={busy || !text.trim()}>
+            {t("postView.submit")}
+          </button>
+        </div>
       </div>
     </section>
   );

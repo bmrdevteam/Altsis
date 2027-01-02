@@ -25,11 +25,13 @@ type Props = {
   paperClassName?: string;
   /** 발급본이 화면에 펼쳐져 있는지(인쇄할 것이 있는지) */
   onShown?: (shown: boolean) => void;
+  /** 신청을 취소한 뒤 */
+  onCancelled?: () => void;
 };
 
 const OPEN_REQUESTS = new Set<TDocRequest["status"]>(["pending", "rejected", "failed"]);
 
-const IssueList = ({ formId, registration, staff, manager, canReissue, me, refreshKey, paperClassName, onShown }: Props) => {
+const IssueList = ({ formId, registration, staff, manager, canReissue, me, refreshKey, paperClassName, onShown, onCancelled }: Props) => {
   const api = useDocIssueAPI();
   const [issues, setIssues] = useState<TDocIssue[] | null>(null);
   const [requests, setRequests] = useState<TDocRequest[]>([]);
@@ -101,7 +103,10 @@ const IssueList = ({ formId, registration, staff, manager, canReissue, me, refre
 
   const cancelRequest = (id: string) =>
     window.confirm(i18n.t("pages:docs.cancelRequestConfirm")) &&
-    run(() => api.UDocRequestCancel(id));
+    run(async () => {
+      await api.UDocRequestCancel(id);
+      onCancelled?.();
+    });
 
   const revoke = (issue: TDocIssue) => {
     const reason = window.prompt(i18n.t("pages:docs.cancelReason"))?.trim();
