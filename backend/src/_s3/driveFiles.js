@@ -23,6 +23,8 @@ const VIEWABLE = Object.freeze({
   json: "text/plain; charset=utf-8",
   html: "text/html; charset=utf-8",
   htm: "text/html; charset=utf-8",
+  mp4: "video/mp4",
+  webm: "video/webm",
 });
 const contentTypeOf = (ext) => (Object.hasOwn(VIEWABLE, ext) ? VIEWABLE[ext] : "application/octet-stream");
 
