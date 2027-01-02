@@ -84,7 +84,7 @@ If the school takes applications on a board, you can hand in a field trip applic
 
 You hand in the form with your own account, not your child's. If the form is needed for each of two children, first see whether there is a field that asks for the child's name. If you can hand it in only once, ask the teacher who made it.
 
-### Forms with a deposit account
+### Forms with a bank account
 
 A form that asks you to send money also shows a bank account. Press “Copy” to copy the bank name and account number, and paste them into your banking app as they are. Use “Share” to send them to someone else together with the amount and the account holder.
 
