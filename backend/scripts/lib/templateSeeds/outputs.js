@@ -4,6 +4,7 @@
  */
 import { gap, heading, lines, optionalLines, rows, rule, say, sign, stamps, titled, to, whole } from "./outputParts.js";
 import { OFFICE_OUTPUTS } from "./outputsOffice.js";
+import { CONSENT_OUTPUTS } from "./outputsConsent.js";
 import { ENGLISH_OUTPUTS } from "./outputsEnglish.js";
 import { WORKSHEET_OUTPUTS } from "./worksheets/index.js";
 
@@ -203,20 +204,6 @@ export const ACTIVITY_OUTPUTS = Object.freeze({
     sign("보호자 {보호자 성명} {보호자 서명}"),
     PRINCIPAL,
   ],
-  "activity-privacy-consent.json": [
-    titled("개인정보 수집·이용 동의서"),
-    heading("필수 항목"),
-    whole("필수 항목"),
-    rows(["동의", "{필수 항목 동의[]}"]),
-    heading("선택 항목"),
-    whole("선택 항목"),
-    rows(["사진과 영상", "{활동 사진과 영상 동의[]}"], ["서비스 가입", "{외부 배움 서비스 가입 동의[]}"]),
-    gap,
-    DATE,
-    sign("학생 {학생} {학생 서명}"),
-    sign("보호자 {보호자 성명} {보호자 서명}"),
-    PRINCIPAL,
-  ],
   "activity-medication.json": [
     titled("투약 의뢰서"),
     rows(["학생", undefined, "학년·반", "{학생@class}"], ["증상, 진단", "{증상 또는 진단}"], ["약 이름", undefined, "한 번 양", "{한 번에 먹는 양}"], "먹는 날", ["먹는 때", "{먹는 때[]}"], ["보관 방법", "{보관 방법[]}"], ["주의할 점", "{알레르기와 주의할 점}"], ["급한 연락처", "{급할 때 연락처}"], ["붙임", "{처방전 또는 약 봉투 사진}"]),
@@ -266,5 +253,6 @@ export const ACTIVITY_OUTPUTS = Object.freeze({
 
   ...OFFICE_OUTPUTS,
   ...ENGLISH_OUTPUTS,
+  ...CONSENT_OUTPUTS,
   ...WORKSHEET_OUTPUTS,
 });

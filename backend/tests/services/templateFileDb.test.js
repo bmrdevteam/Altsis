@@ -261,7 +261,7 @@ describe("기본 템플릿", () => {
   const applyDefaults = (user, picks = {}) => call(templates.applyDefaults, user, { body: picks });
   const planDefaults = (user) => call(templates.planDefaults, user);
   /** 저장소의 기본 템플릿 수(종류마다). 보드에서 쓰는 종류는 학교 관리자가 아니어도 본다. */
-  const COUNTS = { boardActivity: 101, timetable: 1, syllabus: 1, print: 0, pack: 9, board: 12, boardPost: 7 };
+  const COUNTS = { boardActivity: 110, timetable: 1, syllabus: 1, print: 0, pack: 9, board: 13, boardPost: 7 };
   const SEED_COUNT = Object.values(COUNTS).reduce((sum, count) => sum + count, 0);
   const BOARD_KIND_COUNT = COUNTS.boardActivity + COUNTS.board + COUNTS.boardPost;
   /** 영어 기본 템플릿. 나머지는 모두 한국어다. */

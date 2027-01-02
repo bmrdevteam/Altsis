@@ -171,6 +171,7 @@ import useFocusAfterLock from "hooks/useFocusAfterLock";
 import useSaveKey from "hooks/useSaveKey";
 import { useFormResponseDraft } from "./useFormResponseDraft";
 import MultiSelectField from "./MultiSelectField";
+import TickField from "./TickField";
 import { FormImageAnswerField } from "./FormImageAnswer";
 import { FormLocationAnswerField } from "./FormLocationAnswer";
 import { isSpecialAnswerFilled } from "./formSpecialAnswer";
@@ -1773,7 +1774,11 @@ const AltFormRenderer = ({
           </div>
         );
 
+      case "checkbox":
       case "multiSelect": {
+        // 보기 없는 체크 하나(「함께 읽었습니다」). 보기가 있으면 여럿 고르기와 같다
+        if (field.type === "checkbox" && !field.options?.length)
+          return <TickField checked={Boolean(value)} disabled={disabled} onChange={(next) => setValue(field._id, next)} />;
         const selected: string[] = Array.isArray(value) ? value : [];
         return (
           <MultiSelectField

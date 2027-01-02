@@ -1,0 +1,137 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "생성형 AI 활용 동의서",
+  "description": "수업에 쓰는 AI 서비스와 지킬 약속을 알리고 학생과 보호자의 동의를 받습니다.",
+  "category": "survey",
+  "payload": {
+    "title": "생성형 AI 활용 동의서",
+    "description": "수업에 쓰는 AI 서비스와 지킬 약속을 알리고 학생과 보호자의 동의를 받습니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "학생",
+        "type": "userSelect",
+        "required": true,
+        "validation": {
+          "people": "student"
+        },
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "쓰는 서비스",
+        "type": "content",
+        "required": false,
+        "content": "| 서비스 | 쓰는 수업과 하는 일 | 쓸 수 있는 나이 |\n| --- | --- | --- |\n| (서비스 이름) | (과목, 자료 찾기와 글 다듬기) | (약관의 나이 기준) |",
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "함께 지킬 약속",
+        "type": "content",
+        "required": false,
+        "content": "- 선생님이 정한 수업과 과제에서만 씁니다.\n- 이름, 학번, 사진, 성적, 상담 내용을 질문에 넣지 않습니다.\n- AI의 답은 틀리거나 치우칠 수 있어 다른 자료로 확인합니다.\n- 과제에 쓴 도구와 방법, 내가 고친 것을 밝힙니다.",
+        "order": 2
+      },
+      {
+        "_id": "f4",
+        "label": "약속을 함께 읽었습니다",
+        "type": "checkbox",
+        "required": true,
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "AI를 쓰는 수업 참여",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "동의합니다",
+          "동의하지 않습니다"
+        ],
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "개인정보 수집·이용",
+        "type": "content",
+        "required": false,
+        "content": "| 목적 | 항목 | 보유 기간 |\n| --- | --- | --- |\n| 계정 만들기와 수업 활용 | 이름, 학교 이메일, 쓴 질문과 받은 답 | 학년이 끝날 때까지 |",
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "개인정보 수집·이용 동의",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "동의합니다",
+          "동의하지 않습니다"
+        ],
+        "order": 6
+      },
+      {
+        "_id": "f8",
+        "label": "개인정보 국외 이전",
+        "type": "content",
+        "required": false,
+        "content": "| 받는 곳과 연락처 | 나라 | 항목 | 시기와 방법 | 목적과 보유 기간 |\n| --- | --- | --- | --- | --- |\n| (회사, 이메일) | (나라) | 이름, 이메일, 질문과 답 | 쓸 때마다 인터넷으로 | 서비스 제공, 학년이 끝날 때까지 |",
+        "order": 7
+      },
+      {
+        "_id": "f9",
+        "label": "개인정보 국외 이전 동의",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "동의합니다",
+          "동의하지 않습니다"
+        ],
+        "order": 8
+      },
+      {
+        "_id": "f10",
+        "label": "동의하지 않으면",
+        "type": "content",
+        "required": false,
+        "content": "동의하지 않으면 AI 없이 같은 목표를 배우며 불이익이 없습니다. 동의는 언제든 거둘 수 있습니다.",
+        "order": 9
+      },
+      {
+        "_id": "f11",
+        "label": "학생 서명",
+        "type": "signature",
+        "required": true,
+        "order": 10
+      },
+      {
+        "_id": "f12",
+        "label": "보호자 성명",
+        "type": "text",
+        "required": true,
+        "order": 11
+      },
+      {
+        "_id": "f13",
+        "label": "보호자 서명",
+        "type": "signature",
+        "required": true,
+        "order": 12
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "output": {
+      "content": "<table><tbody><tr><td style=\"background-color: #2273b9; vertical-align: middle; border-width: 1px; border-style: solid; border-color: #2273b9; padding: 18px\"><p><span style=\"color: #ffe08a; font-size: 13px\"><strong>인공지능과 함께 배우기</strong></span></p><h1><span style=\"color: #ffffff; font-size: 29px\"><strong>생성형 AI 활용 동의서</strong></span></h1></td><td colwidth=\"170\" style=\"background-color: #2273b9; vertical-align: middle; border-width: 1px; border-style: solid; border-color: #2273b9; padding: 4px\"><img src=\"/paper-art/robot.svg\" alt=\"\" width=\"150\" data-align=\"center\"></td></tr></tbody></table>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #e8f2fb; border-width: 1px; border-style: solid; border-color: #a9cbe6\"><p><span style=\"color: #1d5f9b\">학생</span></p></th><td colwidth=\"228\"><p><span data-output=\"field:f1\">학생</span></p></td><th colwidth=\"100\" style=\"background-color: #e8f2fb; border-width: 1px; border-style: solid; border-color: #a9cbe6\"><p><span style=\"color: #1d5f9b\">학년·반</span></p></th><td colwidth=\"228\"><p><span data-output=\"class:f1\">학생 학년·반</span></p></td></tr></tbody></table>\n\n<span data-output=\"field:f2\">쓰는 서비스</span>\n\n### 함께 지킬 약속\n\n<span data-output=\"field:f3\">함께 지킬 약속</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #e8f2fb; border-width: 1px; border-style: solid; border-color: #a9cbe6\"><p><span style=\"color: #1d5f9b\">함께 읽음</span></p></th><td colwidth=\"228\"><p><span data-output=\"field:f4\">약속을 함께 읽었습니다</span></p></td><th colwidth=\"100\" style=\"background-color: #e8f2fb; border-width: 1px; border-style: solid; border-color: #a9cbe6\"><p><span style=\"color: #1d5f9b\">수업 참여</span></p></th><td colwidth=\"228\"><p><span data-output=\"boxes:f5\">AI를 쓰는 수업 참여</span></p></td></tr></tbody></table>\n\n### 개인정보 수집·이용\n\n<span data-output=\"field:f6\">개인정보 수집·이용</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #e8f2fb; border-width: 1px; border-style: solid; border-color: #a9cbe6\"><p><span style=\"color: #1d5f9b\">동의</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f7\">개인정보 수집·이용 동의</span></p></td></tr></tbody></table>\n\n### 개인정보 국외 이전\n\n<span data-output=\"field:f8\">개인정보 국외 이전</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #e8f2fb; border-width: 1px; border-style: solid; border-color: #a9cbe6\"><p><span style=\"color: #1d5f9b\">동의</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f9\">개인정보 국외 이전 동의</span></p></td></tr></tbody></table>\n\n<p style=\"text-align: left\"><span data-output=\"field:f10\">동의하지 않으면</span></p>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">학생 <span data-output=\"field:f1\">학생</span> <span data-output=\"field:f11\">학생 서명</span>     보호자 <span data-output=\"field:f12\">보호자 성명</span> <span data-output=\"field:f13\">보호자 서명</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+    },
+    "settings": {
+      "allowResubmit": true,
+      "requiredMode": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

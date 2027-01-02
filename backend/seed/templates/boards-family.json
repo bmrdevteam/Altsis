@@ -33,7 +33,7 @@
     "activities": [
       {
         "title": "개인정보 수집·이용 동의서",
-        "description": "학기 초에 필수와 선택으로 나누어 보호자의 동의를 받습니다.",
+        "description": "학기 초에 필수, 건강 정보, 제3자 제공을 나누어 보호자의 동의를 받습니다.",
         "fields": [
           {
             "_id": "f1",
@@ -50,7 +50,7 @@
             "label": "필수 항목",
             "type": "content",
             "required": false,
-            "content": "| 목적 | 항목 | 보유 기간 |\n| --- | --- | --- |\n| 학적과 출결 관리 | 이름, 생년월일, 주소, 연락처 |   |\n| 비상 연락 | 보호자 이름, 관계, 연락처 |   |\n\n동의하지 않을 수 있습니다. 동의하지 않으면 학적 관리와 비상 연락이 어렵습니다.",
+            "content": "| 목적 | 항목 | 보유 기간 |\n| --- | --- | --- |\n| 학적과 출결 관리 | 이름, 생년월일, 주소, 연락처 | 법령이 정한 기간 |\n| 비상 연락 | 보호자 이름, 관계, 연락처 | 학년이 끝날 때까지 |\n\n동의하지 않을 수 있습니다. 동의하지 않으면 학적 관리와 비상 연락이 어렵습니다.",
             "order": 1
           },
           {
@@ -66,15 +66,15 @@
           },
           {
             "_id": "f4",
-            "label": "선택 항목",
+            "label": "건강 정보",
             "type": "content",
             "required": false,
-            "content": "| 목적 | 항목 | 보유 기간 |\n| --- | --- | --- |\n| 학교 활동 소개 | 활동 사진, 영상 |   |\n| 외부 배움 서비스 가입 | 이름, 이메일 |   |\n\n동의하지 않아도 불이익이 없습니다.",
+            "content": "| 목적 | 항목 | 보유 기간 |\n| --- | --- | --- |\n| 응급 대처와 급식 | 알레르기, 앓는 병, 먹는 약 | 학년이 끝날 때까지 |\n\n건강 정보는 민감정보라 따로 동의를 받습니다. 동의하지 않아도 불이익이 없지만, 급할 때 알맞게 돕기 어렵습니다.",
             "order": 3
           },
           {
             "_id": "f5",
-            "label": "활동 사진과 영상 동의",
+            "label": "건강 정보 동의",
             "type": "radio",
             "required": true,
             "options": [
@@ -85,41 +85,49 @@
           },
           {
             "_id": "f6",
-            "label": "외부 배움 서비스 가입 동의",
+            "label": "제3자 제공",
+            "type": "content",
+            "required": false,
+            "content": "| 받는 곳 | 목적 | 항목 | 보유 기간 |\n| --- | --- | --- | --- |\n| (보험사 이름) | 체험학습 단체 보험 | 이름, 생년월일 | 보험이 끝날 때까지 |\n\n동의하지 않을 수 있습니다. 동의하지 않으면 단체 보험에 들 수 없습니다.",
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "제3자 제공 동의",
             "type": "radio",
             "required": true,
             "options": [
               "동의합니다",
               "동의하지 않습니다"
             ],
-            "order": 5
-          },
-          {
-            "_id": "f7",
-            "label": "학생 서명",
-            "type": "signature",
-            "required": true,
             "order": 6
           },
           {
             "_id": "f8",
-            "label": "보호자 성명",
-            "type": "text",
+            "label": "학생 서명",
+            "type": "signature",
             "required": true,
             "order": 7
           },
           {
             "_id": "f9",
+            "label": "보호자 성명",
+            "type": "text",
+            "required": true,
+            "order": 8
+          },
+          {
+            "_id": "f10",
             "label": "보호자 서명",
             "type": "signature",
             "required": true,
-            "order": 8
+            "order": 9
           }
         ],
         "rubrics": [],
         "approvalGroups": [],
         "output": {
-          "content": "<table><tbody><tr><td style=\"background-color: #5443ab; vertical-align: middle; border-width: 1px; border-style: solid; border-color: #5443ab; padding: 18px\"><p><span style=\"color: #ffd98c; font-size: 13px\"><strong>학기 초 동의</strong></span></p><h1><span style=\"color: #ffffff; font-size: 29px\"><strong>개인정보 수집·이용 동의서</strong></span></h1></td><td colwidth=\"170\" style=\"background-color: #5443ab; vertical-align: middle; border-width: 1px; border-style: solid; border-color: #5443ab; padding: 4px\"><img src=\"/paper-art/lock.svg\" alt=\"\" width=\"150\" data-align=\"center\"></td></tr></tbody></table>\n\n### 필수 항목\n\n<span data-output=\"field:f2\">필수 항목</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f0eefb; border-width: 1px; border-style: solid; border-color: #c2bae8\"><p><span style=\"color: #4b3a9c\">동의</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f3\">필수 항목 동의</span></p></td></tr></tbody></table>\n\n### 선택 항목\n\n<span data-output=\"field:f4\">선택 항목</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f0eefb; border-width: 1px; border-style: solid; border-color: #c2bae8\"><p><span style=\"color: #4b3a9c\">사진과 영상</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f5\">활동 사진과 영상 동의</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f0eefb; border-width: 1px; border-style: solid; border-color: #c2bae8\"><p><span style=\"color: #4b3a9c\">서비스 가입</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f6\">외부 배움 서비스 가입 동의</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">학생 <span data-output=\"field:f1\">학생</span> <span data-output=\"field:f7\">학생 서명</span></p>\n\n<p style=\"text-align: right\">보호자 <span data-output=\"field:f8\">보호자 성명</span> <span data-output=\"field:f9\">보호자 서명</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+          "content": "<table><tbody><tr><td style=\"background-color: #5443ab; vertical-align: middle; border-width: 1px; border-style: solid; border-color: #5443ab; padding: 18px\"><p><span style=\"color: #ffd98c; font-size: 13px\"><strong>학기 초 동의</strong></span></p><h1><span style=\"color: #ffffff; font-size: 29px\"><strong>개인정보 수집·이용 동의서</strong></span></h1></td><td colwidth=\"170\" style=\"background-color: #5443ab; vertical-align: middle; border-width: 1px; border-style: solid; border-color: #5443ab; padding: 4px\"><img src=\"/paper-art/lock.svg\" alt=\"\" width=\"150\" data-align=\"center\"></td></tr></tbody></table>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f0eefb; border-width: 1px; border-style: solid; border-color: #c2bae8\"><p><span style=\"color: #4b3a9c\">학생</span></p></th><td colwidth=\"228\"><p><span data-output=\"field:f1\">학생</span></p></td><th colwidth=\"100\" style=\"background-color: #f0eefb; border-width: 1px; border-style: solid; border-color: #c2bae8\"><p><span style=\"color: #4b3a9c\">학년·반</span></p></th><td colwidth=\"228\"><p><span data-output=\"class:f1\">학생 학년·반</span></p></td></tr></tbody></table>\n\n### 필수 항목\n\n<span data-output=\"field:f2\">필수 항목</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f0eefb; border-width: 1px; border-style: solid; border-color: #c2bae8\"><p><span style=\"color: #4b3a9c\">동의</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f3\">필수 항목 동의</span></p></td></tr></tbody></table>\n\n### 건강 정보\n\n<span data-output=\"field:f4\">건강 정보</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f0eefb; border-width: 1px; border-style: solid; border-color: #c2bae8\"><p><span style=\"color: #4b3a9c\">동의</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f5\">건강 정보 동의</span></p></td></tr></tbody></table>\n\n### 제3자 제공\n\n<span data-output=\"field:f6\">제3자 제공</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f0eefb; border-width: 1px; border-style: solid; border-color: #c2bae8\"><p><span style=\"color: #4b3a9c\">동의</span></p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f7\">제3자 제공 동의</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">학생 <span data-output=\"field:f1\">학생</span> <span data-output=\"field:f8\">학생 서명</span>     보호자 <span data-output=\"field:f9\">보호자 성명</span> <span data-output=\"field:f10\">보호자 서명</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
         },
         "settings": {
           "allowResubmit": true,
