@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-74ec084e73299d16 -->
+<!-- guide-source-ko: sha256-6779c1e21afdc6bd -->
 # Work together
 
 ## Activities and sign-ups <!-- activity board -->
@@ -172,6 +172,7 @@ Start schools, forms, boards, activities, and documents from something ready-mad
 
 - The same window opens in all six places where you start something.
 - Look at a sample screen before you choose.
+- Pick a worksheet by grade and subject, then collect answers on screen or print it on A4.
 - Save your school's own as a template and choose who can see it.
 
 **Good to know**

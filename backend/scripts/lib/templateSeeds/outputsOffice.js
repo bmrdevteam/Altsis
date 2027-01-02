@@ -1,6 +1,8 @@
 /** 학교 문서, 입학, 뒤늦게 문서를 둔 활동의 「출력」. 규칙은 outputs.js와 같다. */
-import { gap, heading, left, rows, say, sign, stamps, text, titled, to, whole } from "./outputParts.js";
+import { art, framed, gap, heading, rows, say, sign, stamps, text, titled, to, whole } from "./outputParts.js";
 
+/** 상장의 금빛 테두리 */
+const GOLD = "#d99f30";
 const DATE = say("{@submittedAt}");
 const PRINCIPAL = to("{@school}장 귀하");
 const ending = (sentence, ...signs) => [gap, say(sentence), gap, DATE, ...signs.map(sign), PRINCIPAL];
@@ -58,21 +60,29 @@ export const OFFICE_OUTPUTS = Object.freeze({
     ...ending("위와 같이 알립니다.", "보호자 {보호자 성명} (서명)"),
   ],
   "activity-award-certificate.json": [
-    left("제 {상장 번호} 호"),
-    gap,
-    text(52, "**상　장**"),
-    gap,
-    text(26, "**{상 이름}**"),
-    gap,
-    text(20, "{받는 학생@class}", "right"),
-    text(26, "**{받는 학생}**", "right"),
-    gap,
-    text(20, "{상장의 글}", "left"),
-    gap,
-    gap,
-    text(18, "{상장의 날짜}"),
-    gap,
-    text(30, "**{@school}장　{결재.교장}**"),
+    framed(
+      GOLD,
+      art("medal", 560),
+      text(14, "제 {상장 번호} 호", "left", "#5a6a64"),
+      text(56, "**상　장**", "center", "#1f5147"),
+      gap,
+      text(28, "**{상 이름}**", "center", "#a63d2f"),
+      gap,
+      text(20, "{받는 학생@class}"),
+      text(32, "**{받는 학생}**"),
+      gap,
+      text(20, "{상장의 글}"),
+      gap,
+      gap,
+      gap,
+      text(18, "{상장의 날짜}"),
+      gap,
+      gap,
+      text(32, "**{@school}장　{결재.교장}**"),
+      gap,
+      gap,
+      art("laurel", 560)
+    ),
   ],
   "activity-instructor-application.json": [
     titled("강사 지원서"),
@@ -127,22 +137,20 @@ export const OFFICE_OUTPUTS = Object.freeze({
     gap,
     say("위와 같이 입학을 지원합니다."),
     DATE,
-    sign("학생 {학생 이름} (서명)"),
-    sign("보호자 {보호자 성명} (서명)"),
+    sign("학생 {학생 이름} (서명)　보호자 {보호자 성명} (서명)"),
     PRINCIPAL,
   ],
   "activity-en-admission.json": [
     titled("Application for Admission"),
     rows(["School", "{@school}", "No.", "{Application number}"], ["Status", "{Application status}"], ["Message", "{Message to the applicant}"]),
     heading("Student"),
-    rows(["Name", "{Student's full name}", "Born", "{Date of birth|date:YYYY-MM-DD}"], ["Grade", "{Grade applying for}", "Start date", "{Preferred start date}"], ["School now", "{Current school and grade}"], ["Languages", "{Languages spoken at home}"]),
+    rows(["Name", "{Student's full name}", "Born", "{Date of birth|date:YYYY-MM-DD}"], ["Grade", "{Grade applying for}", "Start date", "{Preferred start date}"], ["School now", "{Current school and grade}", "Languages", "{Languages spoken at home}"]),
     heading("Parent or guardian"),
     rows(["Name", "{Parent or guardian name}", "Relation", "{Relationship to student}"], ["Phone", undefined, "Email"], ["Address", "{Home address}"]),
     heading("About the application"),
     rows(["Student", "{Why are you applying? (student)}"], ["Family", "{What do you hope for from our school? (family)}"], ["Support", "{Learning support or health needs}"], ["Attached", "{School records}"]),
     gap,
-    sign("Parent or guardian: {Parent or guardian name} (signature)"),
-    sign("Date: {@submittedAt}"),
+    sign("Parent or guardian: {Parent or guardian name} (signature) \u00a0\u00a0 Date: {@submittedAt}"),
   ],
 
   // ── 문서가 없던 활동
