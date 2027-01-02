@@ -1,7 +1,7 @@
 <!-- guide-source-ko: sha256-2d96e6abcf099a77 -->
 # Season management
 
-A season is one term of the school year, the place where people, subjects, classrooms, and forms meet. If even one of them is missing, the next person's work stops. This document covers preparing and activating your first season, and copying a past season to move on to the next.
+A season is where people, subjects, classrooms, and forms meet. If even one of them is missing, the next person's work stops. This document covers preparing and activating your first season, and copying a past season to move on to the next.
 
 - **Who**: School admins, academy admins. Only academy admins deactivate the accounts of graduates
 - **Where**: School admins: Manage › Seasons. Academy admins: Academy admin › Schools › Details › Seasons
