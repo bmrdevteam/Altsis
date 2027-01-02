@@ -127,6 +127,8 @@ describe("답하기 전에 꼭 볼 도구(2026-12-12 햇살중: 채점 요청에
       expect(requiredReads({ message, season, toolNames: tools }).map((r) => r.tool)).toContain("get_my_day");
     }
     expect(requiredReads({ message: "내일 3시에 회의 일정 추가해 줘", season, toolNames: tools }).map((r) => r.tool)).not.toContain("get_my_day");
+    // 구글 캘린더만 짚은 말의 답은 Altsis 하루 정리에 없다.
+    expect(requiredReads({ message: "다음 주 월요일 내 구글 캘린더 일정 알려 줘", season, toolNames: tools }).map((r) => r.tool)).not.toContain("get_my_day");
   });
 
   test("보여 달라·정리해 달라고만 한 하루 말이면 하루 정리 뒤에는 답만 쓴다(daybrief2 r5 db2-tuesday)", () => {
