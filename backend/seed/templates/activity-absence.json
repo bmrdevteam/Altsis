@@ -12,14 +12,24 @@
     "fields": [
       {
         "_id": "f1",
-        "label": "안내",
-        "type": "content",
-        "required": false,
-        "content": "- 결석한 날부터 5일 안에 냅니다.\n- 아파서 사흘 이상 결석하면 진단서나 의사 소견서를 붙입니다.\n- 이틀까지는 처방전, 보호자 의견서로 대신할 수 있습니다.",
+        "label": "학생",
+        "type": "userSelect",
+        "required": true,
+        "validation": {
+          "people": "student"
+        },
         "order": 0
       },
       {
         "_id": "f2",
+        "label": "안내",
+        "type": "content",
+        "required": false,
+        "content": "- 결석한 날부터 5일 안에 냅니다.\n- 아파서 사흘 이상 결석하면 진단서나 의사 소견서를 붙입니다.\n- 이틀까지는 처방전, 보호자 의견서로 대신할 수 있습니다.",
+        "order": 1
+      },
+      {
+        "_id": "f3",
         "label": "종류",
         "type": "radio",
         "required": true,
@@ -29,37 +39,37 @@
           "조퇴",
           "결과"
         ],
-        "order": 1
-      },
-      {
-        "_id": "f3",
-        "label": "날짜",
-        "type": "multiDate",
-        "required": true,
         "order": 2
       },
       {
         "_id": "f4",
+        "label": "날짜",
+        "type": "multiDate",
+        "required": true,
+        "order": 3
+      },
+      {
+        "_id": "f5",
         "label": "빠진 시간",
         "type": "text",
         "required": true,
-        "order": 3,
+        "order": 4,
         "displayCondition": {
           "enabled": true,
           "logic": "or",
           "conditions": [
             {
-              "fieldId": "f2",
+              "fieldId": "f3",
               "operator": "equals",
               "value": "지각"
             },
             {
-              "fieldId": "f2",
+              "fieldId": "f3",
               "operator": "equals",
               "value": "조퇴"
             },
             {
-              "fieldId": "f2",
+              "fieldId": "f3",
               "operator": "equals",
               "value": "결과"
             }
@@ -67,7 +77,7 @@
         }
       },
       {
-        "_id": "f5",
+        "_id": "f6",
         "label": "까닭",
         "type": "radio",
         "required": true,
@@ -76,17 +86,17 @@
           "출석 인정(경조사, 대회 등)",
           "기타"
         ],
-        "order": 4
-      },
-      {
-        "_id": "f6",
-        "label": "자세한 사유",
-        "type": "textarea",
-        "required": true,
         "order": 5
       },
       {
         "_id": "f7",
+        "label": "자세한 사유",
+        "type": "textarea",
+        "required": true,
+        "order": 6
+      },
+      {
+        "_id": "f8",
         "label": "증빙 서류",
         "type": "select",
         "required": true,
@@ -97,25 +107,18 @@
           "보호자 의견서",
           "경조사·대회 확인 서류"
         ],
-        "order": 6
-      },
-      {
-        "_id": "f8",
-        "label": "증빙 자료",
-        "type": "file",
-        "required": false,
         "order": 7
       },
       {
         "_id": "f9",
-        "label": "보호자 성명",
-        "type": "text",
-        "required": true,
+        "label": "증빙 자료",
+        "type": "file",
+        "required": false,
         "order": 8
       },
       {
         "_id": "f10",
-        "label": "보호자 연락처",
+        "label": "보호자 성명",
         "type": "text",
         "required": true,
         "order": 9
@@ -166,7 +169,7 @@
     "rubrics": [],
     "approvalGroups": [],
     "output": {
-      "content": "<div data-output-approval=\"f12\"></div>\n\n<h1 style=\"text-align: center\">결석 신고서</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>이름</p></th><td colwidth=\"228\"><p><span data-output=\"submitter\">낸 사람</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학년·반</p></th><td colwidth=\"228\"><p><span data-output=\"submitterClass\">학년·반</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>종류</p></th><td colwidth=\"228\"><p><span data-output=\"field:f2\">종류</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>빠진 시간</p></th><td colwidth=\"228\"><p><span data-output=\"field:f4\">빠진 시간</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>날짜</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f3\">날짜</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>까닭</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f5\">까닭</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>자세한 사유</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f6\">자세한 사유</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>증빙 서류</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f7\">증빙 서류</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>붙임</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f8\">증빙 자료</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>출결 처리</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f13\">출결 처리</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\">위와 같이 신고합니다.</p>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">학생 <span data-output=\"submitter\">낸 사람</span></p>\n\n<p style=\"text-align: right\">보호자 <span data-output=\"field:f9\">보호자 성명</span>(<span data-output=\"field:f10\">보호자 연락처</span>) <span data-output=\"field:f11\">보호자 서명</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+      "content": "<div data-output-approval=\"f12\"></div>\n\n<h1 style=\"text-align: center\">결석 신고서</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>이름</p></th><td colwidth=\"228\"><p><span data-output=\"field:f1\">학생</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학년·반</p></th><td colwidth=\"228\"><p><span data-output=\"class:f1\">학생 학년·반</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>종류</p></th><td colwidth=\"228\"><p><span data-output=\"field:f3\">종류</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>빠진 시간</p></th><td colwidth=\"228\"><p><span data-output=\"field:f5\">빠진 시간</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>날짜</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f4\">날짜</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>까닭</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f6\">까닭</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>자세한 사유</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f7\">자세한 사유</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>증빙 서류</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f8\">증빙 서류</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>붙임</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f9\">증빙 자료</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>출결 처리</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f13\">출결 처리</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\">위와 같이 신고합니다.</p>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">학생 <span data-output=\"field:f1\">학생</span></p>\n\n<p style=\"text-align: right\">보호자 <span data-output=\"field:f10\">보호자 성명</span> <span data-output=\"field:f11\">보호자 서명</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
     },
     "settings": {
       "allowResubmit": true,

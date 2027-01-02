@@ -4,10 +4,10 @@
   "locale": "ko",
   "version": 1,
   "title": "학급 운영 보드",
-  "description": "출결 신고, 체험학습, 상담, 기초 조사와 학급 안내를 모은 담임 보드",
+  "description": "출결 신고, 체험학습, 상담, 진로와 수강 조사, 학급 안내를 모은 담임 보드",
   "payload": {
     "name": "학급 운영 보드",
-    "description": "출결 신고, 체험학습, 상담, 기초 조사와 학급 안내를 모은 담임 보드",
+    "description": "출결 신고, 체험학습, 상담, 진로와 수강 조사, 학급 안내를 모은 담임 보드",
     "boardType": "user",
     "boardMode": "alt",
     "contentViewMode": "table",
@@ -129,14 +129,24 @@
         "fields": [
           {
             "_id": "f1",
-            "label": "안내",
-            "type": "content",
-            "required": false,
-            "content": "- 결석한 날부터 5일 안에 냅니다.\n- 아파서 사흘 이상 결석하면 진단서나 의사 소견서를 붙입니다.\n- 이틀까지는 처방전, 보호자 의견서로 대신할 수 있습니다.",
+            "label": "학생",
+            "type": "userSelect",
+            "required": true,
+            "validation": {
+              "people": "student"
+            },
             "order": 0
           },
           {
             "_id": "f2",
+            "label": "안내",
+            "type": "content",
+            "required": false,
+            "content": "- 결석한 날부터 5일 안에 냅니다.\n- 아파서 사흘 이상 결석하면 진단서나 의사 소견서를 붙입니다.\n- 이틀까지는 처방전, 보호자 의견서로 대신할 수 있습니다.",
+            "order": 1
+          },
+          {
+            "_id": "f3",
             "label": "종류",
             "type": "radio",
             "required": true,
@@ -146,37 +156,37 @@
               "조퇴",
               "결과"
             ],
-            "order": 1
-          },
-          {
-            "_id": "f3",
-            "label": "날짜",
-            "type": "multiDate",
-            "required": true,
             "order": 2
           },
           {
             "_id": "f4",
+            "label": "날짜",
+            "type": "multiDate",
+            "required": true,
+            "order": 3
+          },
+          {
+            "_id": "f5",
             "label": "빠진 시간",
             "type": "text",
             "required": true,
-            "order": 3,
+            "order": 4,
             "displayCondition": {
               "enabled": true,
               "logic": "or",
               "conditions": [
                 {
-                  "fieldId": "f2",
+                  "fieldId": "f3",
                   "operator": "equals",
                   "value": "지각"
                 },
                 {
-                  "fieldId": "f2",
+                  "fieldId": "f3",
                   "operator": "equals",
                   "value": "조퇴"
                 },
                 {
-                  "fieldId": "f2",
+                  "fieldId": "f3",
                   "operator": "equals",
                   "value": "결과"
                 }
@@ -184,7 +194,7 @@
             }
           },
           {
-            "_id": "f5",
+            "_id": "f6",
             "label": "까닭",
             "type": "radio",
             "required": true,
@@ -193,17 +203,17 @@
               "출석 인정(경조사, 대회 등)",
               "기타"
             ],
-            "order": 4
-          },
-          {
-            "_id": "f6",
-            "label": "자세한 사유",
-            "type": "textarea",
-            "required": true,
             "order": 5
           },
           {
             "_id": "f7",
+            "label": "자세한 사유",
+            "type": "textarea",
+            "required": true,
+            "order": 6
+          },
+          {
+            "_id": "f8",
             "label": "증빙 서류",
             "type": "select",
             "required": true,
@@ -214,25 +224,18 @@
               "보호자 의견서",
               "경조사·대회 확인 서류"
             ],
-            "order": 6
-          },
-          {
-            "_id": "f8",
-            "label": "증빙 자료",
-            "type": "file",
-            "required": false,
             "order": 7
           },
           {
             "_id": "f9",
-            "label": "보호자 성명",
-            "type": "text",
-            "required": true,
+            "label": "증빙 자료",
+            "type": "file",
+            "required": false,
             "order": 8
           },
           {
             "_id": "f10",
-            "label": "보호자 연락처",
+            "label": "보호자 성명",
             "type": "text",
             "required": true,
             "order": 9
@@ -283,7 +286,7 @@
         "rubrics": [],
         "approvalGroups": [],
         "output": {
-          "content": "<div data-output-approval=\"f12\"></div>\n\n<h1 style=\"text-align: center\">결석 신고서</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>이름</p></th><td colwidth=\"228\"><p><span data-output=\"submitter\">낸 사람</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학년·반</p></th><td colwidth=\"228\"><p><span data-output=\"submitterClass\">학년·반</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>종류</p></th><td colwidth=\"228\"><p><span data-output=\"field:f2\">종류</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>빠진 시간</p></th><td colwidth=\"228\"><p><span data-output=\"field:f4\">빠진 시간</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>날짜</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f3\">날짜</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>까닭</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f5\">까닭</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>자세한 사유</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f6\">자세한 사유</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>증빙 서류</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f7\">증빙 서류</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>붙임</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f8\">증빙 자료</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>출결 처리</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f13\">출결 처리</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\">위와 같이 신고합니다.</p>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">학생 <span data-output=\"submitter\">낸 사람</span></p>\n\n<p style=\"text-align: right\">보호자 <span data-output=\"field:f9\">보호자 성명</span>(<span data-output=\"field:f10\">보호자 연락처</span>) <span data-output=\"field:f11\">보호자 서명</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+          "content": "<div data-output-approval=\"f12\"></div>\n\n<h1 style=\"text-align: center\">결석 신고서</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>이름</p></th><td colwidth=\"228\"><p><span data-output=\"field:f1\">학생</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학년·반</p></th><td colwidth=\"228\"><p><span data-output=\"class:f1\">학생 학년·반</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>종류</p></th><td colwidth=\"228\"><p><span data-output=\"field:f3\">종류</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>빠진 시간</p></th><td colwidth=\"228\"><p><span data-output=\"field:f5\">빠진 시간</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>날짜</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f4\">날짜</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>까닭</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f6\">까닭</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>자세한 사유</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f7\">자세한 사유</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>증빙 서류</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f8\">증빙 서류</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>붙임</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f9\">증빙 자료</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>출결 처리</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f13\">출결 처리</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\">위와 같이 신고합니다.</p>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">학생 <span data-output=\"field:f1\">학생</span></p>\n\n<p style=\"text-align: right\">보호자 <span data-output=\"field:f10\">보호자 성명</span> <span data-output=\"field:f11\">보호자 서명</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
         },
         "settings": {
           "allowResubmit": true,
@@ -298,6 +301,16 @@
         "fields": [
           {
             "_id": "f1",
+            "label": "학생",
+            "type": "userSelect",
+            "required": true,
+            "validation": {
+              "people": "student"
+            },
+            "order": 0
+          },
+          {
+            "_id": "f2",
             "label": "종류",
             "type": "radio",
             "required": true,
@@ -305,34 +318,34 @@
               "조퇴",
               "외출"
             ],
-            "order": 0
-          },
-          {
-            "_id": "f2",
-            "label": "날짜",
-            "type": "date",
-            "required": true,
             "order": 1
           },
           {
             "_id": "f3",
-            "label": "나가는 시각",
-            "type": "time",
+            "label": "날짜",
+            "type": "date",
             "required": true,
             "order": 2
           },
           {
             "_id": "f4",
+            "label": "나가는 시각",
+            "type": "time",
+            "required": true,
+            "order": 3
+          },
+          {
+            "_id": "f5",
             "label": "돌아오는 시각",
             "type": "time",
             "required": true,
-            "order": 3,
+            "order": 4,
             "displayCondition": {
               "enabled": true,
               "logic": "or",
               "conditions": [
                 {
-                  "fieldId": "f1",
+                  "fieldId": "f2",
                   "operator": "equals",
                   "value": "외출"
                 }
@@ -340,14 +353,14 @@
             }
           },
           {
-            "_id": "f5",
+            "_id": "f6",
             "label": "사유",
             "type": "textarea",
             "required": true,
-            "order": 4
+            "order": 5
           },
           {
-            "_id": "f6",
+            "_id": "f7",
             "label": "보호자에게 알렸나요",
             "type": "radio",
             "required": true,
@@ -355,17 +368,17 @@
               "알렸어요",
               "아직이에요"
             ],
-            "order": 5
-          },
-          {
-            "_id": "f7",
-            "label": "증빙 자료",
-            "type": "file",
-            "required": false,
             "order": 6
           },
           {
             "_id": "f8",
+            "label": "증빙 자료",
+            "type": "file",
+            "required": false,
+            "order": 7
+          },
+          {
+            "_id": "f9",
             "label": "담임 확인",
             "type": "approval",
             "required": true,
@@ -382,13 +395,13 @@
                 "users": []
               }
             },
-            "order": 7
+            "order": 8
           }
         ],
         "rubrics": [],
         "approvalGroups": [],
         "output": {
-          "content": "<div data-output-approval=\"f8\"></div>\n\n<h1 style=\"text-align: center\">조퇴·외출증</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>이름</p></th><td colwidth=\"228\"><p><span data-output=\"submitter\">낸 사람</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학년·반</p></th><td colwidth=\"228\"><p><span data-output=\"submitterClass\">학년·반</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>종류</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f1\">종류</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>날짜</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f2\">날짜</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>나가는 시각</p></th><td colwidth=\"228\"><p><span data-output=\"field:f3\">나가는 시각</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>돌아올 시각</p></th><td colwidth=\"228\"><p><span data-output=\"field:f4\">돌아오는 시각</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>사유</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f5\">사유</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>보호자</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f6\">보호자에게 알렸나요</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>붙임</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f7\">증빙 자료</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\">위와 같이 허락받아 학교를 나갑니다.</p>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span></h2>"
+          "content": "<div data-output-approval=\"f9\"></div>\n\n<h1 style=\"text-align: center\">조퇴·외출증</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>이름</p></th><td colwidth=\"228\"><p><span data-output=\"field:f1\">학생</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학년·반</p></th><td colwidth=\"228\"><p><span data-output=\"class:f1\">학생 학년·반</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>종류</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f2\">종류</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>날짜</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f3\">날짜</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>나가는 시각</p></th><td colwidth=\"228\"><p><span data-output=\"field:f4\">나가는 시각</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>돌아올 시각</p></th><td colwidth=\"228\"><p><span data-output=\"field:f5\">돌아오는 시각</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>사유</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f6\">사유</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>보호자</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f7\">보호자에게 알렸나요</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>붙임</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f8\">증빙 자료</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\">위와 같이 허락받아 학교를 나갑니다.</p>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span></h2>"
         },
         "settings": {
           "allowResubmit": true,
@@ -403,28 +416,38 @@
         "fields": [
           {
             "_id": "f1",
-            "label": "안내",
-            "type": "content",
-            "required": false,
-            "content": "- 떠나기 3일 전까지 냅니다.\n- 허가를 받은 뒤에 떠납니다.\n- 다녀와서 7일 안에 보고서를 냅니다.\n- 5일 이상이면 일주일에 한 번 담임과 통화합니다.",
+            "label": "학생",
+            "type": "userSelect",
+            "required": true,
+            "validation": {
+              "people": "student"
+            },
             "order": 0
           },
           {
             "_id": "f2",
-            "label": "기간",
-            "type": "multiDate",
-            "required": true,
+            "label": "안내",
+            "type": "content",
+            "required": false,
+            "content": "- 떠나기 3일 전까지 냅니다.\n- 허가를 받은 뒤에 떠납니다.\n- 다녀와서 7일 안에 보고서를 냅니다.\n- 5일 이상이면 일주일에 한 번 담임과 통화합니다.",
             "order": 1
           },
           {
             "_id": "f3",
-            "label": "올해 이미 쓴 일수",
-            "type": "number",
+            "label": "기간",
+            "type": "multiDate",
             "required": true,
             "order": 2
           },
           {
             "_id": "f4",
+            "label": "올해 이미 쓴 일수",
+            "type": "number",
+            "required": true,
+            "order": 3
+          },
+          {
+            "_id": "f5",
             "label": "학습 형태",
             "type": "radio",
             "required": true,
@@ -434,60 +457,60 @@
               "답사·견학",
               "체험 활동"
             ],
-            "order": 3
-          },
-          {
-            "_id": "f5",
-            "label": "목적지",
-            "type": "text",
-            "required": true,
             "order": 4
           },
           {
             "_id": "f6",
-            "label": "숙박 장소",
+            "label": "목적지",
             "type": "text",
-            "required": false,
+            "required": true,
             "order": 5
           },
           {
             "_id": "f7",
-            "label": "목적",
-            "type": "textarea",
-            "required": true,
+            "label": "숙박 장소",
+            "type": "text",
+            "required": false,
             "order": 6
           },
           {
             "_id": "f8",
-            "label": "날짜별 계획",
-            "type": "docResponse",
+            "label": "목적",
+            "type": "textarea",
             "required": true,
-            "content": "| 날짜 | 장소 | 할 일 |\n| --- | --- | --- |\n|   |   |   |\n|   |   |   |\n|   |   |   |\n|   |   |   |",
             "order": 7
           },
           {
             "_id": "f9",
-            "label": "인솔자(이름, 관계, 연락처)",
-            "type": "text",
+            "label": "날짜별 계획",
+            "type": "docResponse",
             "required": true,
+            "content": "| 날짜 | 장소 | 할 일 |\n| --- | --- | --- |\n|   |   |   |\n|   |   |   |\n|   |   |   |\n|   |   |   |",
             "order": 8
           },
           {
             "_id": "f10",
-            "label": "보호자 성명",
+            "label": "인솔자(이름, 관계, 연락처)",
             "type": "text",
             "required": true,
             "order": 9
           },
           {
             "_id": "f11",
-            "label": "보호자 서명",
-            "type": "signature",
+            "label": "보호자 성명",
+            "type": "text",
             "required": true,
             "order": 10
           },
           {
             "_id": "f12",
+            "label": "보호자 서명",
+            "type": "signature",
+            "required": true,
+            "order": 11
+          },
+          {
+            "_id": "f13",
             "label": "결재",
             "type": "approval",
             "required": true,
@@ -509,13 +532,13 @@
                 "users": []
               }
             },
-            "order": 11
+            "order": 12
           }
         ],
         "rubrics": [],
         "approvalGroups": [],
         "output": {
-          "content": "<div data-output-approval=\"f12\"></div>\n\n<h1 style=\"text-align: center\">교외체험학습 신청서</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>이름</p></th><td colwidth=\"228\"><p><span data-output=\"submitter\">낸 사람</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학년·반</p></th><td colwidth=\"228\"><p><span data-output=\"submitterClass\">학년·반</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>이미 쓴 일수</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f3\">올해 이미 쓴 일수</span>일</p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>기간</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f2\">기간</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학습 형태</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f4\">학습 형태</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>목적지</p></th><td colwidth=\"228\"><p><span data-output=\"field:f5\">목적지</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>숙박 장소</p></th><td colwidth=\"228\"><p><span data-output=\"field:f6\">숙박 장소</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>목적</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f7\">목적</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>인솔자</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f9\">인솔자(이름, 관계, 연락처)</span></p></td></tr></tbody></table>\n\n### 날짜별 계획\n\n<span data-output=\"field:f8\">날짜별 계획</span>\n\n<p></p>\n\n<p style=\"text-align: center\">위와 같이 교외체험학습을 신청합니다.</p>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">학생 <span data-output=\"submitter\">낸 사람</span></p>\n\n<p style=\"text-align: right\">보호자 <span data-output=\"field:f10\">보호자 성명</span> <span data-output=\"field:f11\">보호자 서명</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+          "content": "<div data-output-approval=\"f13\"></div>\n\n<h1 style=\"text-align: center\">교외체험학습 신청서</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>이름</p></th><td colwidth=\"228\"><p><span data-output=\"field:f1\">학생</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학년·반</p></th><td colwidth=\"228\"><p><span data-output=\"class:f1\">학생 학년·반</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>이미 쓴 일수</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f4\">올해 이미 쓴 일수</span>일</p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>기간</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f3\">기간</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학습 형태</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f5\">학습 형태</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>목적지</p></th><td colwidth=\"228\"><p><span data-output=\"field:f6\">목적지</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>숙박 장소</p></th><td colwidth=\"228\"><p><span data-output=\"field:f7\">숙박 장소</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>목적</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f8\">목적</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>인솔자</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f10\">인솔자(이름, 관계, 연락처)</span></p></td></tr></tbody></table>\n\n### 날짜별 계획\n\n<span data-output=\"field:f9\">날짜별 계획</span>\n\n<p></p>\n\n<p style=\"text-align: center\">위와 같이 교외체험학습을 신청합니다.</p>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">학생 <span data-output=\"field:f1\">학생</span></p>\n\n<p style=\"text-align: right\">보호자 <span data-output=\"field:f11\">보호자 성명</span> <span data-output=\"field:f12\">보호자 서명</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
         },
         "settings": {
           "allowResubmit": true,
@@ -528,11 +551,15 @@
             "when": "approved",
             "map": [
               {
-                "from": "f2",
+                "from": "f1",
+                "toLabel": "학생"
+              },
+              {
+                "from": "f3",
                 "toLabel": "기간"
               },
               {
-                "from": "f5",
+                "from": "f6",
                 "toLabel": "다녀온 곳"
               }
             ]
@@ -546,63 +573,73 @@
         "fields": [
           {
             "_id": "f1",
-            "label": "제목",
-            "type": "text",
+            "label": "학생",
+            "type": "userSelect",
             "required": true,
+            "validation": {
+              "people": "student"
+            },
             "order": 0
           },
           {
             "_id": "f2",
-            "label": "기간",
-            "type": "multiDate",
+            "label": "제목",
+            "type": "text",
             "required": true,
             "order": 1
           },
           {
             "_id": "f3",
-            "label": "다녀온 곳",
-            "type": "text",
+            "label": "기간",
+            "type": "multiDate",
             "required": true,
             "order": 2
           },
           {
             "_id": "f4",
-            "label": "함께 간 사람",
+            "label": "다녀온 곳",
             "type": "text",
             "required": true,
             "order": 3
           },
           {
             "_id": "f5",
-            "label": "날짜별로 한 일",
-            "type": "docResponse",
+            "label": "함께 간 사람",
+            "type": "text",
             "required": true,
-            "content": "| 날짜 | 장소 | 한 일 |\n| --- | --- | --- |\n|   |   |   |\n|   |   |   |\n|   |   |   |\n|   |   |   |",
             "order": 4
           },
           {
             "_id": "f6",
-            "label": "배우고 느낀 점",
-            "type": "textarea",
+            "label": "날짜별로 한 일",
+            "type": "docResponse",
             "required": true,
+            "content": "| 날짜 | 장소 | 한 일 |\n| --- | --- | --- |\n|   |   |   |\n|   |   |   |\n|   |   |   |\n|   |   |   |",
             "order": 5
           },
           {
             "_id": "f7",
-            "label": "사진과 증빙",
-            "type": "file",
+            "label": "배우고 느낀 점",
+            "type": "textarea",
             "required": true,
             "order": 6
           },
           {
             "_id": "f8",
-            "label": "보호자 서명",
-            "type": "signature",
+            "label": "사진과 증빙",
+            "type": "file",
             "required": true,
             "order": 7
           },
           {
             "_id": "f9",
+            "label": "보호자 서명",
+            "type": "signature",
+            "required": true,
+            "order": 8
+          },
+          {
+            "_id": "f10",
             "label": "담임 확인",
             "type": "approval",
             "required": true,
@@ -619,13 +656,13 @@
                 "users": []
               }
             },
-            "order": 8
+            "order": 9
           }
         ],
         "rubrics": [],
         "approvalGroups": [],
         "output": {
-          "content": "<div data-output-approval=\"f9\"></div>\n\n<h1 style=\"text-align: center\">교외체험학습 보고서</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>이름</p></th><td colwidth=\"228\"><p><span data-output=\"submitter\">낸 사람</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학년·반</p></th><td colwidth=\"228\"><p><span data-output=\"submitterClass\">학년·반</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>함께 간 사람</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f4\">함께 간 사람</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>제목</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f1\">제목</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>기간</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f2\">기간</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>다녀온 곳</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f3\">다녀온 곳</span></p></td></tr></tbody></table>\n\n### 날짜별로 한 일\n\n<span data-output=\"field:f5\">날짜별로 한 일</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>배우고 느낀 점</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f6\">배우고 느낀 점</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>붙임</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f7\">사진과 증빙</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\">위와 같이 교외체험학습을 다녀왔습니다.</p>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">학생 <span data-output=\"submitter\">낸 사람</span></p>\n\n<p style=\"text-align: right\">보호자 <span data-output=\"field:f8\">보호자 서명</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+          "content": "<div data-output-approval=\"f10\"></div>\n\n<h1 style=\"text-align: center\">교외체험학습 보고서</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>이름</p></th><td colwidth=\"228\"><p><span data-output=\"field:f1\">학생</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학년·반</p></th><td colwidth=\"228\"><p><span data-output=\"class:f1\">학생 학년·반</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>함께 간 사람</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f5\">함께 간 사람</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>제목</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f2\">제목</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>기간</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f3\">기간</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>다녀온 곳</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f4\">다녀온 곳</span></p></td></tr></tbody></table>\n\n### 날짜별로 한 일\n\n<span data-output=\"field:f6\">날짜별로 한 일</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>배우고 느낀 점</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f7\">배우고 느낀 점</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>붙임</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f8\">사진과 증빙</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\">위와 같이 교외체험학습을 다녀왔습니다.</p>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">학생 <span data-output=\"field:f1\">학생</span></p>\n\n<p style=\"text-align: right\">보호자 <span data-output=\"field:f9\">보호자 서명</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
         },
         "settings": {
           "allowResubmit": true,
@@ -728,6 +765,683 @@
           "allowResubmit": true,
           "allowMultipleResponses": true,
           "showOwnResponse": true
+        },
+        "kind": "form"
+      },
+      {
+        "title": "상담 기록",
+        "description": "상담한 내용과 다음에 할 일을 적어 상담 기록지로 남깁니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "학생",
+            "type": "userSelect",
+            "required": true,
+            "validation": {
+              "people": "student"
+            },
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "상담한 날",
+            "type": "date",
+            "required": true,
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "함께한 사람",
+            "type": "select",
+            "required": false,
+            "options": [
+              "학생",
+              "보호자",
+              "학생과 보호자",
+              "동료 교사"
+            ],
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "상담 방법",
+            "type": "select",
+            "required": false,
+            "options": [
+              "만나서",
+              "전화",
+              "화상",
+              "글"
+            ],
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "영역",
+            "type": "multiSelect",
+            "required": false,
+            "options": [
+              "공부",
+              "진로·진학",
+              "친구 관계",
+              "학교생활",
+              "마음 건강",
+              "가정"
+            ],
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "나눈 이야기",
+            "type": "textarea",
+            "required": true,
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "다음에 할 일",
+            "type": "textarea",
+            "required": false,
+            "order": 6
+          },
+          {
+            "_id": "f8",
+            "label": "다음 상담",
+            "type": "date",
+            "required": false,
+            "order": 7
+          },
+          {
+            "_id": "f9",
+            "label": "도움 요청",
+            "type": "select",
+            "required": false,
+            "options": [
+              "필요 없음",
+              "상담 교사",
+              "보건 교사",
+              "외부 기관"
+            ],
+            "order": 8
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "output": {
+          "content": "<h1 style=\"text-align: center\">상담 기록지</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학생</p></th><td colwidth=\"228\"><p><span data-output=\"field:f1\">학생</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학년·반</p></th><td colwidth=\"228\"><p><span data-output=\"class:f1\">학생 학년·반</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>상담한 날</p></th><td colwidth=\"228\"><p><span data-output=\"field:f2\">상담한 날</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>상담 방법</p></th><td colwidth=\"228\"><p><span data-output=\"field:f4\">상담 방법</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>함께한 사람</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f3\">함께한 사람</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>영역</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f5\">영역</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>나눈 이야기</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f6\">나눈 이야기</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>다음에 할 일</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f7\">다음에 할 일</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>다음 상담</p></th><td colwidth=\"228\"><p><span data-output=\"field:f8\">다음 상담</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>도움 요청</p></th><td colwidth=\"228\"><p><span data-output=\"field:f9\">도움 요청</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">상담한 사람 <span data-output=\"submitter\">낸 사람</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span></h2>"
+        },
+        "settings": {
+          "allowResubmit": true,
+          "allowMultipleResponses": true,
+          "showOwnResponse": true
+        },
+        "kind": "form",
+        "members": {
+          "groups": {
+            "manager": true,
+            "teacher": true,
+            "student": false,
+            "parent": false
+          },
+          "users": []
+        }
+      },
+      {
+        "title": "수강 희망 조사",
+        "description": "다음 학기에 듣고 싶은 과목을 순서대로 받아 개설할 수업을 정합니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "과목 안내",
+            "type": "content",
+            "required": false,
+            "content": "| 과목 | 어떤 과목인가요 | 학점 |\n| --- | --- | --- |\n| 과목 가 |   |   |\n| 과목 나 |   |   |\n| 과목 다 |   |   |\n| 과목 라 |   |   |",
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "학년",
+            "type": "select",
+            "required": true,
+            "options": [
+              "1학년",
+              "2학년",
+              "3학년"
+            ],
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "1지망",
+            "type": "select",
+            "required": true,
+            "options": [
+              "과목 가",
+              "과목 나",
+              "과목 다",
+              "과목 라"
+            ],
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "2지망",
+            "type": "select",
+            "required": true,
+            "options": [
+              "과목 가",
+              "과목 나",
+              "과목 다",
+              "과목 라"
+            ],
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "3지망",
+            "type": "select",
+            "required": true,
+            "options": [
+              "과목 가",
+              "과목 나",
+              "과목 다",
+              "과목 라"
+            ],
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "과목을 고른 까닭",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "진로와 이어져서",
+              "재미있어 보여서",
+              "잘할 수 있어서",
+              "더 배우고 싶어서"
+            ],
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "열렸으면 하는 과목",
+            "type": "text",
+            "required": false,
+            "order": 6
+          },
+          {
+            "_id": "f8",
+            "label": "과목 상담이 필요한가요",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "아니요",
+              "네"
+            ],
+            "order": 7
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "settings": {
+          "allowResubmit": true,
+          "requiredMode": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      },
+      {
+        "title": "진로·진학 희망 조사",
+        "description": "희망하는 길과 필요한 도움을 모아 상담과 프로그램을 준비합니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "학년",
+            "type": "select",
+            "required": true,
+            "options": [
+              "1학년",
+              "2학년",
+              "3학년"
+            ],
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "졸업한 뒤의 계획",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "진학",
+              "취업",
+              "창업",
+              "아직 정하지 못했어요"
+            ],
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "관심 있는 학교와 학과",
+            "type": "text",
+            "required": false,
+            "order": 2,
+            "displayCondition": {
+              "enabled": true,
+              "logic": "or",
+              "conditions": [
+                {
+                  "fieldId": "f2",
+                  "operator": "equals",
+                  "value": "진학"
+                }
+              ]
+            }
+          },
+          {
+            "_id": "f4",
+            "label": "관심 있는 일이나 회사",
+            "type": "text",
+            "required": false,
+            "order": 3,
+            "displayCondition": {
+              "enabled": true,
+              "logic": "or",
+              "conditions": [
+                {
+                  "fieldId": "f2",
+                  "operator": "equals",
+                  "value": "취업"
+                },
+                {
+                  "fieldId": "f2",
+                  "operator": "equals",
+                  "value": "창업"
+                }
+              ]
+            }
+          },
+          {
+            "_id": "f5",
+            "label": "요즘 관심 있는 분야",
+            "type": "text",
+            "required": true,
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "지금까지 해 본 것",
+            "type": "textarea",
+            "required": false,
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "필요한 도움",
+            "type": "multiSelect",
+            "required": true,
+            "options": [
+              "상담",
+              "직업 체험",
+              "선배와 만남",
+              "학교 방문",
+              "자기소개서",
+              "면접 연습"
+            ],
+            "order": 6
+          },
+          {
+            "_id": "f8",
+            "label": "보호자와 이야기해 보았나요",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "네",
+              "아직이에요"
+            ],
+            "order": 7
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "settings": {
+          "allowResubmit": true,
+          "requiredMode": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      },
+      {
+        "title": "외박·귀가 신청",
+        "description": "기숙사 학생이 나가는 때와 돌아오는 때, 머무는 곳을 알립니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "학생",
+            "type": "userSelect",
+            "required": true,
+            "validation": {
+              "people": "student"
+            },
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "종류",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "주말 귀가",
+              "외박",
+              "외출"
+            ],
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "나가는 날",
+            "type": "date",
+            "required": true,
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "나가는 때",
+            "type": "time",
+            "required": true,
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "돌아오는 날",
+            "type": "date",
+            "required": true,
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "돌아오는 때",
+            "type": "time",
+            "required": true,
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "머무는 곳",
+            "type": "text",
+            "required": true,
+            "order": 6
+          },
+          {
+            "_id": "f8",
+            "label": "가는 방법",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "보호자와 함께",
+              "대중교통",
+              "학교 차"
+            ],
+            "order": 7
+          },
+          {
+            "_id": "f9",
+            "label": "사유",
+            "type": "textarea",
+            "required": true,
+            "order": 8,
+            "displayCondition": {
+              "enabled": true,
+              "logic": "or",
+              "conditions": [
+                {
+                  "fieldId": "f2",
+                  "operator": "equals",
+                  "value": "외박"
+                },
+                {
+                  "fieldId": "f2",
+                  "operator": "equals",
+                  "value": "외출"
+                }
+              ]
+            }
+          },
+          {
+            "_id": "f10",
+            "label": "머무는 곳의 어른과 연락처",
+            "type": "text",
+            "required": true,
+            "order": 9
+          },
+          {
+            "_id": "f11",
+            "label": "확인",
+            "type": "approval",
+            "required": true,
+            "approvalLine": {
+              "steps": [
+                {
+                  "order": 0,
+                  "label": "생활관 교사",
+                  "mode": "pick"
+                },
+                {
+                  "order": 1,
+                  "label": "담임",
+                  "mode": "pick"
+                }
+              ],
+              "circulation": {
+                "mode": "off",
+                "users": []
+              }
+            },
+            "order": 10
+          },
+          {
+            "_id": "f12",
+            "label": "돌아온 확인",
+            "type": "select",
+            "required": false,
+            "options": [
+              "돌아옴",
+              "늦음",
+              "연락 중"
+            ],
+            "permission": "owner",
+            "visibleToRespondent": true,
+            "order": 11
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "output": {
+          "content": "<div data-output-approval=\"f11\"></div>\n\n<h1 style=\"text-align: center\">외박·귀가 신청서</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>이름</p></th><td colwidth=\"228\"><p><span data-output=\"field:f1\">학생</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학년·반</p></th><td colwidth=\"228\"><p><span data-output=\"class:f1\">학생 학년·반</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>종류</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f2\">종류</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>나가는 날</p></th><td colwidth=\"228\"><p><span data-output=\"field:f3\">나가는 날</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>나가는 때</p></th><td colwidth=\"228\"><p><span data-output=\"field:f4\">나가는 때</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>돌아오는 날</p></th><td colwidth=\"228\"><p><span data-output=\"field:f5\">돌아오는 날</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>돌아오는 때</p></th><td colwidth=\"228\"><p><span data-output=\"field:f6\">돌아오는 때</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>머무는 곳</p></th><td colwidth=\"228\"><p><span data-output=\"field:f7\">머무는 곳</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>가는 방법</p></th><td colwidth=\"228\"><p><span data-output=\"field:f8\">가는 방법</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>어른과 연락처</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f10\">머무는 곳의 어른과 연락처</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>사유</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f9\">사유</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>돌아온 확인</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f12\">돌아온 확인</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\">위와 같이 신청합니다.</p>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">학생 <span data-output=\"field:f1\">학생</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+        },
+        "settings": {
+          "allowResubmit": true,
+          "allowMultipleResponses": true,
+          "showOwnResponse": true,
+          "approverRange": "school"
+        },
+        "kind": "form"
+      },
+      {
+        "title": "학적 변동 신청",
+        "description": "휴학, 복학, 전학, 자퇴를 상담과 보호자 확인을 거쳐 신청합니다.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "학생",
+            "type": "userSelect",
+            "required": true,
+            "validation": {
+              "people": "student"
+            },
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "종류",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "휴학",
+              "복학",
+              "전학",
+              "자퇴"
+            ],
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "바라는 날",
+            "type": "date",
+            "required": true,
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "돌아올 날",
+            "type": "date",
+            "required": true,
+            "order": 3,
+            "displayCondition": {
+              "enabled": true,
+              "logic": "or",
+              "conditions": [
+                {
+                  "fieldId": "f2",
+                  "operator": "equals",
+                  "value": "휴학"
+                }
+              ]
+            }
+          },
+          {
+            "_id": "f5",
+            "label": "옮길 학교와 지역",
+            "type": "text",
+            "required": true,
+            "order": 4,
+            "displayCondition": {
+              "enabled": true,
+              "logic": "or",
+              "conditions": [
+                {
+                  "fieldId": "f2",
+                  "operator": "equals",
+                  "value": "전학"
+                }
+              ]
+            }
+          },
+          {
+            "_id": "f6",
+            "label": "자퇴를 생각한다면",
+            "type": "content",
+            "required": false,
+            "content": "숙려 기간과 상담을 먼저 안내받습니다.",
+            "order": 5,
+            "displayCondition": {
+              "enabled": true,
+              "logic": "or",
+              "conditions": [
+                {
+                  "fieldId": "f2",
+                  "operator": "equals",
+                  "value": "자퇴"
+                }
+              ]
+            }
+          },
+          {
+            "_id": "f7",
+            "label": "까닭",
+            "type": "textarea",
+            "required": true,
+            "order": 6
+          },
+          {
+            "_id": "f8",
+            "label": "담임과 상담했나요",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "했어요",
+              "아직이에요"
+            ],
+            "order": 7
+          },
+          {
+            "_id": "f9",
+            "label": "증빙 서류",
+            "type": "file",
+            "required": false,
+            "order": 8
+          },
+          {
+            "_id": "f10",
+            "label": "학생 서명",
+            "type": "signature",
+            "required": true,
+            "order": 9
+          },
+          {
+            "_id": "f11",
+            "label": "보호자 성명과 연락처",
+            "type": "text",
+            "required": true,
+            "order": 10
+          },
+          {
+            "_id": "f12",
+            "label": "보호자 서명",
+            "type": "signature",
+            "required": true,
+            "order": 11
+          },
+          {
+            "_id": "f13",
+            "label": "결재",
+            "type": "approval",
+            "required": true,
+            "approvalLine": {
+              "steps": [
+                {
+                  "order": 0,
+                  "label": "담임",
+                  "mode": "pick"
+                },
+                {
+                  "order": 1,
+                  "label": "교감",
+                  "mode": "pick"
+                },
+                {
+                  "order": 2,
+                  "label": "교장",
+                  "mode": "pick"
+                }
+              ],
+              "circulation": {
+                "mode": "off",
+                "users": []
+              }
+            },
+            "order": 12
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "output": {
+          "content": "<div data-output-approval=\"f13\"></div>\n\n<h1 style=\"text-align: center\">학적 변동 신청서</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>이름</p></th><td colwidth=\"228\"><p><span data-output=\"field:f1\">학생</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학년·반</p></th><td colwidth=\"228\"><p><span data-output=\"class:f1\">학생 학년·반</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>종류</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f2\">종류</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>바라는 날</p></th><td colwidth=\"228\"><p><span data-output=\"field:f3\">바라는 날</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>돌아올 날</p></th><td colwidth=\"228\"><p><span data-output=\"field:f4\">돌아올 날</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>옮길 학교</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f5\">옮길 학교와 지역</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>까닭</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f7\">까닭</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>담임 상담</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f8\">담임과 상담했나요</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>붙임</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f9\">증빙 서류</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\">위와 같이 신청합니다.</p>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">학생 <span data-output=\"field:f1\">학생</span> <span data-output=\"field:f10\">학생 서명</span></p>\n\n<p style=\"text-align: right\">보호자 <span data-output=\"field:f11\">보호자 성명과 연락처</span> <span data-output=\"field:f12\">보호자 서명</span></p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+        },
+        "settings": {
+          "allowResubmit": true,
+          "allowMultipleResponses": true,
+          "showOwnResponse": true,
+          "approverRange": "school"
         },
         "kind": "form"
       }

@@ -1,4 +1,7 @@
-/** 「학생」 질문: 칸을 누르면 내 학생이 먼저 보이고, 이름을 쓰면 학교 전체에서 찾는다. */
+/**
+ * 「학생」 질문: 칸을 누르면 내 학생이 먼저 보이고, 이름을 쓰면 학교 전체에서 찾는다.
+ * 학생에게는 자기가 먼저 보인다. 자녀가 한 명인 학부모는 고를 것이 없어 저절로 들어간다.
+ */
 import { KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Svg from "assets/svg/Svg";
@@ -34,7 +37,9 @@ export const StudentLine = ({ student }: { student: TPickedStudent }) => (
 const StudentAnswer = ({ formId, label, value, disabled, onChange }: Props) => {
   const { t } = useTranslation("forms");
   const { RActivityStudents } = useActivityLinkAPI();
-  const isParent = useAuth().currentUser?.isParent === true;
+  const { currentUser, currentRegistration } = useAuth();
+  const isParent = currentUser?.isParent === true;
+  const isStaff = !isParent && currentRegistration?.role !== "student";
   const listId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const { active: isOpen, setActive: setIsOpen, RefObject: boxRef } = useOutsideClick();
@@ -74,6 +79,20 @@ const StudentAnswer = ({ formId, label, value, disabled, onChange }: Props) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 찾는 말이 바뀔 때만
   }, [isOpen, mine, showsAll, text, searched, formId]);
   useEffect(() => setAt(0), [text, showsAll]);
+
+  const isAsked = isParent && !disabled && !value?.userName;
+  const askedOnce = useRef(false);
+  useEffect(() => {
+    if (!isAsked || askedOnce.current) return;
+    askedOnce.current = true;
+    RActivityStudents({ query: { form: formId } })
+      .then((result) => {
+        setMine(result.mine);
+        if (result.mine.length === 1) onChange(result.mine[0]);
+      })
+      .catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 처음 열 때 한 번. 지운 뒤에 다시 채우지 않는다
+  }, [isAsked, formId]);
 
   const pick = (student: TPickedStudent) => {
     onChange(student);
@@ -142,7 +161,7 @@ const StudentAnswer = ({ formId, label, value, disabled, onChange }: Props) => {
       </label>
       {isOpen && mine && (mine.length > 0 || text) && (
         <div className={style.found}>
-          {mine.length > 0 && !isParent && (
+          {mine.length > 0 && isStaff && (
             <div className={style.scopes}>
               <Segmented
                 label={t("student.range")}

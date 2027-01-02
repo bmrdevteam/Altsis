@@ -1,0 +1,100 @@
+{
+  "format": "altsis-template",
+  "kind": "boardActivity",
+  "locale": "ko",
+  "version": 1,
+  "title": "입학 등록 확인서",
+  "description": "합격한 학생의 보호자가 등록할지, 등록하지 않을지 알립니다.",
+  "category": "request",
+  "payload": {
+    "title": "입학 등록 확인서",
+    "description": "합격한 학생의 보호자가 등록할지, 등록하지 않을지 알립니다.",
+    "fields": [
+      {
+        "_id": "f1",
+        "label": "학생 이름",
+        "type": "text",
+        "required": true,
+        "order": 0
+      },
+      {
+        "_id": "f2",
+        "label": "입학 등록",
+        "type": "radio",
+        "required": true,
+        "options": [
+          "등록합니다",
+          "등록하지 않습니다"
+        ],
+        "order": 1
+      },
+      {
+        "_id": "f3",
+        "label": "등록하지 않는 까닭",
+        "type": "textarea",
+        "required": false,
+        "order": 2,
+        "displayCondition": {
+          "enabled": true,
+          "logic": "or",
+          "conditions": [
+            {
+              "fieldId": "f2",
+              "operator": "equals",
+              "value": "등록하지 않습니다"
+            }
+          ]
+        }
+      },
+      {
+        "_id": "f4",
+        "label": "보호자 성명",
+        "type": "text",
+        "required": true,
+        "order": 3
+      },
+      {
+        "_id": "f5",
+        "label": "보호자 연락처",
+        "type": "text",
+        "required": true,
+        "order": 4
+      },
+      {
+        "_id": "f6",
+        "label": "등록 상태",
+        "type": "select",
+        "required": false,
+        "options": [
+          "접수",
+          "등록금 확인 중",
+          "등록 마침",
+          "등록하지 않음"
+        ],
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 5
+      },
+      {
+        "_id": "f7",
+        "label": "보호자에게 알릴 것",
+        "type": "textarea",
+        "required": false,
+        "permission": "owner",
+        "visibleToRespondent": true,
+        "order": 6
+      }
+    ],
+    "rubrics": [],
+    "approvalGroups": [],
+    "output": {
+      "content": "<h1 style=\"text-align: center\">입학 등록 확인서</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>등록 상태</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f6\">등록 상태</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>알릴 것</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f7\">보호자에게 알릴 것</span></p></td></tr></tbody></table>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>학생 이름</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f1\">학생 이름</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>입학 등록</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f2\">입학 등록</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>까닭</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f3\">등록하지 않는 까닭</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>보호자</p></th><td colwidth=\"228\"><p><span data-output=\"field:f4\">보호자 성명</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>연락처</p></th><td colwidth=\"228\"><p><span data-output=\"field:f5\">보호자 연락처</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: center\">위와 같이 알립니다.</p>\n\n<p></p>\n\n<p style=\"text-align: center\"><span data-output=\"submittedAt\">낸 날</span></p>\n\n<p style=\"text-align: right\">보호자 <span data-output=\"field:f4\">보호자 성명</span> (서명)</p>\n\n<h2 style=\"text-align: center\"><span data-output=\"school\">학교 이름</span>장 귀하</h2>"
+    },
+    "settings": {
+      "allowResubmit": true,
+      "requiredMode": true,
+      "showOwnResponse": true
+    },
+    "kind": "form"
+  }
+}

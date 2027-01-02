@@ -173,6 +173,7 @@ const trial = async (template) => {
   }
   must("필수 칸마다 막음", loose.length === 0, loose.join(", "));
   const rows = [];
+  let chosen;
   const ai = asked.some((one) => one.type === "aiChat" && one.required);
   for (const choices of branches) {
     const sent = filled(form, choices);
@@ -186,7 +187,10 @@ const trial = async (template) => {
   }
   if (rows.length) {
     // 한 번만 내는 활동은 갈래마다 같은 응답을 고쳐 냈으므로 마지막 것이 지금 응답이다.
-    const row = form.settings.allowMultipleResponses ? rows[0] : rows.at(-1);
+    // 이어 쓰는 활동은 맨 먼저 옮기는 답이 있는 응답으로 본다(출장인 근무 신청, 고칠 곳이 있는 점검).
+    const about = form.settings.next?.map?.[0]?.from;
+    const row = form.settings.allowMultipleResponses ? rows.find((one) => !about || one.data[about]) ?? rows[0] : rows.at(-1);
+    chosen = row._id;
     const all = await people.teacher1("GET", `/alt-sheet-rows?form=${id}`);
     must("교사가 모두 읽음", all.body.rows?.length >= (form.settings.allowMultipleResponses ? rows.length : 1), `${all.body.rows?.length}`);
     // 결재를 끝까지
@@ -226,7 +230,7 @@ const trial = async (template) => {
       must("같은 자리는 한 번만", res.status >= 400, `${res.status}`);
     }
   }
-  return { title: template.title, category: template.category, role, by, english, id, effort, fails, passed, row: rows[0]?._id, next: form.settings.next };
+  return { title: template.title, category: template.category, role, by, english, id, effort, fails, passed, row: chosen, next: form.settings.next };
 };
 
 const { templates } = (await people.admin1("GET", "/templates")).body;

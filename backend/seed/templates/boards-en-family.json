@@ -417,6 +417,80 @@
         "kind": "form"
       },
       {
+        "title": "Media and Technology Agreement",
+        "description": "Photo release and device rules, each with its own choice.",
+        "fields": [
+          {
+            "_id": "f1",
+            "label": "Student",
+            "type": "userSelect",
+            "required": true,
+            "validation": {
+              "people": "student"
+            },
+            "order": 0
+          },
+          {
+            "_id": "f2",
+            "label": "Photos and videos on school channels",
+            "type": "radio",
+            "required": true,
+            "options": [
+              "I give permission",
+              "I do not give permission"
+            ],
+            "order": 1
+          },
+          {
+            "_id": "f3",
+            "label": "Device rules",
+            "type": "content",
+            "required": false,
+            "content": "- Use school devices for learning.\n- Keep passwords private.\n- Treat people online with respect.\n- Report damage or anything that feels unsafe.",
+            "order": 2
+          },
+          {
+            "_id": "f4",
+            "label": "We have read the device rules together",
+            "type": "checkbox",
+            "required": true,
+            "order": 3
+          },
+          {
+            "_id": "f5",
+            "label": "Student signature",
+            "type": "signature",
+            "required": true,
+            "order": 4
+          },
+          {
+            "_id": "f6",
+            "label": "Parent or guardian name",
+            "type": "text",
+            "required": true,
+            "order": 5
+          },
+          {
+            "_id": "f7",
+            "label": "Parent or guardian signature",
+            "type": "signature",
+            "required": true,
+            "order": 6
+          }
+        ],
+        "rubrics": [],
+        "approvalGroups": [],
+        "output": {
+          "content": "<h1 style=\"text-align: center\">Media and Technology Agreement</h1>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>School</p></th><td colwidth=\"228\"><p><span data-output=\"school\">School name</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Date</p></th><td colwidth=\"228\"><p><span data-output=\"submittedAt\">Date submitted</span></p></td></tr></tbody></table>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Student</p></th><td colwidth=\"228\"><p><span data-output=\"field:f1\">Student</span></p></td><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Grade</p></th><td colwidth=\"228\"><p><span data-output=\"class:f1\">Student grade</span></p></td></tr><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Photos, videos</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"boxes:f2\">Photos and videos on school channels</span></p></td></tr></tbody></table>\n\n### Device rules\n\n<span data-output=\"field:f3\">Device rules</span>\n\n<table><tbody><tr><th colwidth=\"100\" style=\"background-color: #f1f2f4\"><p>Read together</p></th><td colspan=\"3\" colwidth=\"228,100,228\"><p><span data-output=\"field:f4\">We have read the device rules together</span></p></td></tr></tbody></table>\n\n<p></p>\n\n<p style=\"text-align: right\">Student: <span data-output=\"field:f5\">Student signature</span></p>\n\n<p style=\"text-align: right\">Parent or guardian: <span data-output=\"field:f6\">Parent or guardian name</span> <span data-output=\"field:f7\">Parent or guardian signature</span></p>\n\n<p style=\"text-align: right\">Date: <span data-output=\"submittedAt\">Date submitted</span></p>"
+        },
+        "settings": {
+          "allowResubmit": true,
+          "requiredMode": true,
+          "showOwnResponse": true
+        },
+        "kind": "form"
+      },
+      {
         "title": "Medication Authorization",
         "description": "Families give the name, dose and time of medicine taken at school.",
         "fields": [

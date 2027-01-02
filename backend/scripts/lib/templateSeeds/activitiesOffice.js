@@ -1,38 +1,17 @@
 /**
- * 기본 보드 활동: 종이로 남기던 학교 문서(검수, 답사, 회의, 행사, 강사, 상장)와 학생의 프로젝트 계획.
- * 서식의 근거: 물품 검수 조서와 강사 지원서는 학교와 교육청이 공개한 서식의 공통 칸. 주민등록번호는 받지 않는다.
+ * 기본 보드 활동: 종이로 남기던 학교 문서(답사, 회의, 행사, 강사, 상장)와 학생의 프로젝트 계획.
+ * 서식의 근거: 강사 지원서는 학교와 교육청이 공개한 서식의 공통 칸. 주민등록번호는 받지 않는다.
  */
-import { REPEATED, ONCE, REPLY, PRIVATE, REQUIRED, STAFF_ONLY, approval, choice, circulation, field, guide, paper, priced, student, table, total, when } from "./fields.js";
+import { REPEATED, ONCE, REPLY, PRIVATE, REQUIRED, STAFF_ONLY, approval, choice, circulation, field, guide, paper, priced, student, table, total, nextActivity } from "./fields.js";
 
 const check = (label) => choice("radio", label, ["괜찮아요", "살펴야 해요"], REQUIRED);
 
 export const OFFICE_ACTIVITIES = Object.freeze({
-  "activity-inspection.json": {
-    title: "물품 검수 조서",
-    description: "들어온 물품의 규격과 수량을 확인하고 검수 결과를 결재받습니다.",
-    category: "record",
-    settings: REPEATED,
-    ...STAFF_ONLY,
-    fields: [
-      field("text", "검수한 건", REQUIRED),
-      field("text", "납품한 곳", REQUIRED),
-      field("date", "들어온 날", REQUIRED),
-      field("date", "검수한 날", REQUIRED),
-      field("text", "검수한 곳", REQUIRED),
-      priced("검수한 물품", ["품목", "규격", "수량", "단가", "금액"], 4, REQUIRED),
-      total("검수 금액(원)", "검수한 물품", "금액", REQUIRED),
-      choice("radio", "검수 결과", ["주문한 대로 들어옴", "다시 받아야 함"], REQUIRED),
-      field("textarea", "다시 받을 것과 까닭", { ...REQUIRED, ...when("검수 결과", "다시 받아야 함") }),
-      field("file", "물품 사진", REQUIRED),
-      field("signature", "검수한 사람 서명", REQUIRED),
-      approval("결재", "행정실장", "교장"),
-    ],
-  },
   "activity-site-survey.json": {
     title: "체험학습 사전답사 보고",
     description: "학생이 갈 곳을 먼저 보고 안전과 이동, 식사를 확인합니다.",
     category: "record",
-    settings: REPEATED,
+    settings: { ...REPEATED, ...nextActivity("행사 결과 보고", "결과 보고 쓰기", "approved", { "체험학습 이름": "행사 이름", "답사한 곳": "행사한 곳" }) },
     ...STAFF_ONLY,
     fields: [
       field("text", "체험학습 이름", REQUIRED),
@@ -85,6 +64,24 @@ export const OFFICE_ACTIVITIES = Object.freeze({
       field("textarea", "다음에 고칠 점", REQUIRED),
       field("file", "행사 사진"),
       approval("결재", "부장", "교감", "교장"),
+    ],
+  },
+  "activity-committee.json": {
+    title: "학교운영위원회 심의 결과",
+    description: "안건마다 나눈 의견과 심의 결과를 남기고 학교장의 확인을 받습니다.",
+    category: "record",
+    settings: REPEATED,
+    ...STAFF_ONLY,
+    fields: [
+      field("text", "회의 차수", REQUIRED),
+      field("date", "심의한 날", REQUIRED),
+      field("text", "심의한 곳", REQUIRED),
+      field("number", "전체 위원 수", REQUIRED),
+      field("number", "참석한 위원 수", REQUIRED),
+      paper("안건과 심의 결과", table(["심의 안건", "나온 의견", "심의 결과"], 4), REQUIRED),
+      field("textarea", "학교가 할 일"),
+      field("file", "회의 자료"),
+      approval("확인", "교감", "교장"),
     ],
   },
   "activity-award-certificate.json": {

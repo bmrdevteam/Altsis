@@ -209,6 +209,15 @@
       "allowMultipleResponses": true,
       "showOwnResponse": true
     },
-    "kind": "form"
+    "kind": "form",
+    "members": {
+      "groups": {
+        "manager": true,
+        "teacher": true,
+        "student": false,
+        "parent": false
+      },
+      "users": []
+    }
   }
 }

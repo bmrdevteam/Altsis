@@ -98,7 +98,8 @@
     "settings": {
       "allowResubmit": true,
       "allowMultipleResponses": true,
-      "showOwnResponse": true
+      "showOwnResponse": true,
+      "approverRange": "school"
     },
     "kind": "form"
   }

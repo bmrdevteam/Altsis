@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-e235f5ac75f36f00 -->
+<!-- guide-source-ko: sha256-9eeab5e80ea4afca -->
 # Activities
 
 With an activity, you write questions, publish them, and read the responses in a table. Club sign-ups, meeting times, field trip fees, short quizzes, and reflection papers are all activities. An activity closes by itself when the seats run out, and it shows you the names of those who have not submitted.
@@ -82,7 +82,7 @@ Under an “Info document” or a “Response document”, you can attach files 
 
 ### Pick a student
 
-In a “User picker” question, change “Who can be picked” to “Students”, and a few letters of a name are enough. When the field opens, homeroom teachers see their own class first and parents see their children. Type a name to find a student from another class, anywhere in the school. Parent accounts find only their own children, plus the students on the board if the board shows its members to parents.
+In a “User picker” question, change “Who can be picked” to “Students”, and a few letters of a name are enough. When the field opens, homeroom teachers see their own class first, parents see their children, and students see themselves. For a parent with one child, the field fills in by itself. Type a name to find a student from another class, anywhere in the school. Parent accounts find only their own children, plus the students on the board if the board shows its members to parents.
 
 The student's grade and class are kept with the answer. Place them in the “Output” document and they show there too.
 
@@ -143,6 +143,8 @@ A purchase request leads to an expense report, and a field trip leads to a write
 2. Name the button. Something like “Write expense report” is easy to recognize.
 3. If there is an approval question, choose whether the button is shown “Once approved” or “Once submitted”.
 4. Under “Answers to carry”, choose which answer goes into each field of the next activity. Fields with the same name are linked already.
+
+The button does not appear on a response whose first linked answer is empty. Put “Destination” first in a leave request, and the trip report button appears only for business trips.
 
 The person who submitted presses that button in “My responses”. If they have already used it, the button opens that response. If they open the next activity first, “Bring in” at the top lets them choose an earlier response. Only their own responses can be brought in.
 

@@ -3,7 +3,7 @@
  * (전교조 2026년 5월 조사, 교사 1,902명: 회계·품의·정산 60.4%, 채용 41.5%, 민원 39.8%, 시설·안전점검 35.9%).
  * 금액 기준이나 처리 기한은 학교마다 달라 칸에 넣지 않는다.
  */
-import { PRIVATE, REPEATED, REPLY, REQUIRED, approval, choice, field, guide, paper, table, when, priced, total, difference, whenNotZero } from "./fields.js";
+import { PRIVATE, REPEATED, REPLY, REQUIRED, approval, choice, field, guide, paper, table, when, priced, total, difference, whenNotZero, nextActivity, STAFF_ONLY } from "./fields.js";
 
 const score = (label, minLabel, maxLabel) => field("scale", label, { ...REQUIRED, validation: { min: 1, max: 5, minLabel, maxLabel } });
 const check = (label) => choice("radio", label, ["이상 없음", "고쳐야 함", "해당 없음"], REQUIRED);
@@ -11,7 +11,7 @@ const check = (label) => choice("radio", label, ["이상 없음", "고쳐야 함
 export const OPERATIONS_ACTIVITIES = Object.freeze({
   "activity-settlement.json": {
     title: "지출 정산",
-    description: "품의한 금액과 쓴 금액을 견주고 영수증을 붙여 정산합니다.",
+    description: "들어온 물품을 확인하고, 품의한 금액과 쓴 금액을 견주어 정산합니다.",
     category: "request",
     settings: REPEATED,
     fields: [
@@ -20,6 +20,9 @@ export const OPERATIONS_ACTIVITIES = Object.freeze({
       priced("쓴 내역", ["품목", "규격", "수량", "단가", "금액"], 4, REQUIRED),
       field("number", "품의한 금액(원)", REQUIRED),
       total("쓴 금액(원)", "쓴 내역", "금액", REQUIRED),
+      choice("radio", "물품 확인", ["주문한 대로 들어옴", "다시 받을 것이 있음", "받을 물품이 없음"], REQUIRED),
+      field("date", "물품을 확인한 날", { ...REQUIRED, ...when("물품 확인", "주문한 대로 들어옴", "다시 받을 것이 있음") }),
+      field("textarea", "다시 받을 것과 까닭", { ...REQUIRED, ...when("물품 확인", "다시 받을 것이 있음") }),
       difference("남은 금액(원)", "품의한 금액(원)", "쓴 금액(원)"),
       field("textarea", "금액이 달라진 까닭", { ...REQUIRED, ...whenNotZero("남은 금액(원)") }),
       choice("radio", "결제 방법", ["학교 카드", "계좌 이체", "먼저 내고 돌려받기"], REQUIRED),
@@ -33,7 +36,7 @@ export const OPERATIONS_ACTIVITIES = Object.freeze({
     title: "견적 비교",
     description: "업체 견적을 한 표로 견주고 고른 까닭을 남겨 결재를 받습니다.",
     category: "request",
-    settings: REPEATED,
+    settings: { ...REPEATED, ...nextActivity("지출 품의", "품의 쓰기", "approved", { "살 것 또는 맡길 일": "제목", "고른 업체": "구매처", "고른 까닭": "필요한 까닭", 견적서: "견적서" }) },
     fields: [
       field("text", "살 것 또는 맡길 일", REQUIRED),
       paper("견적 비교표", table(["업체", "금액", "포함된 것", "납품·완료일", "사후 관리"], 3), REQUIRED),
@@ -50,6 +53,7 @@ export const OPERATIONS_ACTIVITIES = Object.freeze({
     description: "심사 위원이 지원자마다 같은 기준으로 점수와 근거를 남깁니다.",
     category: "record",
     settings: REPEATED,
+    ...STAFF_ONLY,
     fields: [
       field("text", "지원 분야", REQUIRED),
       field("text", "지원자 번호", REQUIRED),
@@ -89,7 +93,7 @@ export const OPERATIONS_ACTIVITIES = Object.freeze({
     title: "시설 안전 점검",
     description: "맡은 곳을 같은 항목으로 점검하고 고칠 곳을 바로 알립니다.",
     category: "record",
-    settings: REPEATED,
+    settings: { ...REPEATED, ...nextActivity("고장 수리 요청", "수리 요청 쓰기", "submitted", { "고칠 곳과 상태": "어떤 상태인가요", "자세한 위치": "장소", 사진: "사진" }) },
     fields: [
       field("date", "점검한 날", REQUIRED),
       choice("select", "장소", ["교실", "복도·계단", "화장실", "과학실·실습실", "체육관·운동장", "급식실", "기숙사", "기타"], REQUIRED),

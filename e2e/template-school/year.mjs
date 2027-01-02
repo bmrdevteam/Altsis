@@ -13,7 +13,7 @@ const mk=async(name,by,people)=>{const r=await U[by]("POST",`/templates/${T("boa
  const list=(await U[by]("GET",`/alt-forms?board=${b._id}`)).body.forms||[];for(const f of list){await U[by]("PUT",`/alt-forms/${f._id}`,{isDraft:false});B[name].f[f.title]=f._id}
  console.log("보드",name,"활동",list.length)};
 console.log("교사 보드 만들기 허락",(await U.admin1("PUT",`/schools/${ids.school}/boardCreationPermission`,{boardCreationPermission:{teacher:true,student:false}})).status);
-await mk("교무 행정 보드","admin1",[]);await mk("학급 운영 보드","teacher1",["student1","student2","parent1","parent2"]);await mk("학부모 소통 보드","teacher1",["parent1","parent2"]);await mk("프로젝트 수업 보드","teacher1",["student1","student2"]);await mk("교과 수업 보드","teacher1",["student1","student2"]);await mk("보건·안전 보드","admin1",["teacher1","teacher2"]);await mk("입학 보드","admin1",["teacher1"]);
+await mk("교무 행정 보드","admin1",[]);await mk("학급 운영 보드","teacher1",["student1","student2","parent1","parent2"]);await mk("학부모 소통 보드","teacher1",["parent1","parent2"]);await mk("프로젝트 수업 보드","teacher1",["student1","student2"]);await mk("교과 수업 보드","teacher1",["student1","student2"]);await mk("보건·안전 보드","admin1",["teacher1","teacher2"]);await mk("입학 보드","admin1",["teacher1"]);await mk("예산·구매 보드","admin1",["teacher1","teacher2"]);await mk("강사 보드","admin1",["teacher1","teacher2"]);await mk("동아리 보드","teacher1",["student1","student2"]);
 // 보드에 담기지 않은 활동은 따로 찾아 넣어야 한다
 const loose=new Set();const add=async(board,title)=>{const b=B[board];if(b.f[title])return;loose.add(title);const r=await U[b.by]("POST",`/templates/${T("boardActivity",title)._id}/apply`,{board:b.id});if(r.status!==200)return note("막힘",`${title} 넣기`,JSON.stringify(r.body));b.f[title]=r.body.form._id;await U[b.by]("PUT",`/alt-forms/${r.body.form._id}`,{isDraft:false})};
 const pic={originalName:"a.png",key:"demo/forms/a.png",mimeType:"image/png",size:10};let d=3;const day=()=>{let x;do{x=new Date(Date.now()+d*864e5);d++}while([0,6].includes(x.getUTCDay()));return x.toISOString().slice(0,10)};
@@ -55,28 +55,24 @@ scene("학생 생활: 결석, 조퇴, 상담, 보건");{const c=new Map();
  await submit("student1","학급 운영 보드","상담 신청",{"이야기할 것":"진로가 고민입니다."},{chain:c});await add("학급 운영 보드","상담 기록");await submit("teacher1","학급 운영 보드","상담 기록",{"나눈 이야기":"진로가 고민입니다."},{chain:c});
  const peek=await U.student1("GET",`/alt-forms/${B["학급 운영 보드"].f["상담 기록"]}`);note("확인","학생이 상담 기록을 열면",String(peek.status));
  await submit("teacher1","보건·안전 보드","보건실 방문 기록",{})}
-scene("체험학습: 계획 → 답사 → 동의 → 결과");{const c=new Map();const N="2학년 숲 체험",W="달빛 자연 휴양림";
- await submit("teacher2","교무 행정 보드","기안",{"제목":N},{chain:c});for(const t of["체험학습 사전답사 보고","행사 결과 보고"])await add("교무 행정 보드",t);
- await submit("teacher2","교무 행정 보드","체험학습 사전답사 보고",{"체험학습 이름":N,"답사한 곳":W},{chain:c});await submit("teacher2","교무 행정 보드","행사 결과 보고",{"행사 이름":N,"행사한 곳":W},{chain:c});
- const x=await submit("student1","학급 운영 보드","교외체험학습 신청서",{"목적지":"제주","보호자 성명":"이보호"},{chain:c});if(x)await submit("student1","학급 운영 보드","교외체험학습 보고서",{"다녀온 곳":"제주"},{chain:c,from:x.row})}
-scene("물품 구입: 견적 → 품의 → 검수 → 정산");{const c=new Map();const N="도서관 의자 12개",V="나무 가구";for(const t of["견적 비교","물품 검수 조서"])await add("교무 행정 보드",t);
+scene("체험학습: 계획 → 답사 → 동의 → 결과");{const c=new Map();const N="2학년 숲 체험",W="달빛 자연 휴양림",G="교무 행정 보드";
+ await submit("teacher2",G,"기안",{"제목":N},{chain:c});const r=await submit("teacher2",G,"체험학습 사전답사 보고",{"체험학습 이름":N,"답사한 곳":W},{chain:c});if(r)await submit("teacher2",G,"행사 결과 보고",{},{chain:c,from:r.row});
+ const x=await submit("student1","학급 운영 보드","교외체험학습 신청서",{"목적지":"제주","보호자 성명":"이보호"},{chain:c});if(x)await submit("student1","학급 운영 보드","교외체험학습 보고서",{},{chain:c,from:x.row})}
+scene("물품 구입: 예산 → 견적 → 품의 → 정산");{const c=new Map();const G="예산·구매 보드",N="도서관 의자 12개",V="나무 가구";
  const I="| 품목 | 규격 | 수량 | 단가 | 금액 |\n| --- | --- | --- | --- | --- |\n| 의자 | 청소년용 | 12 | 70,000 |  |";
- await submit("teacher2","교무 행정 보드","견적 비교",{"살 것 또는 맡길 일":N,"고른 업체":V,"고른 금액(원)":840000},{chain:c});
- const r=await submit("teacher2","교무 행정 보드","지출 품의",{"제목":N,"구매처":V,"물품과 금액":I},{chain:c});
- await submit("teacher2","교무 행정 보드","물품 검수 조서",{"검수한 건":N,"납품한 곳":V,"검수한 물품":I},{chain:c});
- if(r)await submit("teacher2","교무 행정 보드","지출 정산",{},{chain:c,from:r.row})}
-scene("교직원: 출장, 강사, 시설");{const c=new Map();await submit("teacher2","교무 행정 보드","근무 신청",{"종류":"출장","출장지":"시립 연수원","사유":"질문 수업 연수"},{chain:c});await add("교무 행정 보드","출장·연수 보고");await submit("teacher2","교무 행정 보드","출장·연수 보고",{"출장·연수 이름":"질문 수업 연수","장소와 주관":"시립 연수원"},{chain:c});
- for(const t of["강사 지원서","채용 면접 심사표","강사 수당 청구","수업 나눔 기록","예산 요구서"])await add("교무 행정 보드",t);
- await submit("teacher2","교무 행정 보드","채용 면접 심사표",{"지원 분야":"방과후 기타"},{chain:c});await submit("teacher2","교무 행정 보드","강사 수당 청구",{"수업 이름":"방과후 기타"},{chain:c});
- await submit("teacher2","보건·안전 보드","시설 안전 점검",{"고칠 곳이 있나요":"있어요","자세한 위치":"2층 과학실","고칠 곳과 상태":"서랍 손잡이가 빠짐"},{chain:c});await submit("teacher2","보건·안전 보드","고장 수리 요청",{"장소":"2층 과학실","어떤 상태인가요":"서랍 손잡이가 빠짐"},{chain:c});
- await submit("teacher2","보건·안전 보드","안전사고 보고",{});await submit("teacher2","교무 행정 보드","시설·기자재 예약",{});await submit("teacher2","교무 행정 보드","수업 나눔 기록",{})}
-scene("수업: 계획 → 일지 → 제출 → 평가");{const c=new Map();const N="우리 학교 빗물 지도";await add("프로젝트 수업 보드","개인 프로젝트 계획서");await submit("student1","프로젝트 수업 보드","개인 프로젝트 계획서",{"프로젝트 제목":N},{chain:c});await submit("student1","프로젝트 수업 보드","프로젝트 활동 일지",{});await submit("student1","프로젝트 수업 보드","수행평가 제출",{});await submit("student1","프로젝트 수업 보드","교과 활동 자기평가서",{});
- for(const t of["수업 마무리 쪽지","동료 평가"])await add("교과 수업 보드",t);await submit("student1","교과 수업 보드","수업 마무리 쪽지",{});await submit("student1","교과 수업 보드","동료 평가",{});await submit("student1","교과 수업 보드","수업 설문",{});
- for(const t of["동아리 활동 일지","대회·활동 참가 신청","봉사활동 확인","수강 희망 조사","진로·진학 희망 조사"]){await add("학급 운영 보드",t);await submit("student1","학급 운영 보드",t,{})}}
-scene("학년 말: 상장, 만족도, 학적, 증명서");{const c=new Map();const r=await submit("teacher2","교무 행정 보드","상장 추천",{"상 이름":"배려상"},{chain:c});if(r)await submit("teacher2","교무 행정 보드","상장",{},{chain:c,from:r.row});
- await add("학부모 소통 보드","학교 교육 만족도 조사");await submit("parent1","학부모 소통 보드","학교 교육 만족도 조사",{});await submit("parent1","학부모 소통 보드","증명서 발급 신청",{});await submit("parent1","학부모 소통 보드","민원·건의",{});
- for(const t of["학적 변동 신청","외박·귀가 신청"]){await add("학급 운영 보드",t);await submit("student1","학급 운영 보드",t,{"종류":"전학"===0?"":undefined})}
- await submit("teacher2","교무 행정 보드","예산 요구서",{})}
+ await submit("teacher2",G,"예산 요구서",{});const q=await submit("teacher2",G,"견적 비교",{"살 것 또는 맡길 일":N,"고른 업체":V,"고른 금액(원)":840000},{chain:c});
+ const r=q&&await submit("teacher2",G,"지출 품의",{"물품과 금액":I},{chain:c,from:q.row});if(r)await submit("teacher2",G,"지출 정산",{"물품 확인":"다시 받을 것이 있음"},{chain:c,from:r.row})}
+scene("교직원: 출장, 강사, 시설");{const c=new Map();const G="교무 행정 보드",H="보건·안전 보드";
+ const t=await submit("teacher2",G,"근무 신청",{"종류":"출장","출장지":"시립 연수원","사유":"질문 수업 연수"},{chain:c});if(t)await submit("teacher2",G,"출장·연수 보고",{},{chain:c,from:t.row});
+ const l=await submit("teacher2",G,"근무 신청",{"종류":"연가"});if(l){const n=(await U.teacher2("GET",`/alt-sheet-rows/next?row=${l.row}`)).body.next;note(n?"틀림":"확인","연가에는 출장 보고 단추가 안 나옴",String(n))}
+ await submit("teacher2","강사 보드","채용 면접 심사표",{"지원 분야":"방과후 기타"},{chain:c});await submit("teacher2","강사 보드","강사 수당 청구",{"수업 이름":"방과후 기타"},{chain:c});
+ const k=await submit("teacher2",H,"시설 안전 점검",{"고칠 곳이 있나요":"있어요","자세한 위치":"2층 과학실","고칠 곳과 상태":"서랍 손잡이가 빠짐"},{chain:c});if(k)await submit("teacher2",H,"고장 수리 요청",{},{chain:c,from:k.row});
+ for(const x of["안전사고 보고","안전교육 실시 기록"])await submit("teacher2",H,x,{});for(const x of["시설·기자재 예약","수업 나눔 기록","회의록","학교운영위원회 심의 결과"])await submit("teacher2",G,x,{})}
+scene("수업과 동아리");{for(const x of["개인 프로젝트 계획서","프로젝트 활동 일지","수행평가 제출","교과 활동 자기평가서"])await submit("student1","프로젝트 수업 보드",x,{});
+ for(const x of["수업 마무리 쪽지","동료 평가","수업 설문"])await submit("student1","교과 수업 보드",x,{});for(const x of["동아리 활동 일지","대회·활동 참가 신청","봉사활동 확인"])await submit("student1","동아리 보드",x,{});for(const x of["수강 희망 조사","진로·진학 희망 조사"])await submit("student1","학급 운영 보드",x,{})}
+scene("학년 말: 상장, 만족도, 학적, 증명서, 등록");{const c=new Map();const G="교무 행정 보드",F="학부모 소통 보드";const r=await submit("teacher2",G,"상장 추천",{"상 이름":"배려상"},{chain:c});if(r)await submit("teacher2",G,"상장",{},{chain:c,from:r.row});
+ for(const x of["학교 교육 만족도 조사","증명서 발급 신청","민원·건의"])await submit("parent1",F,x,{});for(const x of["학적 변동 신청","외박·귀가 신청"])await submit("student1","학급 운영 보드",x,{});
+ for(const x of["입학 설명회 신청","학교 방문 신청","입학 원서","입학 등록 확인서"])await submit("teacher1","입학 보드",x,{})}
 // 결재자가 본 할 일
 const inB=new Set(templates.filter(x=>x.kind==="board").flatMap(x=>x.title));
 console.log("\n## 셈");console.log("보드에 없어 따로 찾아 넣은 활동",loose.size,[...loose].join(", "));console.log("저절로 옮겨진 답",carriedN);const by={};notes.forEach(n=>by[n.k]=(by[n.k]||0)+1);console.log(by);fs.writeFileSync(process.argv[3] ?? "year.json",JSON.stringify({notes,B,loose:[...loose]},null,1));
