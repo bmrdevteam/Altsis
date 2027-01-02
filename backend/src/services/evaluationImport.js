@@ -6,7 +6,7 @@ import {
 import { isEmptyValue } from "../utils/isEmptyValue.js";
 import { isTeacherTextField } from "../utils/evaluationForm.js";
 import { submittedSheetRowFilter } from "../utils/sheetRowQuery.js";
-import { loadEvaluationSiblings } from "./evaluationSiblings.js";
+import { saveEvaluationValues } from "./evaluationStore.js";
 
 /** 평가로 가져올 수 있는 활동 양식 필드 타입 */
 export const IMPORTABLE_FIELD_TYPES = new Set([
@@ -69,33 +69,21 @@ export const coerceFieldValueToEvaluation = (raw, fieldType, evalType) => {
 };
 
 /**
- * 평가 라벨 값을 형제 enrollment들에 combineBy에 맞게 반영 (빈 칸만일 때는 호출 전 empty 체크)
+ * 모아 둔 값을 저장하는 순간에 비어 있는 칸에만 넣고 센다. 명단을 읽은 뒤 교사가 먼저 쓴 칸은 그대로 둔다.
  */
-export const fanOutEvaluationLabel = ({
-  enrollment,
-  enrollmentsByTerm,
-  enrollmentsByYear,
-  label,
-  value,
-  combineBy,
-}) => {
-  enrollment.evaluation = {
-    ...(enrollment.evaluation || {}),
-    [label]: value,
-  };
-  enrollment.markModified?.("evaluation");
-
-  const assign = (e) => {
-    e.evaluation = { ...(e.evaluation || {}), [label]: value };
-    e.markModified?.("evaluation");
-  };
-
-  if (combineBy === "term") {
-    for (const e of enrollmentsByTerm) assign(e);
-  } else {
-    for (const e of enrollmentsByTerm) assign(e);
-    for (const e of enrollmentsByYear) assign(e);
-  }
+const fillEmptyEvaluation = async ({ academyId, enrollment, values, items, stats }) => {
+  const wanted = Object.keys(values).length;
+  if (!wanted) return;
+  const written = await saveEvaluationValues({
+    academyId,
+    enrollment,
+    values,
+    items: items.map(({ label, combineBy }) => ({ label, combineBy: combineBy || "term" })),
+    onlyEmpty: true,
+  });
+  const filled = Object.keys(written ?? {}).length;
+  stats.filled += filled;
+  if (written) stats.skippedExisting += wanted - filled;
 };
 
 /**
@@ -185,12 +173,7 @@ export const importEvaluationFromBoardForm = async (
       continue;
     }
 
-    const { enrollmentsByTerm, enrollmentsByYear } = await loadEvaluationSiblings(
-      academyId,
-      enrollment
-    );
-
-    let dirty = false;
+    const values = {};
     for (const { field, evalItem, evaluationLabel } of resolvedMappings) {
       const existing = enrollment.evaluation?.[evaluationLabel];
       if (!isEmptyValue(existing)) {
@@ -221,28 +204,10 @@ export const importEvaluationFromBoardForm = async (
         value = String(value);
       }
 
-      fanOutEvaluationLabel({
-        enrollment,
-        enrollmentsByTerm,
-        enrollmentsByYear,
-        label: evaluationLabel,
-        value,
-        combineBy: evalItem.combineBy || "term",
-      });
-      dirty = true;
-      stats.filled += 1;
+      values[evaluationLabel] = value;
     }
 
-    if (dirty) {
-      const toSave = new Set([
-        enrollment,
-        ...enrollmentsByTerm,
-        ...enrollmentsByYear,
-      ]);
-      for (const e of toSave) {
-        await e.save();
-      }
-    }
+    await fillEmptyEvaluation({ academyId, enrollment, values, items: formEvaluation, stats });
   }
 
   return stats;
@@ -335,12 +300,7 @@ export const importEvaluationFromCsv = async (
     const labels = Object.keys(row.evaluation || {});
     if (labels.length === 0) continue;
 
-    const { enrollmentsByTerm, enrollmentsByYear } = await loadEvaluationSiblings(
-      academyId,
-      enrollment
-    );
-
-    let dirty = false;
+    const values = {};
     for (const label of labels) {
       const evalItem = evalByLabel.get(label);
       if (!evalItem) {
@@ -377,28 +337,10 @@ export const importEvaluationFromCsv = async (
         value = String(value);
       }
 
-      fanOutEvaluationLabel({
-        enrollment,
-        enrollmentsByTerm,
-        enrollmentsByYear,
-        label,
-        value,
-        combineBy: evalItem.combineBy || "term",
-      });
-      dirty = true;
-      stats.filled += 1;
+      values[label] = value;
     }
 
-    if (dirty) {
-      const toSave = new Set([
-        enrollment,
-        ...enrollmentsByTerm,
-        ...enrollmentsByYear,
-      ]);
-      for (const e of toSave) {
-        await e.save();
-      }
-    }
+    await fillEmptyEvaluation({ academyId, enrollment, values, items: formEvaluation, stats });
   }
 
   return stats;
