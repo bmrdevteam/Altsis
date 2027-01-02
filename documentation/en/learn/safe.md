@@ -57,7 +57,7 @@ If you leave the account as it is, the person can still sign in next year. Deact
 - **Group**: Who can see what
 - **Where**: Academy admin › Users
 
-1. Ask the person to move shared files from My drive to a board's drive
+1. Ask the person to move the files to hand over from “My drive” to a board drive
 2. Change approval lines, homeroom, and course teachers to someone else
 3. If the person was an admin, remove the role and “Admin of this school”
 4. On the last day, check the name and press “Deactivate selected”
@@ -151,7 +151,7 @@ People come and go, and more features are on. Two people check together every se
 - **Where**: Academy admin
 
 1. Two people open the checklist together
-2. Look at the accounts of people who left and the external links
+2. Look at the accounts of people who left and the outside links
 3. Check the number of admins and the backups
 
 ![A checklist two people fill in together each season](/guide-images/en/2-16-7.webp)
