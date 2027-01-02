@@ -43,5 +43,5 @@ export {
   buildSearchUserNote,
   buildSqlPrompt,
   buildSummaryPrompt,
-  searchAnswerFacts,
 } from "./alterSearchRun.js";
+export { searchAnswerFacts } from "./alterSearchFacts.js";
