@@ -3,15 +3,15 @@
 
 ## Activities and sign-ups <!-- activity board -->
 
-Make surveys, sign-up forms, and worksheets, and get the results in a table.
+No more collecting and counting paper. Get the results of surveys, sign-up forms, and worksheets in a table.
 
-- **Who**: Writers, managers
+- **Who**: Editors, managers
 - **Where**: Boards › Activities
 
 **What it does**
 
 - Choose from fields such as short text, number, date, file, checkbox, rating, and signature.
-- Take sign-ups with no limit, first come, by seat booking, or in set slots.
+- Take sign-ups with no limit, first come, booking, or set slots.
 - Let people choose a fee and show them the bank account.
 - People without an account can apply through a link and get a receipt.
 - Set how far students may use AI in each activity.
@@ -20,14 +20,14 @@ Make surveys, sign-up forms, and worksheets, and get the results in a table.
 
 **Good to know**
 
-- Others see it only after you publish it. To delete it, make it private first.
+- Others see it only after you publish it. To delete it, unpublish it first.
 - “Accept without an account” is off at first. A school admin turns it on.
 
 Lessons: [Create a board](../learn/share.md#board), [Run surveys and sign-ups](../learn/share.md#signup), [Sign up on a phone](../learn/share.md#apply)
 
 ## Quizzes, exams, and grading <!-- exam -->
 
-Give an exam and grade it right away.
+Multiple choice is graded the moment it is submitted. Teachers spend their time reading what students wrote.
 
 - **Who**: Teachers
 - **Where**: Boards › Activities › Quiz
@@ -47,7 +47,7 @@ Lessons: [Make and take an exam](../learn/share.md#exam)
 
 ## Approvals <!-- approval -->
 
-Approve absence notes and requests in order.
+Whose turn is it now? Approve absence notes and requests in order.
 
 - **Who**: Everyone
 - **Where**: Boards › Activities › Records › Approval
@@ -69,9 +69,9 @@ Approve absence notes and requests in order.
 
 Lessons: [Approve documents online](../learn/share.md#approval)
 
-## Docs, sheets, slides, and web pages <!-- docs sheet -->
+## Docs, sheets, slides, Hangul, and web pages <!-- docs sheet -->
 
-Work on files on the screen without downloading them.
+So nobody has to wonder which file is the latest, open and edit right on the screen.
 
 - **Who**: Everyone
 - **Where**: Boards › Docs › New document
@@ -83,7 +83,7 @@ Work on files on the screen without downloading them.
 - Slides have a presenter view with notes and download as PowerPoint. Alter can write what to say for each slide in the notes.
 - Hangul files open just as they look and save in the same format.
 - Write by voice in documents and Hangul, and turn a meeting, a counseling talk, or a class into notes.
-- Web pages can have several pages and a short address.
+- Web pages can have several pages and are published at a short address.
 - Start from samples such as letters home, summary tables, and slides.
 
 **Good to know**
@@ -92,7 +92,7 @@ Work on files on the screen without downloading them.
 - Hangul documents with a password cannot be edited.
 - Writing by voice downloads 39MB the first time. Your voice never leaves your device.
 
-Lessons: [Edit docs, sheets, and slides](../learn/files.md#docs), [Get a draft notice](../learn/alter.md#draft)
+Lessons: [Work with docs, sheets, slides, and Hangul](../learn/files.md#docs), [Get a draft notice](../learn/alter.md#draft)
 
 ## Drive <!-- drive drive -->
 
@@ -108,7 +108,7 @@ Keep your own files and your boards' files in folders.
 - Make new files from samples such as letters home, summary tables, and slides.
 - The first time you save a new file, it takes its name from the title inside.
 - Look through the last 30 versions and go back to one.
-- Pick files from Drive for posts, chats, and activities.
+- Pick files from the drive for posts, chats, and activities.
 - Search by file name and content.
 - Ask Alter to save, move, and rename files.
 
@@ -117,11 +117,11 @@ Keep your own files and your boards' files in folders.
 - The limit starts at 5GB for teachers and 1GB for students, and your school can change it.
 - You can restore files from the trash for 30 days.
 
-Lessons: [Edit docs, sheets, and slides](../learn/files.md#docs), [Send a file outside the school](../learn/files.md#external)
+Lessons: [Work with docs, sheets, slides, and Hangul](../learn/files.md#docs), [Send a file outside the school](../learn/files.md#external)
 
 ## Chat <!-- chat chat -->
 
-Talk on boards and one to one.
+The talk goes on even on days you do not meet. Talk on boards and one to one.
 
 - **Who**: Everyone
 - **Where**: Chat
@@ -129,11 +129,11 @@ Talk on boards and one to one.
 **What it does**
 
 - Boards have a general chat for everyone and team rooms for invited people.
-- See your 1:1 chats in one message window. Press a board member to open your conversation.
+- See your direct messages in one message window. Press a board member to open your conversation.
 - Send replies, emoji, pictures, and files.
 - Press the microphone and write by voice, then edit and send.
 - The number beside a message shows how many people have not read it yet.
-- Pin the chats you use most, and see shared files in one place.
+- Pin the rooms you use most, and see shared files in one place.
 
 **Good to know**
 
@@ -143,7 +143,7 @@ Lessons: [Chat on a board](../learn/files.md#chat)
 
 ## Sharing outside <!-- sharing -->
 
-Show things by link to people who do not sign in.
+Some things need to go outside the school. Show them by link to people who do not sign in.
 
 - **Who**: Teachers, admins
 - **Where**: Boards › Drive › Share outside
@@ -163,7 +163,7 @@ Lessons: [Send a file outside the school](../learn/files.md#external)
 
 ## Templates <!-- template -->
 
-Start schools, forms, boards, activities, and documents from something ready-made.
+You do not have to start from scratch. Start schools, forms, boards, activities, and documents from something ready-made.
 
 - **Who**: Everyone
 - **Where**: Add › Template
@@ -172,12 +172,12 @@ Start schools, forms, boards, activities, and documents from something ready-mad
 
 - The same window opens in all six places where you start something.
 - Look at a sample screen before you choose.
-- Pick a worksheet by grade and subject, then collect answers on screen or print it on A4.
+- Pick a worksheet by school level and subject, then collect answers on screen or print it on A4.
 - Save your school's own as a template and choose who can see it.
 
 **Good to know**
 
 - Changing what you made from a template does not change the template.
-- You can browse every built-in template under "Templates" on this site without signing in.
+- You can browse every built-in template under “Templates” on this site without signing in.
 
 Lessons: [Start from a template](../learn/forms.md#starter), [Create a school](../learn/open.md#school)
