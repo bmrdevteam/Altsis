@@ -51,5 +51,7 @@ export const chosenOf = (field: any, at = 0): string[] => {
 export const answerOf = (examples: TExamples, field: any, at = 0): string => {
   const chosen = chosenOf(field, at);
   if (chosen.length) return chosen.join(", ");
-  return namedExample(examples, String(field?.label || ""), at) ?? pick(BY_TYPE[field?.type] ?? examples.byType[field?.type], at) ?? "";
+  const named = namedExample(examples, String(field?.label || ""), at);
+  if (named === undefined && field?.type === "userSelect") return pick(examples.people, at) ?? "";
+  return named ?? pick(BY_TYPE[field?.type] ?? examples.byType[field?.type], at) ?? "";
 };
