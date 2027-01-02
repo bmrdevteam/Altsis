@@ -1420,6 +1420,9 @@ parsed block
     flex-wrap: wrap;
     @include chart.chart-palette-light;
     @include paper.paper-surface-light;
+    // 색 토큰만 종이 색이고 바탕을 칠하지 않으면 어두운 테마에서 검은 바탕에 검은 글이 된다(#3227).
+    background-color: var(--background-color);
+    color: var(--accent-1);
 }
 
 .parsed_block {

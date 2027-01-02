@@ -5,7 +5,6 @@ import React, {
   DragEvent,
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
 } from "react";
@@ -205,16 +204,14 @@ const Table = (props: Props) => {
   const [dragOverInsertAt, setDragOverInsertAt] = useState<number | null>(null);
   const dragFromIndexRef = useRef<number | null>(null);
 
-  const nextData = useMemo(
-    () => rowsFromProps(props.data, props.type),
-    [props.data, props.type]
-  );
-  const nextKey = dataIdKey(nextData);
-  const [rowKey, setRowKey] = useState<string | null>(null);
-  const rowsChanged = rowKey !== nextKey;
-  const resetView = rowsChanged && rowKey !== null && !props.keepView;
-  if (rowsChanged) {
-    setRowKey(nextKey);
+  // 부모가 준 줄은 그리는 동안 한 번만 옮긴다. 그린 뒤 효과에서 또 옮기면, 바뀐 것이 없다고 미리 셈해 둔 옛 줄을
+  // React가 다음 변화에 다시 얹어 필터를 바꿔도 표가 그대로였다(#3226). 비교는 그리는 동안 바뀌지 않는 props.data로 한다.
+  const [source, setSource] = useState<{ data?: any[] | string[]; rowKey: string | null }>({ rowKey: null });
+  if (source.data !== props.data) {
+    const nextData = rowsFromProps(props.data, props.type);
+    const rowKey = dataIdKey(nextData);
+    const resetView = source.rowKey !== null && source.rowKey !== rowKey && !props.keepView;
+    setSource({ data: props.data, rowKey });
     setTableData((prev) => ({
       ...prev,
       data: nextData,
@@ -223,12 +220,9 @@ const Table = (props: Props) => {
     if (resetView) setTableSettings((prev) => ({ ...prev, pageIndex: 1 }));
   }
 
-  const viewData = rowsChanged ? nextData : tableData.data;
-  const viewOrderBy = resetView ? "" : tableData.orderBy;
-  const viewOrder = resetView ? "desc" : tableData.order;
-  const viewSearch =
-    props.onSearchChange || resetView ? "" : tableData.searchParam;
-  const viewPageIndex = resetView ? 1 : tableSettings.pageIndex;
+  const { data: viewData, orderBy: viewOrderBy, order: viewOrder } = tableData;
+  const viewSearch = props.onSearchChange ? "" : tableData.searchParam;
+  const viewPageIndex = tableSettings.pageIndex;
 
   const filteredData = useCallback(() => {
     // 부모가 검색을 갖고 있으면 viewSearch가 비어 있어 한 번 더 거르지 않는다.
@@ -256,13 +250,6 @@ const Table = (props: Props) => {
     }
     return filteredData();
   }
-  useEffect(() => {
-    setTableData((prev) => {
-      if (dataIdKey(prev.data) !== nextKey) return prev;
-      if (prev.data === nextData) return prev;
-      return { ...prev, data: nextData };
-    });
-  }, [nextData, nextKey]);
   // 새 줄 칸은 열이 바뀔 때와 「추가」를 눌렀을 때만 비운다(#2548): 다른 줄을 고쳐 표 데이터가 바뀔 때마다 비워 쓰던 글이 지워졌다.
   const headerKeys = props.header.map((h) => h.key || "").join("\u0000");
   const emptyAddRow = () => Object.fromEntries(props.header.filter((h) => h.key).map((h) => [h.key, ""]));

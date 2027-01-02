@@ -14,6 +14,7 @@ import { AltForm, AltSheet, AltSheetRow, Board, Registration, School, User } fro
 import * as altForms from "../../src/controllers/altForms.js";
 import * as boards from "../../src/controllers/boards.js";
 import * as rows from "../../src/controllers/altSheetRows.js";
+import { fullCounterFormIds } from "../../src/services/formCounterFull.js";
 
 const oid = () => new mongoose.Types.ObjectId();
 const plain = (value) => JSON.parse(JSON.stringify(value ?? null));
@@ -208,4 +209,21 @@ describe("반려되면 잡고 있던 자리를 비운다", () => {
     expect((await call(rows.remove, people.owner, { params: { _id: first } })).status).toBe(200);
     expect(await all()).toHaveLength(1);
   });
+});
+
+test("활동 전체 정원은 반려된 신청을 빼고 센다. 낼 때와 화면에 보이는 수, 목록의 마감 표시가 같다", async () => {
+  const made = await makeForm({ approverRange: "school", allowMultipleResponses: true });
+  made.form.fields.push({ _id: oid(), label: "모집", type: "counter", permission: "respondent", order: 2, validation: { maxCount: 1 } });
+  await made.form.save();
+  const count = async () => (await call(rows.findCount, people.owner, { query: { form: String(made.form._id) } })).body.count;
+  const full = async () => (await fullCounterFormIds(AltSheetRow(EVAL_ACADEMY), [made.form])).size;
+  const first = String((await submit(made, people.vice)).body.row._id);
+  expect([await count(), await full(), (await submit(made, people.vice)).status]).toEqual([1, 1, 409]);
+  const body = { data: { [made.field._id]: { status: "rejected", reason: "다시" } } };
+  expect((await call(rows.update, people.vice, { params: { _id: first }, body })).status).toBe(200);
+  expect([await count(), await full(), (await submit(made, people.vice)).status]).toEqual([0, 0, 200]);
+  expect([await count(), await full(), (await submit(made, people.vice)).status]).toEqual([1, 1, 409]);
+  // 예전 모양으로 저장된 반려도 뺀다
+  await AltSheetRow(EVAL_ACADEMY).collection.updateMany({ form: made.form._id }, { $set: { [`data.${made.field._id}`]: { status: "rejected" } } });
+  expect([await count(), await full()]).toEqual([0, 0]);
 });

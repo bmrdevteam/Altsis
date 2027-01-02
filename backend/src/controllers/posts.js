@@ -555,16 +555,20 @@ export const find = async (req, res) => {
       query.createdAt = { $lt: new Date(req.query.before) };
     }
 
-    // 고정 게시글 먼저, 그 다음 최신순
+    // 고정 게시글 먼저, 그 다음 최신순. 이어 읽기는 skip으로 한다(고정 글이 앞에 서서 날짜로는 이을 수 없다).
+    const skip = Math.max(parseInt(req.query.skip) || 0, 0);
     const includeContent = req.query.includeContent === "true";
     const postQuery = Post(req.user.academyId)
       .find(query)
-      .sort({ isPinned: -1, createdAt: -1 })
-      .limit(limit);
+      .sort({ isPinned: -1, createdAt: -1, _id: -1 })
+      .skip(skip)
+      .limit(limit + 1);
     if (!includeContent) {
       postQuery.select("-content");
     }
-    const posts = await postQuery;
+    const found = await postQuery;
+    const hasMore = found.length > limit; // 볼 수 없는 글을 빼기 전에 센다: 빼고 세면 글이 남았는데도 끝으로 보인다
+    const posts = found.slice(0, limit);
 
     // 열람 권한 기반 필터링
     const filteredPosts = posts.filter((post) =>
@@ -590,7 +594,7 @@ export const find = async (req, res) => {
     });
 
     const roster = await boardRoster(req.user.academyId, board, req.user);
-    return res.status(200).send({ posts: postsWithUnread.map(roster.post), board: roster.board(board) });
+    return res.status(200).send({ posts: postsWithUnread.map(roster.post), hasMore, board: roster.board(board) });
   } catch (err) {
     logger.error(err.message);
     return fail(res, 500, "serverError");
