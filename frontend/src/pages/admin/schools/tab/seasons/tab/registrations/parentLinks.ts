@@ -80,7 +80,8 @@ export const parentOptions = (registrations: TSeasonRegistration[], editing: str
  * 건드리지 않은 칸까지 덮어쓰면, 학년이 다른 형제자매에게 학부모를 한 번에 연결할 때 학년·담임이 지워진다.
  */
 export type BulkEdits = {
-  role: "teacher" | "student" | "parent";
+  /** 고르지 않으면 줄마다 지금 역할을 둔다 */
+  role?: "teacher" | "student" | "parent";
   grade?: string;
   group?: string;
   teacher?: string | null;
@@ -89,16 +90,16 @@ export type BulkEdits = {
   parents?: string[];
 };
 
-type BulkRow = Pick<TSeasonRegistration, "grade" | "group" | "teacher" | "subTeacher" | "parents">;
+type BulkRow = Pick<TSeasonRegistration, "role" | "grade" | "group" | "teacher" | "subTeacher" | "parents">;
 
 /** 한 줄의 수정 요청 본문 */
 export const bulkUpdateData = (row: BulkRow, edits: BulkEdits) => ({
-  role: edits.role,
+  role: edits.role ?? row.role ?? "student", // 역할이 없는 옛 등록은 전처럼 학생으로 둔다
   grade: edits.grade ?? row.grade,
   group: edits.group ?? row.group,
   teacher: edits.teacher === undefined ? row.teacher : edits.teacher ?? undefined,
   subTeacher: edits.subTeacher === undefined ? row.subTeacher : edits.subTeacher ?? undefined,
-  ...(edits.role === "student" && edits.parents?.length
+  ...((edits.role ?? row.role) === "student" && edits.parents?.length
     ? { parents: Array.from(new Set([...(row.parents ?? []).map((parent) => parent.user), ...edits.parents])) }
     : {}),
 });

@@ -1,4 +1,4 @@
-<!-- guide-source-ko: sha256-6fc2686dc8d6ff5f -->
+<!-- guide-source-ko: sha256-cabc97c5291ed148 -->
 # Start your first season
 
 Connect forms and people to the season, then open permissions.
@@ -171,7 +171,7 @@ Change grades one at a time. Start from the highest grade, or two grades mix.
 **Good to know**
 
 - The search also looks in IDs. Uncheck students in other grades whose ID has 11 in it.
-- Do not check students and teachers together. Everyone you check gets the same “Role”.
+- Leave “Role” at “No change”. If you choose one, everyone you checked gets that role.
 
 See also: [Permissions and roles](../features/alt.md#permission), [Season management](../admin-guide/season-management.md)
 

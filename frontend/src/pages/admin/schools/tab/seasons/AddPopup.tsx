@@ -132,8 +132,7 @@ const Season = (props: Props) => {
       // 파일에서 가져온 데이터가 있으면 copyFromData 사용, 아니면 copyFrom 사용
       const useUploadedData = uploadedSeasonData && !selectedSeasonToCopy?._id;
 
-      const { season } = await SeasonAPI.CSeason({
-        data: {
+      const data = {
           school: props.school,
           year: inputRef.current.year,
           term: inputRef.current.term,
@@ -148,8 +147,8 @@ const Season = (props: Props) => {
             !useUploadedData && selectedSeasonToCopy?._id
               ? copySchoolCalendar
               : undefined,
-        },
-      });
+      };
+      const { season } = await SeasonAPI.CSeason({ data });
       alert(SUCCESS_MESSAGE);
       props.setSeasonList((ex) =>
         _.orderBy(
@@ -162,10 +161,10 @@ const Season = (props: Props) => {
         )
       );
 
-      if (!selectedSeasonToCopy?._id) {
-        props.setSeasonToEdit({ ...season, registrations: [] });
-        props.setEditPopupActive(true);
-      }
+      // 복사하면 명단이 따라오므로 다시 읽어 연다
+      const { season: created } = await SeasonAPI.RSeason({ params: { _id: season._id } });
+      props.setSeasonToEdit(created);
+      props.setEditPopupActive(true);
       props.setPopupActive(false);
     } catch (err) {
       ALERT_ERROR(err);

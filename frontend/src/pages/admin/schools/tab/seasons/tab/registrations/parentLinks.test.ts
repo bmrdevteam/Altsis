@@ -101,6 +101,11 @@ describe("일괄 수정 본문", () => {
     });
   });
 
+  test("역할을 고르지 않으면 섞어 표시해도 저마다의 역할이 남는다", () => {
+    expect(bulkUpdateData({ ...row, role: "teacher" }, { grade: "11" }).role).toBe("teacher");
+    expect(bulkUpdateData({ ...row, role: "student" }, { grade: "11" }).role).toBe("student");
+  });
+
   test("학생이 아니면 학부모 연결을 보내지 않는다", () => {
     expect(bulkUpdateData(row, { role: "teacher", parents: ["p1"] })).not.toHaveProperty("parents");
   });

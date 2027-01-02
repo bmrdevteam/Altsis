@@ -73,7 +73,7 @@ function AddBulk(props: Props) {
       .then(({ schools }) => {
         schoolListRef.current = schools.map((school) => {
           const { _id, schoolId, schoolName } = school;
-          return { _id, schoolId, schoolName, tableRowChecked: false };
+          return { _id, schoolId, schoolName, tableRowChecked: schools.length === 1 };
         });
       })
       .catch((err: any) => alert(messageFromResponse(err)));
