@@ -122,7 +122,7 @@ To collect assignments in a course, you do not need to make a separate board and
 
 In the list of boards, a course board carries a “Course” label. Press it, and the same tab opens on the course screen.
 
-All the course teachers become board managers, and the students are the ones who respond. A student who enrolls later comes in, and a student who drops the course goes out. If the list of people looks wrong, press the sync button in the “Users” tab to match it to the students enrolled now.
+All the course teachers become board managers, and the students are the ones who respond. A student who enrolls later comes in, and a student who cancels the course goes out. If the list of people looks wrong, press the sync button in the “Users” tab to match it to the students enrolled now.
 
 You can move responses collected on a course board into the course's evaluation ([Evaluation](evaluation.md)).
 
