@@ -25,6 +25,7 @@
 import { freeTexts } from "../../core/closedValues.js";
 import { ownSaid, usesNextAsk } from "../../core/nextAsk.js";
 import { CHANGE_VERB_RE, requestPart, writesFiling } from "../../routing/rules/intent.js";
+import { judgeSays } from "./askedJudge.js";
 import { keepStudentText, wordsFromStudentData } from "./outboundText.js";
 
 /**
@@ -149,6 +150,5 @@ export const untrustedOnlyWrite = (ctx, input = null, tool = null) => {
  */
 export const untrustedWriteRefusal = async (tool, ctx, input = null) => {
   const refusal = untrustedOnlyWrite(ctx, input, tool);
-  if (!refusal || typeof ctx?.askedWrite !== "function") return refusal;
-  return (await ctx.askedWrite(tool, input)) === true ? null : refusal;
+  return refusal && (await judgeSays(ctx, tool, input)) ? null : refusal;
 };

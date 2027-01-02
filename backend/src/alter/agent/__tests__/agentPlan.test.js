@@ -69,6 +69,25 @@ describe("에이전트 계획 카드(agentPlan)", () => {
     expect(planGoFrom(PLAN_GO, history.slice(0, 2))).toBeNull();
   });
 
+  // #2749 3차: 시험 서버에서 본 「Task·Place 줄만 있는 보드 삭제 카드」는 이 계획 카드다. 지우기의 마지막 확인이 아니다.
+  test("보드 지우기 계획 카드는 저장 확인이 아니다: 누를 것은 「진행」뿐이고, 함께 지워지는 수는 그 뒤 delete_board 확인 카드에 실린다", async () => {
+    const plan = { steps: [{ purpose: "시험용 보드 하나 삭제", tool: "delete_board", quote: "보드 지워 줘" }], reads: [], task: "시험용 보드 하나 삭제", place: "[Muse 시험] BZ375 delete check" };
+    // 한 단계 지우기는 계획 카드 없이 바로 delete_board 확인 카드로 간다(#2913). 여러 단계면 계획 카드가 먼저다.
+    expect(planNeedsCard(plan, [{ name: "delete_board", readOnly: false }])).toBe(false);
+    expect(planNeedsCard({ ...plan, steps: [...plan.steps, { tool: "write_post" }] }, [{ name: "delete_board", readOnly: false }])).toBe(true);
+    const card = planCardResult(plan, null);
+    expect(card.confirmation).toBeNull(); // 저장 확인 카드(누르면 실행)가 아니다
+    expect(card.proposals).toEqual([]);
+    expect(card.ask.plan).toEqual({ task: "시험용 보드 하나 삭제", place: "[Muse 시험] BZ375 delete check" });
+    expect(card.ask.options.map((one) => one.label)).toEqual([PLAN_GO]);
+    // 「진행」 턴은 delete_board를 실어 처음 요청을 다시 하고, 그 도구는 확인 카드(수가 실린 카드)를 거쳐야 지운다.
+    const { getTool } = await import("../../tools/registry.js");
+    expect(getTool("delete_board").needsConfirm).toBe(true);
+    // 계획 카드는 규칙이 업무 갈래를 연 말에서만 뜬다: 한국어 「… 보드 지워 줘」는 계획하고, 화면 없이 영어로만 한 말은 계획하지 않는다.
+    expect(wantsPlan({ input: { message: "「[Muse 시험] BZ375 delete check」 보드 지워 줘", history: [] }, ctx: {} })).toBe(true);
+    expect(wantsPlan({ input: { message: 'Delete the board "[Muse 시험] BZ375 delete check".', history: [] }, ctx: {} })).toBe(false);
+  });
+
   test("바로 뒤 저장과 같은 말을 든 읽기 단계는 준비라 읽을 것으로 옮긴다(rg-steps-board-three)", () => {
     const step = (tool, quote) => ({ tool, purpose: tool, quote });
     const plan = { steps: [step("write_post", "글 올리고"), step("get_calendar", "공개로 바꿔 줘"), step("write_post", "공개로 바꿔 줘")], reads: [] };
