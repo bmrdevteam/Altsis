@@ -94,6 +94,7 @@ import {
 import ApprovalProgressBlock from "./ApprovalProgressBlock";
 import ActivityOutputView from "./output/ActivityOutputView";
 import OutputBar from "./output/OutputBar";
+import { isAnswerSheet } from "utils/activityOutput/marks";
 import OutputPreview from "./output/OutputPreview";
 import OutputViewSwitch, { TOutputView } from "./output/OutputViewSwitch";
 import useWideScreen from "./output/useWideScreen";
@@ -611,7 +612,9 @@ const AltFormRenderer = ({
   /** 「이전 응답」을 보일 응답. 새로 쓰는 중이면 없다. */
   const output = form?.output;
   const reading = isReviewMode && !editingSubmitted;
-  const beside = !!output && !reading && wideEnough;
+  // 활동지는 쓰는 글이 곧 문서라 옆에 한 번 더 보이지 않고 넓게 쓴다
+  const writesPaper = !!output && !reading && isAnswerSheet(output.content, form?.fields || []);
+  const beside = !!output && !reading && wideEnough && !writesPaper;
   const showsOutput = !!output && !beside && (pickedView ?? (reading ? "document" : "answers")) === "document";
   useEffect(() => setPickedView(null), [reading]);
   const orphanRow = isReviewMode || isServerDraftSlot ? activeRow : isSubmitted ? myRow : null;

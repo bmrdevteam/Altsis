@@ -1215,6 +1215,7 @@
     "categoryLabel": "분류",
     "category": {
       "request": "신청·결재",
+      "worksheet": "활동지",
       "lesson": "수업 활동",
       "record": "기록·성찰",
       "survey": "조사·예약",

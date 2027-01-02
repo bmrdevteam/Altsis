@@ -106,15 +106,19 @@ const fill = (blocks: TDocBlock[], { columns, facts, texts, approvalColumn }: TE
 /** 템플릿이 이미 입은 스타일. 없으면 null */
 export const wornOf = (markdown: string): TLookId | null => wornDocLook(markdown);
 
+/** 스타일의 머리가 제목을 적으므로, 글 맨 위의 같은 제목은 뺀다 */
+const withoutTitle = (blocks: TDocBlock[], title: string) =>
+  blocks.filter((block) => !(block.kind === "raw" && /^<h1[^>]*>([^<]*)<\/h1>$/.exec(block.markdown)?.[1].trim() === title.trim()));
+
 /** 이 스타일로 적용할 글 */
 export const styledDoc = (markdown: string, title: string, look: TLookId): string => {
   const worn = wornOf(markdown);
-  return worn ? dressDoc(markdown, LOOKS[worn], LOOKS[look]) : drawDoc({ kicker: "", title, meta: [], blocks: blocksOf(markdown) }, LOOKS[look]);
+  return worn ? dressDoc(markdown, LOOKS[worn], LOOKS[look]) : drawDoc({ kicker: "", title, meta: [], blocks: withoutTitle(blocksOf(markdown), title) }, LOOKS[look]);
 };
 
 /** 예시를 채운 미리 보기. look이 없으면 템플릿 그대로의 모습 */
 export const previewDoc = (markdown: string, title: string, look: TLookId | null, examples: TExamples, activities: any[] = []): string => {
   if (wornOf(markdown)) return look ? styledDoc(markdown, title, look) : markdown;
   const blocks = fill(blocksOf(markdown), examples, activities);
-  return look ? drawDoc({ kicker: "", title, meta: [], blocks }, LOOKS[look]) : blocks.map(markdownOf).join("\n\n");
+  return look ? drawDoc({ kicker: "", title, meta: [], blocks: withoutTitle(blocks, title) }, LOOKS[look]) : blocks.map(markdownOf).join("\n\n");
 };

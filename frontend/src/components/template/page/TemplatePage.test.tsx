@@ -109,21 +109,21 @@ test("다른 언어로 만든 것은 「전체 언어」를 켜야 보인다", a
   expect(screen.getByRole("button", { name: /Reading log/ })).toBeInTheDocument();
 });
 
-test("문서는 스타일을 골라 볼 수 있고, 고른 스타일의 글로 적용한다. 예시는 넘기지 않는다", async () => {
+test("문서는 어울리는 스타일이 먼저 보이고, 고른 스타일의 글로 적용한다. 예시는 넘기지 않는다", async () => {
   const apply = jest.fn().mockResolvedValue(undefined);
   open({ tab: "doc", here: { kinds: ["boardPost"], apply } });
-  await shows("장소: ");
+  await shows("장소");
   // 다른 학원이 만든 글일 수 있어 HTML 앱을 실행하지 않는다
   expect(preview().querySelector("article")).toHaveAttribute("data-runs", "false");
   press("적용");
-  await waitFor(() => expect(apply).toHaveBeenLastCalledWith(expect.objectContaining({ _id: "d1" }), undefined));
-  await waitFor(() => expect(screen.getByRole("button", { name: "적용" })).toBeEnabled());
-  press("청람");
-  press("적용");
-  await waitFor(() => expect(apply).toHaveBeenCalledTimes(2));
-  const content = apply.mock.calls[1][1];
+  await waitFor(() => expect(apply).toHaveBeenCalledTimes(1));
+  const content = apply.mock.calls[0][1];
   expect(wornOf(content)).toBe("indigo");
   expect(content).not.toContain("달빛관");
+  await waitFor(() => expect(screen.getByRole("button", { name: "적용" })).toBeEnabled());
+  press("기본");
+  press("적용");
+  await waitFor(() => expect(apply).toHaveBeenLastCalledWith(expect.objectContaining({ _id: "d1" }), undefined));
 });
 
 test("보드는 첫 모습과 담긴 활동·문서를 하나씩 볼 수 있다", async () => {
