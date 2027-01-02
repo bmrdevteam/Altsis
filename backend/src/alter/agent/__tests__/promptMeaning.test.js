@@ -193,6 +193,15 @@ describe("agent prompt meaning", () => {
     expect(getTool("generate_image").disabledHint(scheduled)).not.toBe(getTool("generate_image").disabledHint(deps));
   });
 
+  // 켠 기능인데 이번 턴에 갈래가 닫혀 도구만 빠진 것을 「꺼져 있다」고 말하면 안 된다(#2749: 영어로 부탁한 1:1 메시지).
+  test("기능이 모두 켜져 있으면 갈래가 닫힌 턴에도 꺼졌다는 안내를 하지 않는다", () => {
+    const on = Object.fromEntries(listTools().flatMap((tool) => tool.meta?.requiredFlags || []).map((flag) => [flag, true]));
+    for (const work of [[], ["board"], ["schedule"]]) {
+      expect(disabledCapabilityHints({ ...on, mode: "chat", schoolUserReader: true, schoolLevelWriter: true, work })).toEqual([]);
+    }
+    expect(disabledCapabilityHints({ mode: "chat", work: [] }).join("\n")).toContain("1:1 메시지");
+  });
+
   test("turned-on capabilities load their tool hints", () => {
     const web = { mode: "schedule", includeScheduleTool: false, webSearchEnabled: true };
     const image = { mode: "chat", imageGenEnabled: true };

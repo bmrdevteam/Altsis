@@ -1,3 +1,4 @@
+import type { TGradeSkip } from "utils/assessmentGradeDraft";
 import {
   createContext,
   useCallback,
@@ -309,8 +310,8 @@ export type TAlterPageContext = TAlterSourcePage & {
     draft: TAlterAssessmentGradeDraft,
     opts?: { fillEmptyOnly?: boolean }
   ) =>
-    | { applied: boolean; appliedCount?: number; skipped?: number }
-    | Promise<{ applied: boolean; appliedCount?: number; skipped?: number }>;
+    | { applied: boolean; appliedCount?: number; skipped?: number; reason?: TGradeSkip }
+    | Promise<{ applied: boolean; appliedCount?: number; skipped?: number; reason?: TGradeSkip }>;
   suggestedSkills: TAlterSkillId[];
 };
 
