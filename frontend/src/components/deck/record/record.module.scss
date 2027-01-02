@@ -1,0 +1,338 @@
+/* 발표 녹화. 청중 화면 위의 것은 늘 검은 바탕에 놓여 테마를 따르지 않고, 창과 발표자 화면은 테마의 색을 쓴다. */
+$red: var(--status-error-text);
+
+.tools {
+  position: relative;
+  color: var(--text-color-1);
+  cursor: default;
+}
+
+.open {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+
+  i {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: $red;
+  }
+}
+
+/* 발표 화면의 단추는 가리킬 때만 보인다(deck.module.scss). 고르는 동안에는 그대로 둔다 */
+.tools .open[aria-expanded="true"] {
+  opacity: 1;
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 1;
+  width: 220px;
+  padding: 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--background-color);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 30%);
+  box-sizing: border-box;
+  font-size: 15px;
+
+  p {
+    margin: 6px 8px;
+    color: var(--status-error-text);
+    font-size: 13px;
+  }
+}
+
+/* 놓인 자리의 단추 모양(.showTools button, .presenter header button)을 덮는다 */
+.tools .menu .choice,
+.tools .menu .go {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 44px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-color-1);
+  font: inherit;
+  font-weight: 600;
+  opacity: 1;
+  cursor: pointer;
+
+  &:hover {
+    background-image: var(--hover-layer);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: -2px;
+  }
+}
+
+.choice {
+  svg {
+    fill: currentColor;
+  }
+
+  span {
+    flex: 1;
+    text-align: left;
+  }
+
+  /* 켜고 끄는 손잡이 */
+  i {
+    width: 38px;
+    height: 22px;
+    padding: 3px;
+    border-radius: 11px;
+    background: var(--border-color);
+    box-sizing: border-box;
+
+    &::after {
+      content: "";
+      display: block;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: white;
+      transition: transform 120ms;
+    }
+  }
+
+  &[aria-checked="true"] i {
+    background: var(--primary-color);
+
+    &::after {
+      transform: translateX(16px);
+    }
+  }
+}
+
+.tools .menu .go {
+  justify-content: center;
+  margin-top: 6px;
+  background: $red;
+  color: var(--background-color);
+}
+
+.live {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 36px;
+  padding: 0 5px 0 13px;
+  border-radius: 9px;
+  background: color-mix(in srgb, black 78%, white);
+  color: white;
+  font-size: 14px;
+  box-sizing: border-box;
+  cursor: default;
+
+  i {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: red;
+    animation: beat 1.4s infinite;
+  }
+
+  &[data-held] i {
+    background: gray;
+    animation: none;
+  }
+
+  time {
+    margin: 0 8px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &[data-place] button {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 28px;
+    padding: 0 9px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: white;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      background: color-mix(in srgb, black 55%, white);
+    }
+  }
+
+  svg {
+    fill: currentColor;
+  }
+
+  /* 청중도 보는 화면이라 가리킬 때만 또렷하다 */
+  &[data-place="show"] {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+  }
+
+  @media (hover: hover) {
+    &[data-place="show"]:not(:hover, :focus-within) {
+      opacity: 0.55;
+    }
+  }
+
+  @media (max-width: 480px) {
+    button span {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    i {
+      animation: none;
+    }
+  }
+}
+
+@keyframes beat {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* 쪽과 같은 칸을 덮고, 누르면 쪽이 넘어가게 비워 둔다 */
+.over {
+  pointer-events: none;
+}
+
+.face {
+  position: absolute;
+  overflow: hidden;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: black;
+  box-sizing: border-box;
+  cursor: pointer;
+  pointer-events: auto;
+
+  /* 거울처럼 보인다. 영상에는 바로 담긴다 */
+  video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scaleX(-1);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--primary-color);
+  }
+}
+
+.veil {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  padding: 16px;
+  overflow: auto;
+  background: rgb(0 0 0 / 65%);
+  cursor: default;
+}
+
+.result {
+  width: min(620px, 100%);
+  margin: auto;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--background-color);
+  color: var(--text-color-1);
+
+  video {
+    display: block;
+    width: 100%;
+    max-height: 60vh;
+    background: black;
+  }
+}
+
+.form {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+
+  input {
+    width: 100%;
+    height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background: var(--background-color);
+    color: var(--text-color-1);
+    box-sizing: border-box;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  p {
+    margin: 0;
+    color: var(--text-color-2);
+    font-size: 14px;
+  }
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  span {
+    flex: 1;
+  }
+}
+
+.button {
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--background-color);
+  color: var(--text-color-1);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    background-image: var(--hover-layer);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+}
+
+.main {
+  composes: button;
+  border-color: var(--primary-color);
+  background: var(--primary-color);
+  color: var(--background-color);
+}

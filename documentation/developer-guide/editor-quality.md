@@ -195,6 +195,7 @@
 | 도구가 엔진에 시키는 일 | `frontend/deck/src/controller.ts`, 글자와 칠은 `styler.ts` |
 | 파일에서 메모·화면 전환·링크·차트 자료 읽기 | `frontend/deck/src/facts.ts`. 화면은 `deck.facts(쪽)`으로 받는다 |
 | 발표하기, 발표자 화면 | `deck/DeckShow.tsx`, `deck/DeckPresenter.tsx`. 발표자 화면은 새 창에 같은 React 트리로 그린다 |
+| 발표 녹화 | `deck/record/`. 화면 공유를 쓰지 않고, 화면에 그려진 쪽의 캔버스와 얼굴을 한 캔버스에 옮겨(`paintShow.ts`) 마이크 소리와 함께 파일로 만든다(`film.ts`). 쪽이 바뀌는 움직임은 CSS의 지금 값을 읽으므로 `deck.module.scss`만 고치면 영상도 따라온다 |
 | 차트의 자료 표 | `deck/chartGrid.ts`, `deck/DeckChartDialog.tsx` |
 | 사진 자르기 창 | `pictureCrop/CropDialog.tsx`. 네 변에서 잘라 낸 몫만 주고받아 다른 모드도 쓸 수 있다 |
 

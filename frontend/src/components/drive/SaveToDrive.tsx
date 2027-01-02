@@ -11,9 +11,9 @@ import useDriveEnabled from "./useDriveEnabled";
 export const saveToMine = async (file: File): Promise<TDriveItem> =>
   (await DriveAPI.CFile({ space: MY_SPACE, parent: null }, file, { keepBoth: true })).item;
 
-type Props = { make: () => Promise<File>; className?: string };
+type Props = { make: () => Promise<File>; className?: string; onSaved?: (item: TDriveItem) => void };
 
-const SaveButton = ({ make, className }: Props) => {
+const SaveButton = ({ make, className, onSaved }: Props) => {
   const navigate = useAppNavigate();
   const [saved, setSaved] = useState<TDriveItem | null>(null);
   const [busy, setBusy] = useState(false);
@@ -21,7 +21,9 @@ const SaveButton = ({ make, className }: Props) => {
   const save = async () => {
     setBusy(true);
     try {
-      setSaved(await saveToMine(await make()));
+      const item = await saveToMine(await make());
+      setSaved(item);
+      onSaved?.(item);
     } catch (err) {
       ALERT_ERROR(err);
     } finally {

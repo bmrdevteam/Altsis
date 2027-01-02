@@ -11,6 +11,8 @@ export const deckSvgData = {
     <path d="M9 2.5h6v2H9v-2zM4 6.5h16v2H4v-2zM12 10a5.75 5.75 0 1 1 0 11.5A5.75 5.75 0 0 1 12 10zm0 2a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5z" />
   ),
   play: <path d="M8 5v14l11-7z" />,
+  pause: <path d="M6 5h4v14H6V5zm8 0h4v14h-4V5z" />,
+  stop: <path d="M7 6h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z" />,
   underline: <path d="M12 17a6 6 0 0 0 6-6V3h-2.5v8a3.5 3.5 0 0 1-7 0V3H6v8a6 6 0 0 0 6 6zM5 19v2h14v-2H5z" />,
   shapes: (
     <path d="M12 2 6.5 11h11L12 2zm0 3.84L13.93 9h-3.87L12 5.84zM17.5 13a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zm0 7a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5zM3 21.5h8v-8H3v8zm2-6h4v4H5v-4z" />
