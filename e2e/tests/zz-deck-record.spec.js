@@ -146,7 +146,7 @@ test("PC: 얼굴과 마이크, 쪽 넘김, 멈춤, 이름", async ({ openAs }) =
   await result.getByRole("button", { name: "드라이브에 저장" }).click();
   await expect(result.getByRole("button", { name: /저장했어요/ })).toBeVisible();
   await picture(page, "pc-저장");
-  await page.evaluate(() => window.addEventListener("beforeunload", (event) => event.stopImmediatePropagation(), true));
+  page.on("dialog", (dialog) => { say("묻는 창", dialog.message()); void dialog.accept(); });
   await result.getByRole("button", { name: /저장했어요/ }).click();
   await page.waitForTimeout(3000);
   await picture(page, "드라이브");
@@ -164,6 +164,12 @@ test("발표자 화면에서 녹화", async ({ openAs }) => {
   await desk.waitForTimeout(4000);
   say("발표자 창", await page.evaluate(() => ({ links: document.head.querySelectorAll('link[rel="stylesheet"]').length, wide: !!document.fullscreenElement })));
   say("발표자 창 안", await desk.evaluate(() => ({ url: location.href, base: document.baseURI, body: document.body.innerHTML.length, head: Array.from(document.head.querySelectorAll("link")).map((one) => [one.href, !!one.sheet]) })));
+  // 요청을 가로채는 시험에서는 새 창의 스타일 파일이 오지 않는다. 내용을 넣고 온 것으로 알린다.
+  const css = await page.evaluate(async () => (await Promise.all(Array.from(document.head.querySelectorAll('link[rel="stylesheet"]')).map(async ({ href }) => (await fetch(href)).text()))).join("\n"));
+  await desk.evaluate((text) => {
+    document.head.append(Object.assign(document.createElement("style"), { textContent: text }));
+    document.head.querySelectorAll("link").forEach((one) => one.dispatchEvent(new Event("load")));
+  }, css);
   await desk.getByRole("button", { name: "녹화" }).click({ timeout: 10_000 });
   await picture(desk, "발표자-고르기");
   await desk.getByRole("button", { name: "시작" }).click();

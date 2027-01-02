@@ -36,6 +36,7 @@ const RecordResult = ({ film: { blob, cover }, title, onClose }: Props) => {
   const [url, setUrl] = useState("");
   /** 드라이브나 기기에 남겼다 */
   const [kept, setKept] = useState(false);
+  const [saved, setSaved] = useState(false);
 
   useEffect(() => {
     const made = URL.createObjectURL(blob);
@@ -56,7 +57,7 @@ const RecordResult = ({ film: { blob, cover }, title, onClose }: Props) => {
       <div className={style.result} role="dialog" aria-modal aria-label={t("slides.record.result")}>
         {url && <VideoPlayer src={url} preload="auto" />}
         <div className={style.form}>
-          <input aria-label={t("slides.record.fileLabel")} value={name} onChange={(event) => setName(event.target.value)} />
+          <input aria-label={t("slides.record.fileLabel")} value={name} readOnly={saved} onChange={(event) => setName(event.target.value)} />
           {blob.size > FILE_LIMIT_BYTES && <p>{t("slides.record.tooBig")}</p>}
           <div className={style.buttons}>
             <button
@@ -79,6 +80,7 @@ const RecordResult = ({ film: { blob, cover }, title, onClose }: Props) => {
                 make={async () => new File([blob], fileName(), { type: blob.type })}
                 onSaved={(item) => {
                   setKept(true);
+                  setSaved(true);
                   void sendCover(item, cover);
                 }}
               />
